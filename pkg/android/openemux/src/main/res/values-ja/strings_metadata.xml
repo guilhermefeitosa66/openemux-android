@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Game metadata and the library's Table view (issue 1028). -->
+<resources>
+    <string name="metadata_title">メタデータ</string>
+    <string name="metadata_section_game">ゲーム</string>
+    <string name="metadata_section_release">発売</string>
+    <string name="metadata_section_hack">ROMハック</string>
+    <string name="metadata_section_notes">メモ</string>
+    <string name="metadata_field_title">タイトル</string>
+    <string name="metadata_field_subtitle">サブタイトル</string>
+    <string name="metadata_field_genre">ジャンル</string>
+    <string name="metadata_field_series">シリーズ</string>
+    <string name="metadata_field_players">プレイ人数</string>
+    <string name="metadata_field_version">バージョン</string>
+    <string name="metadata_field_region">地域</string>
+    <string name="metadata_field_languages">言語</string>
+    <string name="metadata_field_developer">開発元</string>
+    <string name="metadata_field_publisher">発売元</string>
+    <string name="metadata_field_release_date">発売日</string>
+    <string name="metadata_field_product_code">製品コード</string>
+    <string name="metadata_field_base_game">元のゲーム</string>
+    <string name="metadata_field_hack_author">ハック作者</string>
+    <string name="metadata_field_hack_version">ハックのバージョン</string>
+    <string name="metadata_field_base_rom_version">元ROMのバージョン</string>
+    <string name="metadata_field_notes">メモ</string>
+    <string name="metadata_notes_count">%1$d / %2$d</string>
+    <string name="metadata_save">保存</string>
+    <string name="metadata_row_empty">未入力</string>
+    <string name="library_view_carts">カートリッジ</string>
+    <string name="library_view_covers">カバー</string>
+    <string name="library_view_table">表</string>
+    <string name="library_field_line">%1$s · %2$s</string>
+    <string name="library_fields">表に表示する項目</string>
+    <string name="library_fields_heading">表に表示</string>
+    <string name="library_fields_title">タイトルは常に表示されます</string>
+    <string name="library_fields_limit">同時に2つまで</string>
+    <plurals name="metadata_row_fields">
+        <item quantity="other">%d 項目</item>
+    </plurals>
+</resources>

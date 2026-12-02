@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -82,7 +83,7 @@ import com.openemux.mobile.data.SaveState
 import com.openemux.mobile.data.shaderById
 import com.retroarch.R
 
-private enum class Sheet { None, Core, Shader, States, Skin }
+private enum class Sheet { None, Core, Shader, States, Skin, Metadata }
 
 /** One of the game's settings: what the list row or the tabletop tile shows, and what a tap opens. */
 private class Setting(val label: String, val value: String, val isDefault: Boolean, val onClick: (() -> Unit)?)
@@ -277,7 +278,14 @@ fun RomDetail(
         }
     }
     // The game's settings: label, value, whether the console's default applies, and what a tap opens.
+    val infoCount = romMeta?.info.orEmpty().size
     val settings = listOf(
+        // What the player knows about the game (issue 1028): how many fields hold something, the form a tap away.
+        Setting(
+            stringResource(R.string.metadata_title),
+            if (infoCount == 0) stringResource(R.string.metadata_row_empty) else pluralStringResource(R.plurals.metadata_row_fields, infoCount, infoCount),
+            false,
+        ) { sheet = Sheet.Metadata },
         Setting(stringResource(R.string.detail_core), core.name, romMeta?.core == null) { sheet = Sheet.Core },
         Setting(stringResource(R.string.detail_shader), shader.name(), romMeta?.shader == null) { sheet = Sheet.Shader },
         // The way into the artwork manager (issue 746): the art the game shows, and where it came from.
@@ -511,6 +519,10 @@ fun RomDetail(
         Sheet.Shader -> ShaderSheet(rom) { sheet = Sheet.None }
         Sheet.States -> StatesSheet(states, ::playState, ::deleteState) { sheet = Sheet.None }
         Sheet.Skin -> SkinSheet(lib, rom.console) { sheet = Sheet.None; skinRevision++ }
+        Sheet.Metadata -> MetadataSheet(rom, onClose = { sheet = Sheet.None }) { renamed ->
+            sheet = Sheet.None
+            onRenamed?.invoke(renamed.key) ?: a.nav.navigate(Routes.rom(renamed.key)) { popUpTo(Routes.ROM) { inclusive = true } }
+        }
         Sheet.None -> {}
     }
 

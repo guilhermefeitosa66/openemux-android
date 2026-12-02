@@ -145,6 +145,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.coverAspect
 import com.openemux.mobile.data.Meta
 import com.openemux.mobile.data.Rom
@@ -744,8 +745,6 @@ private fun CompactShelfCard(
     }
 }
 
-private enum class ViewMode { Carts, Covers, List }
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
@@ -774,7 +773,12 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     // The empty texts wait until the library is known, as on the shelf.
     val known = shelfContent(loaded, roms) != ShelfContent.Loading
     val searchRequested = filter == "SEARCH"
-    var mode by rememberSaveable { mutableStateOf(ViewMode.Carts) }
+    // The view is a setting since issue 1028 (it used to open on cartridges every time), and so are the table's fields.
+    val viewContext = LocalContext.current
+    val mode = LibraryViewPref.value
+    fun setMode(m: ViewMode) = LibraryViewPref.set(viewContext, m)
+    val tableFields = TableFieldsPref.value
+    val tableFieldsValue = remember(tableFields) { TableFields(tableFields) }
     // The order is a setting (issue 927); the facets are the page's own, kept while it lives.
     val sortContext = LocalContext.current
     val sort = LibrarySortPref.value
@@ -813,7 +817,8 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                     else -> it.console.id == current
                 }
             }
-            .filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
+            // The title and every metadata field (issue 1028), case and accents aside.
+            .filter { query.isBlank() || GameInfo.matches(it.title, meta.roms[it.key]?.info.orEmpty(), query) }
     }
     val facetCounts = remember(scoped, meta, savedKeys, coverUrls, labelsFound) { flagCounts(scoped, favorite, saved, missingArt, lastPlayed) }
     val list = remember(scoped, meta, flagSet, savedKeys, coverUrls, labelsFound, sort, playedSeconds, addedAt) {
@@ -851,7 +856,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     val tabletop = LocalTabletop.current
     // Tabletop decides first: the top half takes the upright layout, however short it is.
     // On a short window the header holds the filter pager, whose steps show the shoulders themselves (issue 669).
-    val landscapeRow = layout.short && !tabletop && mode != ViewMode.List
+    val landscapeRow = layout.short && !tabletop && mode != ViewMode.Table
     // A phone held upright zooms the grid in steps (issue 868): each view keeps the step it was left at.
     val zoom = zoomApplies(layout, tabletop)
     val context = LocalContext.current
@@ -867,7 +872,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
         when (view) {
             ViewMode.Carts -> if (value == LibraryZoomPref.carts) return false else LibraryZoomPref.setCarts(context, value)
             ViewMode.Covers -> if (value == LibraryZoomPref.covers) return false else LibraryZoomPref.setCovers(context, value)
-            ViewMode.List -> if (value == LibraryZoomPref.list.ordinal) return false else LibraryZoomPref.setList(context, ListSize.entries[value])
+            ViewMode.Table -> if (value == LibraryZoomPref.list.ordinal) return false else LibraryZoomPref.setList(context, ListSize.entries[value])
         }
         pill = ZoomPill(view, value)
         return true
@@ -875,7 +880,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     fun zoomStep(view: ViewMode): Int = when (view) {
         ViewMode.Carts -> LibraryZoomPref.carts
         ViewMode.Covers -> LibraryZoomPref.covers
-        ViewMode.List -> LibraryZoomPref.list.ordinal
+        ViewMode.Table -> LibraryZoomPref.list.ordinal
     }
     // Selection mode (issue #585): it only ever holds games on screen, so a hidden one is never removed.
     var selection by remember { mutableStateOf(RomSelection()) }
@@ -1034,7 +1039,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
         LandscapeLibrary(
             list = list, groups = groups, current = current,
             filters = chipIds, counts = counts, onStep = ::chip, onPick = ::pickFilter,
-            mode = mode, onMode = { mode = it },
+            mode = mode, onMode = ::setMode,
             searching = searching, query = query, onQuery = { query = it },
             onSearch = { searching = !searching; if (!searching) query = "" },
             sort = sort, onSort = ::setSort, flagged = flagSet.isNotEmpty(), onClearFlags = clearFlags,
@@ -1051,6 +1056,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                 searching = !searching; if (!searching) query = ""
             }, padFocus = false)
             SortButton(sort, ::setSort)
+            if (mode == ViewMode.Table) FieldsButton(tableFields) { TableFieldsPref.set(viewContext, toggleTableField(tableFields, it)) }
         }
     }
     // In tabletop the page's controls sit on the bottom half and the grid has the top one.
@@ -1058,7 +1064,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { searchAndSort() }
-                ViewToggle(mode) { mode = it }
+                ViewToggle(mode, ::setMode)
             }
             if (searching) SearchField(query, autoFocus = searchRequested) { query = it }
             consoleFilter(Modifier.padding(top = 14.dp))
@@ -1070,7 +1076,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     val table = layout.tableList
     val revision by lib.revision.collectAsState()
     // Only while the table shows: the grid modes never read these files.
-    val tableShown = table && mode == ViewMode.List
+    val tableShown = table && mode == ViewMode.Table
     val playtimes by produceState(emptyMap<String, Long>(), tableShown, roms, revision) {
         if (tableShown) value = withContext(Dispatchers.IO) { roms.associate { it.key to lib.playtimeSeconds(it) } }
     }
@@ -1084,18 +1090,18 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
         GameTile(
             rom, meta.roms[rom.key], m, striped,
             pane && picked == rom.key, rom.key in selection, selection.active,
-            zoom, cartCaption, coverCaption, table, playtimes[rom.key] ?: 0L, listSize,
+            zoom, cartCaption, coverCaption, table, playtimes[rom.key] ?: 0L, listSize, tableFieldsValue,
             firstKey, heldGame, focusedRom, pick, onOpen,
         )
     }
     // On a mixed page each console's group decides for itself, so each lays out its own columns and keeps its view's step.
     val perGroup = console == null && mode == ViewMode.Carts && groups.any { it.first?.frame == null }
     // As many columns as the width holds, never fewer than a phone shows.
-    val spec = when (shown) { ViewMode.Carts -> GridSpec.Carts; ViewMode.Covers -> GridSpec.Covers; ViewMode.List -> GridSpec.List }
+    val spec = when (shown) { ViewMode.Carts -> GridSpec.Carts; ViewMode.Covers -> GridSpec.Covers; ViewMode.Table -> GridSpec.List }
     // Zoomed, the shown view's step is the column count, whatever the width (the list keeps its one column).
     // Each view keeps its own step, and a grid follows the view it shows: covers take the cover view's
     // step even on a cartridge page, so zooming them never changes the cartridges (issue 868).
-    val fixedColumns = zoomStep(shown).takeIf { zoom && shown != ViewMode.List }
+    val fixedColumns = zoomStep(shown).takeIf { zoom && shown != ViewMode.Table }
     val zoomed = fixedColumns?.let { zoomGrid(it, carts = shown == ViewMode.Carts) }
     // Staggered, though every cell of a console's group is the same height (each cover is cropped to its
     // console's shape, issue 882), so with lanes of one width it fills row by row like a regular grid.
@@ -1113,7 +1119,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
             else listOf("group-").firstOrNull { k.startsWith(it) }?.let { k.removePrefix(it) }
         }
         val view = groupId?.takeIf { perGroup }?.let(Console::byId)?.let(::groupView) ?: shown
-        val value = if (view == ViewMode.List) LibraryZoomPref.list.step(bigger).ordinal else stepColumns(zoomStep(view), bigger)
+        val value = if (view == ViewMode.Table) LibraryZoomPref.list.step(bigger).ordinal else stepColumns(zoomStep(view), bigger)
         if (!setZoom(view, value)) return
         zoomMoving = true
         zoomAnchor = ZoomAnchor(anchor?.index, anchor?.let { it.top - info.beforeContentPadding } ?: 0)
@@ -1143,7 +1149,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
         // A tablet's wider margins line the grid up with the shelf.
         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = side.dp, end = side.dp, top = FocusOutset, bottom = TabBarHeight + hintBarInset + 24.dp),
         horizontalArrangement = Arrangement.spacedBy((zoomed?.gapDp ?: spec.gap).dp),
-        verticalItemSpacing = if (shown == ViewMode.List) 0.dp else (zoomed?.rowGapDp ?: 18f).dp,
+        verticalItemSpacing = if (shown == ViewMode.Table) 0.dp else (zoomed?.rowGapDp ?: 18f).dp,
     ) {
         item(span = StaggeredGridItemSpan.FullLine) {
             // While selecting, the D-pad stays on the games: the bar covers the header's top row.
@@ -1176,12 +1182,12 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                 Row(Modifier.padding(top = 22.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(sort.section), style = Type.Section.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
                     if (zoom) SizeButton(shown, zoomStep(shown), { setZoom(shown, it) }, Modifier.padding(end = 6.dp))
-                    if (!tabletop) ViewToggle(mode) { mode = it }
+                    if (!tabletop) ViewToggle(mode, ::setMode)
                 }
                 if (list.isEmpty() && known) EmptyList(query, flagSet.isNotEmpty(), clearFlags, Modifier.padding(vertical = 24.dp))
             }
         }
-        if (table && shown == ViewMode.List && list.isNotEmpty()) item(key = "table-header", span = StaggeredGridItemSpan.FullLine) { TableHeader() }
+        if (table && shown == ViewMode.Table && list.isNotEmpty()) item(key = "table-header", span = StaggeredGridItemSpan.FullLine) { TableHeader(tableFieldsValue) }
         groups.forEach { (group, groupRoms) ->
             if (group != null) item(key = "group-${group.id}", contentType = "group-header", span = StaggeredGridItemSpan.FullLine) { GroupHeader(group, groupRoms.size) }
             if (perGroup && group != null) {
@@ -1249,10 +1255,14 @@ private fun Modifier.pickedRing(picked: Boolean, outset: Boolean): Modifier =
 
 /** The table's column names over the list view on a tablet; the rows say them to a screen reader. */
 @Composable
-private fun TableHeader() {
+private fun TableHeader(fields: TableFields) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
         val caps = Type.Tag.copy(color = Oe.Muted, fontSize = 12.sp, letterSpacing = 1.sp)
         Text(stringResource(R.string.library_col_game).uppercase(), style = caps, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        // The metadata fields the player picked (issue 1028), between the game and its time played.
+        fields.keys.forEach { f ->
+            Text(stringResource(gameInfoLabel(f)).uppercase(), style = caps, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(TABLE_FIELD_WEIGHT).padding(end = 10.dp))
+        }
         Text(stringResource(R.string.library_col_time).uppercase(), style = caps, modifier = Modifier.width(96.dp))
         Text(stringResource(R.string.library_col_last).uppercase(), style = caps, modifier = Modifier.width(80.dp))
         Spacer(Modifier.width(24.dp))
@@ -1261,14 +1271,15 @@ private fun TableHeader() {
 
 /** A game as a table row: its art, title and file, time played, when it was last played and its star. */
 @Composable
-private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boolean, focus: Modifier, pick: TilePick, open: () -> Unit, striped: Boolean) {
+private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boolean, info: Map<String, String>, fields: TableFields, focus: Modifier, pick: TilePick, open: () -> Unit, striped: Boolean) {
     val lib = LocalActions.current.app.library
     val selecting = pick.selection.active
     val chosen = rom.key in pick.selection
     val time = formatPlaytime(playtime)
     val last = if (lastPlayed > 0) formatAgo(lastPlayed) else ""
     // Never played: the time already says so, and "last played never played" says it twice.
-    val description = if (last.isEmpty()) "${rom.title}, $time" else stringResource(R.string.library_row_description, rom.title, time, last)
+    val base = if (last.isEmpty()) "${rom.title}, $time" else stringResource(R.string.library_row_description, rom.title, time, last)
+    val description = fieldsDescription(base, info, fields)
     var lit by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).gamepadFocus(corner = 12.dp.themed, background = if (chosen) Oe.AccentSoft else null) { lit = it }.then(focus)
@@ -1287,12 +1298,23 @@ private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boole
                 GameName(rom.title, style = Type.BodyMedium.copy(fontSize = 15.sp), focused = lit)
                 Text(rom.file.name, style = Type.Small.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            fields.keys.forEach { f ->
+                Text(tableValue(info, f), style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(TABLE_FIELD_WEIGHT).padding(end = 10.dp))
+            }
             Text(time, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(96.dp))
             Text(last, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(80.dp))
             Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) { if (favorite) Icon(Icons.Star, Oe.Star, 16.dp, filled = true) }
         }
     }
 }
+
+/** A table row's spoken description, [base], followed by each picked field and its value (issue 1028). */
+@Composable
+private fun fieldsDescription(base: String, info: Map<String, String>, fields: TableFields): String =
+    (listOf(base) + fields.keys.map { stringResource(R.string.library_field_line, stringResource(gameInfoLabel(it)), tableValue(info, it)) }).joinToString(", ")
+
+/** How much of a wide table row a picked metadata column takes, against the game column's 1. */
+private const val TABLE_FIELD_WEIGHT = 0.45f
 
 /** Whether the list row at [indexInGroup] carries the zebra tint: every second row, the group's first one plain. */
 internal fun zebraStriped(indexInGroup: Int): Boolean = indexInGroup % 2 == 1
@@ -1328,13 +1350,13 @@ private val ListRowShape get() = RoundedCornerShape(12.dp.themed)
 private fun GameTile(
     rom: Rom, romMeta: RomMeta?, m: ViewMode, striped: Boolean,
     isPicked: Boolean, chosen: Boolean, selecting: Boolean,
-    zoom: Boolean, cartCaption: Int?, coverCaption: Int?, table: Boolean, playtime: Long, listSize: ListSize,
+    zoom: Boolean, cartCaption: Int?, coverCaption: Int?, table: Boolean, playtime: Long, listSize: ListSize, fields: TableFields,
     firstKey: String?, heldGame: MutableState<String?>, focusedRom: MutableState<String?>, pick: TilePick,
     onOpen: (String) -> Unit,
 ) {
     val lib = LocalActions.current.app.library
     val open = { onOpen(rom.key) }
-    val focus = Modifier.holdsGame(rom.key, heldGame).restorableFocus(rom.key, focusedRom, initial = rom.key == firstKey).pickedRing(isPicked, outset = m != ViewMode.List).paneOpener(isPicked)
+    val focus = Modifier.holdsGame(rom.key, heldGame).restorableFocus(rom.key, focusedRom, initial = rom.key == firstKey).pickedRing(isPicked, outset = m != ViewMode.Table).paneOpener(isPicked)
     var lit by remember { mutableStateOf(false) }
     when (m) {
         ViewMode.Carts -> CappedCell(GridSpec.Carts.takeUnless { zoom }) {
@@ -1364,7 +1386,7 @@ private fun GameTile(
                 if (caption != null) GameName(rom.title, style = Type.Caption.copy(color = captionColor(selecting, chosen), fontSize = caption.sp), focused = lit, modifier = Modifier.padding(top = 6.dp).fillMaxWidth())
             }
         }
-        ViewMode.List -> if (table) TableRow(rom, playtime, romMeta?.lastPlayed ?: 0L, romMeta?.favorite == true, focus, pick, open, striped && !isPicked)
+        ViewMode.Table -> if (table) TableRow(rom, playtime, romMeta?.lastPlayed ?: 0L, romMeta?.favorite == true, romMeta?.info.orEmpty(), fields, focus, pick, open, striped && !isPicked)
         else Row(
             Modifier.fillMaxWidth().gamepadFocus(corner = 12.dp.themed, background = if (chosen) Oe.AccentSoft else null) { lit = it }.then(focus).pickable(pick, rom.key, open)
                 .listRowBackground(chosen, striped && !isPicked, selecting)
@@ -1380,7 +1402,14 @@ private fun GameTile(
                 // One line scrolls when it does not fit (issue 869); the large rows wrap to two lines instead.
                 if (listSize.titleLines == 1) GameName(rom.title, style = titleStyle, focused = lit)
                 else Text(rom.title, style = titleStyle, maxLines = listSize.titleLines, overflow = TextOverflow.Ellipsis)
-                Text(rom.console.displayName, style = Type.Small.copy(fontSize = listSize.subtitleSp.sp))
+                // The fields the player picked for the table (issue 1028), one line each; none, the console as before.
+                if (fields.keys.isEmpty()) Text(rom.console.displayName, style = Type.Small.copy(fontSize = listSize.subtitleSp.sp))
+                else fields.keys.forEach { f ->
+                    Text(
+                        stringResource(R.string.library_field_line, stringResource(gameInfoLabel(f)), tableValue(romMeta?.info.orEmpty(), f)),
+                        style = Type.Small.copy(fontSize = listSize.subtitleSp.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (romMeta?.favorite == true) Icon(Icons.Star, Oe.Star, 16.dp, filled = true)
         }
@@ -1520,7 +1549,7 @@ private class ZoomPill(val mode: ViewMode, val value: Int)
 /** A step's name: "3 columns" in the grid views, the row size in the list. */
 @Composable
 private fun zoomStepName(mode: ViewMode, value: Int): String = when (mode) {
-    ViewMode.List -> stringResource(listSizeName(ListSize.entries[value]))
+    ViewMode.Table -> stringResource(listSizeName(ListSize.entries[value]))
     else -> countString(R.plurals.library_size_columns, value, value)
 }
 
@@ -1609,7 +1638,7 @@ private fun SizeButton(mode: ViewMode, current: Int, onPick: (Int) -> Unit, modi
         val opener = LocalPadScope.current
         // Not keyed on [open]: a new scope while the menu animates out would land focus in the closing popup.
         val menuScope = remember { PadScope() }
-        val steps = if (mode == ViewMode.List) ListSize.entries.map { it.ordinal } else (ZOOM_MIN_COLUMNS..ZOOM_MAX_COLUMNS).toList()
+        val steps = if (mode == ViewMode.Table) ListSize.entries.map { it.ordinal } else (ZOOM_MIN_COLUMNS..ZOOM_MAX_COLUMNS).toList()
         CompositionLocalProvider(LocalPadScope provides menuScope) { androidx.compose.material3.DropdownMenu(
             open, { open = false }, Modifier.padPopup(menuScope, opener) { open = false }, containerColor = Oe.Surface2,
         ) {
@@ -2066,6 +2095,42 @@ private fun SortButton(sort: SortMode, onPick: (SortMode) -> Unit) {
     }
 }
 
+/**
+ * The Table view's field menu (issue 1028): the metadata fields a row shows under the title, up to two, kept as a
+ * setting. The title is always there; with two ticked the others wait until one is unticked.
+ */
+@Composable
+private fun FieldsButton(fields: List<String>, onToggle: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val opener = LocalPadScope.current
+    val menuScope = remember { PadScope() }
+    Box {
+        RoundIconButton(Icons.Sliders, stringResource(R.string.library_fields), { open = true })
+        CompositionLocalProvider(LocalPadScope provides menuScope) { androidx.compose.material3.DropdownMenu(
+            open, { open = false }, Modifier.padPopup(menuScope, opener) { open = false }, containerColor = Oe.Surface2,
+        ) {
+            Text(stringResource(R.string.library_fields_heading), style = Type.SectionCaps, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp).semantics { heading() })
+            Text(
+                stringResource(R.string.library_fields_title) + " · " + stringResource(R.string.library_fields_limit),
+                style = Type.Small, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+            )
+            val full = fields.size >= GameInfo.MAX_TABLE_FIELDS
+            GameInfo.TABLE_FIELDS.forEach { f ->
+                val on = f in fields
+                val usable = on || !full
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(gameInfoLabel(f)), style = Type.Body.copy(color = if (on) Oe.AccentOnSoft else if (usable) Oe.Text else Oe.Muted)) },
+                    trailingIcon = { if (on) Icon(Icons.Check, Oe.AccentOnSoft, 18.dp) },
+                    enabled = usable,
+                    modifier = Modifier.gamepadFocus(corner = 0.dp.themed, background = if (on) Oe.AccentSoft else null).semantics { selected = on },
+                    // Stays open: picking two is one visit.
+                    onClick = { onToggle(f) },
+                )
+            }
+        } }
+    }
+}
+
 /** The facets (issue 927): a chip per flag with its count, lit while on, any of them together, and Clear when any is. */
 @Composable
 private fun FlagChips(flags: Set<LibraryFlag>, counts: Map<LibraryFlag, Int>, modifier: Modifier, onToggle: (LibraryFlag) -> Unit, onClear: () -> Unit) {
@@ -2195,11 +2260,16 @@ private fun FavBadge(modifier: Modifier = Modifier) {
 private fun ViewToggle(mode: ViewMode, onChange: (ViewMode) -> Unit) {
     // A shaped background, not a clip: a clip would cut the focused button's ring.
     Row(Modifier.background(Oe.Surface, RoundedCornerShape(12.dp.themed)).padding(TogglePillInset), horizontalArrangement = Arrangement.spacedBy(ToggleSpacing)) {
-        listOf(ViewMode.Carts to Icons.Cart, ViewMode.Covers to Icons.Grid, ViewMode.List to Icons.List).forEach { (m, icon) ->
+        listOf(
+            Triple(ViewMode.Carts, Icons.Cart, R.string.library_view_carts),
+            Triple(ViewMode.Covers, Icons.Grid, R.string.library_view_covers),
+            Triple(ViewMode.Table, Icons.List, R.string.library_view_table),
+        ).forEach { (m, icon, name) ->
             val on = m == mode
+            val label = stringResource(name)
             Box(
                 Modifier.size(padSize(ToggleSize, ToggleSizePad)).gamepadFocus(corner = 9.dp.themed, background = if (on) Oe.Raised else Color.Transparent).clip(RoundedCornerShape(9.dp.themed))
-                    .clickable(role = Role.Tab) { onChange(m) },
+                    .clickable(role = Role.Tab, onClickLabel = label) { onChange(m) }.semantics { contentDescription = label; selected = on },
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, if (on) Oe.Text else Oe.Muted, 18.dp) }
         }

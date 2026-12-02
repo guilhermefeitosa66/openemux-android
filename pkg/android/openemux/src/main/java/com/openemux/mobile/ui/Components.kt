@@ -559,6 +559,8 @@ fun OeTextField(
     contentType: ContentType? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** More than one: a field of a few paragraphs (a game's notes, issue 1028), at least this many lines tall. */
+    minLines: Int = 1,
 ) {
     val interaction = remember { MutableInteractionSource() }
     OeFieldFrame(label, isError, interaction, modifier, trailing = {
@@ -574,7 +576,8 @@ fun OeTextField(
             value, onChange,
             fieldModifier.let { m -> if (contentType != null) m.semantics { this.contentType = contentType } else m },
             readOnly = readOnly,
-            singleLine = true,
+            singleLine = minLines == 1,
+            minLines = minLines,
             textStyle = Type.Body,
             cursorBrush = SolidColor(Oe.AccentText),
             visualTransformation = if (password && !revealed) PasswordVisualTransformation() else VisualTransformation.None,

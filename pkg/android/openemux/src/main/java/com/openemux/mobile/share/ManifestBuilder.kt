@@ -3,6 +3,7 @@ package com.openemux.mobile.share
 import android.util.Log
 import com.openemux.mobile.data.CART_COLORS
 import com.openemux.mobile.data.Covers
+import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.SHADERS
 import com.openemux.mobile.data.biosFilesIn
@@ -126,6 +127,8 @@ class ManifestBuilder(
     private fun metadata(rom: Rom): JSONObject? {
         val meta = library.romMeta(rom.key)
         val json = JSONObject()
+        // What the player knows about the game (issue 1028), as the desktop sends it: only the fields with a value.
+        if (GameInfo.cleanFields(meta.info).isNotEmpty()) json.put("info", GameInfo.toJson(meta.info))
         if (meta.favorite) json.put("favorite", true)
         meta.color?.takeIf { color -> color != "default" && CART_COLORS.any { it.id == color } }?.let { json.put("cartridge_color", it) }
         meta.core?.let { id -> rom.console.cores.firstOrNull { it.id == id } }
