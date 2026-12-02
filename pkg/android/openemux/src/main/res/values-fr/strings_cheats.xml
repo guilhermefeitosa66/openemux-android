@@ -5,10 +5,12 @@
     <string name="cheats_none">Aucun code de triche</string>
     <plurals name="cheats_summary_off">
         <item quantity="one">%1$d code, aucun activé</item>
+        <item quantity="many">%1$d codes, aucun activé</item>
         <item quantity="other">%1$d codes, aucun activé</item>
     </plurals>
     <plurals name="cheats_summary_enabled">
         <item quantity="one">%1$d activé</item>
+        <item quantity="many">%1$d activés</item>
         <item quantity="other">%1$d activés</item>
     </plurals>
     <string name="cheats_hardcore_off">Désactivés en hardcore</string>
@@ -31,10 +33,12 @@
     <string name="cheats_import_none">Aucun code trouvé dans ce fichier</string>
     <plurals name="cheats_import_done">
         <item quantity="one">%1$d code importé</item>
+        <item quantity="many">%1$d codes importés</item>
         <item quantity="other">%1$d codes importés</item>
     </plurals>
     <plurals name="cheats_import_skipped">
         <item quantity="one">%1$d ignoré sans code</item>
+        <item quantity="many">%1$d ignorés sans code</item>
         <item quantity="other">%1$d ignorés sans code</item>
     </plurals>
     <string name="cheats_import_full">%1$d laissés de côté, un jeu en garde au plus %2$d</string>

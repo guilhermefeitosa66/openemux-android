@@ -5,10 +5,12 @@
     <string name="cheats_none">Sin trucos</string>
     <plurals name="cheats_summary_off">
         <item quantity="one">%1$d truco, ninguno activado</item>
+        <item quantity="many">%1$d trucos, ninguno activado</item>
         <item quantity="other">%1$d trucos, ninguno activado</item>
     </plurals>
     <plurals name="cheats_summary_enabled">
         <item quantity="one">%1$d activado</item>
+        <item quantity="many">%1$d activados</item>
         <item quantity="other">%1$d activados</item>
     </plurals>
     <string name="cheats_hardcore_off">Desactivados en hardcore</string>
@@ -31,10 +33,12 @@
     <string name="cheats_import_none">No se encontraron trucos en este archivo</string>
     <plurals name="cheats_import_done">
         <item quantity="one">%1$d truco importado</item>
+        <item quantity="many">%1$d trucos importados</item>
         <item quantity="other">%1$d trucos importados</item>
     </plurals>
     <plurals name="cheats_import_skipped">
         <item quantity="one">%1$d omitido sin código</item>
+        <item quantity="many">%1$d omitidos sin código</item>
         <item quantity="other">%1$d omitidos sin código</item>
     </plurals>
     <string name="cheats_import_full">%1$d quedaron fuera, un juego guarda como máximo %2$d</string>
