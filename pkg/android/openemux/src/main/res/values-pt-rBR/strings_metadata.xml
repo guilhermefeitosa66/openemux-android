@@ -36,6 +36,7 @@
     <string name="library_fields_limit">Até dois de cada vez</string>
     <plurals name="metadata_row_fields">
         <item quantity="one">%d campo</item>
+        <item quantity="many">%d campos</item>
         <item quantity="other">%d campos</item>
     </plurals>
 </resources>

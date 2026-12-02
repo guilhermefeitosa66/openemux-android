@@ -1258,7 +1258,9 @@ private fun Modifier.pickedRing(picked: Boolean, outset: Boolean): Modifier =
 private fun TableHeader(fields: TableFields) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
         val caps = Type.Tag.copy(color = Oe.Muted, fontSize = 12.sp, letterSpacing = 1.sp)
-        Text(stringResource(R.string.library_col_game).uppercase(), style = caps, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        // Laid out as a row is (the art's fixed width, then the title's share), so the picked columns line up.
+        Text(stringResource(R.string.library_col_game).uppercase(), style = caps, maxLines = 1, softWrap = false, modifier = Modifier.width(76.dp).padding(start = 4.dp))
+        Spacer(Modifier.weight(1f))
         // The metadata fields the player picked (issue 1028), between the game and its time played.
         fields.keys.forEach { f ->
             Text(stringResource(gameInfoLabel(f)).uppercase(), style = caps, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(TABLE_FIELD_WEIGHT).padding(end = 10.dp))

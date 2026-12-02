@@ -36,6 +36,7 @@
     <string name="library_fields_limit">Deux au maximum</string>
     <plurals name="metadata_row_fields">
         <item quantity="one">%d champ</item>
+        <item quantity="many">%d champs</item>
         <item quantity="other">%d champs</item>
     </plurals>
 </resources>
