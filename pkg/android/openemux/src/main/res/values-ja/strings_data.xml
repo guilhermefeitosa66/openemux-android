@@ -27,6 +27,9 @@
     <string name="data_setup_timeout">%1$s のダウンロード中に接続が切れたか、遅くなりすぎました。</string>
     <string name="data_setup_http">%1$s のダウンロード中に RetroArch のサーバーが %2$s を返しました。</string>
     <string name="data_setup_failed">%1$s をダウンロードできませんでした: %2$s。</string>
+    <string name="data_setup_unavailable">この端末向けの %1$s のビルドはありません (%2$s)。</string>
+    <string name="data_setup_mismatch">%1$s はチェックサムが一致しなかったため、インストールしませんでした。</string>
+    <string name="data_setup_http_cores">%1$s のダウンロード中に GitHub が %2$s を返しました。</string>
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" または "</string>
@@ -59,6 +62,9 @@
     <string name="data_core_parallel_n64">もう一方で動かないゲーム向けの代替。</string>
     <string name="data_core_desmume">互換性が高く安定。</string>
     <string name="data_core_melonds">高精度。公式 BIOS とファームウェアを使えます。</string>
+    <string name="data_core_pokedaisy_gb">mGBA に PokeDaisy のライブコンパニオン付き: 手持ち、バッグ、図鑑、マップ、バトル。選んだときにダウンロードします。</string>
+    <string name="data_core_pokedaisy_gba">armGBA に PokeDaisy のライブコンパニオン付き: 手持ち、バッグ、図鑑、マップ、バトル。選んだときにダウンロードします。</string>
+    <string name="data_core_pokedaisy_ds">DSperate に PokeDaisy のライブコンパニオン付き: 手持ち、バッグ、図鑑、マップ、バトル。選んだときにダウンロードします。</string>
     <string name="data_core_dolphin">非常に高性能なデバイスが必要です。</string>
     <string name="data_core_o2em">Odyssey2 と Videopac。</string>
     <string name="data_core_picodrive">Mega Drive、32X、Sega CD。</string>

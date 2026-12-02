@@ -143,6 +143,9 @@
     <string name="detail_files_restore_text">Der jetzt verwendete Spielstand wird an seiner Stelle aufbewahrt, damit du zurückwechseln kannst.</string>
     <string name="detail_files_restore_confirm">Wiederherstellen</string>
     <string name="detail_core_sheet_title">Kern für diese ROM</string>
+    <string name="detail_core_downloading">Wird heruntergeladen… %1$s</string>
+    <string name="detail_core_installed">%1$s installiert.</string>
+    <string name="detail_core_install_failed">%1$s konnte nicht installiert werden. %2$s</string>
     <string name="detail_console_default">Konsolenstandard</string>
     <string name="detail_core_default_desc">Aktuell %1$s. Ändert sich der Standard für %2$s, folgt diese ROM.</string>
     <string name="detail_pin_for_rom">ODER NUR FÜR DIESE ROM FESTLEGEN</string>

@@ -24,6 +24,7 @@ import com.openemux.mobile.data.Importer
 import com.openemux.mobile.data.Labels
 import com.openemux.mobile.data.Library
 import com.openemux.mobile.data.Paths
+import com.openemux.mobile.data.CorePicks
 import com.openemux.mobile.data.Setup
 import com.openemux.mobile.data.UpdateStore
 import com.openemux.mobile.launch.GameLauncher
@@ -77,6 +78,10 @@ class OpenEmuxApp : Application() {
     lateinit var importer: Importer
         private set
     lateinit var setup: Setup
+        private set
+
+    /** Core choices that download their core first (PokeDaisy's, issue 1030); on the main thread. */
+    lateinit var corePicks: CorePicks
         private set
     lateinit var achievements: AchievementsStore
         private set
@@ -154,10 +159,18 @@ class OpenEmuxApp : Application() {
         appScope.launch(Dispatchers.IO) { ArtImages.clearScratch(this@OpenEmuxApp) }
         achievements = AchievementsStore(this, File(library.paths.launch, "current/retroarch.cfg"))
         setup = Setup(library.paths)
+        corePicks = CorePicks(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), setup::coreInstalled) { core, progress ->
+            setup.ensureCore(core, progress)
+        }
         launcher = GameLauncher(this, library, covers, labels, achievements, setup)
         importer = Importer(this, library)
         // The core info files come down on their own at first run; the cores wait for their first launch (issue 922).
-        appScope.launch { setup.ensureInfo(); setup.refresh() }
+        appScope.launch {
+            setup.ensureInfo()
+            setup.refresh()
+            // A PokeDaisy core the release has rebuilt is replaced, verified like the first time; quiet on failure.
+            if (setup.extra.anyInstalled()) setup.extra.updateInstalled()
+        }
         backup = BackupManager(this, library)
         shareNotifications = ShareNotifications(this).also { it.createChannels() }
         updates = UpdateStore.create(this)

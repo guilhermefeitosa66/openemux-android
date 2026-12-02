@@ -1,5 +1,6 @@
 package com.openemux.mobile.ui
 
+import com.openemux.mobile.data.CorePicks
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -485,6 +486,9 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
     val roms by lib.roms.collectAsState()
     val settings = lib.consoleSettings(console)
     val own = remember(meta, roms) { lib.romsWithOwnCore(console) }
+    val context = LocalContext.current
+    val picks = a.app.corePicks
+    val coreTarget = CorePicks.console(console)
     val count = roms.count { it.console == console }
     var colorSheet by remember { mutableStateOf(false) }
     var ownSheet by remember { mutableStateOf(false) }
@@ -515,8 +519,9 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             console.cores.forEach { c ->
                 RadioCard(
-                    settings.core == c.id, c.name, stringResource(c.description),
-                    onClick = { lib.updateConsole(console) { it.copy(core = c.id) } },
+                    settings.core == c.id, c.name, corePickProgress(picks, coreTarget, c) ?: stringResource(c.description),
+                    // A PokeDaisy core is downloaded before it becomes the default (issue 1030).
+                    onClick = { pickCore(context, picks, coreTarget, c) { lib.updateConsole(console) { it.copy(core = c.id) } } },
                     badge = if (c.recommended) stringResource(R.string.settings_recommended) else null,
                 )
             }

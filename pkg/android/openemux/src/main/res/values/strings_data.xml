@@ -27,6 +27,9 @@
     <string name="data_setup_timeout">The connection dropped or got too slow while downloading %1$s.</string>
     <string name="data_setup_http">The RetroArch server answered %2$s while downloading %1$s.</string>
     <string name="data_setup_failed">Couldn\'t download %1$s: %2$s.</string>
+    <string name="data_setup_unavailable">There\'s no build of %1$s for this device (%2$s).</string>
+    <string name="data_setup_mismatch">%1$s didn\'t match its checksum, so it wasn\'t installed.</string>
+    <string name="data_setup_http_cores">GitHub answered %2$s while downloading %1$s.</string>
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" or "</string>
@@ -59,6 +62,9 @@
     <string name="data_core_parallel_n64">An alternative, for games that fail on the other one.</string>
     <string name="data_core_desmume">Compatible and stable.</string>
     <string name="data_core_melonds">Accurate. Takes the official BIOS and firmware.</string>
+    <string name="data_core_pokedaisy_gb">mGBA with PokeDaisy\'s live companion: party, bag, Pokédex, map and battles. Downloaded when you choose it.</string>
+    <string name="data_core_pokedaisy_gba">armGBA with PokeDaisy\'s live companion: party, bag, Pokédex, map and battles. Downloaded when you choose it.</string>
+    <string name="data_core_pokedaisy_ds">DSperate with PokeDaisy\'s live companion: party, bag, Pokédex, map and battles. Downloaded when you choose it.</string>
     <string name="data_core_dolphin">Needs a very powerful device.</string>
     <string name="data_core_o2em">Odyssey2 and Videopac.</string>
     <string name="data_core_picodrive">Mega Drive, 32X and Sega CD.</string>

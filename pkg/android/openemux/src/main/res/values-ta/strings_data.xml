@@ -27,6 +27,9 @@
     <string name="data_setup_timeout">%1$s பதிவிறக்கும்போது இணைப்பு துண்டிக்கப்பட்டது அல்லது மிக மெதுவானது.</string>
     <string name="data_setup_http">%1$s பதிவிறக்கும்போது RetroArch சேவையகம் %2$s என்று பதிலளித்தது.</string>
     <string name="data_setup_failed">%1$s ஐப் பதிவிறக்க முடியவில்லை: %2$s.</string>
+    <string name="data_setup_unavailable">இந்தச் சாதனத்துக்கான %1$s பதிப்பு இல்லை (%2$s).</string>
+    <string name="data_setup_mismatch">%1$s அதன் checksum-உடன் பொருந்தவில்லை, அதனால் நிறுவப்படவில்லை.</string>
+    <string name="data_setup_http_cores">%1$s ஐப் பதிவிறக்கும்போது GitHub %2$s என்று பதிலளித்தது.</string>
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" அல்லது "</string>
@@ -59,6 +62,9 @@
     <string name="data_core_parallel_n64">மற்றதில் தோல்வியடையும் விளையாட்டுகளுக்கு ஒரு மாற்று.</string>
     <string name="data_core_desmume">இணக்கமானது, நிலையானது.</string>
     <string name="data_core_melonds">துல்லியமானது. அதிகாரப்பூர்வ BIOS மற்றும் firmware-ஐ ஏற்கும்.</string>
+    <string name="data_core_pokedaisy_gb">PokeDaisy-யின் நேரலை துணையுடன் mGBA: அணி, பை, Pokédex, வரைபடம், சண்டைகள். நீங்கள் தேர்ந்தெடுக்கும்போது பதிவிறக்கப்படும்.</string>
+    <string name="data_core_pokedaisy_gba">PokeDaisy-யின் நேரலை துணையுடன் armGBA: அணி, பை, Pokédex, வரைபடம், சண்டைகள். நீங்கள் தேர்ந்தெடுக்கும்போது பதிவிறக்கப்படும்.</string>
+    <string name="data_core_pokedaisy_ds">PokeDaisy-யின் நேரலை துணையுடன் DSperate: அணி, பை, Pokédex, வரைபடம், சண்டைகள். நீங்கள் தேர்ந்தெடுக்கும்போது பதிவிறக்கப்படும்.</string>
     <string name="data_core_dolphin">மிகச் சக்திவாய்ந்த சாதனம் தேவை.</string>
     <string name="data_core_o2em">Odyssey2 மற்றும் Videopac.</string>
     <string name="data_core_picodrive">Mega Drive, 32X மற்றும் Sega CD.</string>

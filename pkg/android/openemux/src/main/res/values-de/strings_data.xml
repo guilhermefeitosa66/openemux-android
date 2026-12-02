@@ -27,6 +27,9 @@
     <string name="data_setup_timeout">Die Verbindung ist beim Herunterladen von %1$s abgebrochen oder zu langsam geworden.</string>
     <string name="data_setup_http">Der RetroArch-Server hat beim Herunterladen von %1$s mit %2$s geantwortet.</string>
     <string name="data_setup_failed">%1$s konnte nicht heruntergeladen werden: %2$s.</string>
+    <string name="data_setup_unavailable">Für dieses Gerät gibt es keinen Build von %1$s (%2$s).</string>
+    <string name="data_setup_mismatch">%1$s stimmte nicht mit seiner Prüfsumme überein und wurde nicht installiert.</string>
+    <string name="data_setup_http_cores">GitHub antwortete %2$s beim Herunterladen von %1$s.</string>
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" oder "</string>
@@ -59,6 +62,9 @@
     <string name="data_core_parallel_n64">Eine Alternative für Spiele, die mit dem anderen nicht laufen.</string>
     <string name="data_core_desmume">Kompatibel und stabil.</string>
     <string name="data_core_melonds">Genau. Nutzt das offizielle BIOS und die Firmware.</string>
+    <string name="data_core_pokedaisy_gb">mGBA mit PokeDaisys Live-Begleiter: Team, Beutel, Pokédex, Karte und Kämpfe. Wird heruntergeladen, wenn du ihn wählst.</string>
+    <string name="data_core_pokedaisy_gba">armGBA mit PokeDaisys Live-Begleiter: Team, Beutel, Pokédex, Karte und Kämpfe. Wird heruntergeladen, wenn du ihn wählst.</string>
+    <string name="data_core_pokedaisy_ds">DSperate mit PokeDaisys Live-Begleiter: Team, Beutel, Pokédex, Karte und Kämpfe. Wird heruntergeladen, wenn du ihn wählst.</string>
     <string name="data_core_dolphin">Braucht ein sehr starkes Gerät.</string>
     <string name="data_core_o2em">Odyssey2 und Videopac.</string>
     <string name="data_core_picodrive">Mega Drive, 32X und Sega CD.</string>

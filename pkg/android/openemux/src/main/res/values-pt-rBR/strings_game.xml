@@ -143,6 +143,9 @@
     <string name="detail_files_restore_text">O save em uso agora fica guardado no lugar dele, para você poder voltar.</string>
     <string name="detail_files_restore_confirm">Restaurar</string>
     <string name="detail_core_sheet_title">Core desta ROM</string>
+    <string name="detail_core_downloading">Baixando… %1$s</string>
+    <string name="detail_core_installed">%1$s instalado.</string>
+    <string name="detail_core_install_failed">Não foi possível instalar %1$s. %2$s</string>
     <string name="detail_console_default">Padrão do console</string>
     <string name="detail_core_default_desc">Hoje é o %1$s. Se o padrão do %2$s mudar, esta ROM muda junto.</string>
     <string name="detail_pin_for_rom">OU FIXAR SÓ NESTA ROM</string>
