@@ -333,7 +333,7 @@ private fun CheatSheet(cheat: Cheat?, console: Console, number: Int, onClose: ()
             OeTextField(stringResource(R.string.cheats_codes), codes, { codes = it }, Modifier.fillMaxWidth(), minLines = 4)
             Text(
                 if (formats.isEmpty()) stringResource(R.string.cheats_formats_unknown)
-                else stringResource(R.string.cheats_formats, console.fullName, formats.joinToString(", ")),
+                else stringResource(R.string.cheats_formats, console.displayName, formats.joinToString(", ")),
                 style = Type.Small,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
