@@ -1,0 +1,217 @@
+package com.openemux.mobile.data
+
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
+
+/**
+ * Brings the library's RetroAchievements data up to date (issue 1041; the desktop's `achievements_sync.py`).
+ *
+ * [runRefresh] hashes what is new, fetches the game list of each console the library holds when its copy is old,
+ * then the user's progress; [refreshGame] fetches one game's list. A failure keeps what the cache had: offline, the
+ * library goes on showing the last answer. Cancelling the coroutine stops a run between two steps.
+ */
+object AchievementsSync {
+    /** How long a console's list is trusted: it changes when a set is published, rarely next to app starts. */
+    const val INDEX_TTL_MS = 7L * 24 * 3600 * 1000
+
+    /** How long the user's progress is trusted on start; the end of a session and a manual refresh do not wait. */
+    const val PROGRESS_TTL_MS = 15L * 60 * 1000
+
+    /** How long a game's list is trusted when its page opens. */
+    const val DETAIL_TTL_MS = 15L * 60 * 1000
+
+    /** True when the library may show achievements: signed in, with a key. */
+    fun libraryEnabled(state: AchievementsState): Boolean = state.libraryEnabled
+
+    /**
+     * Hashes every ROM of a console RetroAchievements knows; returns the RetroAchievements console ids present.
+     * Unchanged files are not read again; files gone from the library are forgotten.
+     */
+    suspend fun hashRoms(cache: AchievementsCache, roms: List<Rom>): Set<Int> {
+        val consoles = HashSet<Int>()
+        var hashed = false
+        for (rom in roms) {
+            coroutineContext.ensureActive()
+            val consoleId = CheevosHash.RA_CONSOLE_IDS[rom.console.id] ?: continue
+            if (!CheevosHash.isSupported(rom.console.id)) continue
+            val file = rom.file
+            if (!file.isFile) continue
+            consoles += consoleId
+            val size = file.length()
+            val mtime = file.lastModified()
+            val (known, _) = cache.hashFor(file.path, size, mtime)
+            if (!known) {
+                cache.rememberHash(file.path, consoleId, size, mtime, CheevosHash.gameHash(file, rom.console.id, rom.console.extensions))
+                hashed = true
+            }
+        }
+        if (hashed) cache.markChanged()
+        if (cache.keepOnly(roms.mapTo(HashSet()) { it.file.path }) || hashed) cache.save()
+        return consoles
+    }
+
+    /**
+     * Brings the cache up to date for [roms]; null when it went through, the error otherwise. [force] asks for the
+     * user's progress even when the copy is recent. [current] is asked after every answer: false (the account
+     * changed while it was on its way) drops it rather than writing another account's unlocks.
+     */
+    suspend fun runRefresh(
+        cache: AchievementsCache,
+        client: RaWebApi,
+        roms: List<Rom>,
+        force: Boolean = false,
+        now: () -> Long = System::currentTimeMillis,
+        current: () -> Boolean = { true },
+    ): RaWebError? {
+        val consoles = hashRoms(cache, roms)
+        try {
+            for (console in consoles.sorted()) {
+                val age = cache.indexAge(console, now())
+                if (age != null && age in 0 until INDEX_TTL_MS) continue
+                val list = client.gameList(console)
+                if (!current()) return null
+                cache.setIndex(console, list, now())
+            }
+            val age = cache.progressAge(now())
+            if (force || age == null || age !in 0 until PROGRESS_TTL_MS) {
+                val progress = client.completionProgress()
+                if (!current()) return null
+                cache.setProgress(progress, now())
+            }
+        } catch (e: RaWebError) {
+            Log.i(TAG, "achievements refresh stopped: ${e.message}")
+            return e
+        } finally {
+            cache.save()
+        }
+        return null
+    }
+
+    /** Fetches one game's list into the cache; null when it went through, the error otherwise. */
+    suspend fun refreshGame(
+        cache: AchievementsCache,
+        client: RaWebApi,
+        gameId: Int,
+        now: () -> Long = System::currentTimeMillis,
+        current: () -> Boolean = { true },
+    ): RaWebError? {
+        val detail = try {
+            client.gameProgress(gameId)
+        } catch (e: RaWebError) {
+            Log.i(TAG, "achievements of a game not refreshed: ${e.message}")
+            return e
+        }
+        if (!current()) return null
+        cache.setDetails(gameId, detail, now())
+        cache.save()
+        return null
+    }
+
+    /** `(earned, total)` points of a game's list. */
+    fun points(detail: RaGameDetail): Pair<Int, Int> {
+        var earned = 0
+        var total = 0
+        for (a in detail.achievements) {
+            total += a.points
+            if (a.unlocked) earned += a.points
+        }
+        return earned to total
+    }
+
+    /** The badges the game page shows in its row: unlocked ones, most recent first, then locked ones in order. */
+    fun badgeRow(detail: RaGameDetail, max: Int): List<RaAchievement> {
+        val unlocked = detail.achievements.filter { it.unlocked }.sortedByDescending { it.unlockedAt }
+        val locked = detail.achievements.filter { !it.unlocked }
+        return (unlocked + locked).take(max)
+    }
+
+    private const val TAG = "OpenEmux"
+}
+
+/**
+ * The app's single owner of the cache and the network for the library's achievements: one run at a time, one paced
+ * client per account. [state] is the account as it is now; [http] the app's GET.
+ */
+class AchievementsLibrary(
+    val cache: AchievementsCache,
+    private val state: () -> AchievementsState,
+    private val http: HttpGet,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val mutex = Mutex()
+    private var client: Pair<Pair<String, String>, RaWebApi>? = null
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    private val _keyRefused = MutableStateFlow(false)
+
+    /** True when the last answer refused the key (HTTP 401 or 403): Settings says so instead of "Key saved" alone. */
+    val keyRefused: StateFlow<Boolean> = _keyRefused.asStateFlow()
+
+    private fun noted(error: RaWebError?): RaWebError? {
+        when {
+            error == null -> _keyRefused.value = false
+            error.status == 401 || error.status == 403 -> _keyRefused.value = true
+        }
+        return error
+    }
+
+    private fun account(s: AchievementsState) = s.username to s.webApiKey
+
+    private fun clientFor(s: AchievementsState): RaWebApi {
+        val key = account(s)
+        client?.let { (k, c) -> if (k == key) return c }
+        return RaWebApi(s.username, s.webApiKey, http).also { client = key to it }
+    }
+
+    /** The progress of the ROM at [path], or null; null too when the feature is off. */
+    fun progress(path: String): RaProgress? = if (state().libraryEnabled) cache.progressFor(path) else null
+
+    /** Brings the library up to date; null when it went through or the feature is off, the error otherwise. */
+    suspend fun refresh(roms: List<Rom>, force: Boolean = false): RaWebError? = withContext(Dispatchers.IO) {
+        val s = state()
+        if (!s.libraryEnabled) return@withContext null
+        mutex.withLock {
+            _refreshing.value = true
+            try {
+                noted(AchievementsSync.runRefresh(cache, clientFor(s), roms, force, now) { account(state()) == account(s) && state().libraryEnabled })
+            } finally {
+                _refreshing.value = false
+            }
+        }
+    }
+
+    /**
+     * Fetches the list of the game at [path] when it has a set and the copy is missing, older than
+     * [AchievementsSync.DETAIL_TTL_MS] or [force]d. Null when it went through or there was nothing to do.
+     */
+    suspend fun refreshGame(path: String, force: Boolean = false): RaWebError? = withContext(Dispatchers.IO) {
+        val s = state()
+        if (!s.libraryEnabled) return@withContext null
+        val id = cache.gameIdFor(path) ?: return@withContext null
+        val cached = cache.details(id)
+        if (!force && cached != null && now() - cached.fetchedAt in 0 until AchievementsSync.DETAIL_TTL_MS) return@withContext null
+        mutex.withLock {
+            noted(AchievementsSync.refreshGame(cache, clientFor(s), id, now) { account(state()) == account(s) && state().libraryEnabled })
+        }
+    }
+
+    /**
+     * The account went away: its progress goes with it. Waits for a run in flight, so its answer cannot land after
+     * the clearing; writes the file only when there was something to forget.
+     */
+    suspend fun signedOut() = mutex.withLock {
+        client = null
+        _keyRefused.value = false
+        if (cache.clearProgress()) cache.save()
+    }
+}

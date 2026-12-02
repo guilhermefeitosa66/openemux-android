@@ -84,7 +84,7 @@ import com.openemux.mobile.data.SaveState
 import com.openemux.mobile.data.shaderById
 import com.retroarch.R
 
-private enum class Sheet { None, Core, Shader, States, Skin, Metadata }
+private enum class Sheet { None, Core, Shader, States, Skin, Metadata, Achievements }
 
 /** One of the game's settings: what the list row or the tabletop tile shows, and what a tap opens. */
 private class Setting(val label: String, val value: String, val isDefault: Boolean, val onClick: (() -> Unit)?)
@@ -236,6 +236,8 @@ fun RomDetail(
             }
         }
     }
+    // RetroAchievements (issue 1041): after Play, before the save states; nothing without a set or the feature.
+    val achievements: @Composable (Modifier) -> Unit = { modifier -> AchievementsSection(rom, { sheet = Sheet.Achievements }, modifier) }
     val statesSection: @Composable (Int) -> Unit = { count ->
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -317,6 +319,7 @@ fun RomDetail(
         TabletopDeck {
             MarginFocusScroll { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp)) {
                 playButtons(54.dp, if (compact) 120.dp else 160.dp)
+                achievements(Modifier.padding(top = 18.dp))
                 Spacer(Modifier.height(18.dp))
                 statesSection(if (compact) 3 else 4)
                 Spacer(Modifier.height(18.dp))
@@ -370,6 +373,7 @@ fun RomDetail(
                 }
 
                 Box(Modifier.padding(horizontal = 20.dp)) { playButtons(52.dp, 120.dp) }
+                achievements(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
                 Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) { statesSection(3) }
 
                 if (rom.console.frame != null) Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) { colorBlock(false) }
@@ -399,6 +403,7 @@ fun RomDetail(
                     )
                 }
                 Box(Modifier.padding(top = 16.dp)) { playButtons(52.dp, 120.dp) }
+                achievements(Modifier.padding(top = 18.dp))
                 Box(Modifier.padding(top = 18.dp)) { statesSection(3) }
                 settingsCard(Modifier.padding(top = 16.dp))
                 Spacer(Modifier.height(TabBarHeight + 24.dp))
@@ -439,6 +444,7 @@ fun RomDetail(
                 // A focused row stops above the fade, not under it.
                 MarginFocusScroll(trailing = maxOf(FocusMargin, EndFade) + hintBarInset) { Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 12.dp, end = 20.dp, top = 12.dp)) {
                     playButtons(48.dp, 112.dp)
+                    achievements(Modifier.padding(top = 14.dp))
                     Box(Modifier.padding(top = 14.dp)) { statesSection(3) }
                     if (rom.console.frame != null) Box(Modifier.padding(top = 14.dp)) { colorBlock(true) }
                     Text(stringResource(R.string.detail_settings_for_game), style = Type.Section, modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
@@ -500,6 +506,7 @@ fun RomDetail(
                     }
                     // Restart never takes more than 40% of a narrow column from Continue.
                     Box(Modifier.padding(top = 22.dp)) { playButtons(56.dp, minOf(160.dp, right * 0.4f)) }
+                    achievements(Modifier.padding(top = 26.dp))
                     Box(Modifier.padding(top = 26.dp)) { statesSection(detailStatesCount(right.value)) }
                     Text(stringResource(R.string.detail_settings_for_game), style = Type.Section, modifier = Modifier.padding(top = 26.dp, bottom = 10.dp))
                     settingsCard(Modifier)
@@ -520,6 +527,7 @@ fun RomDetail(
         Sheet.Shader -> ShaderSheet(rom) { sheet = Sheet.None }
         Sheet.States -> StatesSheet(states, ::playState, ::deleteState) { sheet = Sheet.None }
         Sheet.Skin -> SkinSheet(lib, rom.console) { sheet = Sheet.None; skinRevision++ }
+        Sheet.Achievements -> AchievementsSheet(rom) { sheet = Sheet.None }
         Sheet.Metadata -> MetadataSheet(rom, onClose = { sheet = Sheet.None }) { renamed ->
             sheet = Sheet.None
             onRenamed?.invoke(renamed.key) ?: a.nav.navigate(Routes.rom(renamed.key)) { popUpTo(Routes.ROM) { inclusive = true } }

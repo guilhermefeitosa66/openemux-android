@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroAchievements progress in the library (issue 1041). -->
+<resources>
+    <string name="achievements_title">Logros</string>
+    <string name="achievements_unlocked">%1$d de %2$d desbloqueados</string>
+    <string name="achievements_unlocked_points">%1$d de %2$d desbloqueados · %3$d de %4$d puntos</string>
+    <string name="achievements_loading">Cargando logros…</string>
+    <string name="achievements_error">No se pudieron cargar los logros.</string>
+    <string name="achievements_retry">Reintentar</string>
+    <string name="achievements_refresh">Actualizar logros</string>
+    <string name="achievements_locked">Bloqueado</string>
+    <string name="achievements_hardcore_on">Modo hardcore · %1$s</string>
+    <string name="achievements_table_field">Logros</string>
+    <string name="achievements_table_value">%1$d/%2$d · %3$d %%</string>
+    <string name="achievements_table_mastered">%1$d/%2$d · Dominado</string>
+    <string name="library_flag_achievements">Con logros</string>
+    <string name="library_sort_completion">Progreso</string>
+    <string name="library_section_completion">Por progreso</string>
+    <string name="ra_library_section">Progreso en la biblioteca</string>
+    <string name="ra_web_api_key">Clave de la API web</string>
+    <string name="ra_web_api_key_hint">Muestra tu progreso en la biblioteca. Copia la clave de la sección «Keys» de tu configuración de RetroAchievements.</string>
+    <string name="ra_web_api_key_link">Abrir la configuración de RetroAchievements</string>
+    <string name="ra_web_api_key_save">Guardar clave</string>
+    <string name="ra_web_api_key_saved">Clave guardada</string>
+    <string name="ra_web_api_key_remove">Quitar</string>
+    <string name="ra_web_api_key_invalid">Eso no parece una clave de la API web. Cópiala de nuevo de la sección «Keys».</string>
+    <string name="ra_web_api_key_refused">RetroAchievements no aceptó esta clave. Quítala y cópiala de nuevo de la sección «Keys».</string>
+    <string name="ra_web_api_key_show">Mostrar clave</string>
+    <string name="ra_web_api_key_hide">Ocultar clave</string>
+    <plurals name="achievements_tile_description">
+        <item quantity="one">%1$d de %2$d logro</item>
+        <item quantity="many">%1$d de %2$d logros</item>
+        <item quantity="other">%1$d de %2$d logros</item>
+    </plurals>
+    <plurals name="achievements_points">
+        <item quantity="one">%1$d punto</item>
+        <item quantity="many">%1$d puntos</item>
+        <item quantity="other">%1$d puntos</item>
+    </plurals>
+</resources>

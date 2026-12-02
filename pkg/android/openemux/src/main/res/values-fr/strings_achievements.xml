@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroAchievements progress in the library (issue 1041). -->
+<resources>
+    <string name="achievements_title">Succès</string>
+    <string name="achievements_unlocked">%1$d sur %2$d débloqués</string>
+    <string name="achievements_unlocked_points">%1$d sur %2$d débloqués · %3$d sur %4$d points</string>
+    <string name="achievements_loading">Chargement des succès…</string>
+    <string name="achievements_error">Impossible de charger les succès.</string>
+    <string name="achievements_retry">Réessayer</string>
+    <string name="achievements_refresh">Actualiser les succès</string>
+    <string name="achievements_locked">Verrouillé</string>
+    <string name="achievements_hardcore_on">Mode hardcore · %1$s</string>
+    <string name="achievements_table_field">Succès</string>
+    <string name="achievements_table_value">%1$d/%2$d · %3$d %%</string>
+    <string name="achievements_table_mastered">%1$d/%2$d · Maîtrisé</string>
+    <string name="library_flag_achievements">Avec succès</string>
+    <string name="library_sort_completion">Progression</string>
+    <string name="library_section_completion">Par progression</string>
+    <string name="ra_library_section">Progression dans la bibliothèque</string>
+    <string name="ra_web_api_key">Clé de l’API Web</string>
+    <string name="ra_web_api_key_hint">Affiche votre progression dans la bibliothèque. Copiez la clé depuis la section « Keys » de vos réglages RetroAchievements.</string>
+    <string name="ra_web_api_key_link">Ouvrir les réglages RetroAchievements</string>
+    <string name="ra_web_api_key_save">Enregistrer la clé</string>
+    <string name="ra_web_api_key_saved">Clé enregistrée</string>
+    <string name="ra_web_api_key_remove">Retirer</string>
+    <string name="ra_web_api_key_invalid">Cela ne ressemble pas à une clé de l’API Web. Copiez-la de nouveau depuis la section « Keys ».</string>
+    <string name="ra_web_api_key_refused">RetroAchievements n’a pas accepté cette clé. Retirez-la et copiez-la de nouveau depuis la section « Keys ».</string>
+    <string name="ra_web_api_key_show">Afficher la clé</string>
+    <string name="ra_web_api_key_hide">Masquer la clé</string>
+    <plurals name="achievements_tile_description">
+        <item quantity="one">%1$d succès sur %2$d</item>
+        <item quantity="many">%1$d succès sur %2$d</item>
+        <item quantity="other">%1$d succès sur %2$d</item>
+    </plurals>
+    <plurals name="achievements_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="many">%1$d points</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+</resources>

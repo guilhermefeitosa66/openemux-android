@@ -63,12 +63,25 @@ internal object TableFieldsPref {
  * [GameInfo.MAX_TABLE_FIELDS]. Anything else (a hand-edited or a newer build's value) is dropped, never an error.
  */
 internal fun parseTableFields(stored: String?): List<String> =
-    stored.orEmpty().split(',').map { it.trim() }.filter { it in GameInfo.TABLE_FIELDS }.distinct().take(GameInfo.MAX_TABLE_FIELDS)
+    stored.orEmpty().split(',').map { it.trim() }.filter { it in TABLE_FIELD_KEYS }.distinct().take(GameInfo.MAX_TABLE_FIELDS)
+
+/** The Table view's RetroAchievements field (issue 1041): its value is the game's progress, not metadata. */
+internal const val ACHIEVEMENTS_FIELD = "achievements"
+
+/** Every field the Table view can show: the metadata ones, then the achievements. */
+internal val TABLE_FIELD_KEYS: List<String> = GameInfo.TABLE_FIELDS + ACHIEVEMENTS_FIELD
+
+/** The fields the picker offers: the achievements only while the library shows them. */
+internal fun tableFieldChoices(achievements: Boolean): List<String> = if (achievements) TABLE_FIELD_KEYS else GameInfo.TABLE_FIELDS
+
+/** The chosen fields as they show now: the achievements one stays chosen but hidden while the feature is off. */
+internal fun shownTableFields(chosen: List<String>, achievements: Boolean): List<String> =
+    if (achievements) chosen else chosen - ACHIEVEMENTS_FIELD
 
 /** [current] with [field] ticked or unticked; a third pick is refused, so the two already chosen stay. */
 internal fun toggleTableField(current: List<String>, field: String): List<String> = when {
     field in current -> current - field
-    current.size >= GameInfo.MAX_TABLE_FIELDS || field !in GameInfo.TABLE_FIELDS -> current
+    current.size >= GameInfo.MAX_TABLE_FIELDS || field !in TABLE_FIELD_KEYS -> current
     else -> current + field
 }
 
@@ -90,6 +103,7 @@ internal fun gameInfoLabel(field: String): Int = when (field) {
     "hack_author" -> R.string.metadata_field_hack_author
     "hack_version" -> R.string.metadata_field_hack_version
     "base_rom_version" -> R.string.metadata_field_base_rom_version
+    ACHIEVEMENTS_FIELD -> R.string.achievements_table_field
     else -> R.string.metadata_field_notes
 }
 
@@ -107,4 +121,5 @@ internal fun gameInfoSection(group: GameInfo.Group): Int = when (group) {
 internal data class TableFields(val keys: List<String>)
 
 /** What a row shows for [field] of a game with [info]: its value, or a dash so every row keeps its lines. */
-internal fun tableValue(info: Map<String, String>, field: String): String = info[field]?.takeIf { it.isNotBlank() } ?: "—"
+internal fun tableValue(info: Map<String, String>, field: String, achievements: String? = null): String =
+    (if (field == ACHIEVEMENTS_FIELD) achievements else info[field])?.takeIf { it.isNotBlank() } ?: "—"

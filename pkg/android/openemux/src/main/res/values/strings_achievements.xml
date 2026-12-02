@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroAchievements progress in the library (issue 1041). -->
+<resources>
+    <string name="achievements_title">Achievements</string>
+    <string name="achievements_unlocked">%1$d of %2$d unlocked</string>
+    <string name="achievements_unlocked_points">%1$d of %2$d unlocked · %3$d of %4$d points</string>
+    <string name="achievements_loading">Loading achievements…</string>
+    <string name="achievements_error">Achievements could not be loaded.</string>
+    <string name="achievements_retry">Retry</string>
+    <string name="achievements_refresh">Refresh achievements</string>
+    <string name="achievements_locked">Locked</string>
+    <string name="achievements_hardcore_on">Hardcore · %1$s</string>
+    <string name="achievements_table_field">Achievements</string>
+    <string name="achievements_table_value">%1$d/%2$d · %3$d%%</string>
+    <string name="achievements_table_mastered">%1$d/%2$d · Mastered</string>
+    <string name="library_flag_achievements">With achievements</string>
+    <string name="library_sort_completion">Completion</string>
+    <string name="library_section_completion">By completion</string>
+    <string name="ra_library_section">Progress in the library</string>
+    <string name="ra_web_api_key">Web API key</string>
+    <string name="ra_web_api_key_hint">Shows your progress in the library. Copy the key from the Keys section of your RetroAchievements settings.</string>
+    <string name="ra_web_api_key_link">Open RetroAchievements settings</string>
+    <string name="ra_web_api_key_save">Save key</string>
+    <string name="ra_web_api_key_saved">Key saved</string>
+    <string name="ra_web_api_key_remove">Remove</string>
+    <string name="ra_web_api_key_invalid">That does not look like a Web API key. Copy it again from the Keys section.</string>
+    <string name="ra_web_api_key_refused">RetroAchievements did not accept this key. Remove it and copy it again from the Keys section.</string>
+    <string name="ra_web_api_key_show">Show key</string>
+    <string name="ra_web_api_key_hide">Hide key</string>
+    <plurals name="achievements_tile_description">
+        <item quantity="one">%1$d of %2$d achievement</item>
+        <item quantity="other">%1$d of %2$d achievements</item>
+    </plurals>
+    <plurals name="achievements_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+</resources>

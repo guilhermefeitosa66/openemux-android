@@ -6,6 +6,7 @@
         <exclude domain="sharedpref" path="screenscraper.xml" />
         <exclude domain="file" path="launch" />
         <exclude domain="file" path="share" />
+        <exclude domain="file" path="achievements" />
         <exclude domain="file" path=".restore-staging" />
     </cloud-backup>
     <device-transfer>
@@ -13,6 +14,7 @@
         <exclude domain="sharedpref" path="screenscraper.xml" />
         <exclude domain="file" path="launch" />
         <exclude domain="file" path="share" />
+        <exclude domain="file" path="achievements" />
         <exclude domain="file" path=".restore-staging" />
     </device-transfer>
 </data-extraction-rules>

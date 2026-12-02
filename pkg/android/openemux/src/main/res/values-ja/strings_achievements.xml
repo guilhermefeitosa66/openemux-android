@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroAchievements progress in the library (issue 1041). -->
+<resources>
+    <string name="achievements_title">実績</string>
+    <string name="achievements_unlocked">%2$d 個中 %1$d 個解除</string>
+    <string name="achievements_unlocked_points">%2$d 個中 %1$d 個解除 · %4$d ポイント中 %3$d</string>
+    <string name="achievements_loading">実績を読み込み中…</string>
+    <string name="achievements_error">実績を読み込めませんでした。</string>
+    <string name="achievements_retry">再試行</string>
+    <string name="achievements_refresh">実績を更新</string>
+    <string name="achievements_locked">未解除</string>
+    <string name="achievements_hardcore_on">ハードコア · %1$s</string>
+    <string name="achievements_table_field">実績</string>
+    <string name="achievements_table_value">%1$d/%2$d · %3$d%%</string>
+    <string name="achievements_table_mastered">%1$d/%2$d · コンプリート</string>
+    <string name="library_flag_achievements">実績あり</string>
+    <string name="library_sort_completion">達成率</string>
+    <string name="library_section_completion">達成率順</string>
+    <string name="ra_library_section">ライブラリでの進捗</string>
+    <string name="ra_web_api_key">Web API キー</string>
+    <string name="ra_web_api_key_hint">ライブラリに進捗を表示します。RetroAchievements の設定の「Keys」欄からキーをコピーしてください。</string>
+    <string name="ra_web_api_key_link">RetroAchievements の設定を開く</string>
+    <string name="ra_web_api_key_save">キーを保存</string>
+    <string name="ra_web_api_key_saved">キーを保存しました</string>
+    <string name="ra_web_api_key_remove">削除</string>
+    <string name="ra_web_api_key_invalid">Web API キーではないようです。「Keys」欄からもう一度コピーしてください。</string>
+    <string name="ra_web_api_key_refused">RetroAchievements がこのキーを受け付けませんでした。削除して「Keys」欄からもう一度コピーしてください。</string>
+    <string name="ra_web_api_key_show">キーを表示</string>
+    <string name="ra_web_api_key_hide">キーを隠す</string>
+    <plurals name="achievements_tile_description">
+        <item quantity="other">%2$d 個中 %1$d 個の実績</item>
+    </plurals>
+    <plurals name="achievements_points">
+        <item quantity="other">%1$d ポイント</item>
+    </plurals>
+</resources>

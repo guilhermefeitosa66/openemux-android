@@ -212,6 +212,8 @@ fun OpenEmuxRoot() {
         val since = launchedAt
         launching = null
         launchedAt = 0L
+        // Back from a session: what it unlocked shows on the tile and the game's page (issue 1041).
+        if (back != null && since > 0) app.refreshAchievementsAfter(back)
         // Back from a game that ended on its own (issue 923): say so, with the engine's log, instead of the shelf alone.
         val last = lastLaunch
         if (back != null && since > 0 && last != null && stage == null) scope.launch {
@@ -280,7 +282,9 @@ fun OpenEmuxRoot() {
             // library is known. Nothing waits for the emulators any more (issue 922): they come down on demand.
             val loaded by app.library.loaded.collectAsState()
             ReportDrawnWhen { AppWindow.gate.open && loaded }
-            CompositionLocalProvider(LocalActions provides actions) {
+            // The library's achievements (issue 1041): every screen reads the same lookup, new with each answer.
+            val achievementLookup = rememberAchievementLookup(app)
+            CompositionLocalProvider(LocalActions provides actions, LocalAchievements provides achievementLookup) {
                 val entry by nav.currentBackStackEntryAsState()
                 val route = entry?.destination?.route
                 // App-wide buttons: Start opens Ajustes, L1/R1 walk the main tabs where a screen does not use them.
