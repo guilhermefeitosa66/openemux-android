@@ -100,15 +100,18 @@ fun CheatsScreen(key: String) {
             "X" to stringResource(R.string.cheats_add),
             "B" to stringResource(R.string.settings_hint_back),
         ),
-        x = { editing = -1 },
+        x = { if (cheats.size < Cheats.MAX_CHEATS_PER_GAME) editing = -1 },
         enabled = editing == null,
     )
 
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) cheatFiles.launch { importCheats(context, store::get, store::set, key, uri) }
+        val app = context.applicationContext
+        // A game renamed or removed while the file was read gets nothing: its key is gone.
+        if (uri != null) cheatFiles.launch { importCheats(app, key, uri, { a.app.library.roms.value.any { it.key == key } }, store::edit) }
     }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        if (uri != null) cheatFiles.launch { exportCheats(context, store.get(key), uri) }
+        val app = context.applicationContext
+        if (uri != null) cheatFiles.launch { exportCheats(app, store.get(key), uri) }
     }
     val importFile = { open.launch(arrayOf("*/*")) }
     val exportFile = { create.launch("${rom.baseName}.cht") }
@@ -135,10 +138,11 @@ fun CheatsScreen(key: String) {
                         if (i > 0) HorizontalDivider(color = Oe.Divider, thickness = 1.dp)
                         CheatRow(
                             cheat, first = i == 0, last = i == cheats.lastIndex,
-                            onToggle = { on -> store.set(key, cheats.toMutableList().also { it[i] = cheat.copy(enabled = on) }) },
+                            // Each change applies to the list as it is now, never to the one this row was drawn from.
+                            onToggle = { on -> store.edit(key) { list -> Cheats.replaced(list, i, cheat, cheat.copy(enabled = on)) } },
                             onEdit = { editing = i },
-                            onMove = { step -> store.set(key, Cheats.moved(cheats, i, step)) },
-                            onDelete = { store.set(key, cheats.filterIndexed { j, _ -> j != i }) },
+                            onMove = { step -> store.edit(key) { list -> if (list.getOrNull(i) == cheat) Cheats.moved(list, i, step) else list } },
+                            onDelete = { store.edit(key) { list -> if (list.getOrNull(i) == cheat) list.filterIndexed { j, _ -> j != i } else list } },
                         )
                     }
                 }
@@ -164,7 +168,7 @@ fun CheatsScreen(key: String) {
             onClose = { editing = null },
         ) { saved ->
             editing = null
-            store.set(key, if (cheat == null) cheats + saved else cheats.toMutableList().also { it[index] = saved })
+            store.edit(key) { list -> if (cheat == null) Cheats.appended(list, listOf(saved)).first else Cheats.replaced(list, index, cheat, saved) }
         }
     }
 }
@@ -358,11 +362,11 @@ private fun toast(context: Context, message: String) {
 
 /** Appends the cheats of the file at [uri] to the game's, and says how many came in. */
 private fun importCheats(
-    context: Context, get: (String) -> List<Cheat>, set: (String, List<Cheat>) -> Unit, key: String, uri: Uri,
+    context: Context, key: String, uri: Uri, exists: () -> Boolean, edit: (String, (List<Cheat>) -> List<Cheat>) -> Unit,
 ) {
     val parsed = try {
         val bytes = context.contentResolver.openInputStream(uri)?.use { Cheats.readCapped(it) }
-        Cheats.parseCht(Cheats.decode(bytes ?: error("no stream")))
+        Cheats.parseCht(Cheats.decode(bytes ?: error("no stream"))) { context.getString(R.string.cheats_default_name, it) }
     } catch (_: Exception) {
         toast(context, context.getString(R.string.cheats_import_failed))
         return
@@ -371,8 +375,9 @@ private fun importCheats(
         toast(context, context.getString(R.string.cheats_import_none))
         return
     }
-    val (list, left) = Cheats.appended(get(key), parsed.cheats)
-    set(key, list)
+    if (!exists()) return
+    var left = 0
+    edit(key) { list -> Cheats.appended(list, parsed.cheats).also { left = it.second }.first }
     val added = parsed.cheats.size - left
     val res = context.resources
     val parts = mutableListOf(res.getQuantityString(R.plurals.cheats_import_done, added, added))

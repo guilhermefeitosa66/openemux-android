@@ -221,7 +221,10 @@ data class BackupManifest(
 
 object BackupFormat {
     const val FORMAT = "openemux-mobile-backup"
-    /** 2: the player's skins (issue 843). An archive without them is still written as 1. */
+    /**
+     * 2: the player's skins (issue 843); 3: the user's themes (issue 1018); 4: every game's cheats (issue 1043).
+     * An archive is written at the version of the newest root it holds, so one without any of them is still 1.
+     */
     const val VERSION = 4
     const val MANIFEST = "manifest.json"
     const val PREFS = "prefs/openemux.json"

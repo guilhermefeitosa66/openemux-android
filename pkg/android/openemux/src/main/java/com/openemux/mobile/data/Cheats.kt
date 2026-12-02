@@ -120,7 +120,7 @@ object Cheats {
      * memory-search cheat, which only RetroArch's own handler can apply) is counted in [ChtParse.skipped]; past
      * [MAX_CHEATS_PER_GAME], in [ChtParse.truncated]. Never throws on content.
      */
-    fun parseCht(text: String): ChtParse {
+    fun parseCht(text: String, defaultName: (Int) -> String = { "Cheat $it" }): ChtParse {
         val entries = sortedMapOf<Int, MutableMap<String, String>>()
         var declared: Int? = null
         for (line in text.lineSequence()) {
@@ -145,7 +145,7 @@ object Cheats {
                 skipped++
                 continue
             }
-            if (cheat.name.isEmpty()) cheat = cheat.copy(name = "Cheat ${index + 1}")
+            if (cheat.name.isEmpty()) cheat = cheat.copy(name = cleanText(defaultName(index + 1), MAX_NAME_LENGTH))
             cheats += cheat
         }
         val truncated = (cheats.size - MAX_CHEATS_PER_GAME).coerceAtLeast(0)
@@ -208,6 +208,10 @@ object Cheats {
         return list.toMutableList().apply { add(to, removeAt(index)) }
     }
 
+    /** [list] with [new] in place of [old] at [index]; unchanged when that cheat is no longer there. */
+    fun replaced(list: List<Cheat>, index: Int, old: Cheat, new: Cheat): List<Cheat> =
+        if (list.getOrNull(index) == old) list.toMutableList().also { it[index] = new } else list
+
     /** [list] with [imported] after it, capped: the new list and how many imported cheats did not fit. */
     fun appended(list: List<Cheat>, imported: List<Cheat>): Pair<List<Cheat>, Int> {
         val room = (MAX_CHEATS_PER_GAME - list.size).coerceAtLeast(0)
@@ -269,10 +273,19 @@ object Cheats {
 }
 
 /**
- * Every game's cheats, kept in [file] (`filesDir/cheats.json`). Written at once on each change, atomically; a file
- * that cannot be read is moved aside rather than lost, and the store starts empty.
+ * Every game's cheats, kept in [file] (`filesDir/cheats.json`). Each change is in memory at once and written by
+ * [background] (the library's writer thread; the caller's thread by default), atomically and in order. A file that
+ * cannot be read is moved (or copied) aside rather than lost, and the store starts empty; when neither works, the
+ * store never writes, so the only copy is never replaced.
  */
-class CheatStore(private val file: File, private val log: (String) -> Unit = {}) {
+class CheatStore(
+    private val file: File,
+    private val log: (String) -> Unit = {},
+    private val background: (Runnable) -> Unit = { it.run() },
+) {
+    /** False when an unreadable file could not be put aside: writing would replace it. */
+    private var writable = true
+
     private val _entries = MutableStateFlow(load())
     val entries: StateFlow<Map<String, List<Cheat>>> = _entries.asStateFlow()
 
@@ -284,8 +297,12 @@ class CheatStore(private val file: File, private val log: (String) -> Unit = {})
             if (e !is IOException && e !is JSONException) throw e
             // The only copy of what the player typed: keep it aside.
             val aside = File(file.path + ".bad-" + System.currentTimeMillis())
-            log("cheats: unreadable ${file.name} (${e.message}), kept as ${aside.name}")
-            file.renameTo(aside)
+            val kept = file.renameTo(aside) || runCatching { file.copyTo(aside); true }.getOrDefault(false)
+            if (kept) log("cheats: unreadable ${file.name} (${e.message}), kept as ${aside.name}")
+            else {
+                writable = false
+                log("cheats: unreadable ${file.name} (${e.message}) and it cannot be kept aside: changes are not saved")
+            }
             emptyMap()
         }
     }
@@ -300,6 +317,12 @@ class CheatStore(private val file: File, private val log: (String) -> Unit = {})
     fun set(key: String, cheats: List<Cheat>) {
         val clean = Cheats.cleanAll(cheats)
         change { if (clean.isEmpty()) it - key else it + (key to clean) }
+    }
+
+    /** Changes a game's cheats from what they are now: [transform] runs under the store's lock, so no edit is lost. */
+    fun edit(key: String, transform: (List<Cheat>) -> List<Cheat>) = change { map ->
+        val clean = Cheats.cleanAll(transform(map[key].orEmpty()))
+        if (clean.isEmpty()) map - key else map + (key to clean)
     }
 
     /** Follows a renamed game, so its cheats are not orphaned. */
@@ -317,7 +340,7 @@ class CheatStore(private val file: File, private val log: (String) -> Unit = {})
         val after = edit(before)
         if (after == before) return
         _entries.update { after }
-        write(after)
+        if (writable) background { write(after) }
     }
 
     private fun write(entries: Map<String, List<Cheat>>) {

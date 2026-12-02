@@ -75,7 +75,7 @@ class CheatStoreTest {
         file.parentFile!!.mkdirs()
         file.writeText("{ not json")
         val logged = mutableListOf<String>()
-        val store = CheatStore(file) { logged += it }
+        val store = CheatStore(file, log = { logged += it })
         assertEquals(emptyMap<String, List<Cheat>>(), store.entries.value)
         assertFalse(file.exists())
         assertEquals(1, file.parentFile!!.listFiles()!!.count { it.name.startsWith("cheats.json.bad-") })
@@ -86,7 +86,7 @@ class CheatStoreTest {
     fun aFailedWriteIsLoggedAndKeptInMemory() {
         val blocked = File(root, "blocked").apply { writeText("a file where the folder should be") }
         val logged = mutableListOf<String>()
-        val store = CheatStore(File(blocked, "cheats.json")) { logged += it }
+        val store = CheatStore(File(blocked, "cheats.json"), log = { logged += it })
         store.set("GB/A.gb", listOf(lives))
         assertEquals(listOf(lives), store.get("GB/A.gb"))
         assertTrue(logged.single().startsWith("cheats not saved"))
@@ -96,7 +96,7 @@ class CheatStoreTest {
     fun aFolderInTheWayIsAFailedWrite() {
         // The .tmp is written, but the rename cannot replace a folder.
         val logged = mutableListOf<String>()
-        val store = CheatStore(file) { logged += it }
+        val store = CheatStore(file, log = { logged += it })
         File(file, "child").mkdirs()
         store.set("GB/A.gb", listOf(lives))
         assertTrue(logged.last().startsWith("cheats not saved"))
@@ -118,7 +118,59 @@ class CheatStoreTest {
         a.file.renameTo(renamed.file)
         library.renamed(a, renamed)
         library.deleteAll(listOf(b))
+        library.flushMeta()
         assertEquals(mapOf("GB/C.gb" to listOf(lives)), CheatStore(paths.cheats).entries.value)
         assertEquals(paths.cheats, File(root, "internal/cheats.json"))
     }
+
+    @Test
+    fun editWorksOnTheListAsItIsNow() {
+        val store = CheatStore(file)
+        store.set("GB/A.gb", listOf(lives))
+        store.edit("GB/A.gb") { it + jump }
+        store.edit("GB/A.gb") { list -> Cheats.replaced(list, 0, lives, lives.copy(enabled = false)) }
+        assertEquals(listOf(lives.copy(enabled = false), jump), CheatStore(file).get("GB/A.gb"))
+        store.edit("GB/A.gb") { emptyList() }
+        assertEquals(emptyMap<String, List<Cheat>>(), CheatStore(file).entries.value)
+    }
+
+    @Test
+    fun writesGoThroughTheBackgroundInOrder() {
+        val queued = mutableListOf<Runnable>()
+        val store = CheatStore(file, {}) { queued += it }
+        store.set("GB/A.gb", listOf(lives))
+        store.set("GB/A.gb", listOf(jump))
+        // In memory at once, on disk once the writer runs.
+        assertEquals(listOf(jump), store.get("GB/A.gb"))
+        assertFalse(file.exists())
+        queued.forEach { it.run() }
+        assertEquals(listOf(jump), CheatStore(file).get("GB/A.gb"))
+    }
+
+    @Test
+    fun aBadFileThatCannotBePutAsideIsNeverReplaced() {
+        val dir = file.parentFile!!.apply { mkdirs() }
+        file.writeText("{ not json")
+        dir.setWritable(false)
+        try {
+            val logged = mutableListOf<String>()
+            val store = CheatStore(file, log = { logged += it })
+            store.set("GB/A.gb", listOf(lives))
+            assertEquals(listOf(lives), store.get("GB/A.gb"))
+            assertEquals("{ not json", file.readText())
+            assertTrue(logged.single().contains("not saved"))
+        } finally {
+            dir.setWritable(true)
+        }
+    }
+
+    @Test
+    fun theLibraryWritesCheatsOffTheCallerAndFlushWaitsForThem() {
+        val paths = Paths(File(root, "external"), File(root, "internal"))
+        val library = Library(paths, { true }, storageRetryMs = 0)
+        library.cheats.set("GB/A.gb", listOf(lives))
+        library.flushMeta()
+        assertEquals(listOf(lives), CheatStore(paths.cheats).get("GB/A.gb"))
+    }
+
 }

@@ -79,6 +79,20 @@ class CheatsTest {
     }
 
     @Test
+    fun anUnnamedCheatTakesTheGivenName() {
+        assertEquals("チート 2", Cheats.parseCht("cheat1_code = \"X\"") { "チート $it" }.cheats.single().name)
+    }
+
+    @Test
+    fun replacedLeavesAMovedCheatAlone() {
+        val a = Cheat("a", listOf("1"))
+        val b = Cheat("b", listOf("2"))
+        assertEquals(listOf(b), Cheats.replaced(listOf(a), 0, a, b))
+        assertEquals(listOf(a), Cheats.replaced(listOf(a), 0, b, b))
+        assertEquals(listOf(a), Cheats.replaced(listOf(a), 3, a, b))
+    }
+
+    @Test
     fun withoutACountEveryEntryIsRead() {
         val parsed = Cheats.parseCht("cheats = many\ncheat5_code = \"X\"\n")
         assertEquals(listOf(Cheat("Cheat 6", listOf("X"), false)), parsed.cheats)
