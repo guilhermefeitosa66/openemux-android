@@ -1,6 +1,7 @@
 package com.openemux.mobile.data
 
 import com.retroarch.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,15 +37,15 @@ class CorePicks(
     /** The downloads running, by target. */
     val progress: StateFlow<Map<String, Progress>> = _progress.asStateFlow()
 
-    private val latest = mutableMapOf<String, Int>()
+    /** The latest pick of each target; progress arrives from the download's thread, so this is read there too. */
+    private val latest = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     /**
      * Picks [core] for [target]: [apply] saves the choice, at once when nothing has to be downloaded, else once
      * [core] is installed; [done] hears how a download ended. Returns the download's job, or null when none ran.
      */
     fun pick(target: String, core: CoreDef, apply: () -> Unit, done: (Result) -> Unit = {}): Job? {
-        val generation = (latest[target] ?: 0) + 1
-        latest[target] = generation
+        val generation = latest.merge(target, 1, Int::plus)!!
         if (core.source == CoreSource.BUILDBOT || installed(core)) {
             _progress.update { it - target }
             apply()
@@ -61,10 +62,15 @@ class CorePicks(
                 } else {
                     done(Result.Superseded(core))
                 }
-            } catch (e: Setup.SetupException) {
-                done(Result.Failed(core, e))
-            } catch (e: IOException) {
-                done(Result.Failed(core, downloadFailure(e, core.name, R.string.data_setup_http_cores)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A download the player has moved on from says nothing, failed or not.
+                if (!current()) {
+                    done(Result.Superseded(core))
+                } else {
+                    done(Result.Failed(core, e as? Setup.SetupException ?: downloadFailure(e as? IOException ?: IOException(e.message ?: e.javaClass.simpleName, e), core.name, R.string.data_setup_http_cores)))
+                }
             } finally {
                 if (current()) _progress.update { it - target }
             }
@@ -73,7 +79,7 @@ class CorePicks(
 
     /** A choice that downloads nothing (a game back to its console's core): applied now, ending any pending pick. */
     fun choose(target: String, apply: () -> Unit) {
-        latest[target] = (latest[target] ?: 0) + 1
+        latest.merge(target, 1, Int::plus)
         _progress.update { it - target }
         apply()
     }

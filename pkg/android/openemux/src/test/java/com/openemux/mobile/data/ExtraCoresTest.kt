@@ -213,10 +213,49 @@ class ExtraCoresTest {
     }
 
     @Test
-    fun aReleaseWithoutTheInfoStillInstallsTheCore() = runBlocking {
-        extra(fetch(manifest(withInfo = false))).install(core) { _, _ -> }
-        assertTrue(coreFile.exists())
+    fun aReleaseWithoutTheInfoIsNotInstalled() = runBlocking {
+        assertEquals(R.string.data_setup_failed, failure { extra(fetch(manifest(withInfo = false))).install(core) { _, _ -> } }.reason)
+        assertFalse(coreFile.exists())
         assertFalse(infoFile.exists())
+    }
+
+    @Test
+    fun aCoreThatCannotReplaceTheOldOneKeepsTheOldInfoToo() = runBlocking {
+        extra(fetch()).install(core) { _, _ -> }
+        // The core's place is taken by a folder: the update's verified core cannot go in.
+        coreFile.delete()
+        coreFile.mkdirs()
+        File(coreFile, "keep").writeText("x")
+        val rebuilt = "rebuilt core".toByteArray()
+        val newInfo = "corename = \"PokeDaisy (Game Boy Advance)\"\ndisplay_version = \"v2\"\n".toByteArray()
+        val f = fetch(manifest(soSha = sha(rebuilt), infoSha = sha(newInfo))).apply {
+            routes["-android-x86_64.so"] = rebuilt
+            routes["pokedaisy_gba_libretro.info"] = newInfo
+        }
+        assertEquals(0, extra(f).updateInstalled())
+        assertTrue(infoFile.readBytes().contentEquals(info))
+        assertEquals(sha(so), JSONObject(File(paths.cores, ExtraCores.RECORD).readText()).getJSONObject("cores").getJSONObject("pokedaisy_gba").getString("sha256"))
+        assertTrue(leftovers().isEmpty())
+        assertFalse(File(paths.info, ".pokedaisy_gba_libretro.info.before").exists())
+    }
+
+    @Test
+    fun installsOfDifferentCoresAtOnceAreAllRecorded() = runBlocking {
+        val gb = "gb core".toByteArray()
+        val gbInfo = "corename = \"PokeDaisy (Game Boy, Game Boy Color)\"\n".toByteArray()
+        val json = JSONObject(manifest())
+        json.getJSONArray("cores").put(JSONObject().put("core", "pokedaisy_gbc_libretro").put("os", "android").put("arch", "x86_64").put("asset", "pokedaisy_gbc_libretro-android-x86_64.so").put("sha256", sha(gb)))
+        json.getJSONObject("info").put("pokedaisy_gbc_libretro", JSONObject().put("asset", "pokedaisy_gbc_libretro.info").put("sha256", sha(gbInfo)))
+        // The GB core's routes first: the first route a URL contains answers it.
+        val f = FakeFetch().apply {
+            routes["pokedaisy_gbc_libretro-android"] = gb
+            routes["pokedaisy_gbc_libretro.info"] = gbInfo
+            routes.putAll(fetch(json.toString()).routes)
+        }
+        val e = extra(f)
+        listOf(PokeDaisy.GB, PokeDaisy.GBA).map { c -> async(Dispatchers.Default) { e.install(c) { _, _ -> } } }.awaitAll()
+        val recorded = JSONObject(File(paths.cores, ExtraCores.RECORD).readText()).getJSONObject("cores")
+        assertEquals(setOf("pokedaisy_gbc", "pokedaisy_gba"), recorded.keys().asSequence().toSet())
     }
 
     @Test

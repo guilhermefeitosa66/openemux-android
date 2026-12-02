@@ -117,4 +117,27 @@ class CorePicksTest {
         run.pick(CorePicks.console(Console.NDS), PokeDaisy.DS)!!.join()
         assertEquals(listOf(PokeDaisy.GB.id, PokeDaisy.DS.id), run.applied)
     }
+
+    @Test
+    fun aFailedDownloadThePlayerMovedOnFromSaysNothing() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val run = Run(this, install = { _, _ -> gate.await(); throw IOException("offline") })
+        val job = run.pick(target, pokedaisy)!!
+        yield()
+        run.pick(target, buildbot)
+        gate.complete(Unit)
+        job.join()
+        assertEquals(listOf(buildbot.id), run.applied)
+        assertEquals(listOf<CorePicks.Result>(CorePicks.Result.Superseded(pokedaisy)), run.results)
+    }
+
+    @Test
+    fun anErrorThatIsNotAnIoErrorFailsThePickWithoutACrash() = runBlocking {
+        val run = Run(this, install = { _, _ -> throw SecurityException("denied") })
+        run.pick(target, pokedaisy)!!.join()
+        val failed = run.results.single() as CorePicks.Result.Failed
+        assertEquals(R.string.data_setup_failed, failed.error.reason)
+        assertEquals("denied", failed.error.detail)
+        assertTrue(run.applied.isEmpty())
+    }
 }

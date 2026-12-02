@@ -151,23 +151,35 @@ class ExtraCores(
     fun anyInstalled(): Boolean = readRecord().isNotEmpty()
 
     private suspend fun installEntry(core: CoreDef, manifest: Manifest, entry: Entry, onProgress: (Long, Long) -> Unit) {
+        // The .info names the core in RetroArch and in Share nearby: a release without it is not installed.
+        val info = manifest.info[core.stem] ?: throw IOException("the release has no ${core.stem}.info")
         val asset = "$base/releases/download/${manifest.release}"
         val coreFile = File(paths.cores, core.fileName)
+        val infoFile = File(paths.info, "${core.stem}.info")
         val coreStaged = download("$asset/${entry.asset}", coreFile, entry.sha256, core.name, onProgress)
+        var infoStaged: File? = null
+        val infoBefore = File(paths.info, ".${infoFile.name}.before")
         try {
-            // The .info names the core in RetroArch and in Share nearby: verified as well, before either goes in.
-            val info = manifest.info[core.stem]
-            val infoFile = File(paths.info, "${core.stem}.info")
-            val infoStaged = info?.let { download("$asset/${it.asset}", infoFile, it.sha256, core.name) { _, _ -> } }
-            if (infoStaged != null && !infoStaged.renameTo(infoFile)) {
-                infoStaged.delete()
+            infoStaged = download("$asset/${info.asset}", infoFile, info.sha256, core.name) { _, _ -> }
+            // Both verified: the .info goes in, then the core. If the core cannot, the .info it replaced comes back,
+            // so a core and its .info always belong to the same build.
+            infoBefore.delete()
+            val hadInfo = infoFile.isFile && infoFile.renameTo(infoBefore)
+            if (!infoStaged.renameTo(infoFile)) {
+                if (hadInfo) infoBefore.renameTo(infoFile)
                 throw IOException("could not write ${infoFile.name}")
             }
-            if (!coreStaged.renameTo(coreFile)) throw IOException("could not write ${coreFile.name}")
+            if (!coreStaged.renameTo(coreFile)) {
+                infoFile.delete()
+                if (hadInfo) infoBefore.renameTo(infoFile)
+                throw IOException("could not write ${coreFile.name}")
+            }
         } finally {
             coreStaged.delete()
+            infoStaged?.delete()
+            infoBefore.delete()
         }
-        writeRecord(readRecord() + (core.id to entry.sha256))
+        updateRecord { it + (core.id to entry.sha256) }
     }
 
     /** [url] into a file of its own beside [target], checked against [sha256]; the caller moves it into place. */
@@ -187,7 +199,9 @@ class ExtraCores(
         }
     }
 
-    private fun readRecord(): Map<String, String> = try {
+    private fun readRecord(): Map<String, String> = synchronized(record) { readRecordUnlocked() }
+
+    private fun readRecordUnlocked(): Map<String, String> = try {
         val cores = JSONObject(record.readText()).optJSONObject("cores") ?: JSONObject()
         cores.keys().asSequence().mapNotNull { id -> cores.optJSONObject(id)?.optString("sha256")?.takeIf { it.isNotEmpty() }?.let { id to it } }.toMap()
     } catch (_: IOException) {
@@ -196,12 +210,18 @@ class ExtraCores(
         emptyMap()
     }
 
-    private fun writeRecord(cores: Map<String, String>) {
+    /** Read, changed and written as one step: installs of different cores may finish at the same time. */
+    private fun updateRecord(change: (Map<String, String>) -> Map<String, String>) = synchronized(record) {
+        val cores = change(readRecordUnlocked())
         val json = JSONObject().put("version", 1).put("cores", JSONObject().apply { cores.forEach { (id, sha) -> put(id, JSONObject().put("sha256", sha)) } })
         record.parentFile?.mkdirs()
-        val part = File(record.path + ".part")
-        part.writeText(json.toString(2))
-        if (!part.renameTo(record)) part.delete()
+        val part = File(record.parentFile, ".${record.name}.${UUID.randomUUID()}.part")
+        try {
+            part.writeText(json.toString(2))
+            if (!part.renameTo(record)) throw IOException("could not write ${record.name}")
+        } finally {
+            part.delete()
+        }
     }
 
     private class DigestStream(private val out: OutputStream, private val digest: MessageDigest) : OutputStream() {
