@@ -37,7 +37,7 @@ class ManifestBuilderTest {
         File(paths.labels(Console.SFC), "Game (USA).png").put(PNG)
         lib.installCore(Console.SFC.core("snes9x"), "Snes9x", "1.62.3")
         lib.installCore(Console.SFC.core("bsnes"), "bsnes", "115")
-        lib.meta[rom.key] = RomMeta(favorite = true, color = "red", core = "bsnes", shader = "zfast")
+        lib.meta[rom.key] = RomMeta(favorite = true, color = "red", core = "bsnes", shader = "zfast", info = mapOf("developer" to "Studio", "region" to " Europe ", "series" to ""))
         lib.playtime[rom.key] = 5400
 
         val built = build(rom)
@@ -51,6 +51,10 @@ class ManifestBuilderTest {
         assertEquals("bsnes", meta.getString("core"))
         assertEquals("zfast", meta.getString("shader"))
         assertEquals(5400, meta.getLong("playtime_seconds"))
+        // The metadata as the desktop sends it (issue 1028): only the fields with a value, trimmed.
+        val info = meta.getJSONObject("info")
+        assertEquals(setOf("developer", "region"), info.keys().asSequence().toSet())
+        assertEquals("Europe", info.getString("region"))
 
         val items = items(built)
         assertEquals(
@@ -80,7 +84,7 @@ class ManifestBuilderTest {
     @Test
     fun `a game with nothing of its own sends no metadata and no art`() {
         val rom = lib.rom(Console.GBA, "Plain.gba")
-        lib.meta[rom.key] = RomMeta(color = "default", core = "unknown-core", shader = "no-such-shader")
+        lib.meta[rom.key] = RomMeta(color = "default", core = "unknown-core", shader = "no-such-shader", info = mapOf("region" to "  "))
         val built = build(rom)
         val game = built.json.getJSONArray("games").getJSONObject(0)
         assertFalse(game.has("metadata"))

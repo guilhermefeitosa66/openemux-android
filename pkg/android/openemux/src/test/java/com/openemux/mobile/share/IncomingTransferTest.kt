@@ -165,6 +165,18 @@ class IncomingTransferTest {
     }
 
     @Test
+    fun `received metadata fills the empty fields only, for a new game and one already here`() {
+        lib.meta["SFC/Game.sfc"] = RomMeta(info = mapOf("developer" to "Mine"))
+        val info = JSONObject().put("developer", "Theirs").put("region", "Europe").put("players", 2).put("bogus", "x")
+        putAll(transfer(game(meta = JSONObject().put("info", info))).also { it.start() })
+        assertEquals(mapOf("region" to "Europe", "developer" to "Mine"), lib.meta.getValue("SFC/Game.sfc").info)
+        // Junk instead of an object is ignored, and leaves the game alone.
+        val junk = manifest { game("g1", "SFC", "Plain", JSONObject().put("info", "nope")) { item("rom", "Plain.sfc", "p".toByteArray()) } }
+        transfer(junk).put("g1i1", "p".toByteArray())
+        assertNull(lib.meta["SFC/Plain.sfc"])
+    }
+
+    @Test
     fun `a broken library hook does not undo the transfer`() {
         lib.failOnReceived = true
         val transfer = transfer()
