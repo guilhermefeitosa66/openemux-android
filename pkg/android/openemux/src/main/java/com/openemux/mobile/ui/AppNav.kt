@@ -131,6 +131,7 @@ object Routes {
     const val ROM = "rom/{key}"
     const val ARTWORK = "artwork/{key}?tab={tab}"
     const val ARTWORK_PROVIDERS = "artwork-providers"
+    const val CHEATS = "cheats/{key}"
     const val RECENT = "recent"
     const val IMPORT = "import"
     const val SETTINGS = "settings"
@@ -151,6 +152,7 @@ object Routes {
 
     fun library(filter: String) = "library/$filter"
     fun rom(key: String) = "rom/${Uri.encode(key)}"
+    fun cheats(key: String) = "cheats/${Uri.encode(key)}"
     fun artwork(key: String, tab: String? = null) = "artwork/${Uri.encode(key)}" + (tab?.let { "?tab=$it" } ?: "")
     fun console(id: String) = "settings/$id"
     /** The BIOS screen scrolled to [console], from a launch that found its BIOS missing (issue 923). */
@@ -357,6 +359,7 @@ fun OpenEmuxRoot() {
                         composable(Routes.ARTWORK, listOf(navArgument("tab") { defaultValue = "" })) {
                             RememberRowFocus { ArtworkScreen(Uri.decode(it.arguments?.getString("key") ?: ""), it.arguments?.getString("tab")) }
                         }
+                        composable(Routes.CHEATS) { RememberRowFocus { CheatsScreen(Uri.decode(it.arguments?.getString("key") ?: "")) } }
                         composable(Routes.ARTWORK_PROVIDERS) { RememberRowFocus { ArtworkProvidersScreen() } }
                         composable(Routes.RECENT) { LibraryBackdrop { RecentScreen() } }
                         // Rows (ListRow, SwitchRow, SettingTile) get their focus back on these when they come back.

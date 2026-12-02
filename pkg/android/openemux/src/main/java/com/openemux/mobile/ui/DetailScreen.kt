@@ -298,7 +298,8 @@ fun RomDetail(
             skinValue(skinList)?.text() ?: "OpenEmux ${rom.console.short}", false,
             if (skinList?.shown == true) ({ sheet = Sheet.Skin }) else null,
         ),
-        Setting(stringResource(R.string.detail_cheats), stringResource(R.string.detail_coming_soon), false, null),
+        // The game's cheats (issue 1043): what is on, or that hardcore leaves them out.
+        Setting(stringResource(R.string.detail_cheats), cheatsSummary(rom, hardcore), false) { a.nav.navigate(Routes.cheats(rom.key)) },
     )
     val settingsCard: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {

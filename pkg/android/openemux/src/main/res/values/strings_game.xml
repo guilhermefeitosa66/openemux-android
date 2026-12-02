@@ -98,7 +98,6 @@
     <string name="detail_default_tag">DEFAULT</string>
     <string name="detail_controller_skin">Controller skin</string>
     <string name="detail_cheats">Cheats</string>
-    <string name="detail_coming_soon">Coming soon</string>
     <string name="detail_remove_title">Remove %1$s?</string>
     <string name="detail_remove_message">The ROM file is deleted from the device. Saves and states are kept in case you import it again.</string>
     <string name="detail_remove">Remove</string>

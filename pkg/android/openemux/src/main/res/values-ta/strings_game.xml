@@ -98,7 +98,6 @@
     <string name="detail_default_tag">இயல்பு</string>
     <string name="detail_controller_skin">கன்ட்ரோலர் தோற்றம்</string>
     <string name="detail_cheats">ஏமாற்றுகள்</string>
-    <string name="detail_coming_soon">விரைவில்</string>
     <string name="detail_remove_title">%1$s ஐ நீக்கவா?</string>
     <string name="detail_remove_message">ROM கோப்பு சாதனத்திலிருந்து அழிக்கப்படும். மீண்டும் இறக்குமதி செய்தால் பயன்பட, சேமிப்புகளும் நிலைகளும் வைக்கப்படும்.</string>
     <string name="detail_remove">நீக்கு</string>

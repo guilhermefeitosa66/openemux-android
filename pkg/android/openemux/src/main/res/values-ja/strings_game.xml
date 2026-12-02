@@ -98,7 +98,6 @@
     <string name="detail_default_tag">既定</string>
     <string name="detail_controller_skin">コントローラーのスキン</string>
     <string name="detail_cheats">チート</string>
-    <string name="detail_coming_soon">近日対応</string>
     <string name="detail_remove_title">%1$s を削除しますか？</string>
     <string name="detail_remove_message">ROM ファイルはデバイスから削除されます。もう一度取り込んだときのために、セーブとステートは残ります。</string>
     <string name="detail_remove">削除</string>

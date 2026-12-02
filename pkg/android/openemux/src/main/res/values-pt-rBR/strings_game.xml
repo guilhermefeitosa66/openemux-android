@@ -98,7 +98,6 @@
     <string name="detail_default_tag">PADRÃO</string>
     <string name="detail_controller_skin">Skin do controle</string>
     <string name="detail_cheats">Trapaças</string>
-    <string name="detail_coming_soon">Em breve</string>
     <string name="detail_remove_title">Remover %1$s?</string>
     <string name="detail_remove_message">O arquivo da ROM sai do aparelho. Saves e estados ficam guardados, caso você importe de novo.</string>
     <string name="detail_remove">Remover</string>

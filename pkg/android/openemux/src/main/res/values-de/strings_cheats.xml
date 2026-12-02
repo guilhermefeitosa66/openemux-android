@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cheats, per game (issue 1043). -->
+<resources>
+    <string name="cheats_title">Cheats</string>
+    <string name="cheats_none">Keine Cheats</string>
+    <plurals name="cheats_summary_off">
+        <item quantity="one">%1$d Cheat, keiner aktiv</item>
+        <item quantity="other">%1$d Cheats, keiner aktiv</item>
+    </plurals>
+    <plurals name="cheats_summary_enabled">
+        <item quantity="one">%1$d aktiv</item>
+        <item quantity="other">%1$d aktiv</item>
+    </plurals>
+    <string name="cheats_hardcore_off">Aus im Hardcore-Modus</string>
+    <string name="cheats_add">Cheat hinzufügen</string>
+    <string name="cheats_menu">Importieren oder exportieren</string>
+    <string name="cheats_import">.cht-Datei importieren…</string>
+    <string name="cheats_import_short">Importieren…</string>
+    <string name="cheats_export">.cht-Datei exportieren…</string>
+    <string name="cheats_hardcore">Der Hardcore-Modus ist an, deshalb werden Cheats nicht angewendet. Schalte ihn in den Einstellungen aus, um sie zu nutzen.</string>
+    <string name="cheats_lead">Aktive Cheats werden beim Spielstart angewendet. Eine Änderung gilt ab dem nächsten Spielen.</string>
+    <string name="cheats_empty_body">Füge einen Code hinzu oder importiere eine .cht-Datei.</string>
+    <string name="cheats_edit">Bearbeiten</string>
+    <string name="cheats_move_up">Nach oben</string>
+    <string name="cheats_move_down">Nach unten</string>
+    <string name="cheats_delete">Löschen</string>
+    <string name="cheats_more">Weitere Optionen für %1$s</string>
+    <string name="cheats_footer">%1$d von %2$d aktiv</string>
+    <string name="cheats_default_name">Cheat Nr. %1$d</string>
+    <string name="cheats_import_failed">Datei konnte nicht gelesen werden</string>
+    <string name="cheats_import_none">Keine Cheats in dieser Datei gefunden</string>
+    <plurals name="cheats_import_done">
+        <item quantity="one">%1$d Cheat importiert</item>
+        <item quantity="other">%1$d Cheats importiert</item>
+    </plurals>
+    <plurals name="cheats_import_skipped">
+        <item quantity="one">%1$d ohne Code übersprungen</item>
+        <item quantity="other">%1$d ohne Code übersprungen</item>
+    </plurals>
+    <string name="cheats_import_full">%1$d ausgelassen, ein Spiel fasst höchstens %2$d</string>
+    <string name="cheats_export_done">Cheats exportiert</string>
+    <string name="cheats_export_failed">Cheats konnten nicht exportiert werden</string>
+    <string name="cheats_edit_title">Cheat bearbeiten</string>
+    <string name="cheats_add_title">Cheat hinzufügen</string>
+    <string name="cheats_save">Speichern</string>
+    <string name="cheats_name">Bezeichnung</string>
+    <string name="cheats_codes">Codes, einer pro Zeile</string>
+    <string name="cheats_formats">Formate für %1$s: %2$s</string>
+    <string name="cheats_formats_unknown">Verwende ein Code-Format, das der Core dieser Konsole akzeptiert.</string>
+</resources>
