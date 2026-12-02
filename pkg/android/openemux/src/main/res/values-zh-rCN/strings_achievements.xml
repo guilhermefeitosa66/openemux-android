@@ -24,6 +24,7 @@
     <string name="ra_web_api_key_saved">密钥已保存</string>
     <string name="ra_web_api_key_remove">移除</string>
     <string name="ra_web_api_key_invalid">这看起来不像 Web API 密钥。请从“Keys”部分重新复制。</string>
+    <string name="ra_web_api_key_refused">RetroAchievements 未接受此密钥。请将其移除，然后从“Keys”部分重新复制。</string>
     <string name="ra_web_api_key_show">显示密钥</string>
     <string name="ra_web_api_key_hide">隐藏密钥</string>
     <plurals name="achievements_tile_description">

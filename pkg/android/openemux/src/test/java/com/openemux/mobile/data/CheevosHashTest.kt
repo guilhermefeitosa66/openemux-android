@@ -203,6 +203,16 @@ class CheevosHashTest {
     }
 
     @Test
+    fun `a damaged directory size reads a capped listing instead of gigabytes`() {
+        val exe = psExe(4096)
+        val image = iso(mapOf("SYSTEM.CNF" to "BOOT = cdrom:\\SLUS_123.45;1\r\n".toByteArray(), "SLUS_123.45" to exe))
+        // The root's size in the volume descriptor: 0x7FFFFFFF.
+        for (i in 0 until 4) image[16 * 2048 + 156 + 10 + i] = if (i == 3) 0x7F else 0xFF.toByte()
+        assertEquals(md5("SLUS_123.45".toByteArray(), exe), CheevosHash.gameHash(file("damaged.iso", image), "PS"))
+        assertEquals(1L * 1024 * 1024, CheevosHash.DIRECTORY_CAP_BYTES)
+    }
+
+    @Test
     fun `playstation finds a boot executable in a folder, and falls back to PSX_EXE`() {
         val exe = psExe(2048)
         val nested = iso(mapOf("SYSTEM.CNF" to "BOOT=cdrom:SUB\\MAIN.EXE;1".toByteArray()), sub = mapOf("MAIN.EXE" to exe))

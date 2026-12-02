@@ -155,6 +155,38 @@ class AchievementsSyncTest {
     }
 
     @Test
+    fun `a refused key is reported until an answer goes through or the account leaves`() = runBlocking {
+        val game = rom(Console.GBA, "game.gba", gba)
+        var state = AchievementsState(username = "player", token = "t", webApiKey = "BAD")
+        val refused = FakeHttp().on("API_", HttpReply(401, null))
+        val library = AchievementsLibrary(AchievementsCache(File(dir, "r.json")), { state }, refused) { 1000L }
+        assertEquals(401, library.refresh(listOf(game))?.status)
+        assertTrue(library.keyRefused.value)
+        // Offline is not a refusal: the flag stays as it was.
+        val offline = AchievementsLibrary(AchievementsCache(File(dir, "o.json")), { state }, FakeHttp().apply { fallback = HttpReply(-1, null) }) { 1000L }
+        assertEquals(-1, offline.refresh(listOf(game))?.status)
+        assertFalse(offline.keyRefused.value)
+        library.signedOut()
+        assertFalse(library.keyRefused.value)
+
+        val good = AchievementsLibrary(AchievementsCache(File(dir, "g.json")), { state }, http()) { 1000L }
+        state = state.copy(webApiKey = "KEY")
+        assertNull(good.refresh(listOf(game)))
+        assertFalse(good.keyRefused.value)
+        val forbidden = AchievementsLibrary(AchievementsCache(File(dir, "f.json")), { state }, FakeHttp().on("API_", HttpReply(403, null))) { 1000L }
+        forbidden.refresh(listOf(game))
+        assertTrue(forbidden.keyRefused.value)
+    }
+
+    @Test
+    fun `signing out with nothing to forget writes nothing`() = runBlocking {
+        val file = File(dir, "quiet.json")
+        val library = AchievementsLibrary(AchievementsCache(file), { AchievementsState() }, FakeHttp())
+        library.signedOut()
+        assertFalse(file.exists())
+    }
+
+    @Test
     fun `the web api key is kept only when it looks like one`() {
         assertEquals("AbC123", cleanWebApiKey("  AbC123 \n"))
         assertNull(cleanWebApiKey(""))

@@ -24,6 +24,7 @@
     <string name="ra_web_api_key_saved">Schlüssel gespeichert</string>
     <string name="ra_web_api_key_remove">Entfernen</string>
     <string name="ra_web_api_key_invalid">Das sieht nicht nach einem Web-API-Schlüssel aus. Kopiere ihn erneut aus dem Bereich „Keys“.</string>
+    <string name="ra_web_api_key_refused">RetroAchievements hat diesen Schlüssel nicht angenommen. Entferne ihn und kopiere ihn erneut aus dem Bereich „Keys“.</string>
     <string name="ra_web_api_key_show">Schlüssel anzeigen</string>
     <string name="ra_web_api_key_hide">Schlüssel ausblenden</string>
     <plurals name="achievements_tile_description">

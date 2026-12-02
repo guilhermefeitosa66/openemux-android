@@ -840,6 +840,8 @@ private fun AchievementsSignIn(lastUsername: String) {
 @Composable
 private fun AchievementsAccount(state: AchievementsState) {
     val store = LocalActions.current.app.achievements
+    // The key was well formed but RetroAchievements refused it (issue 1041 review): say so rather than "Key saved" alone.
+    val refused by LocalActions.current.app.achievementsLibrary.keyRefused.collectAsState()
     val uri = LocalUriHandler.current
     Card(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
         Row(
@@ -892,6 +894,8 @@ private fun AchievementsAccount(state: AchievementsState) {
 @Composable
 private fun WebApiKeySection(state: AchievementsState) {
     val store = LocalActions.current.app.achievements
+    // The key was well formed but RetroAchievements refused it (issue 1041 review): say so rather than "Key saved" alone.
+    val refused by LocalActions.current.app.achievementsLibrary.keyRefused.collectAsState()
     val uri = LocalUriHandler.current
     // Not saveable: the key must not reach the saved-instance bundle.
     var draft by remember { mutableStateOf("") }
@@ -912,6 +916,8 @@ private fun WebApiKeySection(state: AchievementsState) {
                     Text(stringResource(R.string.ra_web_api_key_saved), style = Type.Body, modifier = Modifier.weight(1f))
                     SecondaryButton(stringResource(R.string.ra_web_api_key_remove), { store.setWebApiKey("") }, height = 40.dp, compact = true)
                 }
+                if (refused) Text(stringResource(R.string.ra_web_api_key_refused), style = Type.Small.copy(color = Oe.Danger),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             } else {
                 OeTextField(
                     stringResource(R.string.ra_web_api_key), draft, { draft = it; invalid = false },

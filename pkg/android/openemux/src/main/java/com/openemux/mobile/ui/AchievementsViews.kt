@@ -136,7 +136,8 @@ internal fun formatUnlockDate(raw: String, locale: Locale = Locale.getDefault())
 private fun countsLine(progress: RaProgress, detail: RaGameDetail?): String {
     if (detail == null) return stringResource(R.string.achievements_unlocked, progress.awarded, progress.total)
     val (earned, total) = AchievementsSync.points(detail)
-    return stringResource(R.string.achievements_unlocked_points, detail.awarded, detail.total, earned, total)
+    // The counts come from the same answer as the bar (the newer one); only the points need the list.
+    return stringResource(R.string.achievements_unlocked_points, progress.awarded, progress.total, earned, total)
 }
 
 @Composable

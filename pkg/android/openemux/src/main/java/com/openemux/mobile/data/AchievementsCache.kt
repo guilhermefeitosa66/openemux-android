@@ -55,16 +55,22 @@ class AchievementsCache(private val file: File) {
         return true to e.hash
     }
 
+    /** Quiet: a library being hashed would recompose once per file; the caller calls [markChanged] once at the end. */
     @Synchronized
     fun rememberHash(path: String, console: Int, size: Long, mtime: Long, hash: String?) {
         roms[path] = RomEntry(size, mtime, console, hash)
-        changed()
     }
 
-    /** Forgets the files that are no longer in the library: renames and deletions need no hook of their own. */
+    /** Tells the UI that what [rememberHash] stored is there. */
     @Synchronized
-    fun keepOnly(paths: Set<String>) {
-        if (roms.keys.retainAll(paths)) changed()
+    fun markChanged() = changed()
+
+    /** Forgets the files that are no longer in the library (renames, deletions); true when any went. */
+    @Synchronized
+    fun keepOnly(paths: Set<String>): Boolean {
+        val gone = roms.keys.retainAll(paths)
+        if (gone) changed()
+        return gone
     }
 
     // -- console lists -------------------------------------------------------------------------------------------
@@ -130,20 +136,47 @@ class AchievementsCache(private val file: File) {
         changed()
     }
 
-    /** Forgets the account's data (sign-out); the public console lists and the hashes stay. */
+    /** Forgets the account's data (sign-out); the public console lists and the hashes stay. True when it had any. */
     @Synchronized
-    fun clearProgress() {
-        if (games.isEmpty() && details.isEmpty() && progressAt == 0L) return
+    fun clearProgress(): Boolean {
+        if (games.isEmpty() && details.isEmpty() && progressAt == 0L) return false
         games.clear()
         details.clear()
         progressAt = 0L
         changed()
+        return true
     }
 
     // -- persistence ---------------------------------------------------------------------------------------------
 
-    @Synchronized
+    private val writing = Any()
+
+    /**
+     * Writes the cache. The maps are copied under the lock and written outside it, so the tiles reading the cache
+     * while the library draws never wait for the file; two saves write one after the other.
+     */
     fun save() {
+        val (roms, index, games, progressAt, details) = synchronized(this) {
+            Snapshot(HashMap(roms), HashMap(index), HashMap(games), progressAt, HashMap(details))
+        }
+        synchronized(writing) { write(roms, index, games, progressAt, details) }
+    }
+
+    private data class Snapshot(
+        val roms: Map<String, RomEntry>,
+        val index: Map<Int, ConsoleIndex>,
+        val games: Map<Int, RaGameProgress>,
+        val progressAt: Long,
+        val details: Map<Int, RaCachedDetail>,
+    )
+
+    private fun write(
+        roms: Map<String, RomEntry>,
+        index: Map<Int, ConsoleIndex>,
+        games: Map<Int, RaGameProgress>,
+        progressAt: Long,
+        details: Map<Int, RaCachedDetail>,
+    ) {
         val json = JSONObject()
         json.put("v", 1)
         json.put("roms", JSONObject().apply {
@@ -182,8 +215,12 @@ class AchievementsCache(private val file: File) {
         }
     }
 
-    @Synchronized
+    /** Reads the file: parsed outside the lock, then put in place under it. */
     fun load() {
+        val roms = HashMap<String, RomEntry>()
+        val index = HashMap<Int, ConsoleIndex>()
+        val games = HashMap<Int, RaGameProgress>()
+        val details = HashMap<Int, RaCachedDetail>()
         val text = try {
             if (!file.isFile) return
             file.readText()
@@ -215,14 +252,21 @@ class AchievementsCache(private val file: File) {
                 games[id] = RaGameProgress(g.stringOf("title"), g.intOf("total"), g.intOf("awarded"), g.intOf("awardedHardcore"))
             }
         }
-        progressAt = json.optLong("progressAt")
+        val progressAt = json.optLong("progressAt")
         json.optJSONObject("details")?.let { o ->
             o.keys().forEach { key ->
                 val id = key.toIntOrNull() ?: return@forEach
                 o.optJSONObject(key)?.let { details[id] = parseDetail(it) }
             }
         }
-        changed()
+        synchronized(this) {
+            this.roms.putAll(roms)
+            this.index.putAll(index)
+            this.games.putAll(games)
+            this.progressAt = progressAt
+            this.details.putAll(details)
+            changed()
+        }
     }
 
     private fun detailJson(c: RaCachedDetail): JSONObject {

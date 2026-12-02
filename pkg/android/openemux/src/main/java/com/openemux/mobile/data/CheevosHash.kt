@@ -35,6 +35,9 @@ object CheevosHash {
     /** The cap on a disc's boot executable, as rcheevos applies it. */
     const val EXECUTABLE_CAP_BYTES = 64L * 1024 * 1024
 
+    /** A directory listing larger than this is a damaged image, not a disc. */
+    const val DIRECTORY_CAP_BYTES = 1L * 1024 * 1024
+
     /** Consoles whose hash is the MD5 of the whole file. */
     private val PLAIN = setOf("MD", "GB", "GBA", "GBC", "S32X", "SMS", "NGP", "GG", "O2", "A2600", "VB", "SG1000", "CV", "INTV", "VECTREX", "WS")
 
@@ -135,7 +138,8 @@ object CheevosHash {
     internal class Track(val file: File, val sectorSize: Int, val dataOffset: Int, val start: Long = 0) {
         /** [length] bytes of user data from [sector] on (relative to the track). */
         fun read(handle: RandomAccessFile, sector: Long, length: Int = 2048): ByteArray {
-            val out = java.io.ByteArrayOutputStream(length)
+            // Grows as it reads: a damaged image's size field must not allocate gigabytes up front.
+            val out = java.io.ByteArrayOutputStream(minOf(length, 64 * 1024))
             var s = sector
             val buf = ByteArray(2048)
             while (out.size() < length) {
@@ -260,7 +264,7 @@ object CheevosHash {
         val parts = path.replace('/', '\\').split('\\').filter { it.isNotEmpty() }
         for ((index, part) in parts.withIndex()) {
             val wanted = part.uppercase().substringBefore(';')
-            val listing = track.read(h, sector, size.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            val listing = track.read(h, sector, size.coerceIn(0, DIRECTORY_CAP_BYTES).toInt())
             val hit = directoryRecords(listing).firstOrNull {
                 it.name.uppercase().substringBefore(';') == wanted && it.isDir == (index < parts.size - 1)
             } ?: return null

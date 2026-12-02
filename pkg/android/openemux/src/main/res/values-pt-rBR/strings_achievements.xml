@@ -24,6 +24,7 @@
     <string name="ra_web_api_key_saved">Chave salva</string>
     <string name="ra_web_api_key_remove">Remover</string>
     <string name="ra_web_api_key_invalid">Isso não parece uma chave da API web. Copie de novo da seção “Keys”.</string>
+    <string name="ra_web_api_key_refused">O RetroAchievements não aceitou esta chave. Remova e copie de novo da seção “Keys”.</string>
     <string name="ra_web_api_key_show">Mostrar chave</string>
     <string name="ra_web_api_key_hide">Ocultar chave</string>
     <plurals name="achievements_tile_description">

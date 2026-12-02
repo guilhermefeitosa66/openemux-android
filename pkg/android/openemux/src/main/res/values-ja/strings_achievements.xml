@@ -24,6 +24,7 @@
     <string name="ra_web_api_key_saved">キーを保存しました</string>
     <string name="ra_web_api_key_remove">削除</string>
     <string name="ra_web_api_key_invalid">Web API キーではないようです。「Keys」欄からもう一度コピーしてください。</string>
+    <string name="ra_web_api_key_refused">RetroAchievements がこのキーを受け付けませんでした。削除して「Keys」欄からもう一度コピーしてください。</string>
     <string name="ra_web_api_key_show">キーを表示</string>
     <string name="ra_web_api_key_hide">キーを隠す</string>
     <plurals name="achievements_tile_description">

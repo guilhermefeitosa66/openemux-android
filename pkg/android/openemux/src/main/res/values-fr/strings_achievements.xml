@@ -24,6 +24,7 @@
     <string name="ra_web_api_key_saved">Clé enregistrée</string>
     <string name="ra_web_api_key_remove">Retirer</string>
     <string name="ra_web_api_key_invalid">Cela ne ressemble pas à une clé de l’API Web. Copiez-la de nouveau depuis la section « Keys ».</string>
+    <string name="ra_web_api_key_refused">RetroAchievements n’a pas accepté cette clé. Retirez-la et copiez-la de nouveau depuis la section « Keys ».</string>
     <string name="ra_web_api_key_show">Afficher la clé</string>
     <string name="ra_web_api_key_hide">Masquer la clé</string>
     <plurals name="achievements_tile_description">

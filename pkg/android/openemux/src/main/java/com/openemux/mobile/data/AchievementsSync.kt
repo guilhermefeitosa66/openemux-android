@@ -37,6 +37,7 @@ object AchievementsSync {
      */
     suspend fun hashRoms(cache: AchievementsCache, roms: List<Rom>): Set<Int> {
         val consoles = HashSet<Int>()
+        var hashed = false
         for (rom in roms) {
             coroutineContext.ensureActive()
             val consoleId = CheevosHash.RA_CONSOLE_IDS[rom.console.id] ?: continue
@@ -47,10 +48,13 @@ object AchievementsSync {
             val size = file.length()
             val mtime = file.lastModified()
             val (known, _) = cache.hashFor(file.path, size, mtime)
-            if (!known) cache.rememberHash(file.path, consoleId, size, mtime, CheevosHash.gameHash(file, rom.console.id, rom.console.extensions))
+            if (!known) {
+                cache.rememberHash(file.path, consoleId, size, mtime, CheevosHash.gameHash(file, rom.console.id, rom.console.extensions))
+                hashed = true
+            }
         }
-        cache.keepOnly(roms.mapTo(HashSet()) { it.file.path })
-        cache.save()
+        if (hashed) cache.markChanged()
+        if (cache.keepOnly(roms.mapTo(HashSet()) { it.file.path }) || hashed) cache.save()
         return consoles
     }
 
@@ -148,6 +152,19 @@ class AchievementsLibrary(
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
+    private val _keyRefused = MutableStateFlow(false)
+
+    /** True when the last answer refused the key (HTTP 401 or 403): Settings says so instead of "Key saved" alone. */
+    val keyRefused: StateFlow<Boolean> = _keyRefused.asStateFlow()
+
+    private fun noted(error: RaWebError?): RaWebError? {
+        when {
+            error == null -> _keyRefused.value = false
+            error.status == 401 || error.status == 403 -> _keyRefused.value = true
+        }
+        return error
+    }
+
     private fun account(s: AchievementsState) = s.username to s.webApiKey
 
     private fun clientFor(s: AchievementsState): RaWebApi {
@@ -166,7 +183,7 @@ class AchievementsLibrary(
         mutex.withLock {
             _refreshing.value = true
             try {
-                AchievementsSync.runRefresh(cache, clientFor(s), roms, force, now) { account(state()) == account(s) && state().libraryEnabled }
+                noted(AchievementsSync.runRefresh(cache, clientFor(s), roms, force, now) { account(state()) == account(s) && state().libraryEnabled })
             } finally {
                 _refreshing.value = false
             }
@@ -184,14 +201,17 @@ class AchievementsLibrary(
         val cached = cache.details(id)
         if (!force && cached != null && now() - cached.fetchedAt in 0 until AchievementsSync.DETAIL_TTL_MS) return@withContext null
         mutex.withLock {
-            AchievementsSync.refreshGame(cache, clientFor(s), id, now) { account(state()) == account(s) && state().libraryEnabled }
+            noted(AchievementsSync.refreshGame(cache, clientFor(s), id, now) { account(state()) == account(s) && state().libraryEnabled })
         }
     }
 
-    /** The account went away: its progress goes with it. */
-    fun signedOut() {
+    /**
+     * The account went away: its progress goes with it. Waits for a run in flight, so its answer cannot land after
+     * the clearing; writes the file only when there was something to forget.
+     */
+    suspend fun signedOut() = mutex.withLock {
         client = null
-        cache.clearProgress()
-        cache.save()
+        _keyRefused.value = false
+        if (cache.clearProgress()) cache.save()
     }
 }

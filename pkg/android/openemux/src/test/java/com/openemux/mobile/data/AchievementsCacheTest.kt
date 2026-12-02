@@ -76,13 +76,22 @@ class AchievementsCacheTest {
         cache.keepOnly(setOf("/r/a.nes"))
         assertEquals(same, cache.revision.value)
 
+        // Hashes are quiet until the run is over, then one change for all of them.
+        val hashing = cache.revision.value
+        cache.rememberHash("/r/c.nes", 7, 1, 1, "z")
+        assertEquals(hashing, cache.revision.value)
+        cache.markChanged()
+        assertEquals(hashing + 1, cache.revision.value)
+        assertTrue(cache.keepOnly(setOf("/r/a.nes")))
+        assertFalse(cache.keepOnly(setOf("/r/a.nes")))
+
         val quiet = cache.revision.value
-        cache.clearProgress()
+        assertFalse(cache.clearProgress())
         assertEquals(quiet, cache.revision.value)
         cache.setProgress(mapOf(1 to RaGameProgress("t", 1, 1, 0)), 500)
         cache.setDetails(1, detail(1), 500)
         assertEquals(500L, cache.progressAge(1000))
-        cache.clearProgress()
+        assertTrue(cache.clearProgress())
         assertNull(cache.progressAge(1000))
         assertNull(cache.details(1))
         // The public list stays.

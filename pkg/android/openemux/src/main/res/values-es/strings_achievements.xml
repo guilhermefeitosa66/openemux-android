@@ -24,6 +24,7 @@
     <string name="ra_web_api_key_saved">Clave guardada</string>
     <string name="ra_web_api_key_remove">Quitar</string>
     <string name="ra_web_api_key_invalid">Eso no parece una clave de la API web. Cópiala de nuevo de la sección «Keys».</string>
+    <string name="ra_web_api_key_refused">RetroAchievements no aceptó esta clave. Quítala y cópiala de nuevo de la sección «Keys».</string>
     <string name="ra_web_api_key_show">Mostrar clave</string>
     <string name="ra_web_api_key_hide">Ocultar clave</string>
     <plurals name="achievements_tile_description">

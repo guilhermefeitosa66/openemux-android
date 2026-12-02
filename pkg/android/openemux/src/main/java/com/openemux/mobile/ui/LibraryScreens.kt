@@ -1066,7 +1066,11 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                 searching = !searching; if (!searching) query = ""
             }, padFocus = false)
             SortButton(sortNow, ::setSort)
-            if (mode == ViewMode.Table) FieldsButton(tableFields) { TableFieldsPref.set(viewContext, toggleTableField(tableFields, it)) }
+            // The picker works on the fields as they show: a hidden achievements pick must not fill the limit
+            // (a change made while the feature is off drops it).
+            if (mode == ViewMode.Table) FieldsButton(tableFieldsValue.keys) {
+                TableFieldsPref.set(viewContext, toggleTableField(tableFieldsValue.keys, it))
+            }
         }
     }
     // In tabletop the page's controls sit on the bottom half and the grid has the top one.

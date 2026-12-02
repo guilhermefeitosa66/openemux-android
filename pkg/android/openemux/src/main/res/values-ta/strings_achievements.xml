@@ -24,6 +24,7 @@
     <string name="ra_web_api_key_saved">சாவி சேமிக்கப்பட்டது</string>
     <string name="ra_web_api_key_remove">அகற்று</string>
     <string name="ra_web_api_key_invalid">இது வலை API சாவி போல் இல்லை. “Keys” பகுதியிலிருந்து மீண்டும் நகலெடுக்கவும்.</string>
+    <string name="ra_web_api_key_refused">RetroAchievements இந்த சாவியை ஏற்கவில்லை. அதை நீக்கி “Keys” பகுதியிலிருந்து மீண்டும் நகலெடுக்கவும்.</string>
     <string name="ra_web_api_key_show">சாவியைக் காட்டு</string>
     <string name="ra_web_api_key_hide">சாவியை மறை</string>
     <plurals name="achievements_tile_description">
