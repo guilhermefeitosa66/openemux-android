@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroAchievements progress in the library (issue 1041). -->
+<resources>
+    <string name="achievements_title">Erfolge</string>
+    <string name="achievements_unlocked">%1$d von %2$d freigeschaltet</string>
+    <string name="achievements_unlocked_points">%1$d von %2$d freigeschaltet · %3$d von %4$d Punkten</string>
+    <string name="achievements_loading">Erfolge werden geladen…</string>
+    <string name="achievements_error">Die Erfolge konnten nicht geladen werden.</string>
+    <string name="achievements_retry">Erneut versuchen</string>
+    <string name="achievements_refresh">Erfolge aktualisieren</string>
+    <string name="achievements_locked">Gesperrt</string>
+    <string name="achievements_hardcore_on">Hardcore-Modus · %1$s</string>
+    <string name="achievements_table_field">Erfolge</string>
+    <string name="achievements_table_value">%1$d/%2$d · %3$d %%</string>
+    <string name="achievements_table_mastered">%1$d/%2$d · Gemeistert</string>
+    <string name="library_flag_achievements">Mit Erfolgen</string>
+    <string name="library_sort_completion">Fortschritt</string>
+    <string name="library_section_completion">Nach Fortschritt</string>
+    <string name="ra_library_section">Fortschritt in der Bibliothek</string>
+    <string name="ra_web_api_key">Web-API-Schlüssel</string>
+    <string name="ra_web_api_key_hint">Zeigt deinen Fortschritt in der Bibliothek. Kopiere den Schlüssel aus dem Bereich „Keys“ deiner RetroAchievements-Einstellungen.</string>
+    <string name="ra_web_api_key_link">RetroAchievements-Einstellungen öffnen</string>
+    <string name="ra_web_api_key_save">Schlüssel speichern</string>
+    <string name="ra_web_api_key_saved">Schlüssel gespeichert</string>
+    <string name="ra_web_api_key_remove">Entfernen</string>
+    <string name="ra_web_api_key_invalid">Das sieht nicht nach einem Web-API-Schlüssel aus. Kopiere ihn erneut aus dem Bereich „Keys“.</string>
+    <string name="ra_web_api_key_show">Schlüssel anzeigen</string>
+    <string name="ra_web_api_key_hide">Schlüssel ausblenden</string>
+    <plurals name="achievements_tile_description">
+        <item quantity="one">%1$d von %2$d Erfolg</item>
+        <item quantity="other">%1$d von %2$d Erfolgen</item>
+    </plurals>
+    <plurals name="achievements_points">
+        <item quantity="one">%1$d Punkt</item>
+        <item quantity="other">%1$d Punkte</item>
+    </plurals>
+</resources>

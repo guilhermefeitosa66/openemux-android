@@ -5,6 +5,8 @@ import android.net.ConnectivityManager
 import android.net.Network
 import com.openemux.mobile.ui.trimSkinThumbnails
 import com.retroarch.BuildConfig
+import com.openemux.mobile.data.AchievementsCache
+import com.openemux.mobile.data.AchievementsLibrary
 import com.openemux.mobile.data.AchievementsStore
 import com.openemux.mobile.data.AccountStore
 import com.openemux.mobile.data.ArtImages
@@ -23,6 +25,7 @@ import com.openemux.mobile.data.Covers
 import com.openemux.mobile.data.Importer
 import com.openemux.mobile.data.Labels
 import com.openemux.mobile.data.Library
+import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.Paths
 import com.openemux.mobile.data.CorePicks
 import com.openemux.mobile.data.Setup
@@ -96,6 +99,10 @@ class OpenEmuxApp : Application() {
     lateinit var shareNotifications: ShareNotifications
         private set
 
+    /** The library's RetroAchievements progress (issue 1041). */
+    lateinit var achievementsLibrary: AchievementsLibrary
+        private set
+
     /** Files handed over by "Open with" or "Share" (ImportActivity), waiting for the library to import them. */
     val externalImports = MutableStateFlow<List<android.net.Uri>?>(null)
 
@@ -158,6 +165,23 @@ class OpenEmuxApp : Application() {
         // Working copies the editor left behind when the process died with it open.
         appScope.launch(Dispatchers.IO) { ArtImages.clearScratch(this@OpenEmuxApp) }
         achievements = AchievementsStore(this, File(library.paths.launch, "current/retroarch.cfg"))
+        achievementsLibrary = AchievementsLibrary(
+            AchievementsCache(File(filesDir, "achievements/cache.json")),
+            { achievements.state.value },
+            UrlHttp("OpenEmuxCheevos"),
+        )
+        appScope.launch(Dispatchers.IO) {
+            // The library's achievements (issue 1041): the cache first, then a refresh whenever the ROMs or the
+            // account change. Signing out drops the account's progress; without a key nothing is asked.
+            achievementsLibrary.cache.load()
+            val account = achievements.state.map { it.username to it.webApiKey }.distinctUntilChanged()
+            combine(library.roms, library.loaded, account) { roms, loaded, _ -> roms to loaded }.collectLatest { (roms, loaded) ->
+                val state = achievements.state.value
+                if (!state.signedIn) achievementsLibrary.signedOut()
+                // Before the first scan the list is the start-up index: wait for the files themselves.
+                else if (state.libraryEnabled && loaded) achievementsLibrary.refresh(roms)
+            }
+        }
         setup = Setup(library.paths)
         corePicks = CorePicks(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), setup::coreInstalled) { core, progress ->
             setup.ensureCore(core, progress)
@@ -199,6 +223,18 @@ class OpenEmuxApp : Application() {
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) = retryArtwork()
         })
+    }
+
+    /**
+     * A game session ended (issue 1041): the user's progress and that game's list are asked again at once, in the
+     * app's scope so leaving the screen does not cut it short. Nothing happens without an account and a key.
+     */
+    fun refreshAchievementsAfter(rom: Rom) {
+        if (!achievements.state.value.libraryEnabled) return
+        appScope.launch {
+            achievementsLibrary.refresh(library.roms.value, force = true)
+            achievementsLibrary.refreshGame(rom.file.path, force = true)
+        }
     }
 
     private var setupJob: Job? = null

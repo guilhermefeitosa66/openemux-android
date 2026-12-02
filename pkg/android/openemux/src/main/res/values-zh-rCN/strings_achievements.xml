@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroAchievements progress in the library (issue 1041). -->
+<resources>
+    <string name="achievements_title">成就</string>
+    <string name="achievements_unlocked">已解锁 %1$d / %2$d</string>
+    <string name="achievements_unlocked_points">已解锁 %1$d / %2$d · %3$d / %4$d 点</string>
+    <string name="achievements_loading">正在加载成就…</string>
+    <string name="achievements_error">无法加载成就。</string>
+    <string name="achievements_retry">重试</string>
+    <string name="achievements_refresh">刷新成就</string>
+    <string name="achievements_locked">未解锁</string>
+    <string name="achievements_hardcore_on">硬核模式 · %1$s</string>
+    <string name="achievements_table_field">成就</string>
+    <string name="achievements_table_value">%1$d/%2$d · %3$d%%</string>
+    <string name="achievements_table_mastered">%1$d/%2$d · 全部达成</string>
+    <string name="library_flag_achievements">有成就</string>
+    <string name="library_sort_completion">完成度</string>
+    <string name="library_section_completion">按完成度</string>
+    <string name="ra_library_section">媒体库中的进度</string>
+    <string name="ra_web_api_key">Web API 密钥</string>
+    <string name="ra_web_api_key_hint">在媒体库中显示你的进度。请从 RetroAchievements 设置的“Keys”部分复制密钥。</string>
+    <string name="ra_web_api_key_link">打开 RetroAchievements 设置</string>
+    <string name="ra_web_api_key_save">保存密钥</string>
+    <string name="ra_web_api_key_saved">密钥已保存</string>
+    <string name="ra_web_api_key_remove">移除</string>
+    <string name="ra_web_api_key_invalid">这看起来不像 Web API 密钥。请从“Keys”部分重新复制。</string>
+    <string name="ra_web_api_key_show">显示密钥</string>
+    <string name="ra_web_api_key_hide">隐藏密钥</string>
+    <plurals name="achievements_tile_description">
+        <item quantity="other">%2$d 个成就中的 %1$d 个</item>
+    </plurals>
+    <plurals name="achievements_points">
+        <item quantity="other">%1$d 点</item>
+    </plurals>
+</resources>

@@ -82,6 +82,7 @@ import com.openemux.mobile.data.KNOWN_BIOS
 import com.openemux.mobile.data.Setup
 import com.openemux.mobile.data.LoginResult
 import com.openemux.mobile.data.RaLogin
+import com.openemux.mobile.data.RaWebApi
 import com.openemux.mobile.data.SHADERS
 import com.openemux.mobile.data.shaderById
 import com.openemux.mobile.share.ShareProtocol
@@ -869,6 +870,8 @@ private fun AchievementsAccount(state: AchievementsState) {
         )
     }
 
+    WebApiKeySection(state)
+
     Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(Icons.Info, Oe.Muted, 18.dp)
         Column {
@@ -877,6 +880,55 @@ private fun AchievementsAccount(state: AchievementsState) {
                 stringResource(R.string.ra_see_progress), style = Type.Small.copy(color = Oe.AccentText),
                 modifier = Modifier.padding(top = 6.dp).gamepadFocus(corner = 6.dp.themed).clip(RoundedCornerShape(6.dp.themed))
                     .clickable(role = Role.Button) { uri.openUri("https://retroachievements.org/user/" + Uri.encode(state.username)) }.linkTarget(),
+            )
+        }
+    }
+}
+
+/**
+ * The Web API key the library reads progress with (issue 1041): optional, under the account. Saved, it shows as
+ * "Key saved" with Remove; the field never shows a saved key back.
+ */
+@Composable
+private fun WebApiKeySection(state: AchievementsState) {
+    val store = LocalActions.current.app.achievements
+    val uri = LocalUriHandler.current
+    // Not saveable: the key must not reach the saved-instance bundle.
+    var draft by remember { mutableStateOf("") }
+    var revealed by remember { mutableStateOf(false) }
+    var invalid by remember { mutableStateOf(false) }
+    fun save() {
+        if (draft.isBlank()) return
+        invalid = !store.setWebApiKey(draft)
+        if (!invalid) draft = ""
+    }
+
+    SectionHeader(stringResource(R.string.ra_library_section))
+    Card(Modifier.padding(horizontal = 20.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.webApiKey.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Check, Oe.Ok, 20.dp, stroke = 2.4f)
+                    Text(stringResource(R.string.ra_web_api_key_saved), style = Type.Body, modifier = Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.ra_web_api_key_remove), { store.setWebApiKey("") }, height = 40.dp, compact = true)
+                }
+            } else {
+                OeTextField(
+                    stringResource(R.string.ra_web_api_key), draft, { draft = it; invalid = false },
+                    isError = invalid, password = true, revealed = revealed,
+                    onReveal = { revealed = !revealed }, revealLabel = stringResource(if (revealed) R.string.ra_web_api_key_hide else R.string.ra_web_api_key_show),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                )
+                if (invalid) Text(stringResource(R.string.ra_web_api_key_invalid), style = Type.Small.copy(color = Oe.Danger),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                PrimaryButton(stringResource(R.string.ra_web_api_key_save), { save() }, Modifier.fillMaxWidth(), height = 48.dp, enabled = draft.isNotBlank())
+            }
+            Text(stringResource(R.string.ra_web_api_key_hint), style = Type.Small)
+            Text(
+                stringResource(R.string.ra_web_api_key_link), style = Type.Small.copy(color = Oe.AccentText),
+                modifier = Modifier.gamepadFocus(corner = 6.dp.themed).clip(RoundedCornerShape(6.dp.themed))
+                    .clickable(role = Role.Button) { uri.openUri(RaWebApi.KEYS_PAGE) }.linkTarget(),
             )
         }
     }

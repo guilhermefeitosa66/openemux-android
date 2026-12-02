@@ -17,11 +17,20 @@ internal enum class SortMode(val id: String, @StringRes val label: Int, @StringR
     Recent("recent", R.string.library_sort_recent, R.string.library_section_recent),
     Added("added", R.string.library_sort_added, R.string.library_section_added),
     Played("played", R.string.library_sort_most_played, R.string.library_section_played),
-    Unplayed("unplayed", R.string.library_sort_unplayed, R.string.library_section_unplayed);
+    Unplayed("unplayed", R.string.library_sort_unplayed, R.string.library_section_unplayed),
+
+    /** RetroAchievements completion (issue 1041): offered only while the library shows achievements. */
+    Completion("completion", R.string.library_sort_completion, R.string.library_section_completion);
 
     companion object {
         /** A stored id, or [Az] for none or one this version does not know. */
         fun parse(stored: String?): SortMode = entries.firstOrNull { it.id == stored } ?: Az
+
+        /** The orders the menu offers: [Completion] only with achievements on. */
+        fun visible(achievements: Boolean): List<SortMode> = if (achievements) entries else entries - Completion
+
+        /** [sort] as it applies now: a saved [Completion] reads as [Az] while achievements are off. */
+        fun effective(sort: SortMode, achievements: Boolean): SortMode = if (sort == Completion && !achievements) Az else sort
     }
 }
 
@@ -49,9 +58,16 @@ internal enum class LibraryFlag(val id: String, @StringRes val label: Int) {
     Favorite("fav", R.string.library_flag_favorites),
     Saved("saved", R.string.library_flag_saved),
     MissingArt("noart", R.string.library_flag_missing_art),
-    Unplayed("unplayed", R.string.library_flag_unplayed);
+    Unplayed("unplayed", R.string.library_flag_unplayed),
+
+    /** The game has a RetroAchievements set (issue 1041): offered only while the library shows achievements. */
+    Achievements("cheevos", R.string.library_flag_achievements);
 
     companion object {
+        /** The chips the page offers: [Achievements] only with achievements on. */
+        fun visible(achievements: Boolean): List<LibraryFlag> = if (achievements) entries else entries - Achievements
+
+
         /** The flags a saved state names, unknown ids dropped. */
         fun parse(stored: String?): Set<LibraryFlag> =
             stored.orEmpty().split(',').mapNotNull { id -> entries.firstOrNull { it.id == id } }.toSet()
@@ -64,30 +80,69 @@ internal enum class LibraryFlag(val id: String, @StringRes val label: Int) {
  * [items] in [sort]'s order. [items] come A to Z already (the library's own order), which every other order falls
  * back to for ties, so the orders are stable: the newest, the most played and the unplayed first, A to Z within.
  */
-internal fun <T> sortGames(items: List<T>, sort: SortMode, lastPlayed: (T) -> Long, added: (T) -> Long, playtime: (T) -> Long): List<T> = when (sort) {
+internal fun <T> sortGames(
+    items: List<T>,
+    sort: SortMode,
+    lastPlayed: (T) -> Long,
+    added: (T) -> Long,
+    playtime: (T) -> Long,
+    completion: (T) -> Float? = { null },
+): List<T> = when (sort) {
     SortMode.Az -> items
     SortMode.Recent -> items.sortedByDescending(lastPlayed)
     SortMode.Added -> items.sortedByDescending(added)
     SortMode.Played -> items.sortedByDescending(playtime)
     SortMode.Unplayed -> items.sortedBy { if (lastPlayed(it) > 0) 1 else 0 }
+    // The most complete first; games with a set and nothing unlocked next; games without a set last.
+    SortMode.Completion -> items.sortedWith(compareBy({ completionRank(completion(it)) }, { -(completion(it) ?: 0f) }))
+}
+
+private fun completionRank(fraction: Float?): Int = when {
+    fraction == null -> 2
+    fraction <= 0f -> 1
+    else -> 0
 }
 
 /** Whether [flag] holds for a game, from what the page knows about it. */
-internal fun <T> flagHolds(flag: LibraryFlag, item: T, favorite: (T) -> Boolean, saved: (T) -> Boolean, missingArt: (T) -> Boolean, lastPlayed: (T) -> Long): Boolean =
+internal fun <T> flagHolds(
+    flag: LibraryFlag,
+    item: T,
+    favorite: (T) -> Boolean,
+    saved: (T) -> Boolean,
+    missingArt: (T) -> Boolean,
+    lastPlayed: (T) -> Long,
+    achievements: (T) -> Boolean = { false },
+): Boolean =
     when (flag) {
         LibraryFlag.Favorite -> favorite(item)
         LibraryFlag.Saved -> saved(item)
         LibraryFlag.MissingArt -> missingArt(item)
         LibraryFlag.Unplayed -> lastPlayed(item) <= 0
+        LibraryFlag.Achievements -> achievements(item)
     }
 
 /** The games every one of [flags] holds for; all of them with no flag. */
-internal fun <T> flaggedGames(items: List<T>, flags: Set<LibraryFlag>, favorite: (T) -> Boolean, saved: (T) -> Boolean, missingArt: (T) -> Boolean, lastPlayed: (T) -> Long): List<T> =
-    if (flags.isEmpty()) items else items.filter { item -> flags.all { flagHolds(it, item, favorite, saved, missingArt, lastPlayed) } }
+internal fun <T> flaggedGames(
+    items: List<T>,
+    flags: Set<LibraryFlag>,
+    favorite: (T) -> Boolean,
+    saved: (T) -> Boolean,
+    missingArt: (T) -> Boolean,
+    lastPlayed: (T) -> Long,
+    achievements: (T) -> Boolean = { false },
+): List<T> =
+    if (flags.isEmpty()) items else items.filter { item -> flags.all { flagHolds(it, item, favorite, saved, missingArt, lastPlayed, achievements) } }
 
 /** How many of [items] each flag holds for: the chips' counts, the page's scope before the flags. */
-internal fun <T> flagCounts(items: List<T>, favorite: (T) -> Boolean, saved: (T) -> Boolean, missingArt: (T) -> Boolean, lastPlayed: (T) -> Long): Map<LibraryFlag, Int> =
-    LibraryFlag.entries.associateWith { flag -> items.count { flagHolds(flag, it, favorite, saved, missingArt, lastPlayed) } }
+internal fun <T> flagCounts(
+    items: List<T>,
+    favorite: (T) -> Boolean,
+    saved: (T) -> Boolean,
+    missingArt: (T) -> Boolean,
+    lastPlayed: (T) -> Long,
+    achievements: (T) -> Boolean = { false },
+): Map<LibraryFlag, Int> =
+    LibraryFlag.entries.associateWith { flag -> items.count { flagHolds(flag, it, favorite, saved, missingArt, lastPlayed, achievements) } }
 
 /** The keys of the games with a save state, one folder listing per console: reads the disk. */
 internal fun savedGameKeys(roms: List<Rom>, paths: Paths): Set<String> {

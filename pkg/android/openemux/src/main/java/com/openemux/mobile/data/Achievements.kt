@@ -24,8 +24,13 @@ data class AchievementsState(
     val hardcore: Boolean = false,
     /** Kept after signing out, to prefill the sign-in form. */
     val lastUsername: String = "",
+    /** The Web API key the library reads progress with (issue 1041); dropped on sign-out. */
+    val webApiKey: String = "",
 ) {
     val signedIn: Boolean get() = username.isNotEmpty() && token.isNotEmpty()
+
+    /** The library shows achievements only with an account and a Web API key. */
+    val libraryEnabled: Boolean get() = signedIn && webApiKey.isNotEmpty()
     val tracking: Boolean get() = enabled && signedIn
     val hardcoreActive: Boolean get() = tracking && hardcore
 }
@@ -37,6 +42,9 @@ sealed interface LoginResult {
     data object Unreachable : LoginResult
     data object Missing : LoginResult
 }
+
+/** A Web API key as pasted: trimmed; null when it is not the plain letters and digits RetroAchievements issues. */
+fun cleanWebApiKey(raw: String): String? = raw.trim().takeIf { it.isNotEmpty() && it.length <= 64 && it.all { c -> c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' } }
 
 /** One line of retroarch.cfg holds the value between quotes: nothing may break out of it. */
 fun isSafeConfigValue(value: String): Boolean = value.none { it == '"' || it == '\n' || it == '\r' }
@@ -121,6 +129,7 @@ class AchievementsStore(context: Context, private val launchConfig: File) {
         enabled = prefs.getBoolean(ENABLED, false),
         hardcore = prefs.getBoolean(HARDCORE, false),
         lastUsername = prefs.getString(LAST_USERNAME, "").orEmpty(),
+        webApiKey = prefs.getString(WEB_API_KEY, "").orEmpty(),
     )
 
     /** Signing in is the intent to track: it turns tracking on. False if the account cannot go in a config line. */
@@ -132,9 +141,22 @@ class AchievementsStore(context: Context, private val launchConfig: File) {
         return true
     }
 
-    /** Forgets the token, here and in the last launch's config; the switches stay. */
+    /** Saves the Web API key (issue 1041); false when it does not look like one. An empty [raw] removes it. */
+    fun setWebApiKey(raw: String): Boolean {
+        if (raw.isBlank()) {
+            prefs.edit().remove(WEB_API_KEY).commit()
+            _state.value = load()
+            return true
+        }
+        val key = cleanWebApiKey(raw) ?: return false
+        prefs.edit().putString(WEB_API_KEY, key).commit()
+        _state.value = load()
+        return true
+    }
+
+    /** Forgets the token and the Web API key, here and in the last launch's config; the switches stay. */
     fun signOut() {
-        prefs.edit().remove(USERNAME).remove(TOKEN).commit()
+        prefs.edit().remove(USERNAME).remove(TOKEN).remove(WEB_API_KEY).commit()
         launchConfig.delete()
         _state.value = load()
     }
@@ -155,5 +177,6 @@ class AchievementsStore(context: Context, private val launchConfig: File) {
         const val ENABLED = "enabled"
         const val HARDCORE = "hardcore"
         const val LAST_USERNAME = "last_username"
+        const val WEB_API_KEY = "web_api_key"
     }
 }

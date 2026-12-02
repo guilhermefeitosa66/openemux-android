@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older. The RetroAchievements token stays on the device:
-     its preferences and the launch config that carries it; so do the
+<!-- Android 11 and older. The RetroAchievements token and Web API key stay on the device:
+     their preferences and the launch config that carries the token; so does the
+     library progress cache (files/achievements, per account, rebuilt from the network,
+     issue 1041); so do the
      ScreenScraper accounts (screenscraper.xml, issue 753). So does the Share
      nearby identity: its key lives in the Keystore and never leaves the phone,
      and a restored id would clone this device onto another. -->
@@ -9,6 +11,7 @@
     <exclude domain="sharedpref" path="screenscraper.xml" />
     <exclude domain="file" path="launch" />
     <exclude domain="file" path="share" />
+    <exclude domain="file" path="achievements" />
     <exclude domain="file" path=".restore-staging" />
     <exclude domain="external" path=".restore-staging" />
 </full-backup-content>

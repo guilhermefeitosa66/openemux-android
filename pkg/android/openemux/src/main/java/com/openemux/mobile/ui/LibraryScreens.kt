@@ -148,6 +148,7 @@ import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.coverAspect
 import com.openemux.mobile.data.Meta
+import com.openemux.mobile.data.RaProgress
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.RomMeta
 import com.openemux.mobile.data.ShelfContent
@@ -778,7 +779,9 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     val mode = LibraryViewPref.value
     fun setMode(m: ViewMode) = LibraryViewPref.set(viewContext, m)
     val tableFields = TableFieldsPref.value
-    val tableFieldsValue = remember(tableFields) { TableFields(tableFields) }
+    // The achievements field stays chosen while the feature is off, and shows again when it is back (issue 1041).
+    val cheevosShown = LocalAchievements.current.enabled
+    val tableFieldsValue = remember(tableFields, cheevosShown) { TableFields(shownTableFields(tableFields, cheevosShown)) }
     // The order is a setting (issue 927); the facets are the page's own, kept while it lives.
     val sortContext = LocalContext.current
     val sort = LibrarySortPref.value
@@ -806,6 +809,13 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     val saved = { rom: Rom -> rom.key in savedKeys }
     val missingArt = { rom: Rom -> artMissing(rom.console, labelsFound[rom.key], coverUrls[rom.key]) }
     val lastPlayed = { rom: Rom -> meta.roms[rom.key]?.lastPlayed ?: 0L }
+    // RetroAchievements (issue 1041): the chip, the order and the Table field only while the library shows them.
+    val achievements = LocalAchievements.current
+    val cheevosOn = achievements.enabled
+    val hasSet = { rom: Rom -> achievements.of(rom) != null }
+    val completion = { rom: Rom -> achievements.of(rom)?.fraction }
+    val sortNow = SortMode.effective(sort, cheevosOn)
+    val flagsNow = if (cheevosOn) flagSet else flagSet - LibraryFlag.Achievements
     // The page's scope (the console or the search) before the facets, which count within it; then the facets and
     // the order. Once per change of what they read (issue 919), not on every pass over the page.
     val scoped = remember(roms, meta, current, query) {
@@ -820,9 +830,9 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
             // The title and every metadata field (issue 1028), case and accents aside.
             .filter { query.isBlank() || GameInfo.matches(it.title, meta.roms[it.key]?.info.orEmpty(), query) }
     }
-    val facetCounts = remember(scoped, meta, savedKeys, coverUrls, labelsFound) { flagCounts(scoped, favorite, saved, missingArt, lastPlayed) }
-    val list = remember(scoped, meta, flagSet, savedKeys, coverUrls, labelsFound, sort, playedSeconds, addedAt) {
-        sortGames(flaggedGames(scoped, flagSet, favorite, saved, missingArt, lastPlayed), sort, lastPlayed, { addedAt[it.key] ?: 0L }, { playedSeconds[it.key] ?: 0L })
+    val facetCounts = remember(scoped, meta, savedKeys, coverUrls, labelsFound, achievements) { flagCounts(scoped, favorite, saved, missingArt, lastPlayed, hasSet) }
+    val list = remember(scoped, meta, flagsNow, savedKeys, coverUrls, labelsFound, sortNow, playedSeconds, addedAt, achievements) {
+        sortGames(flaggedGames(scoped, flagsNow, favorite, saved, missingArt, lastPlayed, hasSet), sortNow, lastPlayed, { addedAt[it.key] ?: 0L }, { playedSeconds[it.key] ?: 0L }, completion)
     }
     val toggleFlag = { f: LibraryFlag -> flags = LibraryFlag.join(if (f in flagSet) flagSet - f else flagSet + f) }
     val clearFlags = { flags = "" }
@@ -1042,7 +1052,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
             mode = mode, onMode = ::setMode,
             searching = searching, query = query, onQuery = { query = it },
             onSearch = { searching = !searching; if (!searching) query = "" },
-            sort = sort, onSort = ::setSort, flagged = flagSet.isNotEmpty(), onClearFlags = clearFlags,
+            sort = sortNow, onSort = ::setSort, flagged = flagsNow.isNotEmpty(), onClearFlags = clearFlags,
             focusedRom = focusedRom, known = known, pick = pick, heldGame = heldGame,
         )
         bar()
@@ -1055,7 +1065,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
             RoundIconButton(if (searching) Icons.Close else Icons.Search, stringResource(if (searching) R.string.library_close_search else R.string.library_search), {
                 searching = !searching; if (!searching) query = ""
             }, padFocus = false)
-            SortButton(sort, ::setSort)
+            SortButton(sortNow, ::setSort)
             if (mode == ViewMode.Table) FieldsButton(tableFields) { TableFieldsPref.set(viewContext, toggleTableField(tableFields, it)) }
         }
     }
@@ -1068,7 +1078,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
             }
             if (searching) SearchField(query, autoFocus = searchRequested) { query = it }
             consoleFilter(Modifier.padding(top = 14.dp))
-            FlagChips(flagSet, facetCounts, Modifier.padding(top = 10.dp), toggleFlag, clearFlags)
+            FlagChips(flagsNow, facetCounts, Modifier.padding(top = 10.dp), toggleFlag, clearFlags)
         }
     }
 
@@ -1177,14 +1187,14 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                 ArtworkSyncPill(Modifier.padding(top = 16.dp))
                 if (!tabletop) {
                     consoleFilter(Modifier.padding(top = 14.dp))
-                    FlagChips(flagSet, facetCounts, Modifier.padding(top = 10.dp), toggleFlag, clearFlags)
+                    FlagChips(flagsNow, facetCounts, Modifier.padding(top = 10.dp), toggleFlag, clearFlags)
                 }
                 Row(Modifier.padding(top = 22.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(sort.section), style = Type.Section.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
+                    Text(stringResource(sortNow.section), style = Type.Section.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
                     if (zoom) SizeButton(shown, zoomStep(shown), { setZoom(shown, it) }, Modifier.padding(end = 6.dp))
                     if (!tabletop) ViewToggle(mode, ::setMode)
                 }
-                if (list.isEmpty() && known) EmptyList(query, flagSet.isNotEmpty(), clearFlags, Modifier.padding(vertical = 24.dp))
+                if (list.isEmpty() && known) EmptyList(query, flagsNow.isNotEmpty(), clearFlags, Modifier.padding(vertical = 24.dp))
             }
         }
         if (table && shown == ViewMode.Table && list.isNotEmpty()) item(key = "table-header", span = StaggeredGridItemSpan.FullLine) { TableHeader(tableFieldsValue) }
@@ -1273,7 +1283,7 @@ private fun TableHeader(fields: TableFields) {
 
 /** A game as a table row: its art, title and file, time played, when it was last played and its star. */
 @Composable
-private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boolean, info: Map<String, String>, fields: TableFields, focus: Modifier, pick: TilePick, open: () -> Unit, striped: Boolean) {
+private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boolean, info: Map<String, String>, fields: TableFields, focus: Modifier, pick: TilePick, open: () -> Unit, striped: Boolean, achievements: String?) {
     val lib = LocalActions.current.app.library
     val selecting = pick.selection.active
     val chosen = rom.key in pick.selection
@@ -1281,7 +1291,7 @@ private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boole
     val last = if (lastPlayed > 0) formatAgo(lastPlayed) else ""
     // Never played: the time already says so, and "last played never played" says it twice.
     val base = if (last.isEmpty()) "${rom.title}, $time" else stringResource(R.string.library_row_description, rom.title, time, last)
-    val description = fieldsDescription(base, info, fields)
+    val description = fieldsDescription(base, info, fields, achievements)
     var lit by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).gamepadFocus(corner = 12.dp.themed, background = if (chosen) Oe.AccentSoft else null) { lit = it }.then(focus)
@@ -1301,7 +1311,7 @@ private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boole
                 Text(rom.file.name, style = Type.Small.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             fields.keys.forEach { f ->
-                Text(tableValue(info, f), style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(TABLE_FIELD_WEIGHT).padding(end = 10.dp))
+                Text(tableValue(info, f, achievements), style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(TABLE_FIELD_WEIGHT).padding(end = 10.dp))
             }
             Text(time, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(96.dp))
             Text(last, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(80.dp))
@@ -1312,8 +1322,8 @@ private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boole
 
 /** A table row's spoken description, [base], followed by each picked field and its value (issue 1028). */
 @Composable
-private fun fieldsDescription(base: String, info: Map<String, String>, fields: TableFields): String =
-    (listOf(base) + fields.keys.map { stringResource(R.string.library_field_line, stringResource(gameInfoLabel(it)), tableValue(info, it)) }).joinToString(", ")
+private fun fieldsDescription(base: String, info: Map<String, String>, fields: TableFields, achievements: String?): String =
+    (listOf(base) + fields.keys.map { stringResource(R.string.library_field_line, stringResource(gameInfoLabel(it)), tableValue(info, it, achievements)) }).joinToString(", ")
 
 /** How much of a wide table row a picked metadata column takes, against the game column's 1. */
 private const val TABLE_FIELD_WEIGHT = 0.45f
@@ -1357,6 +1367,7 @@ private fun GameTile(
     onOpen: (String) -> Unit,
 ) {
     val lib = LocalActions.current.app.library
+    val achievements = LocalAchievements.current
     val open = { onOpen(rom.key) }
     val focus = Modifier.holdsGame(rom.key, heldGame).restorableFocus(rom.key, focusedRom, initial = rom.key == firstKey).pickedRing(isPicked, outset = m != ViewMode.Table).paneOpener(isPicked)
     var lit by remember { mutableStateOf(false) }
@@ -1369,7 +1380,7 @@ private fun GameTile(
             ) {
                 Box(Modifier.selectionLook(selecting, chosen)) {
                     Cartridge(rom.console, labelFor(rom), rom.title, lib.effectiveColor(rom), Modifier.fillMaxWidth(), pending = labelPending(rom), cover = coverFor(rom), cropped = true)
-                    TileBadges(selecting, chosen, romMeta?.favorite == true)
+                    TileBadges(selecting, chosen, romMeta?.favorite == true, achievements.of(rom))
                 }
                 if (caption != null) GameName(
                     rom.title, style = Type.Caption.copy(color = captionColor(selecting, chosen), fontSize = caption.sp),
@@ -1383,12 +1394,12 @@ private fun GameTile(
             Column(it.gamepadFocus(corner = 10.dp.themed, scale = 1.05f, mat = FocusMat) { on -> lit = on }.then(focus).pickable(pick, rom.key, open)) {
                 Box(Modifier.selectionLook(selecting, chosen)) {
                     BoxArt(rom, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp.themed)), cropped = true)
-                    TileBadges(selecting, chosen, romMeta?.favorite == true)
+                    TileBadges(selecting, chosen, romMeta?.favorite == true, achievements.of(rom))
                 }
                 if (caption != null) GameName(rom.title, style = Type.Caption.copy(color = captionColor(selecting, chosen), fontSize = caption.sp), focused = lit, modifier = Modifier.padding(top = 6.dp).fillMaxWidth())
             }
         }
-        ViewMode.Table -> if (table) TableRow(rom, playtime, romMeta?.lastPlayed ?: 0L, romMeta?.favorite == true, romMeta?.info.orEmpty(), fields, focus, pick, open, striped && !isPicked)
+        ViewMode.Table -> if (table) TableRow(rom, playtime, romMeta?.lastPlayed ?: 0L, romMeta?.favorite == true, romMeta?.info.orEmpty(), fields, focus, pick, open, striped && !isPicked, achievementsTableText(achievements.of(rom)))
         else Row(
             Modifier.fillMaxWidth().gamepadFocus(corner = 12.dp.themed, background = if (chosen) Oe.AccentSoft else null) { lit = it }.then(focus).pickable(pick, rom.key, open)
                 .listRowBackground(chosen, striped && !isPicked, selecting)
@@ -1404,11 +1415,12 @@ private fun GameTile(
                 // One line scrolls when it does not fit (issue 869); the large rows wrap to two lines instead.
                 if (listSize.titleLines == 1) GameName(rom.title, style = titleStyle, focused = lit)
                 else Text(rom.title, style = titleStyle, maxLines = listSize.titleLines, overflow = TextOverflow.Ellipsis)
+                val cheevosText = if (ACHIEVEMENTS_FIELD in fields.keys) achievementsTableText(achievements.of(rom)) else null
                 // The fields the player picked for the table (issue 1028), one line each; none, the console as before.
                 if (fields.keys.isEmpty()) Text(rom.console.displayName, style = Type.Small.copy(fontSize = listSize.subtitleSp.sp))
                 else fields.keys.forEach { f ->
                     Text(
-                        stringResource(R.string.library_field_line, stringResource(gameInfoLabel(f)), tableValue(romMeta?.info.orEmpty(), f)),
+                        stringResource(R.string.library_field_line, stringResource(gameInfoLabel(f)), tableValue(romMeta?.info.orEmpty(), f, cheevosText)),
                         style = Type.Small.copy(fontSize = listSize.subtitleSp.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1451,7 +1463,9 @@ private fun captionColor(selecting: Boolean, picked: Boolean) = if (selecting &&
 
 /** The marker at the top start of a tile while selecting; the favorite star moves to the other corner. */
 @Composable
-private fun BoxScope.TileBadges(selecting: Boolean, picked: Boolean, favorite: Boolean) {
+private fun BoxScope.TileBadges(selecting: Boolean, picked: Boolean, favorite: Boolean, achievement: RaProgress? = null) {
+    // The RetroAchievements pill and bar along the bottom (issue 1041), under the corner marks.
+    AchievementBadge(achievement)
     if (selecting) CheckCircle(picked, outline = Color.White.copy(alpha = 0.85f), hollow = Color.Black.copy(alpha = 0.35f), modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
     if (favorite) FavBadge(Modifier.align(if (selecting) Alignment.TopEnd else Alignment.TopStart).padding(4.dp))
 }
@@ -1852,7 +1866,7 @@ private fun LandscapeLibrary(
                                 } else {
                                     BoxArt(rom, Modifier.clip(RoundedCornerShape(10.dp.themed)), maxHeight = itemH, cropped = true)
                                 }
-                                TileBadges(selecting, picked, favorite)
+                                TileBadges(selecting, picked, favorite, LocalAchievements.current.of(rom))
                             }
                             // With the gamepad, the focused game's title stands out from the others.
                             GameName(
@@ -2084,7 +2098,7 @@ private fun SortButton(sort: SortMode, onPick: (SortMode) -> Unit) {
             open, { open = false }, Modifier.padPopup(menuScope, opener) { open = false }, containerColor = Oe.Surface2,
         ) {
             Text(stringResource(R.string.library_sort_heading), style = Type.SectionCaps, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp).semantics { heading() })
-            SortMode.entries.forEach { s ->
+            SortMode.visible(LocalAchievements.current.enabled).forEach { s ->
                 val on = s == sort
                 androidx.compose.material3.DropdownMenuItem(
                     text = { Text(stringResource(s.label), style = Type.Body.copy(color = if (on) Oe.AccentOnSoft else Oe.Text)) },
@@ -2117,7 +2131,7 @@ private fun FieldsButton(fields: List<String>, onToggle: (String) -> Unit) {
                 style = Type.Small, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
             )
             val full = fields.size >= GameInfo.MAX_TABLE_FIELDS
-            GameInfo.TABLE_FIELDS.forEach { f ->
+            tableFieldChoices(LocalAchievements.current.enabled).forEach { f ->
                 val on = f in fields
                 val usable = on || !full
                 androidx.compose.material3.DropdownMenuItem(
@@ -2138,7 +2152,7 @@ private fun FieldsButton(fields: List<String>, onToggle: (String) -> Unit) {
 private fun FlagChips(flags: Set<LibraryFlag>, counts: Map<LibraryFlag, Int>, modifier: Modifier, onToggle: (LibraryFlag) -> Unit, onClear: () -> Unit) {
     val numbers = rememberCountFormat()
     FocusRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        LibraryFlag.entries.forEach { flag ->
+        LibraryFlag.visible(LocalAchievements.current.enabled).forEach { flag ->
             val on = flag in flags
             val label = "${stringResource(flag.label)} · ${numbers.format(counts[flag] ?: 0)}"
             var lit by remember { mutableStateOf(false) }

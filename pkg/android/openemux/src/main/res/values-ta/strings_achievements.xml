@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroAchievements progress in the library (issue 1041). -->
+<resources>
+    <string name="achievements_title">சாதனைகள்</string>
+    <string name="achievements_unlocked">%2$d இல் %1$d திறக்கப்பட்டன</string>
+    <string name="achievements_unlocked_points">%2$d இல் %1$d திறக்கப்பட்டன · %4$d இல் %3$d புள்ளிகள்</string>
+    <string name="achievements_loading">சாதனைகள் ஏற்றப்படுகின்றன…</string>
+    <string name="achievements_error">சாதனைகளை ஏற்ற முடியவில்லை.</string>
+    <string name="achievements_retry">மீண்டும் முயல்க</string>
+    <string name="achievements_refresh">சாதனைகளைப் புதுப்பி</string>
+    <string name="achievements_locked">பூட்டப்பட்டது</string>
+    <string name="achievements_hardcore_on">ஹார்ட்கோர் · %1$s</string>
+    <string name="achievements_table_field">சாதனைகள்</string>
+    <string name="achievements_table_value">%1$d/%2$d · %3$d%% முடிந்தது</string>
+    <string name="achievements_table_mastered">%1$d/%2$d · முழுமை</string>
+    <string name="library_flag_achievements">சாதனைகள் உள்ளவை</string>
+    <string name="library_sort_completion">முன்னேற்றம்</string>
+    <string name="library_section_completion">முன்னேற்றப்படி</string>
+    <string name="ra_library_section">நூலகத்தில் முன்னேற்றம்</string>
+    <string name="ra_web_api_key">வலை API சாவி</string>
+    <string name="ra_web_api_key_hint">நூலகத்தில் உங்கள் முன்னேற்றத்தைக் காட்டும். RetroAchievements அமைப்புகளின் “Keys” பகுதியிலிருந்து சாவியை நகலெடுக்கவும்.</string>
+    <string name="ra_web_api_key_link">RetroAchievements அமைப்புகளைத் திற</string>
+    <string name="ra_web_api_key_save">சாவியைச் சேமி</string>
+    <string name="ra_web_api_key_saved">சாவி சேமிக்கப்பட்டது</string>
+    <string name="ra_web_api_key_remove">அகற்று</string>
+    <string name="ra_web_api_key_invalid">இது வலை API சாவி போல் இல்லை. “Keys” பகுதியிலிருந்து மீண்டும் நகலெடுக்கவும்.</string>
+    <string name="ra_web_api_key_show">சாவியைக் காட்டு</string>
+    <string name="ra_web_api_key_hide">சாவியை மறை</string>
+    <plurals name="achievements_tile_description">
+        <item quantity="one">%2$d இல் %1$d சாதனை</item>
+        <item quantity="other">%2$d இல் %1$d சாதனைகள்</item>
+    </plurals>
+    <plurals name="achievements_points">
+        <item quantity="one">%1$d புள்ளி</item>
+        <item quantity="other">%1$d புள்ளிகள்</item>
+    </plurals>
+</resources>

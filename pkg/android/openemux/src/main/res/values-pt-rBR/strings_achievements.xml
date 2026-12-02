@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroAchievements progress in the library (issue 1041). -->
+<resources>
+    <string name="achievements_title">Conquistas</string>
+    <string name="achievements_unlocked">%1$d de %2$d desbloqueadas</string>
+    <string name="achievements_unlocked_points">%1$d de %2$d desbloqueadas · %3$d de %4$d pontos</string>
+    <string name="achievements_loading">Carregando conquistas…</string>
+    <string name="achievements_error">Não foi possível carregar as conquistas.</string>
+    <string name="achievements_retry">Tentar de novo</string>
+    <string name="achievements_refresh">Atualizar conquistas</string>
+    <string name="achievements_locked">Bloqueada</string>
+    <string name="achievements_hardcore_on">Modo hardcore · %1$s</string>
+    <string name="achievements_table_field">Conquistas</string>
+    <string name="achievements_table_value">%1$d/%2$d · %3$d%%</string>
+    <string name="achievements_table_mastered">%1$d/%2$d · Completo</string>
+    <string name="library_flag_achievements">Com conquistas</string>
+    <string name="library_sort_completion">Progresso</string>
+    <string name="library_section_completion">Por progresso</string>
+    <string name="ra_library_section">Progresso na biblioteca</string>
+    <string name="ra_web_api_key">Chave da API web</string>
+    <string name="ra_web_api_key_hint">Mostra seu progresso na biblioteca. Copie a chave da seção “Keys” das configurações do RetroAchievements.</string>
+    <string name="ra_web_api_key_link">Abrir as configurações do RetroAchievements</string>
+    <string name="ra_web_api_key_save">Salvar chave</string>
+    <string name="ra_web_api_key_saved">Chave salva</string>
+    <string name="ra_web_api_key_remove">Remover</string>
+    <string name="ra_web_api_key_invalid">Isso não parece uma chave da API web. Copie de novo da seção “Keys”.</string>
+    <string name="ra_web_api_key_show">Mostrar chave</string>
+    <string name="ra_web_api_key_hide">Ocultar chave</string>
+    <plurals name="achievements_tile_description">
+        <item quantity="one">%1$d de %2$d conquista</item>
+        <item quantity="other">%1$d de %2$d conquistas</item>
+    </plurals>
+    <plurals name="achievements_points">
+        <item quantity="one">%1$d ponto</item>
+        <item quantity="other">%1$d pontos</item>
+    </plurals>
+</resources>
