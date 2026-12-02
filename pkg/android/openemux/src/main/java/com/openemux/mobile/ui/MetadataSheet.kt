@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -71,10 +70,14 @@ fun MetadataSheet(rom: Rom, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
         delay(TITLE_CHECK_DEBOUNCE_MS)
         value = withContext(Dispatchers.IO) { renamer.check(rom, title.text) }
     }
-    val edited = GameInfo.cleanFields(values)
-    val renaming = check != RenameCheck.UNCHANGED
-    val titleOk = check == RenameCheck.OK || check == RenameCheck.UNCHANGED
-    val ready = !busy && titleOk && (renaming || edited != GameInfo.cleanFields(saved))
+    // Only the fields the player changed: anything else that changed meanwhile (a game received over Share nearby
+    // filling its empty fields) is kept on save.
+    val changes = GameInfo.FIELDS.mapNotNull { f -> GameInfo.cleanValue(f, values[f]).takeIf { it != saved[f].orEmpty() }?.let { f to it } }.toMap()
+    // From the text itself, not the debounced check: a title typed and saved at once is still a rename.
+    val renaming = renamer.stemOf(title.text) != rom.baseName
+    val titleOk = !renaming || check == RenameCheck.OK || check == RenameCheck.UNCHANGED
+    val ready = !busy && titleOk && (renaming || changes.isNotEmpty())
+    fun apply(key: String) = lib.updateRom(key) { it.copy(info = GameInfo.cleanFields(it.info + changes)) }
 
     fun save() {
         if (!ready) return
@@ -83,7 +86,7 @@ fun MetadataSheet(rom: Rom, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
         // Not cancelled with the sheet: a rename takes the game, and this screen with it, away before it is back.
         scope.launch(NonCancellable) {
             if (!renaming) {
-                lib.updateRom(rom.key) { it.copy(info = edited) }
+                apply(rom.key)
                 busy = false
                 onClose()
                 return@launch
@@ -91,7 +94,7 @@ fun MetadataSheet(rom: Rom, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
             when (val result = withContext(Dispatchers.IO) { renamer.rename(rom, title.text) }) {
                 // The rename moved the game's settings to its new key: the fields go there, after it.
                 is RenameResult.Done -> {
-                    lib.updateRom(result.rom.key) { it.copy(info = edited) }
+                    apply(result.rom.key)
                     onRenamed(result.rom)
                 }
                 is RenameResult.Refused -> refused = result.check
@@ -139,7 +142,8 @@ fun MetadataSheet(rom: Rom, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
             section(GameInfo.Group.GAME) {
                 OeTextField(
                     stringResource(R.string.metadata_field_title), title,
-                    { if (it.text != title.text) { failed = false; refused = null }; title = it },
+                    // Fixed while a save runs: the rename works on the text it started with.
+                    { if (!busy) { if (it.text != title.text) { failed = false; refused = null }; title = it } },
                     Modifier.fillMaxWidth(), isError = titleError != null,
                     suffix = rom.file.extension.takeIf { it.isNotEmpty() }?.let { ".$it" },
                     keyboardOptions = next,
@@ -162,9 +166,9 @@ fun MetadataSheet(rom: Rom, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
                 val notes = values[GameInfo.NOTES].orEmpty()
                 OeTextField(
                     stringResource(R.string.metadata_field_notes), notes, { values[GameInfo.NOTES] = it.take(GameInfo.MAX_NOTES_LENGTH) },
+                    // Enter starts a new line: the notes are paragraphs, and saving is the button's.
                     Modifier.fillMaxWidth(), readOnly = busy, minLines = 4,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { save() }),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
                 )
                 // The cap is near: say how much room is left before the field stops taking text.
                 if (notes.length >= NOTES_COUNTER_FROM) {
