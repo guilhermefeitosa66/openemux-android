@@ -35,6 +35,8 @@ class Paths(val base: File, val internal: File) {
     val shaders = File(internal, "shaders")
     val launch = File(internal, "launch")
     val meta = File(internal, "meta.json")
+    /** Every game's cheats (issue 1043). */
+    val cheats = File(internal, "cheats.json")
     val index = File(internal, "library.index")
     val carts = File(internal, "carts")
     val labels = File(internal, "labels")
@@ -191,6 +193,9 @@ class Library(
     private val metaWriter = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "meta-writer").apply { isDaemon = true } }
     private var metaPending: ScheduledFuture<*>? = null
     private val metaFile = Any()
+
+    /** Every game's cheats (issue 1043), kept apart from meta.json; renames and deletes carry them along. */
+    val cheats = CheatStore(paths.cheats, { Log.w(TAG, it) }) { metaWriter.execute(it) }
 
     init {
         _meta.value = loadMeta()
@@ -505,6 +510,7 @@ class Library(
         saveIndex(_roms.value)
         _meta.update { it.withoutRoms(gone) }
         writeMeta()
+        cheats.forget(gone)
         return gone.size
     }
 
@@ -520,6 +526,7 @@ class Library(
         _revision.value++
         saveIndex(_roms.value)
         writeMeta()
+        cheats.renamed(old.key, new.key)
     }
 
     private fun loadIndex() {
@@ -608,6 +615,8 @@ class Library(
      * the caller's thread when [wait], else on the writer's (the main thread asks that way).
      */
     fun flushMeta(wait: Boolean = true) {
+        // The cheats' writes queue on the same thread: waiting for an empty task waits for them too.
+        if (wait && !Thread.currentThread().name.equals("meta-writer")) runCatching { metaWriter.submit {}.get() }
         val pending = synchronized(this) { metaPending.also { metaPending = null } } ?: return
         // Not cancelled: already running, so waiting for it is the flush.
         if (!pending.cancel(false)) {

@@ -23,6 +23,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.openemux.mobile.data.AchievementsStore
 import com.openemux.mobile.data.BiosDef
+import com.openemux.mobile.data.Cheats
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.Covers
 import com.openemux.mobile.data.Labels
@@ -39,6 +40,7 @@ import com.openemux.mobile.game.GameExtras
 import com.openemux.mobile.game.Gamepads
 import com.openemux.mobile.game.TouchControls
 import com.openemux.mobile.game.TouchControlsStore
+import com.openemux.mobile.share.CoreIdentities
 import com.openemux.mobile.ui.AppWindow
 import com.openemux.mobile.ui.ControllerLayoutPref
 import com.openemux.mobile.ui.Fold
@@ -336,8 +338,14 @@ class GameLauncher(
             if (slot != null && !hardcore) SaveSlots.setCurrent(paths.states(rom.console), rom.baseName, slot)
             // The controller combination that opens the pause sheet (issue 924).
             val pauseCombo = PauseComboPref.read(context)
+            // The game's enabled cheats (issue 1043), filed where RetroArch looks for them on load; none in hardcore.
+            val cheats = Cheats.launchKeys(
+                library.cheats.get(rom.key), hardcore, dir, rom.file.nameWithoutExtension,
+                listOf(CoreIdentities(paths).identityOf(core).corename, core.name),
+            )
+            if (cheats.isNotEmpty()) Log.i(TAG, "launch: cheats filed under ${cheats[Cheats.DATABASE_KEY]}")
             val config = File(dir, "retroarch.cfg")
-            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo))
+            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats))
 
             library.updateRom(rom.key) { it.copy(lastPlayed = System.currentTimeMillis()) }
 
@@ -380,7 +388,7 @@ class GameLauncher(
 
     private fun buildConfig(
         rom: Rom, coreId: String, resume: Boolean, dir: File, skin: File, cheevos: Map<String, String>, hardcore: Boolean, anchor: Boolean,
-        pauseCombo: String,
+        pauseCombo: String, cheats: Map<String, String>,
     ): String {
         val settings = linkedMapOf(
             "video_driver" to "gl",
@@ -493,6 +501,7 @@ class GameLauncher(
             "thumbnails_directory" to File(paths.internal, "thumbnails").absolutePath,
         )
         settings.putAll(cheevos)
+        settings.putAll(cheats)
         // RetroArch still fast-forwards in hardcore; the skin and the pause sheet leave it out, and so do the keys.
         // It refuses slow motion there already: its keys go too, so no binding even reaches it.
         if (hardcore) HARDCORE_UNBOUND_KEYS.forEach { settings[it] = "nul" }

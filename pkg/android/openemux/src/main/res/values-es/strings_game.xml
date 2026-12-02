@@ -98,7 +98,6 @@
     <string name="detail_default_tag">PREDETERMINADO</string>
     <string name="detail_controller_skin">Diseño del mando</string>
     <string name="detail_cheats">Trucos</string>
-    <string name="detail_coming_soon">Próximamente</string>
     <string name="detail_remove_title">¿Quitar %1$s?</string>
     <string name="detail_remove_message">El archivo ROM se borra del dispositivo. Las partidas y los estados se conservan por si lo vuelves a importar.</string>
     <string name="detail_remove">Quitar</string>

@@ -686,4 +686,29 @@ class BackupTest {
         assertEquals("zip", File(roots.external, "skins/FC/Retro.deltaskin").readText())
         assertFalse(File(roots.external, "skins/FC/New.deltaskin").exists())
     }
+
+    // Every game's cheats (issue 1043)
+
+    @Test
+    fun cheatsGoInTheArchiveAndComeBack() {
+        seed()
+        roots.internal.put("cheats.json", "{\"GB/A.gb\":[]}")
+        val zip = export(includeRoms = false)
+        assertTrue("internal/cheats.json" in names(zip))
+        val m = BackupManifest.parse(entry(zip, BackupFormat.MANIFEST))
+        assertEquals(4, m.version)
+        assertTrue("internal/cheats.json" in m.roots)
+        val fresh = device("new")
+        fresh.swapIn(BackupReader(fresh).extract(ByteArrayInputStream(zip)).roots)
+        assertEquals("{\"GB/A.gb\":[]}", File(fresh.internal, "cheats.json").readText())
+    }
+
+    @Test
+    fun withoutCheatsTheArchiveKeepsItsOlderVersion() {
+        seed()
+        val m = BackupManifest.parse(entry(export(), BackupFormat.MANIFEST))
+        assertFalse("internal/cheats.json" in m.roots)
+        assertTrue(m.version < 4)
+    }
+
 }

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cheats, per game (issue 1043). -->
+<resources>
+    <string name="cheats_title">Cheats</string>
+    <string name="cheats_none">No cheats</string>
+    <plurals name="cheats_summary_off">
+        <item quantity="one">%1$d cheat, none enabled</item>
+        <item quantity="other">%1$d cheats, none enabled</item>
+    </plurals>
+    <plurals name="cheats_summary_enabled">
+        <item quantity="one">%1$d enabled</item>
+        <item quantity="other">%1$d enabled</item>
+    </plurals>
+    <string name="cheats_hardcore_off">Off in hardcore</string>
+    <string name="cheats_add">Add cheat</string>
+    <string name="cheats_menu">Import or export</string>
+    <string name="cheats_import">Import .cht file…</string>
+    <string name="cheats_import_short">Import…</string>
+    <string name="cheats_export">Export .cht file…</string>
+    <string name="cheats_hardcore">Hardcore mode is on, so cheats are not applied. Turn it off in Settings to use them.</string>
+    <string name="cheats_lead">Enabled cheats are applied when the game starts. A change takes effect the next time you play.</string>
+    <string name="cheats_empty_body">Add a code or import a .cht file.</string>
+    <string name="cheats_edit">Edit</string>
+    <string name="cheats_move_up">Move up</string>
+    <string name="cheats_move_down">Move down</string>
+    <string name="cheats_delete">Delete</string>
+    <string name="cheats_more">More options for %1$s</string>
+    <string name="cheats_footer">%1$d of %2$d enabled</string>
+    <string name="cheats_default_name">Cheat %1$d</string>
+    <string name="cheats_import_failed">Could not read the file</string>
+    <string name="cheats_import_none">No cheats found in this file</string>
+    <plurals name="cheats_import_done">
+        <item quantity="one">Imported %1$d cheat</item>
+        <item quantity="other">Imported %1$d cheats</item>
+    </plurals>
+    <plurals name="cheats_import_skipped">
+        <item quantity="one">%1$d without a code skipped</item>
+        <item quantity="other">%1$d without a code skipped</item>
+    </plurals>
+    <string name="cheats_import_full">%1$d left out, a game holds at most %2$d</string>
+    <string name="cheats_export_done">Cheats exported</string>
+    <string name="cheats_export_failed">Could not export the cheats</string>
+    <string name="cheats_edit_title">Edit cheat</string>
+    <string name="cheats_add_title">Add cheat</string>
+    <string name="cheats_save">Save</string>
+    <string name="cheats_name">Name</string>
+    <string name="cheats_codes">Codes, one per line</string>
+    <string name="cheats_formats">Formats for %1$s: %2$s</string>
+    <string name="cheats_formats_unknown">Use a code format this console\'s core accepts.</string>
+</resources>

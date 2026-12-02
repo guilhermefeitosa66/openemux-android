@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cheats, per game (issue 1043). -->
+<resources>
+    <string name="cheats_title">金手指</string>
+    <string name="cheats_none">没有金手指</string>
+    <plurals name="cheats_summary_off">
+        <item quantity="other">%1$d 个金手指，均未启用</item>
+    </plurals>
+    <plurals name="cheats_summary_enabled">
+        <item quantity="other">已启用 %1$d 个</item>
+    </plurals>
+    <string name="cheats_hardcore_off">硬核模式下关闭</string>
+    <string name="cheats_add">添加金手指</string>
+    <string name="cheats_menu">导入或导出</string>
+    <string name="cheats_import">导入 .cht 文件…</string>
+    <string name="cheats_import_short">导入…</string>
+    <string name="cheats_export">导出 .cht 文件…</string>
+    <string name="cheats_hardcore">硬核模式已开启，因此不会应用金手指。如需使用，请在设置中关闭硬核模式。</string>
+    <string name="cheats_lead">已启用的金手指会在游戏启动时生效。更改将在下次游戏时生效。</string>
+    <string name="cheats_empty_body">添加代码或导入 .cht 文件。</string>
+    <string name="cheats_edit">编辑</string>
+    <string name="cheats_move_up">上移</string>
+    <string name="cheats_move_down">下移</string>
+    <string name="cheats_delete">删除</string>
+    <string name="cheats_more">%1$s 的更多选项</string>
+    <string name="cheats_footer">已启用 %1$d / %2$d 个</string>
+    <string name="cheats_default_name">金手指 %1$d</string>
+    <string name="cheats_import_failed">无法读取文件</string>
+    <string name="cheats_import_none">此文件中没有找到金手指</string>
+    <plurals name="cheats_import_done">
+        <item quantity="other">已导入 %1$d 个金手指</item>
+    </plurals>
+    <plurals name="cheats_import_skipped">
+        <item quantity="other">跳过 %1$d 个没有代码的条目</item>
+    </plurals>
+    <string name="cheats_import_full">%1$d 个未导入，每个游戏最多保存 %2$d 个</string>
+    <string name="cheats_export_done">金手指已导出</string>
+    <string name="cheats_export_failed">无法导出金手指</string>
+    <string name="cheats_edit_title">编辑金手指</string>
+    <string name="cheats_add_title">添加金手指</string>
+    <string name="cheats_save">保存</string>
+    <string name="cheats_name">名称</string>
+    <string name="cheats_codes">代码，每行一个</string>
+    <string name="cheats_formats">%1$s 支持的格式：%2$s</string>
+    <string name="cheats_formats_unknown">请使用此主机核心支持的代码格式。</string>
+</resources>

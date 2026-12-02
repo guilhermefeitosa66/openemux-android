@@ -98,7 +98,6 @@
     <string name="detail_default_tag">默认</string>
     <string name="detail_controller_skin">手柄皮肤</string>
     <string name="detail_cheats">金手指</string>
-    <string name="detail_coming_soon">即将推出</string>
     <string name="detail_remove_title">移除 %1$s？</string>
     <string name="detail_remove_message">ROM 文件将从设备中删除。游戏存档和即时存档会保留，以便你再次导入。</string>
     <string name="detail_remove">移除</string>

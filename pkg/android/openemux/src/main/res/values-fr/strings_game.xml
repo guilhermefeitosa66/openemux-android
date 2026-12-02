@@ -98,7 +98,6 @@
     <string name="detail_default_tag">PAR DÉFAUT</string>
     <string name="detail_controller_skin">Skin de manette</string>
     <string name="detail_cheats">Codes de triche</string>
-    <string name="detail_coming_soon">Bientôt disponible</string>
     <string name="detail_remove_title">Retirer %1$s ?</string>
     <string name="detail_remove_message">Le fichier ROM est supprimé de l’appareil. Les sauvegardes et les états sont conservés au cas où vous l’importeriez à nouveau.</string>
     <string name="detail_remove">Retirer</string>

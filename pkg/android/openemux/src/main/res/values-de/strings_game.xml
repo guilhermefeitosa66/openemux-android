@@ -98,7 +98,6 @@
     <string name="detail_default_tag">STANDARD</string>
     <string name="detail_controller_skin">Controller-Skin</string>
     <string name="detail_cheats">Cheats</string>
-    <string name="detail_coming_soon">Bald verfügbar</string>
     <string name="detail_remove_title">%1$s entfernen?</string>
     <string name="detail_remove_message">Die ROM-Datei wird vom Gerät gelöscht. Spielstände und Savestates bleiben erhalten, falls du sie erneut importierst.</string>
     <string name="detail_remove">Entfernen</string>

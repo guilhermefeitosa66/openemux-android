@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cheats, per game (issue 1043). -->
+<resources>
+    <string name="cheats_title">Trapaças</string>
+    <string name="cheats_none">Nenhuma trapaça</string>
+    <plurals name="cheats_summary_off">
+        <item quantity="one">%1$d trapaça, nenhuma ativada</item>
+        <item quantity="many">%1$d trapaças, nenhuma ativada</item>
+        <item quantity="other">%1$d trapaças, nenhuma ativada</item>
+    </plurals>
+    <plurals name="cheats_summary_enabled">
+        <item quantity="one">%1$d ativada</item>
+        <item quantity="many">%1$d ativadas</item>
+        <item quantity="other">%1$d ativadas</item>
+    </plurals>
+    <string name="cheats_hardcore_off">Desligadas no hardcore</string>
+    <string name="cheats_add">Adicionar trapaça</string>
+    <string name="cheats_menu">Importar ou exportar</string>
+    <string name="cheats_import">Importar arquivo .cht…</string>
+    <string name="cheats_import_short">Importar…</string>
+    <string name="cheats_export">Exportar arquivo .cht…</string>
+    <string name="cheats_hardcore">O modo hardcore está ligado, então as trapaças não são aplicadas. Desligue-o nos Ajustes para usá-las.</string>
+    <string name="cheats_lead">As trapaças ativadas são aplicadas quando o jogo começa. Uma mudança vale a partir da próxima vez que você jogar.</string>
+    <string name="cheats_empty_body">Adicione um código ou importe um arquivo .cht.</string>
+    <string name="cheats_edit">Editar</string>
+    <string name="cheats_move_up">Mover para cima</string>
+    <string name="cheats_move_down">Mover para baixo</string>
+    <string name="cheats_delete">Excluir</string>
+    <string name="cheats_more">Mais opções de %1$s</string>
+    <string name="cheats_footer">%1$d de %2$d ativadas</string>
+    <string name="cheats_default_name">Trapaça %1$d</string>
+    <string name="cheats_import_failed">Não foi possível ler o arquivo</string>
+    <string name="cheats_import_none">Nenhuma trapaça encontrada neste arquivo</string>
+    <plurals name="cheats_import_done">
+        <item quantity="one">%1$d trapaça importada</item>
+        <item quantity="many">%1$d trapaças importadas</item>
+        <item quantity="other">%1$d trapaças importadas</item>
+    </plurals>
+    <plurals name="cheats_import_skipped">
+        <item quantity="one">%1$d sem código ignorada</item>
+        <item quantity="many">%1$d sem código ignoradas</item>
+        <item quantity="other">%1$d sem código ignoradas</item>
+    </plurals>
+    <string name="cheats_import_full">%1$d ficaram de fora, um jogo guarda no máximo %2$d</string>
+    <string name="cheats_export_done">Trapaças exportadas</string>
+    <string name="cheats_export_failed">Não foi possível exportar as trapaças</string>
+    <string name="cheats_edit_title">Editar trapaça</string>
+    <string name="cheats_add_title">Adicionar trapaça</string>
+    <string name="cheats_save">Salvar</string>
+    <string name="cheats_name">Nome</string>
+    <string name="cheats_codes">Códigos, um por linha</string>
+    <string name="cheats_formats">Formatos para %1$s: %2$s</string>
+    <string name="cheats_formats_unknown">Use um formato de código que o núcleo deste console aceite.</string>
+</resources>
