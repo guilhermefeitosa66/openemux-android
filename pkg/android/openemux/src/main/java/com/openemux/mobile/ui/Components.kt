@@ -844,7 +844,8 @@ fun countString(@PluralsRes id: Int, count: Int, vararg args: Any): String =
  */
 @Composable
 fun CoverArt(url: String?, title: String, modifier: Modifier, maxHeight: Dp? = null, aspect: Float? = null) {
-    var measured by remember(url) { mutableStateOf(boxAspects[url]) }
+    // A game with no box art has no url: LruCache refuses a null key (the Covers view crashed on it).
+    var measured by remember(url) { mutableStateOf(url?.let { boxAspects[it] }) }
     var loaded by remember(url) { mutableStateOf(false) }
     val shape = Modifier.let { if (maxHeight != null) it.height(maxHeight) else it.fillMaxWidth() }
         .aspectRatio(aspect ?: measured ?: DEFAULT_COVER_ASPECT, matchHeightConstraintsFirst = maxHeight != null)
