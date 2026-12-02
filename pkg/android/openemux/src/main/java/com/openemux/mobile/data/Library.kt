@@ -71,6 +71,8 @@ data class RomMeta(
     val core: String? = null,
     val shader: String? = null,
     val lastPlayed: Long = 0L,
+    /** What the player knows about the game (issue 1028): [GameInfo] fields, the empty ones left out. */
+    val info: Map<String, String> = emptyMap(),
 )
 
 data class ConsoleSettings(
@@ -572,6 +574,7 @@ class Library(
                         core = r.optString("core").ifEmpty { null },
                         shader = r.optString("shader").ifEmpty { null },
                         lastPlayed = r.optLong("lastPlayed"),
+                        info = GameInfo.fromJson(r.optJSONObject("info")),
                     )
                 }
             }.orEmpty()
@@ -626,6 +629,7 @@ class Library(
                     r.core?.let { put("core", it) }
                     r.shader?.let { put("shader", it) }
                     put("lastPlayed", r.lastPlayed)
+                    if (r.info.isNotEmpty()) put("info", GameInfo.toJson(r.info))
                 })
             }
         })

@@ -41,6 +41,8 @@ import com.openemux.mobile.ui.LibraryZoomPref
 import com.openemux.mobile.ui.ButtonLabelsPref
 import com.openemux.mobile.ui.PauseComboPref
 import com.openemux.mobile.ui.LibrarySortPref
+import com.openemux.mobile.ui.LibraryViewPref
+import com.openemux.mobile.ui.TableFieldsPref
 import com.openemux.mobile.ui.InputMode
 import com.openemux.mobile.ui.LaunchGate
 import com.openemux.mobile.ui.LocalPadScope
@@ -74,6 +76,8 @@ class MainActivity : ComponentActivity() {
         ButtonLabelsPref.load(this)
         PauseComboPref.load(this)
         LibrarySortPref.load(this)
+        LibraryViewPref.load(this)
+        TableFieldsPref.load(this)
         Oe.syncSystem(this)
         super.onCreate(savedInstanceState)
         registerDebugGamepad()

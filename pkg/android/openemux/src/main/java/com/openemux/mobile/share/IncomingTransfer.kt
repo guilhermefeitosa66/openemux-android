@@ -3,6 +3,7 @@ package com.openemux.mobile.share
 import android.util.Log
 import com.openemux.mobile.data.CART_COLORS
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.SHADERS
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -460,6 +461,10 @@ class IncomingTransfer(
             val key = romKey(console, rom)
             try {
                 if (metadata.opt("favorite") == true) library.updateRom(key) { it.copy(favorite = true) }
+                // The game's metadata (issue 1028), cleaned of anything a sender should not have put there. Fills the
+                // receiver's empty fields only, so a game it already had keeps what its player typed.
+                val info = GameInfo.fromJson(metadata.optJSONObject("info"))
+                if (info.isNotEmpty()) library.updateRom(key) { it.copy(info = GameInfo.fillEmpty(it.info, info)) }
                 if (!game.romStatus.placed) continue
                 val color = (metadata.opt("cartridge_color") as? String)?.takeIf { c -> c != "default" && CART_COLORS.any { it.id == c } }
                 val core = (metadata.opt("core") as? String)?.let { cores.findByName(console, it) }

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Game metadata and the library's Table view (issue 1028). -->
+<resources>
+    <string name="metadata_title">Metadata</string>
+    <string name="metadata_section_game">Game</string>
+    <string name="metadata_section_release">Release</string>
+    <string name="metadata_section_hack">ROM hack</string>
+    <string name="metadata_section_notes">Notes</string>
+    <string name="metadata_field_title">Title</string>
+    <string name="metadata_field_subtitle">Subtitle</string>
+    <string name="metadata_field_genre">Genre</string>
+    <string name="metadata_field_series">Series</string>
+    <string name="metadata_field_players">Players</string>
+    <string name="metadata_field_version">Version</string>
+    <string name="metadata_field_region">Region</string>
+    <string name="metadata_field_languages">Languages</string>
+    <string name="metadata_field_developer">Developer</string>
+    <string name="metadata_field_publisher">Publisher</string>
+    <string name="metadata_field_release_date">Release date</string>
+    <string name="metadata_field_product_code">Product code</string>
+    <string name="metadata_field_base_game">Base game</string>
+    <string name="metadata_field_hack_author">Hack author</string>
+    <string name="metadata_field_hack_version">Hack version</string>
+    <string name="metadata_field_base_rom_version">Base ROM version</string>
+    <string name="metadata_field_notes">Notes</string>
+    <string name="metadata_notes_count">%1$d / %2$d</string>
+    <string name="metadata_save">Save</string>
+    <string name="metadata_row_empty">Empty</string>
+    <string name="library_view_carts">Cartridges</string>
+    <string name="library_view_covers">Covers</string>
+    <string name="library_view_table">Table</string>
+    <string name="library_field_line">%1$s · %2$s</string>
+    <string name="library_fields">Fields shown in the table</string>
+    <string name="library_fields_heading">Show in table</string>
+    <string name="library_fields_title">Title is always shown</string>
+    <string name="library_fields_limit">Up to two at a time</string>
+    <plurals name="metadata_row_fields">
+        <item quantity="one">%d field</item>
+        <item quantity="other">%d fields</item>
+    </plurals>
+</resources>

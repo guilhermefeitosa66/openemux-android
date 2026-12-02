@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Game metadata and the library's Table view (issue 1028). -->
+<resources>
+    <string name="metadata_title">Metadatos</string>
+    <string name="metadata_section_game">Juego</string>
+    <string name="metadata_section_release">Lanzamiento</string>
+    <string name="metadata_section_hack">ROM hack</string>
+    <string name="metadata_section_notes">Notas</string>
+    <string name="metadata_field_title">Título</string>
+    <string name="metadata_field_subtitle">Subtítulo</string>
+    <string name="metadata_field_genre">Género</string>
+    <string name="metadata_field_series">Serie</string>
+    <string name="metadata_field_players">Jugadores</string>
+    <string name="metadata_field_version">Versión</string>
+    <string name="metadata_field_region">Región</string>
+    <string name="metadata_field_languages">Idiomas</string>
+    <string name="metadata_field_developer">Desarrolladora</string>
+    <string name="metadata_field_publisher">Editora</string>
+    <string name="metadata_field_release_date">Fecha de lanzamiento</string>
+    <string name="metadata_field_product_code">Código de producto</string>
+    <string name="metadata_field_base_game">Juego base</string>
+    <string name="metadata_field_hack_author">Autor del hack</string>
+    <string name="metadata_field_hack_version">Versión del hack</string>
+    <string name="metadata_field_base_rom_version">Versión de la ROM base</string>
+    <string name="metadata_field_notes">Notas</string>
+    <string name="metadata_notes_count">%1$d / %2$d</string>
+    <string name="metadata_save">Guardar</string>
+    <string name="metadata_row_empty">Vacío</string>
+    <string name="library_view_carts">Cartuchos</string>
+    <string name="library_view_covers">Portadas</string>
+    <string name="library_view_table">Tabla</string>
+    <string name="library_field_line">%1$s · %2$s</string>
+    <string name="library_fields">Campos que muestra la tabla</string>
+    <string name="library_fields_heading">Mostrar en la tabla</string>
+    <string name="library_fields_title">El título se muestra siempre</string>
+    <string name="library_fields_limit">Hasta dos a la vez</string>
+    <plurals name="metadata_row_fields">
+        <item quantity="one">%d campo</item>
+        <item quantity="many">%d campos</item>
+        <item quantity="other">%d campos</item>
+    </plurals>
+</resources>

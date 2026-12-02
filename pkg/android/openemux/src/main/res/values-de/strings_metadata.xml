@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Game metadata and the library's Table view (issue 1028). -->
+<resources>
+    <string name="metadata_title">Metadaten</string>
+    <string name="metadata_section_game">Spiel</string>
+    <string name="metadata_section_release">Veröffentlichung</string>
+    <string name="metadata_section_hack">ROM-Hack</string>
+    <string name="metadata_section_notes">Notizen</string>
+    <string name="metadata_field_title">Titel</string>
+    <string name="metadata_field_subtitle">Untertitel</string>
+    <string name="metadata_field_genre">Genre</string>
+    <string name="metadata_field_series">Reihe</string>
+    <string name="metadata_field_players">Spieler</string>
+    <string name="metadata_field_version">Version</string>
+    <string name="metadata_field_region">Region</string>
+    <string name="metadata_field_languages">Sprachen</string>
+    <string name="metadata_field_developer">Entwickler</string>
+    <string name="metadata_field_publisher">Publisher</string>
+    <string name="metadata_field_release_date">Erscheinungsdatum</string>
+    <string name="metadata_field_product_code">Produktcode</string>
+    <string name="metadata_field_base_game">Basisspiel</string>
+    <string name="metadata_field_hack_author">Hack-Autor</string>
+    <string name="metadata_field_hack_version">Hack-Version</string>
+    <string name="metadata_field_base_rom_version">Version der Basis-ROM</string>
+    <string name="metadata_field_notes">Notizen</string>
+    <string name="metadata_notes_count">%1$d / %2$d</string>
+    <string name="metadata_save">Speichern</string>
+    <string name="metadata_row_empty">Leer</string>
+    <string name="library_view_carts">Module</string>
+    <string name="library_view_covers">Cover</string>
+    <string name="library_view_table">Tabelle</string>
+    <string name="library_field_line">%1$s · %2$s</string>
+    <string name="library_fields">Felder in der Tabelle</string>
+    <string name="library_fields_heading">In der Tabelle zeigen</string>
+    <string name="library_fields_title">Der Titel wird immer gezeigt</string>
+    <string name="library_fields_limit">Höchstens zwei gleichzeitig</string>
+    <plurals name="metadata_row_fields">
+        <item quantity="one">%d Feld</item>
+        <item quantity="other">%d Felder</item>
+    </plurals>
+</resources>

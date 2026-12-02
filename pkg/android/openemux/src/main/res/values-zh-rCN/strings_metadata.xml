@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Game metadata and the library's Table view (issue 1028). -->
+<resources>
+    <string name="metadata_title">元数据</string>
+    <string name="metadata_section_game">游戏</string>
+    <string name="metadata_section_release">发行</string>
+    <string name="metadata_section_hack">ROM 修改版</string>
+    <string name="metadata_section_notes">备注</string>
+    <string name="metadata_field_title">标题</string>
+    <string name="metadata_field_subtitle">副标题</string>
+    <string name="metadata_field_genre">类型</string>
+    <string name="metadata_field_series">系列</string>
+    <string name="metadata_field_players">玩家人数</string>
+    <string name="metadata_field_version">版本</string>
+    <string name="metadata_field_region">地区</string>
+    <string name="metadata_field_languages">语言</string>
+    <string name="metadata_field_developer">开发商</string>
+    <string name="metadata_field_publisher">发行商</string>
+    <string name="metadata_field_release_date">发行日期</string>
+    <string name="metadata_field_product_code">产品编号</string>
+    <string name="metadata_field_base_game">原版游戏</string>
+    <string name="metadata_field_hack_author">修改版作者</string>
+    <string name="metadata_field_hack_version">修改版版本</string>
+    <string name="metadata_field_base_rom_version">原版 ROM 版本</string>
+    <string name="metadata_field_notes">备注</string>
+    <string name="metadata_notes_count">%1$d / %2$d</string>
+    <string name="metadata_save">保存</string>
+    <string name="metadata_row_empty">空</string>
+    <string name="library_view_carts">卡带</string>
+    <string name="library_view_covers">封面</string>
+    <string name="library_view_table">表格</string>
+    <string name="library_field_line">%1$s · %2$s</string>
+    <string name="library_fields">表格中显示的字段</string>
+    <string name="library_fields_heading">在表格中显示</string>
+    <string name="library_fields_title">标题始终显示</string>
+    <string name="library_fields_limit">最多同时两个</string>
+    <plurals name="metadata_row_fields">
+        <item quantity="other">%d 个字段</item>
+    </plurals>
+</resources>
