@@ -10,14 +10,44 @@ import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.res.stringResource
 import com.retroarch.R
 
+/** Where a core is downloaded from. */
+enum class CoreSource {
+    /** The libretro buildbot: every core a console offers by default. */
+    BUILDBOT,
+
+    /**
+     * OpenEmux's own builds (guilhermefeitosa66/openemux-cores), checked against the release's SHA-256
+     * ([ExtraCores]); downloaded only when chosen, never by "Download all emulators" (issue 1030).
+     */
+    OPENEMUX_CORES,
+}
+
 data class CoreDef(
     val id: String,
     val name: String,
     @StringRes val description: Int,
     val recommended: Boolean = false,
+    val source: CoreSource = CoreSource.BUILDBOT,
 ) {
     val fileName: String get() = "${id}_libretro_android.so"
+
+    /** The core's file name without the platform suffix, as its `.info` and openemux-cores' manifest name it. */
+    val stem: String get() = "${id}_libretro"
 }
+
+/**
+ * PokeDaisy's cores, built by openemux-cores: last in their consoles' lists, so never the default. An object of
+ * its own, initialised on first use, so [Console] never waits on this file's other top-level values.
+ */
+object PokeDaisy {
+    val GB = CoreDef("pokedaisy_gbc", "PokeDaisy (Game Boy, Game Boy Color)", R.string.data_core_pokedaisy_gb, source = CoreSource.OPENEMUX_CORES)
+    val GBA = CoreDef("pokedaisy_gba", "PokeDaisy (Game Boy Advance)", R.string.data_core_pokedaisy_gba, source = CoreSource.OPENEMUX_CORES)
+    val DS = CoreDef("pokedaisy_ds", "PokeDaisy (Nintendo DS)", R.string.data_core_pokedaisy_ds, source = CoreSource.OPENEMUX_CORES)
+}
+
+/** The attribution PokeDaisy's licence asks for (GPL 3.0 section 7(b)), shown in the licenses. */
+const val POKEDAISY_ATTRIBUTION = "Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy"
+const val POKEDAISY_SOURCE = "https://github.com/lidor30/pokedaisy"
 
 /** [title] is the shader's own name, shown as is; null for "none", whose name is translated. */
 data class ShaderDef(val id: String, private val title: String?, val preset: String?) {
@@ -142,6 +172,7 @@ enum class Console(
         listOf(
             core("gambatte", "Gambatte", R.string.data_core_gambatte),
             core("mgba", "mGBA", R.string.data_core_mgba_gb),
+            PokeDaisy.GB,
         ),
         "dot", 2, 9,
     ),
@@ -152,6 +183,7 @@ enum class Console(
         listOf(
             core("gambatte", "Gambatte", R.string.data_core_gambatte),
             core("mgba", "mGBA", R.string.data_core_mgba_gbc),
+            PokeDaisy.GB,
         ),
         "dot", 2, 10,
     ),
@@ -162,6 +194,7 @@ enum class Console(
         listOf(
             CoreDef("mgba", "mGBA", R.string.data_core_mgba, recommended = true),
             CoreDef("gpsp", "gpSP", R.string.data_core_gpsp),
+            PokeDaisy.GBA,
         ),
         "dot", 2, 12,
     ),
@@ -202,6 +235,7 @@ enum class Console(
         listOf(
             core("desmume", "DeSmuME", R.string.data_core_desmume),
             core("melonds", "melonDS", R.string.data_core_melonds),
+            PokeDaisy.DS,
         ),
         "sharp", 4, 15,
     ),

@@ -142,6 +142,9 @@
     <string name="detail_files_restore_text">现在使用的存档会保留在原处，以便你切换回来。</string>
     <string name="detail_files_restore_confirm">恢复</string>
     <string name="detail_core_sheet_title">此 ROM 的内核</string>
+    <string name="detail_core_downloading">正在下载… %1$s</string>
+    <string name="detail_core_installed">已安装 %1$s。</string>
+    <string name="detail_core_install_failed">无法安装 %1$s。%2$s</string>
     <string name="detail_console_default">主机默认</string>
     <string name="detail_core_default_desc">当前为 %1$s。如果 %2$s 的默认内核改变，此 ROM 也会随之改变。</string>
     <string name="detail_pin_for_rom">或仅固定到此 ROM</string>

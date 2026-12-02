@@ -144,6 +144,9 @@
     <string name="detail_files_restore_text">La partida en uso se conserva en su lugar, para que puedas volver a ella.</string>
     <string name="detail_files_restore_confirm">Restaurar</string>
     <string name="detail_core_sheet_title">Núcleo para esta ROM</string>
+    <string name="detail_core_downloading">Descargando… %1$s</string>
+    <string name="detail_core_installed">%1$s instalado.</string>
+    <string name="detail_core_install_failed">No se pudo instalar %1$s. %2$s</string>
     <string name="detail_console_default">Predeterminado de la consola</string>
     <string name="detail_core_default_desc">Ahora es %1$s. Si cambia el predeterminado de %2$s, esta ROM lo sigue.</string>
     <string name="detail_pin_for_rom">O FIJAR SOLO PARA ESTA ROM</string>

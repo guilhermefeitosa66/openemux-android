@@ -27,7 +27,8 @@ class SetupTest {
     }
 
     private fun setup() = Setup(paths, listOf("x86_64"))
-    private val allCores = Console.entries.flatMap { it.cores }.distinctBy { it.id }
+    /** The buildbot's cores: OpenEmux's own (PokeDaisy's) are installed only when chosen (issue 1030). */
+    private val allCores = Console.entries.flatMap { it.cores }.filter { it.source == CoreSource.BUILDBOT }.distinctBy { it.id }
 
     @Test
     fun aFreshInstallIsIdleWithItsCoresUncounted_thenCountedOnRefresh() {
@@ -80,5 +81,17 @@ class SetupTest {
         assertTrue(error is Setup.SetupException)
         assertEquals(core.name, (error as Setup.SetupException).item)
         assertEquals("armeabi", error.detail)
+    }
+
+    @Test
+    fun aPokeDaisyCoreComesFromOpenEmuxsOwnReleaseNotTheBuildbot() = runBlocking {
+        val asked = mutableListOf<String>()
+        val s = Setup(paths, listOf("x86_64"), CoreFetch { url, _, _ -> asked += url; throw HttpError(404) })
+        val error = runCatching { s.ensureCore(PokeDaisy.GBA) { _, _ -> } }.exceptionOrNull() as Setup.SetupException
+        assertEquals(com.retroarch.R.string.data_setup_http_cores, error.reason)
+        assertEquals(listOf("${ExtraCores.BASE}/releases/latest/download/manifest.json"), asked)
+        // Not part of "Download all emulators" nor of the pill's count.
+        s.refresh()
+        assertEquals(Setup.State.Idle(allCores.size), s.state.value)
     }
 }

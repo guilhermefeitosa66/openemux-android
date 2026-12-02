@@ -1,5 +1,6 @@
 package com.openemux.mobile.ui
 
+import com.openemux.mobile.data.CorePicks
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -669,6 +670,9 @@ private fun CoreSheet(rom: Rom, onClose: () -> Unit) {
     val choice = meta.roms[rom.key]?.core
     val defaultCore = rom.console.core(lib.consoleSettings(rom.console).core)
     val states = remember(rom) { lib.states(rom) }
+    val context = LocalContext.current
+    val picks = a.app.corePicks
+    val target = CorePicks.rom(rom.key)
     OeSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         SheetBarIcons()
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
@@ -678,7 +682,7 @@ private fun CoreSheet(rom: Rom, onClose: () -> Unit) {
             RadioCard(
                 choice == null, stringResource(R.string.detail_console_default),
                 stringResource(R.string.detail_core_default_desc, defaultCore.name, rom.console.short),
-                onClick = { lib.updateRom(rom.key) { it.copy(core = null) } },
+                onClick = { picks.choose(target) { lib.updateRom(rom.key) { it.copy(core = null) } } },
                 background = Oe.Raised,
             )
             Row(Modifier.padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -689,8 +693,10 @@ private fun CoreSheet(rom: Rom, onClose: () -> Unit) {
                 rom.console.cores.forEach { c ->
                     RadioCard(
                         choice == c.id, c.name,
-                        if (c.id == defaultCore.id) stringResource(R.string.detail_core_pinned_desc, c.name) else stringResource(c.description),
-                        onClick = { lib.updateRom(rom.key) { it.copy(core = c.id) } },
+                        corePickProgress(picks, target, c)
+                            ?: if (c.id == defaultCore.id) stringResource(R.string.detail_core_pinned_desc, c.name) else stringResource(c.description),
+                        // A PokeDaisy core is downloaded before it is pinned (issue 1030).
+                        onClick = { pickCore(context, picks, target, c) { lib.updateRom(rom.key) { it.copy(core = c.id) } } },
                         background = Oe.Raised,
                     )
                 }

@@ -36,7 +36,11 @@ import java.util.zip.ZipInputStream
  * rest, three at a time. What is already installed is skipped, so a retry
  * picks up where it stopped.
  */
-class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?.toList().orEmpty()) {
+class Setup(
+    private val paths: Paths,
+    abis: List<String> = Build.SUPPORTED_ABIS?.toList().orEmpty(),
+    extraFetch: CoreFetch = UrlCoreFetch,
+) {
     enum class Step(@StringRes val label: Int) {
         CORES(R.string.data_setup_step_cores),
         INFO(R.string.data_setup_step_info),
@@ -74,6 +78,9 @@ class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?
     private class Item(val step: Step, val name: String?, val url: String, val installed: () -> Boolean, val install: (File) -> Unit)
 
     private val abi = abis.firstOrNull { it in ABIS }
+
+    /** The cores OpenEmux builds itself (PokeDaisy's), installed only when chosen (issue 1030). */
+    val extra = ExtraCores(paths, abi, extraFetch)
     private val abisNamed = abis.joinToString()
     private val stamp = File(paths.internal, "setup.done")
     private val marks = File(paths.internal, "setup")
@@ -101,7 +108,7 @@ class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?
         marked("system-$file", Step.SYSTEM, name, "$BUILDBOT/assets/system/$file.zip") { zip -> unzip(zip, paths.system) { it } }
 
     private fun items(abi: String): List<Item> =
-        Console.entries.flatMap { it.cores }.distinctBy { it.id }.map { coreItem(abi, it) } + infoItem + SYSTEM_PACKS.map { (name, file) -> systemItem(name, file) }
+        buildbotCores().map { coreItem(abi, it) } + infoItem + SYSTEM_PACKS.map { (name, file) -> systemItem(name, file) }
 
     /** An archive that leaves no single file to check for: a marker records it. */
     private fun marked(id: String, step: Step, name: String?, url: String, install: (File) -> Unit): Item {
@@ -118,7 +125,7 @@ class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?
     /** How many of the cores the consoles name are not on the device yet. */
     fun missingCores(): Int {
         val abi = abi ?: return 0
-        return Console.entries.flatMap { it.cores }.distinctBy { it.id }.count { !coreItem(abi, it).installed() }
+        return buildbotCores().count { !coreItem(abi, it).installed() }
     }
 
     /** Counts the cores still to fetch, for the shelf's pill; nothing when a download runs or everything is there. */
@@ -140,6 +147,11 @@ class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?
      */
     suspend fun ensureCore(core: CoreDef, onProgress: (bytes: Long, total: Long) -> Unit) = withContext(Dispatchers.IO) {
         val abi = abi ?: throw SetupException(R.string.data_setup_unsupported, core.name, abisNamed, IOException("unsupported ABI"))
+        if (core.source == CoreSource.OPENEMUX_CORES) {
+            // Not the buildbot's: its own release, verified, with its own .info (ExtraCores).
+            extra.install(core, onProgress)
+            return@withContext
+        }
         val wanted = listOfNotNull(
             coreItem(abi, core),
             infoItem,
@@ -152,7 +164,7 @@ class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?
                 try {
                     fetch(item, onProgress)
                 } catch (e: IOException) {
-                    throw failure(e, item)
+                    throw downloadFailure(e, item.name ?: "", R.string.data_setup_http)
                 }
             }
         }
@@ -184,7 +196,7 @@ class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?
                                 done++
                                 _state.value = State.Running(item.step, done, items.size, item.name, 0)
                             } catch (e: IOException) {
-                                failed = failed ?: failure(e, item).let { State.Failed(it.reason, item.step, done, items.size, item.name, it.detail) }
+                                failed = failed ?: downloadFailure(e, item.name ?: "", R.string.data_setup_http).let { State.Failed(it.reason, item.step, done, items.size, item.name, it.detail) }
                             }
                         }
                     }
@@ -267,17 +279,9 @@ class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?
         if (extracted == 0) throw IOException("empty archive")
     }
 
-    private class HttpError(val code: Int) : IOException("HTTP $code")
 
-    private fun failure(e: IOException, item: Item): SetupException {
-        val (reason, detail) = when (e) {
-            is UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException -> R.string.data_setup_no_internet to ""
-            is SocketTimeoutException -> R.string.data_setup_timeout to ""
-            is HttpError -> R.string.data_setup_http to e.code.toString()
-            else -> R.string.data_setup_failed to (e.message ?: e.javaClass.simpleName)
-        }
-        return SetupException(reason, item.name ?: "", detail, e)
-    }
+    /** The cores "Download all emulators" fetches and the shelf's pill counts: every console's, but OpenEmux's own. */
+    private fun buildbotCores() = Console.entries.flatMap { it.cores }.filter { it.source == CoreSource.BUILDBOT }.distinctBy { it.id }
 
     private companion object {
         const val VERSION = 1
@@ -287,4 +291,19 @@ class Setup(private val paths: Paths, abis: List<String> = Build.SUPPORTED_ABIS?
         val ABIS = setOf("arm64-v8a", "x86_64")
         val SYSTEM_PACKS = listOf("PPSSPP" to "PPSSPP", "Dolphin" to "Dolphin")
     }
+}
+
+/** An answer other than 200. */
+class HttpError(val code: Int) : IOException("HTTP $code")
+
+/** The words for a failed download of [name]; [httpReason] names the server for an [HttpError]. */
+fun downloadFailure(e: IOException, name: String, @StringRes httpReason: Int): Setup.SetupException {
+    val (reason, detail) = when (e) {
+        is UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException -> R.string.data_setup_no_internet to ""
+        is SocketTimeoutException -> R.string.data_setup_timeout to ""
+        is HttpError -> httpReason to e.code.toString()
+        is ExtraCores.MismatchException -> R.string.data_setup_mismatch to ""
+        else -> R.string.data_setup_failed to (e.message ?: e.javaClass.simpleName)
+    }
+    return Setup.SetupException(reason, name, detail, e)
 }

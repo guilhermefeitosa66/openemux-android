@@ -144,6 +144,9 @@
     <string name="detail_files_restore_text">La sauvegarde utilisée maintenant est conservée à sa place, pour pouvoir revenir.</string>
     <string name="detail_files_restore_confirm">Restaurer</string>
     <string name="detail_core_sheet_title">Cœur pour cette ROM</string>
+    <string name="detail_core_downloading">Téléchargement… %1$s</string>
+    <string name="detail_core_installed">%1$s installé.</string>
+    <string name="detail_core_install_failed">Impossible d\'installer %1$s. %2$s</string>
     <string name="detail_console_default">Par défaut de la console</string>
     <string name="detail_core_default_desc">Actuellement %1$s. Si le cœur par défaut de %2$s change, cette ROM suit.</string>
     <string name="detail_pin_for_rom">OU FIXER POUR CETTE ROM UNIQUEMENT</string>

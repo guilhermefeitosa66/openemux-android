@@ -142,6 +142,9 @@
     <string name="detail_files_restore_text">今使っているセーブデータは代わりに保管されるので、また切り替えられます。</string>
     <string name="detail_files_restore_confirm">戻す</string>
     <string name="detail_core_sheet_title">この ROM のコア</string>
+    <string name="detail_core_downloading">ダウンロード中… %1$s</string>
+    <string name="detail_core_installed">%1$s をインストールしました。</string>
+    <string name="detail_core_install_failed">%1$s をインストールできませんでした。%2$s</string>
     <string name="detail_console_default">コンソールの既定</string>
     <string name="detail_core_default_desc">現在は %1$s。%2$s の既定が変わると、この ROM も合わせて変わります。</string>
     <string name="detail_pin_for_rom">またはこの ROM だけに固定</string>

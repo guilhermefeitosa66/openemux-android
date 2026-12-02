@@ -27,6 +27,9 @@
     <string name="data_setup_timeout">下载 %1$s 时连接中断或速度过慢。</string>
     <string name="data_setup_http">下载 %1$s 时 RetroArch 服务器返回了 %2$s。</string>
     <string name="data_setup_failed">无法下载 %1$s：%2$s。</string>
+    <string name="data_setup_unavailable">没有适用于此设备的 %1$s 版本 (%2$s)。</string>
+    <string name="data_setup_mismatch">%1$s 与校验和不符，因此未安装。</string>
+    <string name="data_setup_http_cores">下载 %1$s 时 GitHub 返回了 %2$s。</string>
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" 或 "</string>
@@ -59,6 +62,9 @@
     <string name="data_core_parallel_n64">备选方案，用于在另一个内核上出错的游戏。</string>
     <string name="data_core_desmume">兼容且稳定。</string>
     <string name="data_core_melonds">精准。可使用官方 BIOS 与固件。</string>
+    <string name="data_core_pokedaisy_gb">mGBA，附带 PokeDaisy 的实时伴侣：队伍、背包、图鉴、地图和对战。选择时下载。</string>
+    <string name="data_core_pokedaisy_gba">armGBA，附带 PokeDaisy 的实时伴侣：队伍、背包、图鉴、地图和对战。选择时下载。</string>
+    <string name="data_core_pokedaisy_ds">DSperate，附带 PokeDaisy 的实时伴侣：队伍、背包、图鉴、地图和对战。选择时下载。</string>
     <string name="data_core_dolphin">需要性能非常强劲的设备。</string>
     <string name="data_core_o2em">Odyssey2 与 Videopac。</string>
     <string name="data_core_picodrive">Mega Drive、32X 与 Sega CD。</string>

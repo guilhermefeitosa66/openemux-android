@@ -143,6 +143,10 @@
     <string name="detail_files_restore_text">The save in use now is kept in its place, so you can switch back.</string>
     <string name="detail_files_restore_confirm">Restore</string>
     <string name="detail_core_sheet_title">Core for this ROM</string>
+    <!-- A core downloaded when it is chosen (PokeDaisy). downloading: %1$s is the size so far. installed: %1$s is the name of the core. install_failed: %1$s is the name, %2$s the reason. -->
+    <string name="detail_core_downloading">Downloading… %1$s</string>
+    <string name="detail_core_installed">%1$s installed.</string>
+    <string name="detail_core_install_failed">Couldn\'t install %1$s. %2$s</string>
     <string name="detail_console_default">Console default</string>
     <string name="detail_core_default_desc">Currently %1$s. If the %2$s default changes, this ROM follows it.</string>
     <string name="detail_pin_for_rom">OR PIN TO THIS ROM ONLY</string>

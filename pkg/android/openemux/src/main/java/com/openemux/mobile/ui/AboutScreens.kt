@@ -1,5 +1,8 @@
 package com.openemux.mobile.ui
 
+import com.openemux.mobile.data.POKEDAISY_SOURCE
+import com.openemux.mobile.data.POKEDAISY_ATTRIBUTION
+import com.openemux.mobile.data.CoreSource
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -187,13 +190,16 @@ private fun coreNotices(): List<Notice> {
     val infoDir = LocalActions.current.app.library.paths.info
     val cores by produceState(emptyList<Notice>()) {
         value = withContext(Dispatchers.IO) {
-            Console.entries.flatMap { it.cores }.distinctBy { it.id }.map { core ->
+            val (own, buildbot) = Console.entries.flatMap { it.cores }.distinctBy { it.id }.partition { it.source == CoreSource.OPENEMUX_CORES }
+            // OpenEmux's own builds of PokeDaisy: one row, with the attribution its licence asks for (issue 1030).
+            val pokedaisy = if (own.isEmpty()) emptyList() else listOf(Notice("PokeDaisy", "GPL-3.0 · $POKEDAISY_ATTRIBUTION", POKEDAISY_SOURCE))
+            (pokedaisy + buildbot.map { core ->
                 val license = runCatching {
                     File(infoDir, "${core.id}_libretro.info").readLines()
                         .firstOrNull { it.startsWith("license") }?.substringAfter('=')?.trim()?.trim('"')
                 }.getOrNull()
                 Notice(core.name, license ?: "—", "https://docs.libretro.com/development/licenses/")
-            }.sortedBy { it.name.lowercase() }
+            }).sortedBy { it.name.lowercase() }
         }
     }
     return cores

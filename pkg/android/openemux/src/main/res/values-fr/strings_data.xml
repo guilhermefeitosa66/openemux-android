@@ -27,6 +27,9 @@
     <string name="data_setup_timeout">La connexion a été coupée ou est devenue trop lente pendant le téléchargement de %1$s.</string>
     <string name="data_setup_http">Le serveur RetroArch a répondu %2$s pendant le téléchargement de %1$s.</string>
     <string name="data_setup_failed">Impossible de télécharger %1$s : %2$s.</string>
+    <string name="data_setup_unavailable">Il n\'existe pas de version de %1$s pour cet appareil (%2$s).</string>
+    <string name="data_setup_mismatch">%1$s ne correspond pas à sa somme de contrôle : il n\'a pas été installé.</string>
+    <string name="data_setup_http_cores">GitHub a répondu %2$s pendant le téléchargement de %1$s.</string>
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" ou "</string>
@@ -59,6 +62,9 @@
     <string name="data_core_parallel_n64">Une alternative, pour les jeux qui ne passent pas avec l’autre.</string>
     <string name="data_core_desmume">Compatible et stable.</string>
     <string name="data_core_melonds">Précis. Utilise le BIOS et le firmware officiels.</string>
+    <string name="data_core_pokedaisy_gb">mGBA avec le compagnon en direct de PokeDaisy : équipe, sac, Pokédex, carte et combats. Téléchargé quand vous le choisissez.</string>
+    <string name="data_core_pokedaisy_gba">armGBA avec le compagnon en direct de PokeDaisy : équipe, sac, Pokédex, carte et combats. Téléchargé quand vous le choisissez.</string>
+    <string name="data_core_pokedaisy_ds">DSperate avec le compagnon en direct de PokeDaisy : équipe, sac, Pokédex, carte et combats. Téléchargé quand vous le choisissez.</string>
     <string name="data_core_dolphin">Demande un appareil très puissant.</string>
     <string name="data_core_o2em">Odyssey2 et Videopac.</string>
     <string name="data_core_picodrive">Mega Drive, 32X et Sega CD.</string>

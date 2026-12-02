@@ -143,6 +143,9 @@
     <string name="detail_files_restore_text">இப்போது பயன்பாட்டில் உள்ள சேமிப்பு அதன் இடத்தில் வைத்துக்கொள்ளப்படும், அதனால் மீண்டும் மாறலாம்.</string>
     <string name="detail_files_restore_confirm">மீட்டமை</string>
     <string name="detail_core_sheet_title">இந்த ROM-க்கான கோர்</string>
+    <string name="detail_core_downloading">பதிவிறக்குகிறது… %1$s</string>
+    <string name="detail_core_installed">%1$s நிறுவப்பட்டது.</string>
+    <string name="detail_core_install_failed">%1$s ஐ நிறுவ முடியவில்லை. %2$s</string>
     <string name="detail_console_default">கன்சோல் இயல்பு</string>
     <string name="detail_core_default_desc">தற்போது %1$s. %2$s இயல்பு மாறினால், இந்த ROM அதைப் பின்பற்றும்.</string>
     <string name="detail_pin_for_rom">அல்லது இந்த ROM-க்கு மட்டும் நிலைநிறுத்து</string>
