@@ -42,7 +42,7 @@ class LibraryFiltersTest {
         assertEquals(listOf("Beta", "Delta"), flagged(LibraryFlag.Unplayed))
         assertEquals(emptyList<String>(), flagged(LibraryFlag.MissingArt, LibraryFlag.Saved))
         val counts = flagCounts(games, { it.fav }, { it.saved }, { it.noArt }, { it.played })
-        assertEquals(mapOf(LibraryFlag.Favorite to 2, LibraryFlag.Saved to 2, LibraryFlag.MissingArt to 1, LibraryFlag.Unplayed to 2), counts)
+        assertEquals(mapOf(LibraryFlag.Favorite to 2, LibraryFlag.Saved to 2, LibraryFlag.MissingArt to 1, LibraryFlag.Unplayed to 2, LibraryFlag.Achievements to 0), counts)
     }
 
     @Test fun storedIdsRoundTripAndUnknownOnesAreDropped() {

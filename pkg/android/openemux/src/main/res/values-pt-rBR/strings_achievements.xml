@@ -28,10 +28,12 @@
     <string name="ra_web_api_key_hide">Ocultar chave</string>
     <plurals name="achievements_tile_description">
         <item quantity="one">%1$d de %2$d conquista</item>
+        <item quantity="many">%1$d de %2$d conquistas</item>
         <item quantity="other">%1$d de %2$d conquistas</item>
     </plurals>
     <plurals name="achievements_points">
         <item quantity="one">%1$d ponto</item>
+        <item quantity="many">%1$d pontos</item>
         <item quantity="other">%1$d pontos</item>
     </plurals>
 </resources>

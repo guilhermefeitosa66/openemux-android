@@ -28,10 +28,12 @@
     <string name="ra_web_api_key_hide">Masquer la clé</string>
     <plurals name="achievements_tile_description">
         <item quantity="one">%1$d succès sur %2$d</item>
+        <item quantity="many">%1$d succès sur %2$d</item>
         <item quantity="other">%1$d succès sur %2$d</item>
     </plurals>
     <plurals name="achievements_points">
         <item quantity="one">%1$d point</item>
+        <item quantity="many">%1$d points</item>
         <item quantity="other">%1$d points</item>
     </plurals>
 </resources>
