@@ -227,7 +227,7 @@ fun RomDetail(
             if (showsNoArt(rom)) SearchArtworkButton(rom, Modifier.padding(top = 10.dp))
         }
     }
-    // One column (issue 1076): every caller puts these in a Box, where two siblings would land on the same spot and
+    // One column (issue 1076): some callers put these in a Box, where two siblings would land on the same spot and
     // Play together would cover Play.
     val playButtons: @Composable (Dp, Dp) -> Unit = { height, restart -> Column(Modifier.fillMaxWidth()) {
         // The states are still being listed: the row keeps its room and shows the right button once they are known.

@@ -39,7 +39,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -1316,13 +1318,14 @@ fun shaderBlurb(id: String) = when (id) {
  * (hardcore, playing together) on a line of their own under them. Side by side, the tags took the width the
  * subtitle needed and it came out one letter per line (issue 1076).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PauseHeaderText(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
     tags: Boolean = false,
-    tagRow: @Composable RowScope.() -> Unit = {},
+    tagRow: @Composable FlowRowScope.() -> Unit = {},
 ) {
     Column(modifier) {
         Text(
@@ -1334,9 +1337,10 @@ internal fun PauseHeaderText(
             modifier = Modifier.padding(top = 3.dp).testTag(PauseHeaderSubtitleTag),
         )
         if (tags) {
-            Row(
+            // Two tags in a long locale wrap to a second line instead of squeezing the last one.
+            FlowRow(
                 Modifier.padding(top = 6.dp).testTag(PauseHeaderTagsTag),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = tagRow,
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = tagRow,
             )
         }
     }

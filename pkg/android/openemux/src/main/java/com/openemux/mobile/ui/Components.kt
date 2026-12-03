@@ -657,7 +657,8 @@ private fun OeFieldFrame(
 @Composable
 fun Tag(text: String, background: Color, color: Color) {
     Box(Modifier.clip(RoundedCornerShape(7.dp)).background(background).padding(horizontal = 7.dp, vertical = 2.dp)) {
-        Text(text, style = Type.Tag.copy(color = color))
+        // A pill is one line: too long for its room, it ends in "…" rather than growing a second line (issue 1076).
+        Text(text, style = Type.Tag.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

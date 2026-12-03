@@ -10,6 +10,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.openemux.mobile.MainActivity
+import com.retroarch.R
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -52,7 +53,7 @@ class PlayButtonsInstrumentedTest {
     private fun check(orientation: Int) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { it.requestedOrientation = orientation }
-            assumeTrue("first-run setup not done on this device", waitFor(20_000) { hasText("Shelf") })
+            assumeTrue("first-run setup not done on this device", waitFor(20_000) { hasText(text(R.string.library_shelf_title)) })
             // The first press only enters gamepad mode; then walk the shelf to the SNES shelf and open the game.
             pad(KeyEvent.KEYCODE_DPAD_DOWN)
             val route = List(8) { KeyEvent.KEYCODE_DPAD_DOWN } + KeyEvent.KEYCODE_DPAD_RIGHT +
@@ -63,9 +64,9 @@ class PlayButtonsInstrumentedTest {
             assertTrue("the seeded game focused, got ${focused()}", waitFor(4_000) { focused()?.contains(title) == true })
             pad(KeyEvent.KEYCODE_BUTTON_A)
 
-            assertTrue("Play together on the game's page", waitFor(6_000) { button("Play together") != null })
-            val play = button("Play")
-            val together = button("Play together")
+            assertTrue("Play together on the game's page", waitFor(6_000) { button(text(R.string.netplay_play_together)) != null })
+            val play = button(text(R.string.detail_play))
+            val together = button(text(R.string.netplay_play_together))
             assertNotNull("Play on the game's page", play)
             assertNotNull("Play together on the game's page", together)
             assertTrue("Play is shown", play!!.isVisibleToUser)
@@ -82,6 +83,9 @@ class PlayButtonsInstrumentedTest {
             assertTrue("something else takes the tap on Play: $other", other.isEmpty())
         }
     }
+
+    /** The app's own label, in whatever language the device runs it. */
+    private fun text(id: Int) = context.getString(id)
 
     private fun bounds(n: AccessibilityNodeInfo) = Rect().also { n.getBoundsInScreen(it) }
 
