@@ -2818,6 +2818,31 @@ static void frontend_unix_get_env(int *argc,
       }
    }
 
+#ifdef HAVE_NETWORKING
+   /* A netplay host to join (OpenEmux): passed on as --connect. */
+   CALL_OBJ_METHOD_PARAM(env, jstr, obj, android_app->getStringExtra,
+         (*env)->NewStringUTF(env, "NETPLAY_CONNECT"));
+
+   if (android_app->getStringExtra && jstr)
+   {
+      static char netplay_host[256];
+      const char *argv = (*env)->GetStringUTFChars(env, jstr, 0);
+
+      *netplay_host = '\0';
+
+      if (argv && *argv)
+         strlcpy(netplay_host, argv, sizeof(netplay_host));
+      (*env)->ReleaseStringUTFChars(env, jstr, argv);
+
+      if (*netplay_host && args)
+      {
+         __android_log_print(ANDROID_LOG_INFO,
+            "RetroArch", "[ENV] Netplay: joining \"%s\".\n", netplay_host);
+         args->netplay_connect = netplay_host;
+      }
+   }
+#endif
+
    /* Internal Storage */
    CALL_OBJ_METHOD_PARAM(env, jstr, obj, android_app->getStringExtra,
          (*env)->NewStringUTF(env, "SDCARD"));

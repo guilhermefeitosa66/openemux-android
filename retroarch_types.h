@@ -248,6 +248,9 @@ struct rarch_main_wrap
    const char *state_path;
    const char *config_path;
    const char *libretro_path;
+   /* A netplay host to join, as --connect takes it (the Android
+    * frontend's NETPLAY_CONNECT extra); NULL: none. */
+   const char *netplay_connect;
    int argc;
    uint8_t flags;
 };

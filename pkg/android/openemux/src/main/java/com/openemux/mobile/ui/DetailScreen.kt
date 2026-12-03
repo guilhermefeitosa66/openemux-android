@@ -1,5 +1,6 @@
 package com.openemux.mobile.ui
 
+import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.data.CorePicks
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -40,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import com.openemux.mobile.netplay.Netplay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,7 +86,7 @@ import com.openemux.mobile.data.SaveState
 import com.openemux.mobile.data.shaderById
 import com.retroarch.R
 
-private enum class Sheet { None, Core, Shader, States, Skin, Metadata, Achievements }
+private enum class Sheet { None, Core, Shader, States, Skin, Metadata, Achievements, WrongCore }
 
 /** One of the game's settings: what the list row or the tabletop tile shows, and what a tap opens. */
 private class Setting(val label: String, val value: String, val isDefault: Boolean, val onClick: (() -> Unit)?)
@@ -234,6 +236,14 @@ fun RomDetail(
             } else {
                 PrimaryButton(stringResource(R.string.detail_play), { a.play(rom, false, null) }, Modifier.weight(1f).then(playFocusModifier), icon = Icons.Play, height = height)
             }
+        }
+        // Play together (issue 1076): only on the consoles that play together; a core that does not asks to switch.
+        if (known != null && Netplay.offered(rom.console)) {
+            SecondaryButton(
+                stringResource(R.string.netplay_play_together),
+                { if (Netplay.allowed(rom.console, core.id)) a.host(rom) else sheet = Sheet.WrongCore },
+                Modifier.padding(top = 10.dp).fillMaxWidth(), height = height, icon = Icons.Players,
+            )
         }
     }
     // RetroAchievements (issue 1041): after Play, before the save states; nothing without a set or the feature.
@@ -525,6 +535,7 @@ fun RomDetail(
 
     when (sheet) {
         Sheet.Core -> CoreSheet(rom) { sheet = Sheet.None }
+        Sheet.WrongCore -> WrongCoreSheet(rom, core) { sheet = Sheet.None }
         Sheet.Shader -> ShaderSheet(rom) { sheet = Sheet.None }
         Sheet.States -> StatesSheet(states, ::playState, ::deleteState) { sheet = Sheet.None }
         Sheet.Skin -> SkinSheet(lib, rom.console) { sheet = Sheet.None; skinRevision++ }
@@ -823,5 +834,34 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawShaderLook(id: String) 
     }
     if (id == "zfast" || id == "geom") {
         drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0x99000000)), center = center, radius = size.maxDimension * 0.75f))
+    }
+}
+
+/**
+ * Play together on a game whose core does not play together (issue 1076): which cores do, and a button that makes the
+ * first one this phone has (else the first) the game's own core, as the Emulator row would.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun WrongCoreSheet(rom: Rom, core: CoreDef, onClose: () -> Unit) {
+    val a = LocalActions.current
+    val context = LocalContext.current
+    val suggested = Netplay.suggestedCore(rom.console) { a.app.setup.coreInstalled(it) } ?: return
+    val allowed = Netplay.allowedCores(rom.console).joinToString(", ") { it.name }
+    OeSheet(onClose) {
+        SheetBarIcons()
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.netplay_play_together), style = Type.Title.copy(fontSize = 22.sp))
+            Text(stringResource(R.string.netplay_wrong_core_body, rom.console.displayName, allowed, core.name), style = Type.Small)
+            PrimaryButton(
+                stringResource(R.string.netplay_use_core, suggested.name),
+                {
+                    pickCore(context, a.app.corePicks, CorePicks.rom(rom.key), suggested) { a.app.library.updateRom(rom.key) { it.copy(core = suggested.id) } }
+                    onClose()
+                },
+                Modifier.fillMaxWidth().padding(top = 8.dp).gamepadFocus(corner = 26.dp),
+            )
+            SecondaryButton(stringResource(R.string.netplay_not_now), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
+        }
     }
 }

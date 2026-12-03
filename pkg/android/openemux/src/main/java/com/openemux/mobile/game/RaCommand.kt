@@ -39,6 +39,16 @@ object GameExtras {
     const val PAUSE_COMBO = "OE_PAUSE_COMBO"
     /** The folder of the skin the game opens with: a kept one (SkinCache, issue 917), no longer under the launch folder. */
     const val SKIN_DIR = "OE_SKIN_DIR"
+    /** A game together (issue 1076): "host" or "client" (NetplayRole), absent otherwise. */
+    const val NETPLAY_ROLE = "OE_NETPLAY_ROLE"
+    /** The session's one-time code (NetplayCode), the key of the app's channel to the other phone. */
+    const val NETPLAY_CODE = "OE_NETPLAY_CODE"
+    /** The netplay port; the app's channel is the next one. */
+    const val NETPLAY_PORT = "OE_NETPLAY_PORT"
+    /** Host: the address the other player types, for the waiting panel. Player 2: the host's address. */
+    const val NETPLAY_ADDRESS = "OE_NETPLAY_ADDRESS"
+    /** Host: what the channel answers the other phone (HostInfo, as JSON). */
+    const val NETPLAY_INFO = "OE_NETPLAY_INFO"
 }
 
 /**

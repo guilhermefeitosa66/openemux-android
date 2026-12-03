@@ -1,5 +1,6 @@
 package com.openemux.mobile.game
 
+import com.openemux.mobile.netplay.NetplayRole
 import android.content.Intent
 import android.graphics.BitmapFactory
 import androidx.annotation.StringRes
@@ -172,7 +173,15 @@ data class PauseSession(
     val speed: Speed = Speed.NORMAL,
     /** Whether the game is muted as the sheet opens (GameActivity.onMuteChanged). */
     val muted: Boolean = false,
+    /** A game together (issue 1076): which side this phone is; null for a game played alone. */
+    val netplay: NetplayRole? = null,
 ) {
+    /**
+     * Whether a state may be loaded: not in hardcore, which refuses it, nor on player 2 of a game together, whom the
+     * host drops for it (issue 1076).
+     */
+    val canLoadStates: Boolean get() = !hardcore && netplay != NetplayRole.CLIENT
+
     data class State(val slot: Int, val file: File, val thumb: File?, val modified: Long)
 
     fun states(): List<State> {
@@ -455,7 +464,7 @@ fun PauseSheet(
             }
             if (panel) {
                 PausedArea(
-                    if (session.hardcore) emptyList() else states.take(4),
+                    if (!session.canLoadStates) emptyList() else states.take(4),
                     Modifier.fillMaxSize().padding(end = panelWidth),
                     ::load,
                     ::options,
@@ -544,6 +553,7 @@ fun PauseSheet(
                                 style = Type.Small, modifier = Modifier.weight(1f, fill = false),
                             )
                             if (page == Page.Main && session.hardcore) Tag(stringResource(R.string.game_hardcore_tag), Oe.WarnBg, Oe.WarnText)
+                            if (page == Page.Main && session.netplay != null) Tag(stringResource(netplayTag(session.netplay)), Oe.AccentSoft, Oe.AccentOnSoft)
                         }
                     }
                     SheetIconButton(Icons.Close, stringResource(R.string.game_back_to_game), onResume)
@@ -573,6 +583,7 @@ fun PauseSheet(
                             tileColumns = tileColumns(layout),
                             onResume = onResume,
                             hardcore = session.hardcore,
+                            netplay = session.netplay,
                             speed = speed,
                             slot = slot,
                             slotInUse = slot in usedSlots,
@@ -748,6 +759,8 @@ private fun MainPage(
     tileColumns: Int,
     onResume: () -> Unit,
     hardcore: Boolean,
+    /** A game together (issue 1076): no speed, Restart or RetroArch menu tiles; player 2 loads no state. */
+    netplay: NetplayRole?,
     speed: Speed,
     /** The slot "Save" writes to, whether a state is there already, and an arrow's step. */
     slot: Int,
@@ -786,6 +799,16 @@ private fun MainPage(
     onQuit: () -> Unit,
 ) {
     val note = @Composable {
+        // Pausing is off in a game together: the sheet says so, the game going on behind it (issue 1076).
+        if (netplay != null) {
+                Row(
+                    Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Oe.WarnBg).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Icons.Warn, Oe.WarnText, 18.dp, stroke = 2.2f)
+                    Text(stringResource(R.string.netplay_pause_off), style = Type.Body.copy(color = Oe.WarnText, fontSize = 13.sp, lineHeight = 18.sp))
+                }
+        }
         if (hardcore) {
                 Row(
                     Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Oe.WarnBg).padding(12.dp),
@@ -798,7 +821,7 @@ private fun MainPage(
     }
     val tiles = @Composable { modifier: Modifier ->
         // Every action is a tile (issue 862); only the toggles ever light up.
-        val items = pauseTiles(nds = nds, skin = hasSkin, tabletop = tabletop, touch = touchControls != null)
+        val items = pauseTiles(nds = nds, skin = hasSkin, tabletop = tabletop, touch = touchControls != null, netplay = netplay != null)
         val tileView = @Composable { tile: PauseTile ->
             when (tile) {
                 PauseTile.FAST_FORWARD -> ActionTile(stringResource(R.string.game_fast_forward), Icons.FastForward, speed == Speed.FAST, filled = true, enabled = !hardcore) { onSpeed(Speed.FAST) }
@@ -831,6 +854,8 @@ private fun MainPage(
     // The top of the sheet in every form (issue 881): a 2-column grid, Continue | Restart over Save | Load, the four the
     // same width and height, then "See all" and the slot slider (issue 867). Continue leads by its purple, not its width,
     // and takes the pad's first focus: A right after pausing resumes.
+    // Neither hardcore nor player 2 of a game together loads a state (PauseSession.canLoadStates).
+    val loads = !hardcore && netplay != NetplayRole.CLIENT
     val actions = @Composable { modifier: Modifier ->
         Column(modifier) {
             Row(Modifier.padding(top = if (tabletop) 4.dp else 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GRID_GAP)) {
@@ -839,14 +864,15 @@ private fun MainPage(
                     Modifier.weight(1f).restorableFocus("continue", remember { mutableStateOf<String?>(null) }, initial = true), onResume,
                     iconYields = true,
                 )
-                BigButton(
+                // No Restart in a game together (issue 1076): Continue takes the row.
+                if (netplay == null) BigButton(
                     stringResource(R.string.game_restart_short), Icons.Reset, Oe.Raised, Oe.Text, Modifier.weight(1f).focusRequester(restartEntry), onReset,
                     iconYields = true,
                 )
             }
             SaveLoadRow(
                 slot, slotInUse, usedSlots, Modifier.padding(top = GRID_GAP).fillMaxWidth(), onSlot, onSave, onLoadSlot,
-                canLoad = slotInUse && !hardcore, onSeeAll = onSeeAll, canSeeAll = !hardcore,
+                canLoad = slotInUse && loads, onSeeAll = onSeeAll, canSeeAll = loads,
             )
             note()
             // On its side the tiles go to the right half, beside these rows (issue 862).
@@ -1286,3 +1312,7 @@ fun shaderBlurb(id: String) = when (id) {
     "geom" -> stringResource(R.string.game_shader_blurb_geom)
     else -> ""
 }
+
+/** The pause sheet's tag in a game together (issue 1076): which player this phone is. */
+internal fun netplayTag(role: NetplayRole): Int =
+    if (role == NetplayRole.HOST) R.string.netplay_session_tag_host else R.string.netplay_session_tag_client
