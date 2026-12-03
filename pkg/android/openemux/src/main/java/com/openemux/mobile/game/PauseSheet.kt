@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -99,6 +100,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -526,9 +528,10 @@ fun PauseSheet(
                         // Any short window keeps the small cart, a wide fold half open included (its half is short too).
                         Image(picture, null, Modifier.width(if (window.wide && !panel) 56.dp else 92.dp), contentScale = ContentScale.FillWidth)
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            when (page) {
+                    val hardcoreTag = page == Page.Main && session.hardcore
+                    val netplayRole = session.netplay.takeIf { page == Page.Main }
+                    PauseHeaderText(
+                        title = when (page) {
                                 Page.Main -> session.title
                                 Page.States -> stringResource(R.string.game_save_states)
                                 Page.StateOptions -> chosen?.let { stateTag(it.slot) } ?: ""
@@ -536,25 +539,20 @@ fun PauseSheet(
                                 Page.Shader -> stringResource(R.string.game_shader)
                                 Page.Screens -> stringResource(R.string.game_screens)
                                 Page.Skin -> stringResource(R.string.game_change_skin)
-                            },
-                            style = Type.Title.copy(fontSize = 17.sp, lineHeight = 21.sp),
-                            maxLines = 2,
-                        )
-                        Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                when (page) {
-                                    Page.Main -> playingFor(session)
-                                    Page.States -> stringResource(R.string.game_tap_to_load)
-                                    Page.StateOptions, Page.StateDelete -> chosen?.let { formatAgo(it.modified) } ?: ""
-                                    Page.Shader -> stringResource(R.string.game_shader_this_game)
-                                    Page.Screens -> stringResource(rememberedFor(screens?.shown?.value?.orientation))
-                                    Page.Skin -> stringResource(R.string.game_skin_every_game)
-                                },
-                                style = Type.Small, modifier = Modifier.weight(1f, fill = false),
-                            )
-                            if (page == Page.Main && session.hardcore) Tag(stringResource(R.string.game_hardcore_tag), Oe.WarnBg, Oe.WarnText)
-                            if (page == Page.Main && session.netplay != null) Tag(stringResource(netplayTag(session.netplay)), Oe.AccentSoft, Oe.AccentOnSoft)
-                        }
+                        },
+                        subtitle = when (page) {
+                            Page.Main -> playingFor(session)
+                            Page.States -> stringResource(R.string.game_tap_to_load)
+                            Page.StateOptions, Page.StateDelete -> chosen?.let { formatAgo(it.modified) } ?: ""
+                            Page.Shader -> stringResource(R.string.game_shader_this_game)
+                            Page.Screens -> stringResource(rememberedFor(screens?.shown?.value?.orientation))
+                            Page.Skin -> stringResource(R.string.game_skin_every_game)
+                        },
+                        modifier = Modifier.weight(1f),
+                        tags = hardcoreTag || netplayRole != null,
+                    ) {
+                        if (hardcoreTag) Tag(stringResource(R.string.game_hardcore_tag), Oe.WarnBg, Oe.WarnText)
+                        if (netplayRole != null) Tag(stringResource(netplayTag(netplayRole)), Oe.AccentSoft, Oe.AccentOnSoft)
                     }
                     SheetIconButton(Icons.Close, stringResource(R.string.game_back_to_game), onResume)
                 }
@@ -1312,6 +1310,41 @@ fun shaderBlurb(id: String) = when (id) {
     "geom" -> stringResource(R.string.game_shader_blurb_geom)
     else -> ""
 }
+
+/**
+ * The pause sheet's header text: the title and the subtitle on one line each (ellipsized), and the session's tags
+ * (hardcore, playing together) on a line of their own under them. Side by side, the tags took the width the
+ * subtitle needed and it came out one letter per line (issue 1076).
+ */
+@Composable
+internal fun PauseHeaderText(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    tags: Boolean = false,
+    tagRow: @Composable RowScope.() -> Unit = {},
+) {
+    Column(modifier) {
+        Text(
+            title, style = Type.Title.copy(fontSize = 17.sp, lineHeight = 21.sp),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag(PauseHeaderTitleTag),
+        )
+        Text(
+            subtitle, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 3.dp).testTag(PauseHeaderSubtitleTag),
+        )
+        if (tags) {
+            Row(
+                Modifier.padding(top = 6.dp).testTag(PauseHeaderTagsTag),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = tagRow,
+            )
+        }
+    }
+}
+
+internal const val PauseHeaderTitleTag = "pause-header-title"
+internal const val PauseHeaderSubtitleTag = "pause-header-subtitle"
+internal const val PauseHeaderTagsTag = "pause-header-tags"
 
 /** The pause sheet's tag in a game together (issue 1076): which player this phone is. */
 internal fun netplayTag(role: NetplayRole): Int =
