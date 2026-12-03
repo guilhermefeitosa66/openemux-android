@@ -1,5 +1,9 @@
 package com.openemux.mobile.game
 
+import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.NetplayGame
+import com.openemux.mobile.netplay.NetplayRole
+import com.openemux.mobile.netplay.NetplaySkin
 import android.content.BroadcastReceiver
 import android.content.Context
 import com.openemux.mobile.launch.SessionMarks
@@ -106,6 +110,10 @@ class GameActivity : RetroActivityFuture() {
     private var splash: View? = null
     /** The card explaining anchor mode, shown when the player turns it on, until swiped down (main thread). */
     private var anchorCard: ComponentDialog? = null
+    /** A game together (issue 1076), or null for a game played alone. */
+    private var netplay: NetplayGame? = null
+    /** The host's waiting panel, up until player 2 joins. */
+    private var netplayPanel: ComponentDialog? = null
     /** Between onStart and onStop: the anchor windows are added only then, and removed at onStop (main thread). */
     private var started = false
     /**
@@ -230,6 +238,7 @@ class GameActivity : RetroActivityFuture() {
         registerDebugGamepad()
         sessionStart = System.currentTimeMillis()
         if (intent.hasExtra(GameExtras.LOAD_SLOT)) loadSlotWhenRunning(intent.getIntExtra(GameExtras.LOAD_SLOT, 0))
+        netplay = NetplayGame.from(intent, RaCommand::send, netplayUi)
         skinSize = SkinSize.parse(intent.getStringExtra(GameExtras.SKIN_SIZE))
         // The launcher drew for the largest window: a game opened in split screen or free form needs its own.
         window.decorView.post { scheduleSkinCheck() }
@@ -262,7 +271,68 @@ class GameActivity : RetroActivityFuture() {
         firstOverlayMs = System.currentTimeMillis() - sessionStart
         Log.i(TAG, "content up $firstOverlayMs ms after start")
         markSession(SessionMarks.STARTED)
-        runOnUiThread { hideSplash() }
+        runOnUiThread {
+            hideSplash()
+            if (netplay?.role == NetplayRole.HOST) showNetplayPanel()
+        }
+        netplay?.let { session -> Thread({ session.contentUp() }, "netplay-up").start() }
+    }
+
+    /** What a game together does to this screen (issue 1076). */
+    private val netplayUi = object : NetplayGame.Ui {
+        override fun joined() = runOnUiThread {
+            closeNetplayPanel()
+            android.widget.Toast.makeText(this@GameActivity, R.string.netplay_joined_toast, android.widget.Toast.LENGTH_SHORT).show()
+        }
+
+        override fun end(reason: EndReason) {
+            runOnUiThread {
+                closeNetplayPanel()
+                dialog?.setOnDismissListener(null)
+                dialog?.dismiss()
+            }
+            // The reason is marked for the library: the game quits as the sheet's Quit does.
+            Thread { flushPlaytime(); RaCommand.send("QUIT") }.start()
+        }
+    }
+
+    /** The host's panel at the bottom of the game: what to type on the other phone, and Cancel (issue 1076). */
+    private fun showNetplayPanel() {
+        val session = netplay ?: return
+        if (session.playerJoined || session.ended || isFinishing || window.decorView.windowToken == null) return
+        val d = ComponentDialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+        val game = listOfNotNull(intent.getStringExtra(GameExtras.TITLE), intent.getStringExtra(GameExtras.CORE_NAME)).joinToString(" · ")
+        d.setContentView(ComposeView(d.context).apply {
+            setContent {
+                ProvideWindowLayout {
+                    NetplayWaitingPanel(session.address, session.code, game) {
+                        closeNetplayPanel()
+                        Thread {
+                            session.leave(EndReason.LEFT)
+                            markSession(SessionMarks.QUIT)
+                            RaCommand.send("QUIT")
+                        }.start()
+                    }
+                }
+            }
+        })
+        d.setCancelable(false)
+        d.window?.let { w ->
+            w.attributes = overGameParams(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL).apply {
+                width = WindowManager.LayoutParams.MATCH_PARENT
+                height = WindowManager.LayoutParams.WRAP_CONTENT
+                gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                title = "OpenEmux netplay panel"
+            }
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+        netplayPanel = d
+        d.show()
+    }
+
+    private fun closeNetplayPanel() {
+        netplayPanel?.let { runCatching { it.dismiss() } }
+        netplayPanel = null
     }
 
     /**
@@ -356,7 +426,8 @@ class GameActivity : RetroActivityFuture() {
             GameSkin.render(
                 this, base, console, size, dir,
                 density = resources.displayMetrics.density,
-                hardcore = intent.getBooleanExtra(GameExtras.HARDCORE, false),
+                // A game together draws the speed keys off, as hardcore does (issue 1076).
+                hardcore = intent.getBooleanExtra(GameExtras.HARDCORE, false) || netplay != null,
                 coreId = intent.getStringExtra(GameExtras.CORE_ID),
                 variant = SkinVariant.byId(skinVariantId.value),
                 custom = skinCustom.value,
@@ -366,6 +437,8 @@ class GameActivity : RetroActivityFuture() {
                 fold = SkinGeometry.portraitFold(lastFold, bounds.width(), bounds.height()),
             )
         }.getOrNull()
+        // Player 2's strip has no Load: the host would drop a player who loads a state (issue 1076).
+        if (drawn != null && netplay?.role == NetplayRole.CLIENT) runCatching { NetplaySkin.patchWithoutLoad(dir) }
         val reply = drawn?.let { d -> runCatching { RaCommand.ask("OVERLAY_LOAD ${d.file.absolutePath}", 2000) }.getOrNull() }
         val ok = reply?.startsWith("OK") == true
         if (ok) {
@@ -645,6 +718,10 @@ class GameActivity : RetroActivityFuture() {
     }
 
     override fun onStop() {
+        // A game together cannot wait behind a phone in the background (issue 1076): the other phone is told, the
+        // library will say why, and the engine leaves as this returns (QUITFOCUS).
+        netplay?.takeIf { !it.ended && !isFinishing }?.leave(EndReason.BACKGROUND, mark = EndReason.SELF_BACKGROUND)
+        closeNetplayPanel()
         postureJob?.cancel()
         postureJob = null
         // Windows of this activity's own: gone with it, never left behind, nor added again until it is back.
@@ -1310,6 +1387,7 @@ class GameActivity : RetroActivityFuture() {
         val sheet = ++sheetCount
         // A choice from the previous sheet not sent yet is what the tile shows, and this sheet's dismissal sends it.
         val session = PauseSession.fromIntent(intent, sessionStart, speedWanted ?: Speed.of(fastForwardOn, slowMotionOn), mutedOn)
+            .copy(netplay = netplay?.role)
         // The sheet follows the app's theme; it may have changed since this process started.
         ThemePref.load(this)
         ControllerLayoutPref.load(this)
@@ -1347,7 +1425,12 @@ class GameActivity : RetroActivityFuture() {
                             d.setOnDismissListener(null)
                             d.dismiss()
                             // A quit the player asked for: the library has nothing to explain (issue 923).
-                            Thread { markSession(SessionMarks.QUIT); RaCommand.send("QUIT") }.start()
+                            Thread {
+                                // Player 1 or 2 leaving a game together tells the other phone first (issue 1076).
+                                netplay?.leave(EndReason.LEFT)
+                                markSession(SessionMarks.QUIT)
+                                RaCommand.send("QUIT")
+                            }.start()
                         },
                         screens = if (ndsScreens) NdsScreens(
                             shown = ndsShown,

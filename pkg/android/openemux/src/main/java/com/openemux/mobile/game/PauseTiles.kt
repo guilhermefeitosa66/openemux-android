@@ -26,21 +26,24 @@ enum class PauseTile(
  * after the rest. Save states has no tile: "See all" under the slot slider opens that list (issue 867). [nds] adds the
  * screens' layout before Audio; [skin] (a game drawn with a skin) adds Change skin and Edit skin, which a half-open fold
  * ([tabletop]) never offers; [touch] (a skin with a gamepad layout) adds Touch controls before the RetroArch menu. Quit closes
- * the grid in every form (issue 875).
+ * the grid in every form (issue 875). A game together ([netplay], issue 1076) has no speed tiles, no Edit skin (the
+ * editor leaves the game, which ends a session) and no RetroArch menu.
  */
-fun pauseTiles(nds: Boolean, skin: Boolean, tabletop: Boolean, touch: Boolean = false): List<PauseTile> = buildList {
-    add(PauseTile.FAST_FORWARD)
-    add(PauseTile.SLOW_MOTION)
+fun pauseTiles(nds: Boolean, skin: Boolean, tabletop: Boolean, touch: Boolean = false, netplay: Boolean = false): List<PauseTile> = buildList {
+    if (!netplay) {
+        add(PauseTile.FAST_FORWARD)
+        add(PauseTile.SLOW_MOTION)
+    }
     add(PauseTile.SCREENSHOT)
     add(PauseTile.SHADER)
     if (nds) add(PauseTile.SCREENS)
     add(PauseTile.AUDIO)
     if (skin && !tabletop) {
         add(PauseTile.CHANGE_SKIN)
-        add(PauseTile.EDIT_SKIN)
+        if (!netplay) add(PauseTile.EDIT_SKIN)
     }
     if (touch) add(PauseTile.TOUCH_CONTROLS)
-    add(PauseTile.RETROARCH_MENU)
+    if (!netplay) add(PauseTile.RETROARCH_MENU)
     add(PauseTile.QUIT)
 }
 

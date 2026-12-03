@@ -1,5 +1,13 @@
 package com.openemux.mobile.launch
 
+import com.openemux.mobile.netplay.HostInfo
+import com.openemux.mobile.netplay.Netplay
+import com.openemux.mobile.netplay.NetplayLaunch
+import com.openemux.mobile.netplay.NetplayRole
+import com.openemux.mobile.netplay.NetplaySkin
+import com.openemux.mobile.netplay.RomHashes
+import com.openemux.mobile.share.DeviceInfo
+import com.openemux.mobile.share.HashCache
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Context
@@ -235,18 +243,23 @@ class GameLauncher(
     }
 
     /** Starts the game from [from], in the library's own task, so it opens inside the app. */
-    suspend fun launch(from: Activity, rom: Rom, resume: Boolean, slot: Int? = null) {
+    /**
+     * Starts [rom]: resumed from its auto state when [resume], a numbered state [slot] loaded; with [netplay], to play
+     * together (issue 1076): fresh, with no state, cheats or achievements, and the session's private settings.
+     */
+    suspend fun launch(from: Activity, rom: Rom, resume: Boolean, slot: Int? = null, netplay: NetplayLaunch? = null) {
         _stage.value = LaunchStage.Controls
         try {
-            launchStaged(from, rom, resume, slot)
+            if (netplay == null) launchStaged(from, rom, resume, slot, null) else launchStaged(from, rom, false, null, netplay)
         } finally {
             _stage.value = null
         }
     }
 
-    private suspend fun launchStaged(from: Activity, rom: Rom, resume: Boolean, slot: Int?) {
+    private suspend fun launchStaged(from: Activity, rom: Rom, resume: Boolean, slot: Int?, netplay: NetplayLaunch?) {
         val started = SystemClock.uptimeMillis()
-        val core = library.effectiveCore(rom)
+        // Player 2 plays with the host's core, the one the pre-flight check found the same here.
+        val core = (netplay as? NetplayLaunch.Join)?.core ?: library.effectiveCore(rom)
         // The console's core comes down the first time one of its games is launched (issue 922), cancellable like the rest.
         if (!setup.coreInstalled(core)) {
             _stage.value = LaunchStage.Download(core.name, 0, 0)
@@ -262,7 +275,10 @@ class GameLauncher(
         } else null
         val cheevos = achievements.state.value
         // Hardcore refuses loading a state: start fresh rather than have the engine refuse it.
-        val hardcore = cheevos.hardcoreActive
+        // Never in a game together, which turns RetroAchievements off (NetplayConfig).
+        val hardcore = cheevos.hardcoreActive && netplay == null
+        // The skin of a game together leaves the speed keys out, as hardcore's does: netplay cannot keep them in step.
+        val skinHardcore = hardcore || netplay != null
         // The fold as the library's window saw it last: the skin draws the tabletop shape for it. Read, never waited
         // for (issue 917); a fold the window reports later redraws the skin in game.
         val fold = AppWindow.fold
@@ -296,13 +312,13 @@ class GameLauncher(
             )
             // A package skin opens on its page for the orientation the game starts in (the NDS's saved layout there).
             val first = "landscape".takeIf { landscape }
-            val key = skinKey(rom.console, size, density, hardcore, core.id, first, upright, gamepad, skinVariant, customSkin)
+            val key = skinKey(rom.console, size, density, skinHardcore, core.id, first, upright, gamepad, skinVariant, customSkin)
             val kept = skinCache.lookup(key) { orientation, id -> NdsLayouts.find(orientation, id) }
             val drawn = kept ?: skinCache.render(key) { outDir ->
                 Trace.beginSection("OpenEmux skin")
                 try {
                     GameSkin.render(
-                        context, paths.base, rom.console, size, outDir, density, hardcore, core.id,
+                        context, paths.base, rom.console, size, outDir, density, skinHardcore, core.id,
                         first = first, fold = upright, gamepad = gamepad, variant = skinVariant, custom = customSkin,
                     )
                 } finally {
@@ -310,7 +326,10 @@ class GameLauncher(
                 }
             }
             Log.i(TAG, "launch: skin ${if (kept != null) "kept" else "drawn"}, cartridge ${if (cartKept != null) "kept" else "composed"}, ${SystemClock.uptimeMillis() - started} ms so far")
-            val skin = drawn.file
+            // Player 2's strip has no Load (issue 1076): a copy of the kept skin, the kept one left as it is.
+            val skin = if (netplay?.role == NetplayRole.CLIENT) {
+                NetplaySkin.copyWithoutLoad(drawn.file.parentFile!!, File(dir, "skin-netplay"), drawn.file)
+            } else drawn.file
             val ndsLayouts = drawn.ndsLayouts
 
             // A shader picked in game since the library last resumed is this ROM's now.
@@ -340,12 +359,22 @@ class GameLauncher(
             val pauseCombo = PauseComboPref.read(context)
             // The game's enabled cheats (issue 1043), filed where RetroArch looks for them on load; none in hardcore.
             val cheats = Cheats.launchKeys(
-                library.cheats.get(rom.key), hardcore, dir, rom.file.nameWithoutExtension,
+                library.cheats.get(rom.key), hardcore || netplay != null, dir, rom.file.nameWithoutExtension,
                 listOf(CoreIdentities(paths).identityOf(core).corename, core.name),
             )
             if (cheats.isNotEmpty()) Log.i(TAG, "launch: cheats filed under ${cheats[Cheats.DATABASE_KEY]}")
             val config = File(dir, "retroarch.cfg")
-            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats))
+            val port = (netplay as? NetplayLaunch.Join)?.address?.port ?: Netplay.PORT
+            val session = netplay?.configKeys(port, DeviceInfo.read(context).name).orEmpty()
+            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session))
+            // The host's answer to the other phone: the game by its file, the core by its .info (issue 1076).
+            val hostInfo = (netplay as? NetplayLaunch.Host)?.let {
+                val identity = CoreIdentities(paths).identityOf(core)
+                HostInfo(
+                    rom.title, rom.console.id, RomHashes(HashCache.of(paths)).sha256(rom.file) ?: throw java.io.IOException("${rom.file.name} could not be read"),
+                    rom.file.length(), core.id, identity.corename, identity.version, port,
+                )
+            }
 
             library.updateRom(rom.key) { it.copy(lastPlayed = System.currentTimeMillis()) }
 
@@ -378,6 +407,25 @@ class GameLauncher(
                 putExtra(GameExtras.SKIN_VARIANT, skinVariant.id)
                 putExtra(GameExtras.SKIN_CUSTOM, customSkin)
                 if (slot != null && !hardcore) putExtra(GameExtras.LOAD_SLOT, slot)
+                if (netplay != null) {
+                    putExtra(GameExtras.NETPLAY_ROLE, netplay.role.id)
+                    putExtra(GameExtras.NETPLAY_CODE, netplay.code)
+                    putExtra(GameExtras.NETPLAY_PORT, port)
+                    // The engine leaves at once when the game goes to the background (RetroActivityFuture): a peer
+                    // stalled behind a paused phone would wait for nothing (GameActivity tells it first).
+                    putExtra("QUITFOCUS", true)
+                    when (netplay) {
+                        is NetplayLaunch.Host -> {
+                            putExtra(GameExtras.NETPLAY_ADDRESS, netplay.address)
+                            putExtra(GameExtras.NETPLAY_INFO, hostInfo!!.toJson().toString())
+                        }
+                        is NetplayLaunch.Join -> {
+                            putExtra(GameExtras.NETPLAY_ADDRESS, netplay.address.host)
+                            // The fork's join extra: the engine starts connected to the host (--connect).
+                            putExtra("NETPLAY_CONNECT", netplay.address.connectArg())
+                        }
+                    }
+                }
             }
         }
         // A launch cancelled from the overlay stops here: the engine is never started.
@@ -388,7 +436,7 @@ class GameLauncher(
 
     private fun buildConfig(
         rom: Rom, coreId: String, resume: Boolean, dir: File, skin: File, cheevos: Map<String, String>, hardcore: Boolean, anchor: Boolean,
-        pauseCombo: String, cheats: Map<String, String>,
+        pauseCombo: String, cheats: Map<String, String>, netplay: Map<String, String> = emptyMap(),
     ): String {
         val settings = linkedMapOf(
             "video_driver" to "gl",
@@ -502,6 +550,8 @@ class GameLauncher(
         )
         settings.putAll(cheevos)
         settings.putAll(cheats)
+        // A game together (issue 1076) overrides what it must: never announced, one player, no rewind or achievements.
+        settings.putAll(netplay)
         // RetroArch still fast-forwards in hardcore; the skin and the pause sheet leave it out, and so do the keys.
         // It refuses slow motion there already: its keys go too, so no binding even reaches it.
         if (hardcore) HARDCORE_UNBOUND_KEYS.forEach { settings[it] = "nul" }
