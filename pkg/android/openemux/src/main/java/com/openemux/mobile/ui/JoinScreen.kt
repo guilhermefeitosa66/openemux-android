@@ -40,7 +40,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.openemux.mobile.R
+import com.retroarch.R
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.Setup
 import com.openemux.mobile.netplay.ChannelError

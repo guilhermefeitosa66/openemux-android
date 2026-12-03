@@ -1,9 +1,5 @@
 package com.openemux.mobile.ui
 
-import com.openemux.mobile.netplay.EndReason
-import com.openemux.mobile.netplay.Netplay
-import com.openemux.mobile.netplay.NetplayCode
-import com.openemux.mobile.netplay.NetplayLaunch
 import android.net.Uri
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -91,6 +87,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import android.widget.Toast
 import androidx.compose.runtime.LaunchedEffect
+import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.Netplay
+import com.openemux.mobile.netplay.NetplayCode
+import com.openemux.mobile.netplay.NetplayLaunch
 import com.openemux.mobile.share.ShareEvent
 import com.openemux.mobile.share.TransferSurface
 import com.openemux.mobile.ui.share.ConnectByAddressScreen

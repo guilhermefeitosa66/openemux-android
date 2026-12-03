@@ -1,6 +1,5 @@
 package com.openemux.mobile.ui
 
-import com.openemux.mobile.netplay.Netplay
 import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.data.CorePicks
 import android.widget.Toast
@@ -42,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import com.openemux.mobile.netplay.Netplay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableIntStateOf

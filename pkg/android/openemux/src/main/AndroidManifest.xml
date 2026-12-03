@@ -8,6 +8,10 @@
     <!-- Android TV (issue 926): the app runs there with a controller, and on everything else without. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
+    <!-- Play together (issue 1076) needs only INTERNET at targetSdk 36: the two
+         phones talk TCP on the same Wi-Fi (55435 for the engine, 55436 for the
+         app's channel). Android's local network permission applies to apps that
+         target a newer SDK; whoever raises targetSdk past 36 checks it again. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />

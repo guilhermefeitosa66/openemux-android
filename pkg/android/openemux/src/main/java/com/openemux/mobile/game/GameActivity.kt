@@ -1,9 +1,5 @@
 package com.openemux.mobile.game
 
-import com.openemux.mobile.netplay.EndReason
-import com.openemux.mobile.netplay.NetplayGame
-import com.openemux.mobile.netplay.NetplayRole
-import com.openemux.mobile.netplay.NetplaySkin
 import android.content.BroadcastReceiver
 import android.content.Context
 import com.openemux.mobile.launch.SessionMarks
@@ -46,6 +42,10 @@ import com.openemux.mobile.launch.SkinSize
 import com.openemux.mobile.launch.TABLETOP
 import com.openemux.mobile.launch.ndsLaunchLayout
 import com.openemux.mobile.launch.overlayNames
+import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.NetplayGame
+import com.openemux.mobile.netplay.NetplayRole
+import com.openemux.mobile.netplay.NetplaySkin
 import com.openemux.mobile.ui.Fold
 import com.openemux.mobile.ui.InputMode
 import com.openemux.mobile.ui.Oe

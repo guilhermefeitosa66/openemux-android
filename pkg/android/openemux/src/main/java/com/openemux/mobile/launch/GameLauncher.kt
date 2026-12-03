@@ -1,15 +1,5 @@
 package com.openemux.mobile.launch
 
-import com.openemux.mobile.netplay.EndReason
-import com.openemux.mobile.netplay.HostInfo
-import com.openemux.mobile.netplay.NetplayEnd
-import com.openemux.mobile.netplay.Netplay
-import com.openemux.mobile.netplay.NetplayLaunch
-import com.openemux.mobile.netplay.NetplayRole
-import com.openemux.mobile.netplay.NetplaySkin
-import com.openemux.mobile.netplay.RomHashes
-import com.openemux.mobile.share.DeviceInfo
-import com.openemux.mobile.share.HashCache
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Context
@@ -50,7 +40,17 @@ import com.openemux.mobile.game.GameExtras
 import com.openemux.mobile.game.Gamepads
 import com.openemux.mobile.game.TouchControls
 import com.openemux.mobile.game.TouchControlsStore
+import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.HostInfo
+import com.openemux.mobile.netplay.Netplay
+import com.openemux.mobile.netplay.NetplayEnd
+import com.openemux.mobile.netplay.NetplayLaunch
+import com.openemux.mobile.netplay.NetplayRole
+import com.openemux.mobile.netplay.NetplaySkin
+import com.openemux.mobile.netplay.RomHashes
 import com.openemux.mobile.share.CoreIdentities
+import com.openemux.mobile.share.DeviceInfo
+import com.openemux.mobile.share.HashCache
 import com.openemux.mobile.ui.AppWindow
 import com.openemux.mobile.ui.ControllerLayoutPref
 import com.openemux.mobile.ui.Fold

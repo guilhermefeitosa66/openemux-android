@@ -176,17 +176,22 @@ object NetplayClient {
         return SessionLink(socket, listener).also { it.start() }
     }
 
+    /**
+     * A refused connection is a phone that answered with nothing listening: there, but not hosting. Anything else
+     * (no route, no network, a timeout) is a phone this one cannot reach; Java reports "Network is unreachable" as a
+     * [java.net.ConnectException] too, so the message decides.
+     */
+    internal fun connectError(e: IOException): ChannelError =
+        if (e is java.net.ConnectException && e.message?.contains("refused", ignoreCase = true) == true) ChannelError.NOT_HOSTING
+        else ChannelError.UNREACHABLE
+
     private fun connect(address: NetplayAddress, code: String, role: String): Pair<Socket, HostInfo> {
         val socket = Socket()
         try {
             socket.connect(InetSocketAddress(address.host, address.channelPort), Channel.CONNECT_MS)
-        } catch (e: java.net.ConnectException) {
-            runCatching { socket.close() }
-            // Someone answered and nothing listens: the phone is there, but not hosting.
-            throw ChannelException(ChannelError.NOT_HOSTING, cause = e)
         } catch (e: IOException) {
             runCatching { socket.close() }
-            throw ChannelException(ChannelError.UNREACHABLE, cause = e)
+            throw ChannelException(connectError(e), cause = e)
         }
         try {
             socket.soTimeout = Channel.HANDSHAKE_MS
