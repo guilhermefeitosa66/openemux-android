@@ -1,5 +1,9 @@
 package com.openemux.mobile.ui
 
+import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.Netplay
+import com.openemux.mobile.netplay.NetplayCode
+import com.openemux.mobile.netplay.NetplayLaunch
 import android.net.Uri
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -148,6 +152,8 @@ object Routes {
     const val SHARE_ITEMS = "share/items"
     const val SHARE_ADDRESS = "share/address?addr={addr}"
     /** The theme editor (issue 1018): a saved theme by [id], or a new one from a name and a base. */
+    /** Join a game together (issue 1076): the host's address and code. */
+    const val JOIN = "join"
     const val THEME_EDIT = "theme-edit?id={id}&name={name}&base={base}"
 
     fun library(filter: String) = "library/$filter"
@@ -168,7 +174,19 @@ class AppActions(
     val app: OpenEmuxApp,
     val nav: NavHostController,
     val play: (Rom, Boolean, Int?) -> Unit,
-)
+    /** Starts [Rom] to play together (issue 1076): hosting it, or joining the host the check approved. */
+    val together: (Rom, NetplayLaunch) -> Unit = { _, _ -> },
+) {
+    /** Play together: [rom] hosted with a new code, once the phone has an address on the local network. */
+    fun host(rom: Rom) {
+        val address = Netplay.localAddress()
+        if (address == null) {
+            Toast.makeText(app, R.string.netplay_no_wifi, Toast.LENGTH_LONG).show()
+            return
+        }
+        together(rom, NetplayLaunch.Host(NetplayCode.generate(), address))
+    }
+}
 
 val LocalActions = staticCompositionLocalOf<AppActions> { error("no actions") }
 
@@ -219,6 +237,12 @@ fun OpenEmuxRoot() {
         // Back from a game that ended on its own (issue 923): say so, with the engine's log, instead of the shelf alone.
         val last = lastLaunch
         if (back != null && since > 0 && last != null && stage == null) scope.launch {
+            // A game together that ended on the other phone's side, or this one's in the background (issue 1076).
+            val together = withContext(Dispatchers.IO) { app.launcher.netplayEnd() }
+            if (together != null) {
+                problem = LaunchProblem.NetplayEnded(together)
+                return@launch
+            }
             val ended = withContext(Dispatchers.IO) { app.launcher.sessionOutcome(since) }
             if (ended != null) {
                 problem = LaunchProblem.Ended(last.first, last.second, last.third, ended.first, ((System.currentTimeMillis() - since) / 1000).toInt(), ended.second)
@@ -228,7 +252,7 @@ fun OpenEmuxRoot() {
     }
 
     // Starts [rom]; with [checkBios], a console whose required BIOS is missing asks first (issue 923).
-    fun start(rom: Rom, resume: Boolean, slot: Int?, checkBios: Boolean) {
+    fun start(rom: Rom, resume: Boolean, slot: Int?, checkBios: Boolean, netplay: NetplayLaunch? = null) {
         if (launching != null) return
         launching = rom
         launchedAt = System.currentTimeMillis()
@@ -242,7 +266,7 @@ fun OpenEmuxRoot() {
                 return@launch
             }
             try {
-                app.launcher.launch(context.findActivity(), rom, resume, slot)
+                app.launcher.launch(context.findActivity(), rom, resume, slot, netplay)
             } catch (e: CancellationException) {
                 launching = null
                 launchedAt = 0L
@@ -262,7 +286,9 @@ fun OpenEmuxRoot() {
     }
 
     val actions = remember(nav) {
-        AppActions(app, nav) { rom, resume, slot -> start(rom, resume, slot, checkBios = true) }
+        AppActions(app, nav, { rom, resume, slot -> start(rom, resume, slot, checkBios = true) }) { rom, netplay ->
+            start(rom, false, null, checkBios = true, netplay = netplay)
+        }
     }
 
     OpenEmuxTheme {
@@ -375,6 +401,7 @@ fun OpenEmuxRoot() {
                         composable(Routes.ABOUT) { RememberRowFocus { AboutScreen() } }
                         composable(Routes.LICENSES) { RememberRowFocus { LicensesScreen() } }
                         composable(Routes.LICENSE) { RememberRowFocus { LicenseTextScreen(it.arguments?.getString("id").orEmpty()) } }
+                        composable(Routes.JOIN) { JoinScreen() }
                         composable(Routes.SHARE) { ShareScreen(receive = false) }
                         composable(Routes.SHARE_RECEIVE) { ShareScreen(receive = true) }
                         composable(Routes.SHARE_ITEMS) { WhatToSendScreen() }
@@ -617,6 +644,8 @@ sealed interface LaunchProblem {
     data class MissingBios(val rom: Rom, val resume: Boolean, val slot: Int?, val bios: BiosDef) : LaunchProblem
     data class Failed(val rom: Rom, val error: Throwable) : LaunchProblem
     data class Ended(val rom: Rom, val resume: Boolean, val slot: Int?, val outcome: LaunchOutcome, val seconds: Int, val log: String) : LaunchProblem
+    /** A game together is over (issue 1076): why, in the words of [netplayEndTitle] and [netplayEndBody]. */
+    data class NetplayEnded(val reason: EndReason) : LaunchProblem
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -644,6 +673,11 @@ private fun LaunchProblemSheet(
                     Text(problemMessage(problem.error), style = Type.Small)
                     ProblemDetails(details, problem.error.stackTraceToString()) { details = it }
                     SecondaryButton(stringResource(R.string.launch_close), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
+                }
+                is LaunchProblem.NetplayEnded -> {
+                    Text(stringResource(netplayEndTitle(problem.reason)), style = Type.Title.copy(fontSize = 22.sp))
+                    Text(stringResource(netplayEndBody(problem.reason)), style = Type.Small)
+                    SecondaryButton(stringResource(R.string.launch_close), onClose, Modifier.fillMaxWidth().padding(top = 8.dp).gamepadFocus(corner = 26.dp))
                 }
                 is LaunchProblem.Ended -> {
                     Text(stringResource(if (problem.outcome == LaunchOutcome.NOT_STARTED) R.string.launch_died_title else R.string.launch_stopped_title), style = Type.Title.copy(fontSize = 22.sp))

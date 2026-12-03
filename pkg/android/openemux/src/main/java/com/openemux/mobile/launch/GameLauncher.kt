@@ -1,6 +1,8 @@
 package com.openemux.mobile.launch
 
+import com.openemux.mobile.netplay.EndReason
 import com.openemux.mobile.netplay.HostInfo
+import com.openemux.mobile.netplay.NetplayEnd
 import com.openemux.mobile.netplay.Netplay
 import com.openemux.mobile.netplay.NetplayLaunch
 import com.openemux.mobile.netplay.NetplayRole
@@ -176,6 +178,9 @@ class GameLauncher(
         val tail = logTail(File(dir, SessionMarks.LOG)).ifBlank { logcatTail() }
         return outcome to tail
     }
+
+    /** How the game together launched last ended, as its game screen marked it (issue 1076); null: no word needed. */
+    fun netplayEnd(): EndReason? = NetplayEnd.read(File(paths.launch, "current"))
 
     private fun logcatTail(): String = runCatching {
         val p = ProcessBuilder("logcat", "-d", "-t", "400", "RetroArch:*", "OpenEmuxGame:*", "*:S").redirectErrorStream(true).start()

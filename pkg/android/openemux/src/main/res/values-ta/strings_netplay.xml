@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing a game together on the same Wi-Fi (issue 1076). -->
+<resources>
+    <string name="netplay_play_together">சேர்ந்து விளையாடு</string>
+    <string name="netplay_wrong_core_body">%1$s-இல் சேர்ந்து விளையாட %2$s தேவை. இந்த விளையாட்டு %3$s-ஐப் பயன்படுத்துகிறது.</string>
+    <string name="netplay_use_core">இந்த விளையாட்டுக்கு %1$s-ஐப் பயன்படுத்து</string>
+    <string name="netplay_not_now">இப்போது வேண்டாம்</string>
+    <string name="netplay_no_wifi">சேர்ந்து விளையாட Wi-Fi-உடன் இணையுங்கள்.</string>
+    <string name="netplay_waiting_tag">ஒரு வீரருக்காகக் காத்திருக்கிறது</string>
+    <string name="netplay_waiting_title">மற்றவரைச் சேரச் சொல்லுங்கள்</string>
+    <string name="netplay_waiting_body">மற்ற தொலைபேசியில்: அலமாரியின் மேலே உள்ள விளையாட்டில் சேர் பொத்தானைத் தொட்டு, இந்த இரண்டையும் உள்ளிடவும். இரண்டு தொலைபேசிகளும் ஒரே Wi-Fi-இல் இருக்க வேண்டும், இதே விளையாட்டு இருக்க வேண்டும்.</string>
+    <string name="netplay_address">முகவரி</string>
+    <string name="netplay_code">குறியீடு</string>
+    <string name="netplay_cancel">ரத்துசெய்</string>
+    <string name="netplay_joined_toast">வீரர் 2 சேர்ந்தார்</string>
+    <string name="netplay_join_title">விளையாட்டில் சேர்</string>
+    <string name="netplay_join_body">மற்ற தொலைபேசி சேர்ந்து விளையாடு என்பதில் காட்டுவதை உள்ளிடவும். உங்கள் அலமாரியில் அதே விளையாட்டும் அதே Wi-Fi-உம் தேவை.</string>
+    <string name="netplay_join">சேர்</string>
+    <string name="netplay_checking">விளையாட்டைச் சரிபார்க்கிறது…</string>
+    <string name="netplay_same_game">அதே விளையாட்டு, அதே எமுலேட்டர்</string>
+    <string name="netplay_starting">விளையாட்டைத் தொடங்குகிறது…</string>
+    <string name="netplay_bad_address">மற்ற தொலைபேசி காட்டும் முகவரியை உள்ளிடவும், எ.கா. 192.168.1.20.</string>
+    <string name="netplay_bad_code_format">குறியீட்டில் 6 எழுத்துகளும் எண்களும் உள்ளன, எ.கா. K7P-4QX.</string>
+    <string name="netplay_err_unreachable_title">மற்ற தொலைபேசியை அடைய முடியவில்லை</string>
+    <string name="netplay_err_unreachable">%1$s-இல் எதுவும் பதிலளிக்கவில்லை. இரண்டு தொலைபேசிகளும் ஒரே Wi-Fi-இல் உள்ளனவா எனப் பாருங்கள்.</string>
+    <string name="netplay_err_not_hosting_title">திறந்த விளையாட்டு இல்லை</string>
+    <string name="netplay_err_not_hosting">%1$s-இல் உள்ள தொலைபேசியில் விளையாட்டு திறக்கப்படவில்லை. மற்றவரை மீண்டும் சேர்ந்து விளையாடு என்பதைத் தொடச் சொல்லுங்கள்.</string>
+    <string name="netplay_err_bad_code_title">தவறான குறியீடு</string>
+    <string name="netplay_err_bad_code">குறியீடு பொருந்தவில்லை. மற்ற தொலைபேசி இப்போது காட்டுவதை உள்ளிடவும்.</string>
+    <string name="netplay_err_busy_title">ஏற்கெனவே ஒருவர் விளையாடுகிறார்</string>
+    <string name="netplay_err_busy">வேறொரு தொலைபேசி ஏற்கெனவே இந்த விளையாட்டில் சேர்ந்துள்ளது.</string>
+    <string name="netplay_err_not_openemux_title">இது OpenEmux அல்ல</string>
+    <string name="netplay_err_not_openemux">மற்ற தொலைபேசியின் பதில் இந்தப் பயன்பாட்டுக்குப் புரியவில்லை. இரண்டு தொலைபேசிகளிலும் OpenEmux-ஐப் புதுப்பிக்கவும்.</string>
+    <string name="netplay_err_not_allowed_title">இந்த விளையாட்டைச் சேர்ந்து விளையாட முடியாது</string>
+    <string name="netplay_err_not_allowed">இந்தத் தொலைபேசி சேர்ந்து விளையாடாத எமுலேட்டரில் மற்ற தொலைபேசி %1$s விளையாடுகிறது.</string>
+    <string name="netplay_err_no_game_title">இந்த விளையாட்டு உங்களிடம் இல்லை</string>
+    <string name="netplay_err_no_game">மற்ற தொலைபேசி %1$s (%2$s) விளையாடுகிறது. உங்கள் அலமாரியில் சரியாக அதே பதிப்பில் கோப்பு எதுவும் இல்லை. இருவருக்கும் சரியாக அதே கோப்பு தேவை.</string>
+    <string name="netplay_err_other_core_title">வேறு எமுலேட்டர்</string>
+    <string name="netplay_err_other_core">மற்ற தொலைபேசி %1$s-ஐப் பயன்படுத்துகிறது, அது இந்தத் தொலைபேசியில் உள்ளதுடன் பொருந்தவில்லை.</string>
+    <string name="netplay_err_other_version_title">வேறு எமுலேட்டர் பதிப்பு</string>
+    <string name="netplay_err_other_version">மற்ற தொலைபேசி %1$s %2$s-ஐப் பயன்படுத்துகிறது, உங்களுடையது %3$s. இரண்டு தொலைபேசிகளிலும் எமுலேட்டர்களைப் புதுப்பித்து மீண்டும் முயலுங்கள்.</string>
+    <string name="netplay_err_failed_title">சேர முடியவில்லை</string>
+    <string name="netplay_err_failed">%1$s</string>
+    <string name="netplay_session_tag_host">சேர்ந்து விளையாடுகிறது · வீரர் 1</string>
+    <string name="netplay_session_tag_client">சேர்ந்து விளையாடுகிறது · வீரர் 2</string>
+    <string name="netplay_pause_off">சேர்ந்து விளையாடும்போது இடைநிறுத்த முடியாது: இந்த மெனுவின் பின்னால் விளையாட்டு தொடர்கிறது.</string>
+    <string name="netplay_end_left">மற்றவர் வெளியேறினார்</string>
+    <string name="netplay_end_background">மற்ற தொலைபேசி பயன்பாட்டை விட்டு வெளியேறியது</string>
+    <string name="netplay_end_lost">இணைப்பு துண்டிக்கப்பட்டது</string>
+    <string name="netplay_end_connect_failed">மற்ற தொலைபேசியுடன் இணைக்க முடியவில்லை</string>
+    <string name="netplay_end_self_background">OpenEmux பின்னணிக்குச் சென்றது</string>
+    <string name="netplay_end_body">சேர்ந்து விளையாடிய விளையாட்டு முடிந்தது.</string>
+    <string name="netplay_end_lost_body">மற்ற தொலைபேசியிலிருந்து 10 வினாடிகள் எதுவும் வரவில்லை. சேர்ந்து விளையாடிய விளையாட்டு முடிந்தது.</string>
+    <string name="netplay_end_connect_failed_body">மற்ற தொலைபேசி வேறு நெட்வொர்க்கில் இருக்கலாம் அல்லது இணைப்பைத் தடுக்கலாம். சேர்ந்து விளையாடிய விளையாட்டு முடிந்தது.</string>
+    <string name="netplay_end_self_background_body">பயன்பாட்டை விட்டு வெளியேறினால் இரண்டு தொலைபேசிகளிலும் சேர்ந்து விளையாடுவது முடிவடையும்.</string>
+</resources>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing a game together on the same Wi-Fi (issue 1076). -->
+<resources>
+    <string name="netplay_play_together">Jouer ensemble</string>
+    <string name="netplay_wrong_core_body">Jouer ensemble sur %1$s fonctionne avec %2$s. Ce jeu utilise %3$s.</string>
+    <string name="netplay_use_core">Utiliser %1$s pour ce jeu</string>
+    <string name="netplay_not_now">Plus tard</string>
+    <string name="netplay_no_wifi">Connectez-vous à un Wi-Fi pour jouer ensemble.</string>
+    <string name="netplay_waiting_tag">En attente d\'un joueur</string>
+    <string name="netplay_waiting_title">Demandez à l\'autre joueur de rejoindre</string>
+    <string name="netplay_waiting_body">Sur l\'autre téléphone : le bouton Rejoindre une partie en haut de l\'étagère, puis saisissez ces deux informations. Les deux téléphones doivent être sur le même Wi-Fi et avoir ce même jeu.</string>
+    <string name="netplay_address">Adresse</string>
+    <string name="netplay_code">Code</string>
+    <string name="netplay_cancel">Annuler</string>
+    <string name="netplay_joined_toast">Le joueur 2 a rejoint</string>
+    <string name="netplay_join_title">Rejoindre une partie</string>
+    <string name="netplay_join_body">Saisissez ce que l\'autre téléphone affiche sous Jouer ensemble. Il vous faut le même jeu dans votre bibliothèque et le même Wi-Fi.</string>
+    <string name="netplay_join">Rejoindre</string>
+    <string name="netplay_checking">Vérification du jeu…</string>
+    <string name="netplay_same_game">Même jeu, même émulateur</string>
+    <string name="netplay_starting">Lancement du jeu…</string>
+    <string name="netplay_bad_address">Saisissez l\'adresse affichée par l\'autre téléphone, par exemple 192.168.1.20.</string>
+    <string name="netplay_bad_code_format">Le code compte 6 lettres et chiffres, par exemple K7P-4QX.</string>
+    <string name="netplay_err_unreachable_title">Impossible de joindre l\'autre téléphone</string>
+    <string name="netplay_err_unreachable">Rien n\'a répondu à %1$s. Vérifiez que les deux téléphones sont sur le même Wi-Fi.</string>
+    <string name="netplay_err_not_hosting_title">Aucune partie ouverte</string>
+    <string name="netplay_err_not_hosting">Le téléphone à %1$s n\'a pas de partie ouverte. Demandez à l\'autre joueur de toucher à nouveau Jouer ensemble.</string>
+    <string name="netplay_err_bad_code_title">Code incorrect</string>
+    <string name="netplay_err_bad_code">Le code ne correspond pas. Saisissez celui que l\'autre téléphone affiche maintenant.</string>
+    <string name="netplay_err_busy_title">Quelqu\'un joue déjà</string>
+    <string name="netplay_err_busy">Un autre téléphone a déjà rejoint cette partie.</string>
+    <string name="netplay_err_not_openemux_title">Ce n\'est pas OpenEmux</string>
+    <string name="netplay_err_not_openemux">L\'autre téléphone a répondu d\'une façon que cette app ne comprend pas. Mettez OpenEmux à jour sur les deux téléphones.</string>
+    <string name="netplay_err_not_allowed_title">Ce jeu ne se joue pas ensemble</string>
+    <string name="netplay_err_not_allowed">L\'autre téléphone joue à %1$s avec un émulateur que ce téléphone n\'utilise pas pour jouer ensemble.</string>
+    <string name="netplay_err_no_game_title">Vous n\'avez pas ce jeu</string>
+    <string name="netplay_err_no_game">L\'autre téléphone joue à %1$s (%2$s). Aucun fichier de votre bibliothèque n\'est exactement la même version. Les deux joueurs ont besoin du même fichier.</string>
+    <string name="netplay_err_other_core_title">Émulateur différent</string>
+    <string name="netplay_err_other_core">L\'autre téléphone utilise %1$s, qui ne correspond pas à celui de ce téléphone.</string>
+    <string name="netplay_err_other_version_title">Version d\'émulateur différente</string>
+    <string name="netplay_err_other_version">L\'autre téléphone utilise %1$s %2$s, le vôtre est en %3$s. Mettez à jour les émulateurs sur les deux téléphones, puis réessayez.</string>
+    <string name="netplay_err_failed_title">Impossible de rejoindre</string>
+    <string name="netplay_err_failed">%1$s</string>
+    <string name="netplay_session_tag_host">Ensemble · Joueur 1</string>
+    <string name="netplay_session_tag_client">Ensemble · Joueur 2</string>
+    <string name="netplay_pause_off">Pas de pause en jouant ensemble : le jeu continue derrière ce menu.</string>
+    <string name="netplay_end_left">L\'autre joueur est parti</string>
+    <string name="netplay_end_background">L\'autre téléphone a quitté l\'app</string>
+    <string name="netplay_end_lost">Connexion perdue</string>
+    <string name="netplay_end_connect_failed">Impossible de se connecter à l\'autre téléphone</string>
+    <string name="netplay_end_self_background">OpenEmux est passé en arrière-plan</string>
+    <string name="netplay_end_body">La partie ensemble est terminée.</string>
+    <string name="netplay_end_lost_body">L\'autre téléphone n\'a rien envoyé pendant 10 secondes. La partie ensemble est terminée.</string>
+    <string name="netplay_end_connect_failed_body">L\'autre téléphone est peut-être sur un autre réseau, ou bloque la connexion. La partie ensemble est terminée.</string>
+    <string name="netplay_end_self_background_body">Quitter l\'app met fin à la partie ensemble sur les deux téléphones.</string>
+</resources>

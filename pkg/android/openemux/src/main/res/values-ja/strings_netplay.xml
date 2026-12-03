@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing a game together on the same Wi-Fi (issue 1076). -->
+<resources>
+    <string name="netplay_play_together">いっしょに遊ぶ</string>
+    <string name="netplay_wrong_core_body">%1$sでいっしょに遊べるのは%2$sです。このゲームは%3$sを使っています。</string>
+    <string name="netplay_use_core">このゲームで%1$sを使う</string>
+    <string name="netplay_not_now">今はしない</string>
+    <string name="netplay_no_wifi">いっしょに遊ぶにはWi-Fiに接続してください。</string>
+    <string name="netplay_waiting_tag">プレイヤーを待っています</string>
+    <string name="netplay_waiting_title">相手に参加してもらいましょう</string>
+    <string name="netplay_waiting_body">相手のスマホで棚の上にある「ゲームに参加」をタップし、この2つを入力します。両方のスマホが同じWi-Fiにつながり、同じゲームを持っている必要があります。</string>
+    <string name="netplay_address">アドレス</string>
+    <string name="netplay_code">コード</string>
+    <string name="netplay_cancel">キャンセル</string>
+    <string name="netplay_joined_toast">プレイヤー2が参加しました</string>
+    <string name="netplay_join_title">ゲームに参加</string>
+    <string name="netplay_join_body">相手のスマホの「いっしょに遊ぶ」に表示された内容を入力してください。ライブラリに同じゲームがあり、同じWi-Fiにつながっている必要があります。</string>
+    <string name="netplay_join">参加</string>
+    <string name="netplay_checking">ゲームを確認しています…</string>
+    <string name="netplay_same_game">同じゲーム、同じエミュレーター</string>
+    <string name="netplay_starting">ゲームを起動しています…</string>
+    <string name="netplay_bad_address">相手のスマホに表示されたアドレスを入力してください(例: 192.168.1.20)。</string>
+    <string name="netplay_bad_code_format">コードは英数字6文字です(例: K7P-4QX)。</string>
+    <string name="netplay_err_unreachable_title">相手のスマホに接続できません</string>
+    <string name="netplay_err_unreachable">%1$sから応答がありません。両方のスマホが同じWi-Fiにつながっているか確認してください。</string>
+    <string name="netplay_err_not_hosting_title">ゲームが開かれていません</string>
+    <string name="netplay_err_not_hosting">%1$sのスマホはゲームを開いていません。相手にもう一度「いっしょに遊ぶ」をタップしてもらってください。</string>
+    <string name="netplay_err_bad_code_title">コードが違います</string>
+    <string name="netplay_err_bad_code">コードが一致しません。相手のスマホに今表示されているコードを入力してください。</string>
+    <string name="netplay_err_busy_title">すでに誰かが遊んでいます</string>
+    <string name="netplay_err_busy">別のスマホがすでにこのゲームに参加しています。</string>
+    <string name="netplay_err_not_openemux_title">OpenEmuxではありません</string>
+    <string name="netplay_err_not_openemux">相手のスマホの応答をこのアプリは理解できません。両方のスマホでOpenEmuxを更新してください。</string>
+    <string name="netplay_err_not_allowed_title">このゲームはいっしょに遊べません</string>
+    <string name="netplay_err_not_allowed">相手のスマホは、このスマホではいっしょに遊べないエミュレーターで%1$sを遊んでいます。</string>
+    <string name="netplay_err_no_game_title">このゲームを持っていません</string>
+    <string name="netplay_err_no_game">相手のスマホは%1$s(%2$s)を遊んでいます。ライブラリにまったく同じバージョンのファイルがありません。2人ともまったく同じファイルが必要です。</string>
+    <string name="netplay_err_other_core_title">エミュレーターが違います</string>
+    <string name="netplay_err_other_core">相手のスマホは%1$sを使っていて、このスマホのものと一致しません。</string>
+    <string name="netplay_err_other_version_title">エミュレーターのバージョンが違います</string>
+    <string name="netplay_err_other_version">相手のスマホは%1$s %2$s、このスマホは%3$sです。両方のスマホでエミュレーターを更新してから、もう一度お試しください。</string>
+    <string name="netplay_err_failed_title">参加できませんでした</string>
+    <string name="netplay_err_failed">%1$s</string>
+    <string name="netplay_session_tag_host">いっしょにプレイ中 · プレイヤー1</string>
+    <string name="netplay_session_tag_client">いっしょにプレイ中 · プレイヤー2</string>
+    <string name="netplay_pause_off">いっしょに遊んでいる間は一時停止できません。ゲームはこのメニューの後ろで続いています。</string>
+    <string name="netplay_end_left">相手がゲームを抜けました</string>
+    <string name="netplay_end_background">相手のスマホがアプリを離れました</string>
+    <string name="netplay_end_lost">接続が切れました</string>
+    <string name="netplay_end_connect_failed">相手のスマホに接続できませんでした</string>
+    <string name="netplay_end_self_background">OpenEmuxがバックグラウンドに移りました</string>
+    <string name="netplay_end_body">いっしょに遊ぶゲームは終了しました。</string>
+    <string name="netplay_end_lost_body">相手のスマホから10秒間応答がありませんでした。いっしょに遊ぶゲームは終了しました。</string>
+    <string name="netplay_end_connect_failed_body">相手のスマホが別のネットワークにいるか、接続をブロックしている可能性があります。いっしょに遊ぶゲームは終了しました。</string>
+    <string name="netplay_end_self_background_body">アプリを離れると、両方のスマホでいっしょに遊ぶゲームが終了します。</string>
+</resources>

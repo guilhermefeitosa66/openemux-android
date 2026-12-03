@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing a game together on the same Wi-Fi (issue 1076). -->
+<resources>
+    <string name="netplay_play_together">Jogar junto</string>
+    <string name="netplay_wrong_core_body">Jogar junto no %1$s funciona com %2$s. Este jogo usa %3$s.</string>
+    <string name="netplay_use_core">Usar %1$s neste jogo</string>
+    <string name="netplay_not_now">Agora não</string>
+    <string name="netplay_no_wifi">Conecte-se a um Wi-Fi para jogar junto.</string>
+    <string name="netplay_waiting_tag">Esperando um jogador</string>
+    <string name="netplay_waiting_title">Peça para a outra pessoa entrar</string>
+    <string name="netplay_waiting_body">No outro celular: o botão Entrar num jogo no alto da Estante, e digite estes dois. Os dois celulares precisam estar no mesmo Wi-Fi e ter este mesmo jogo.</string>
+    <string name="netplay_address">Endereço</string>
+    <string name="netplay_code">Código</string>
+    <string name="netplay_cancel">Cancelar</string>
+    <string name="netplay_joined_toast">O jogador 2 entrou</string>
+    <string name="netplay_join_title">Entrar num jogo</string>
+    <string name="netplay_join_body">Digite o que o outro celular mostra em Jogar junto. Você precisa do mesmo jogo na biblioteca e do mesmo Wi-Fi.</string>
+    <string name="netplay_join">Entrar</string>
+    <string name="netplay_checking">Conferindo o jogo…</string>
+    <string name="netplay_same_game">Mesmo jogo, mesmo emulador</string>
+    <string name="netplay_starting">Abrindo o jogo…</string>
+    <string name="netplay_bad_address">Digite o endereço que o outro celular mostra, como 192.168.1.20.</string>
+    <string name="netplay_bad_code_format">O código tem 6 letras e números, como K7P-4QX.</string>
+    <string name="netplay_err_unreachable_title">Não deu para achar o outro celular</string>
+    <string name="netplay_err_unreachable">Nada respondeu em %1$s. Confira se os dois celulares estão no mesmo Wi-Fi.</string>
+    <string name="netplay_err_not_hosting_title">Nenhum jogo aberto</string>
+    <string name="netplay_err_not_hosting">O celular em %1$s não está com um jogo aberto. Peça para a outra pessoa tocar em Jogar junto de novo.</string>
+    <string name="netplay_err_bad_code_title">Código errado</string>
+    <string name="netplay_err_bad_code">O código não confere. Digite o que o outro celular mostra agora.</string>
+    <string name="netplay_err_busy_title">Alguém já está jogando</string>
+    <string name="netplay_err_busy">Outro celular já entrou neste jogo.</string>
+    <string name="netplay_err_not_openemux_title">Não é o OpenEmux</string>
+    <string name="netplay_err_not_openemux">O outro celular respondeu de um jeito que este app não entende. Atualize o OpenEmux nos dois celulares.</string>
+    <string name="netplay_err_not_allowed_title">Este jogo não dá para jogar junto</string>
+    <string name="netplay_err_not_allowed">O outro celular está jogando %1$s com um emulador que este celular não usa para jogar junto.</string>
+    <string name="netplay_err_no_game_title">Você não tem este jogo</string>
+    <string name="netplay_err_no_game">O outro celular está jogando %1$s (%2$s). Nenhum arquivo da sua biblioteca é exatamente a mesma versão. Os dois jogadores precisam do mesmo arquivo.</string>
+    <string name="netplay_err_other_core_title">Emulador diferente</string>
+    <string name="netplay_err_other_core">O outro celular usa %1$s, que não é o mesmo deste celular.</string>
+    <string name="netplay_err_other_version_title">Versão diferente do emulador</string>
+    <string name="netplay_err_other_version">O outro celular usa %1$s %2$s, o seu é %3$s. Atualize os emuladores nos dois celulares e tente de novo.</string>
+    <string name="netplay_err_failed_title">Não deu para entrar</string>
+    <string name="netplay_err_failed">%1$s</string>
+    <string name="netplay_session_tag_host">Jogando junto · Jogador 1</string>
+    <string name="netplay_session_tag_client">Jogando junto · Jogador 2</string>
+    <string name="netplay_pause_off">Não dá para pausar jogando junto: o jogo continua atrás deste menu.</string>
+    <string name="netplay_end_left">A outra pessoa saiu</string>
+    <string name="netplay_end_background">O outro celular saiu do app</string>
+    <string name="netplay_end_lost">A conexão caiu</string>
+    <string name="netplay_end_connect_failed">Não deu para conectar ao outro celular</string>
+    <string name="netplay_end_self_background">O OpenEmux saiu da tela</string>
+    <string name="netplay_end_body">O jogo junto terminou.</string>
+    <string name="netplay_end_lost_body">O outro celular ficou 10 segundos sem responder. O jogo junto terminou.</string>
+    <string name="netplay_end_connect_failed_body">O outro celular pode estar em outra rede ou bloqueando a conexão. O jogo junto terminou.</string>
+    <string name="netplay_end_self_background_body">Sair do app encerra o jogo junto nos dois celulares.</string>
+</resources>
