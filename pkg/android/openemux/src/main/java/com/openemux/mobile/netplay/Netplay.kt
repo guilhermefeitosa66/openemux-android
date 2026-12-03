@@ -3,7 +3,6 @@ package com.openemux.mobile.netplay
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.CoreDef
 import java.net.Inet4Address
-import java.net.NetworkInterface
 import java.security.SecureRandom
 
 /**
@@ -48,11 +47,18 @@ object Netplay {
         return cores.firstOrNull(installed) ?: cores.firstOrNull()
     }
 
-    /** The phone's address on the local network, as the other player types it: the first private IPv4 one up. */
-    fun localAddress(): String? = runCatching {
-        NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
-            .filter { it.isUp && !it.isLoopback }
-            .flatMap { it.inetAddresses.toList() }
+    /**
+     * The phone's address on the local network, as the other player types it: a private IPv4 address of a Wi-Fi or
+     * Ethernet network, never the mobile network's (carriers hand out 10.x addresses too); null without one.
+     */
+    @Suppress("DEPRECATION") // allNetworks: the one call that lists every network, Wi-Fi beside cellular.
+    fun localAddress(context: android.content.Context): String? = runCatching {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return null
+        cm.allNetworks.filter { network ->
+            val caps = cm.getNetworkCapabilities(network) ?: return@filter false
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+        }.flatMap { cm.getLinkProperties(it)?.linkAddresses.orEmpty() }
+            .map { it.address }
             .filterIsInstance<Inet4Address>()
             .map { it.hostAddress.orEmpty() }
             .let(::pickLocalAddress)

@@ -53,4 +53,6 @@
     <string name="netplay_end_lost_body">Nothing came from the other phone for 10 seconds. The game together has ended.</string>
     <string name="netplay_end_connect_failed_body">The other phone may be on another network, or blocking the connection. The game together has ended.</string>
     <string name="netplay_end_self_background_body">Leaving the app ends a game together for both phones.</string>
+    <string name="netplay_end_host_failed">Couldn\'t start playing together</string>
+    <string name="netplay_end_host_failed_body">Another app on this phone is using the connection Play together needs. Close it and try again.</string>
 </resources>

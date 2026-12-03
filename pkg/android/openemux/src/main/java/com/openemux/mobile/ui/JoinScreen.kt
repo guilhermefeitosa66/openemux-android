@@ -95,6 +95,7 @@ fun netplayEndTitle(reason: EndReason): Int = when (reason) {
     EndReason.LOST -> R.string.netplay_end_lost
     EndReason.CONNECT_FAILED -> R.string.netplay_end_connect_failed
     EndReason.SELF_BACKGROUND -> R.string.netplay_end_self_background
+    EndReason.HOST_FAILED -> R.string.netplay_end_host_failed
 }
 
 /** Its body. */
@@ -103,6 +104,7 @@ fun netplayEndBody(reason: EndReason): Int = when (reason) {
     EndReason.LOST -> R.string.netplay_end_lost_body
     EndReason.CONNECT_FAILED -> R.string.netplay_end_connect_failed_body
     EndReason.SELF_BACKGROUND -> R.string.netplay_end_self_background_body
+    EndReason.HOST_FAILED -> R.string.netplay_end_host_failed_body
     EndReason.LEFT, EndReason.BACKGROUND -> R.string.netplay_end_body
 }
 
@@ -163,6 +165,11 @@ fun JoinScreen() {
                 problem = joinProblem(e.error, host.host)
             } catch (e: Setup.SetupException) {
                 problem = JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(context.getString(e.reason, e.item, e.detail)))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A core download or a file read that failed some other way: said, never a crash.
+                problem = JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(e.message ?: e.javaClass.simpleName))
             } finally {
                 checking = false
             }

@@ -52,7 +52,9 @@ enum class EndReason(val id: String) {
     /** The engine never connected to the host, though the app's check passed. */
     CONNECT_FAILED("connect-failed"),
     /** This phone went to the background, which ends the game for both. */
-    SELF_BACKGROUND("self-background");
+    SELF_BACKGROUND("self-background"),
+    /** The host could not open its channel port: another app holds it. Nobody tried to join. */
+    HOST_FAILED("host-failed");
 
     companion object {
         fun of(id: String?): EndReason? = entries.firstOrNull { it.id == id }

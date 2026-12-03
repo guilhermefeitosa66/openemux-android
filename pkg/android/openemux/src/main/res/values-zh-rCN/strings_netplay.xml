@@ -53,4 +53,6 @@
     <string name="netplay_end_lost_body">另一部手机 10 秒内没有任何回应。一起玩的游戏已结束。</string>
     <string name="netplay_end_connect_failed_body">另一部手机可能在其他网络中，或者阻止了连接。一起玩的游戏已结束。</string>
     <string name="netplay_end_self_background_body">离开应用会让两部手机上一起玩的游戏都结束。</string>
+    <string name="netplay_end_host_failed">无法开始一起玩</string>
+    <string name="netplay_end_host_failed_body">这部手机上的另一个应用正在使用“一起玩”需要的连接。请关闭它后再试。</string>
 </resources>

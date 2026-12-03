@@ -43,5 +43,6 @@ class JoinMessagesTest {
         assertEquals(R.string.netplay_end_lost_body, netplayEndBody(EndReason.LOST))
         assertEquals(R.string.netplay_end_connect_failed_body, netplayEndBody(EndReason.CONNECT_FAILED))
         assertEquals(R.string.netplay_end_self_background_body, netplayEndBody(EndReason.SELF_BACKGROUND))
+        assertEquals(R.string.netplay_end_host_failed_body, netplayEndBody(EndReason.HOST_FAILED))
     }
 }

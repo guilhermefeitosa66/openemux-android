@@ -53,4 +53,6 @@
     <string name="netplay_end_lost_body">相手のスマホから10秒間応答がありませんでした。いっしょに遊ぶゲームは終了しました。</string>
     <string name="netplay_end_connect_failed_body">相手のスマホが別のネットワークにいるか、接続をブロックしている可能性があります。いっしょに遊ぶゲームは終了しました。</string>
     <string name="netplay_end_self_background_body">アプリを離れると、両方のスマホでいっしょに遊ぶゲームが終了します。</string>
+    <string name="netplay_end_host_failed">いっしょに遊ぶを開始できませんでした</string>
+    <string name="netplay_end_host_failed_body">このスマホの別のアプリが、いっしょに遊ぶに必要な接続を使っています。そのアプリを閉じて、もう一度お試しください。</string>
 </resources>

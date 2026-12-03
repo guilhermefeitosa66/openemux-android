@@ -53,4 +53,6 @@
     <string name="netplay_end_lost_body">El otro teléfono no respondió durante 10 segundos. El juego en compañía terminó.</string>
     <string name="netplay_end_connect_failed_body">El otro teléfono puede estar en otra red o bloqueando la conexión. El juego en compañía terminó.</string>
     <string name="netplay_end_self_background_body">Salir de la app termina el juego en compañía en ambos teléfonos.</string>
+    <string name="netplay_end_host_failed">No se pudo empezar a jugar juntos</string>
+    <string name="netplay_end_host_failed_body">Otra app de este teléfono está usando la conexión que necesita Jugar juntos. Ciérrala y vuelve a intentarlo.</string>
 </resources>

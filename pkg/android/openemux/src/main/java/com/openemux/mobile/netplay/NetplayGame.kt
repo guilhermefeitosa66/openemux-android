@@ -39,6 +39,8 @@ class NetplayGame(
     @Volatile var playerJoined = false
         private set
 
+    private val up = java.util.concurrent.atomic.AtomicBoolean(false)
+
     private val listener = object : SessionListener {
         override fun joined() {
             playerJoined = true
@@ -50,6 +52,8 @@ class NetplayGame(
 
     /** The game is up: host, or link to the host. Call off the main thread. */
     fun contentUp() {
+        // Once: a second HOST_TOGGLE would turn hosting off again. Nor after this side already left.
+        if (!up.compareAndSet(false, true) || over.get()) return
         when (role) {
             NetplayRole.HOST -> {
                 engine(HOST_TOGGLE)
@@ -57,13 +61,21 @@ class NetplayGame(
                     host = NetplayHost(info!!, code, listener, port + 1).also { it.start() }
                 } catch (e: java.io.IOException) {
                     Log.w(TAG, "netplay: the channel port ${port + 1} is taken", e)
-                    finish(EndReason.CONNECT_FAILED)
+                    finish(EndReason.HOST_FAILED)
+                    return
                 }
+                // Left while the channel opened: no one may join a game that is ending.
+                if (over.get()) host?.close(EndReason.LEFT)
             }
             NetplayRole.CLIENT -> {
                 try {
                     link = NetplayClient.session(NetplayAddress(address, port), code, listener)
                     playerJoined = true
+                    // Left while the link opened: the host hears it now, not as a lost connection later.
+                    if (over.get()) {
+                        link?.bye(EndReason.LEFT)
+                        return
+                    }
                 } catch (e: java.io.IOException) {
                     Log.w(TAG, "netplay: no link to the host's app", e)
                     finish(EndReason.CONNECT_FAILED)

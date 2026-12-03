@@ -151,9 +151,9 @@ object Routes {
     const val SHARE_RECEIVE = "share/receive"
     const val SHARE_ITEMS = "share/items"
     const val SHARE_ADDRESS = "share/address?addr={addr}"
-    /** The theme editor (issue 1018): a saved theme by [id], or a new one from a name and a base. */
     /** Join a game together (issue 1076): the host's address and code. */
     const val JOIN = "join"
+    /** The theme editor (issue 1018): a saved theme by [id], or a new one from a name and a base. */
     const val THEME_EDIT = "theme-edit?id={id}&name={name}&base={base}"
 
     fun library(filter: String) = "library/$filter"
@@ -179,7 +179,7 @@ class AppActions(
 ) {
     /** Play together: [rom] hosted with a new code, once the phone has an address on the local network. */
     fun host(rom: Rom) {
-        val address = Netplay.localAddress()
+        val address = Netplay.localAddress(app)
         if (address == null) {
             Toast.makeText(app, R.string.netplay_no_wifi, Toast.LENGTH_LONG).show()
             return

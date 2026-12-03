@@ -85,6 +85,7 @@ class GameActivity : RetroActivityFuture() {
     /** How long after [sessionStart] the engine showed its first overlay; 0 until it did. */
     @Volatile private var firstOverlayMs = 0L
         private set
+    private val contentUpOnce = java.util.concurrent.atomic.AtomicBoolean(false)
     private var dialog: ComponentDialog? = null
     private var sheetView: ComposeView? = null
 
@@ -267,7 +268,8 @@ class GameActivity : RetroActivityFuture() {
 
     /** The content is up (any thread): once. */
     private fun contentUp() {
-        if (firstOverlayMs != 0L) return
+        // Two threads can get here at once (the status poll and the overlay callback): only one goes on.
+        if (!contentUpOnce.compareAndSet(false, true)) return
         firstOverlayMs = System.currentTimeMillis() - sessionStart
         Log.i(TAG, "content up $firstOverlayMs ms after start")
         markSession(SessionMarks.STARTED)
@@ -720,7 +722,11 @@ class GameActivity : RetroActivityFuture() {
     override fun onStop() {
         // A game together cannot wait behind a phone in the background (issue 1076): the other phone is told, the
         // library will say why, and the engine leaves as this returns (QUITFOCUS).
-        netplay?.takeIf { !it.ended && !isFinishing }?.leave(EndReason.BACKGROUND, mark = EndReason.SELF_BACKGROUND)
+        netplay?.takeIf { !it.ended && !isFinishing }?.let {
+            it.leave(EndReason.BACKGROUND, mark = EndReason.SELF_BACKGROUND)
+            // The process ends as this returns: count the time played now.
+            flushPlaytime()
+        }
         closeNetplayPanel()
         postureJob?.cancel()
         postureJob = null

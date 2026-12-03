@@ -26,6 +26,10 @@ object NetplayConfig {
         "run_ahead_enabled" to "false",
         "preemptive_frames_enable" to "false",
         "savestate_auto_load" to "false",
+        // The game's own Resume point stays the solo one: a session never overwrites it.
+        "savestate_auto_save" to "false",
+        // Battery saves reach the disk every 10 s: a phone sent to the background leaves at once (QUITFOCUS).
+        "autosave_interval" to "10",
         "cheevos_enable" to "false",
         // The joiner reads the engine's log for a failed connection (NetplayLog): its lines must be in English.
         "user_language" to "0",

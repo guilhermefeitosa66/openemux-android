@@ -26,6 +26,8 @@ class NetplayConfigTest {
             assertEquals("false", keys["netplay_allow_pausing"])
             assertEquals("false", keys["rewind_enable"])
             assertEquals("false", keys["cheevos_enable"])
+            assertEquals("false", keys["savestate_auto_save"])
+            assertEquals("10", keys["autosave_interval"])
             assertEquals("0", keys["user_language"])
             assertEquals("Pixel", keys["netplay_nickname"])
             assertEquals("nul", keys["input_rewind"])

@@ -53,4 +53,6 @@
     <string name="netplay_end_lost_body">Vom anderen Handy kam 10 Sekunden lang nichts. Das gemeinsame Spiel ist beendet.</string>
     <string name="netplay_end_connect_failed_body">Das andere Handy ist vielleicht in einem anderen Netz oder blockiert die Verbindung. Das gemeinsame Spiel ist beendet.</string>
     <string name="netplay_end_self_background_body">Wer die App verlässt, beendet das gemeinsame Spiel auf beiden Handys.</string>
+    <string name="netplay_end_host_failed">Zusammen spielen konnte nicht starten</string>
+    <string name="netplay_end_host_failed_body">Eine andere App auf diesem Handy nutzt die Verbindung, die Zusammen spielen braucht. Schließe sie und versuche es erneut.</string>
 </resources>

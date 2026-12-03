@@ -53,4 +53,6 @@
     <string name="netplay_end_lost_body">O outro celular ficou 10 segundos sem responder. O jogo junto terminou.</string>
     <string name="netplay_end_connect_failed_body">O outro celular pode estar em outra rede ou bloqueando a conexão. O jogo junto terminou.</string>
     <string name="netplay_end_self_background_body">Sair do app encerra o jogo junto nos dois celulares.</string>
+    <string name="netplay_end_host_failed">Não deu para abrir o jogo junto</string>
+    <string name="netplay_end_host_failed_body">Outro app deste celular está usando a conexão que o Jogar junto precisa. Feche-o e tente de novo.</string>
 </resources>
