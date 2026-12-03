@@ -161,4 +161,8 @@ dependencies {
     // Share nearby: the instrumented discovery test reads the multicast lock on a device.
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    // Compose UI tests of single composables on a device (issue 1076: the pause sheet's header); Apache-2.0, test-only.
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

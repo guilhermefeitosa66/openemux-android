@@ -227,7 +227,9 @@ fun RomDetail(
             if (showsNoArt(rom)) SearchArtworkButton(rom, Modifier.padding(top = 10.dp))
         }
     }
-    val playButtons: @Composable (Dp, Dp) -> Unit = { height, restart ->
+    // One column (issue 1076): some callers put these in a Box, where two siblings would land on the same spot and
+    // Play together would cover Play.
+    val playButtons: @Composable (Dp, Dp) -> Unit = { height, restart -> Column(Modifier.fillMaxWidth()) {
         // The states are still being listed: the row keeps its room and shows the right button once they are known.
         if (known == null) Spacer(Modifier.height(height)) else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (auto != null) {
@@ -245,7 +247,7 @@ fun RomDetail(
                 Modifier.padding(top = 10.dp).fillMaxWidth(), height = height, icon = Icons.Players,
             )
         }
-    }
+    } }
     // RetroAchievements (issue 1041): after Play, before the save states; nothing without a set or the feature.
     val achievements: @Composable (Modifier) -> Unit = { modifier -> AchievementsSection(rom, { sheet = Sheet.Achievements }, modifier) }
     val statesSection: @Composable (Int) -> Unit = { count ->
