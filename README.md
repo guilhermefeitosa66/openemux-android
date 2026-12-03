@@ -67,9 +67,10 @@ and their artwork was created with AI.</sub>
   [openemux-builds](https://github.com/guilhermefeitosa66/openemux-builds/releases).
 
 The APK carries no emulator cores: the first time it opens, it downloads the ones every console needs
-from the RetroArch buildbot. Then import your games from the Import tab, or copy them to
-`Android/data/com.openemux.mobile/files/roms` on the phone. OpenEmux never downloads games or BIOS
-files; you bring your own.
+from the RetroArch buildbot. Then import your games from the Import tab, or copy each one into its
+console's folder under `Android/data/com.openemux.mobile/files/roms/` on the phone (`roms/SFC/` for
+the Super Nintendo, `roms/GBA/` for the Game Boy Advance and so on; the app creates one per console).
+OpenEmux never downloads games or BIOS files; you bring your own.
 
 ## Features
 
