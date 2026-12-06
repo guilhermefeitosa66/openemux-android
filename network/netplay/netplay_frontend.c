@@ -1055,9 +1055,7 @@ static bool netplay_handshake_init_send(netplay_t *netplay,
    return true;
 }
 
-/* Answers the server's password challenge: the salt it sent, as eight hex
- * digits, then the password, hashed with SHA-256. */
-static void netplay_send_password(struct netplay_connection *connection,
+static bool netplay_send_password(struct netplay_connection *connection,
       const char *line)
 {
    size_t _len;
@@ -1077,9 +1075,11 @@ static void netplay_send_password(struct netplay_connection *connection,
    sha256_hash(hash, (uint8_t *) password, _len);
    memcpy(password_buf.password, hash, NETPLAY_PASS_HASH_LEN);
 
-   /* We have no way to handle an error here, so we'll let the next function error out */
-   if (netplay_send(&connection->send_packet_buffer, connection->fd, &password_buf, sizeof(password_buf)))
-      netplay_send_flush(&connection->send_packet_buffer, connection->fd, false);
+   if (!netplay_send(&connection->send_packet_buffer, connection->fd,
+            &password_buf, sizeof(password_buf)))
+      return false;
+   return netplay_send_flush(&connection->send_packet_buffer, connection->fd,
+         false);
 }
 
 #ifdef HAVE_MENU
@@ -1091,6 +1091,7 @@ static void handshake_password(void *userdata, const char *line)
    if (!netplay)
       return;
 
+   /* We have no way to handle an error here, so we'll let the next function error out */
    netplay_send_password(&netplay->connections[0], line);
 
    menu_input_dialog_end();
@@ -1368,15 +1369,15 @@ bool netplay_handshake_init(netplay_t *netplay,
    {
       settings_t *settings = config_get_ptr();
 
-      /* If a password is demanded and one is configured (OpenEmux writes the
-       * session's code there, issue 1103), answer with it: the nick first,
-       * then the password, the order the server reads them in. */
+      /* Answer with the configured password; the server reads nick first */
       if (     (connection->salt = ntohl(header[3]))
             && *settings->paths.netplay_password)
       {
          if (!netplay_handshake_nick(netplay, connection))
             return false;
-         netplay_send_password(connection, settings->paths.netplay_password);
+         if (!netplay_send_password(connection,
+                  settings->paths.netplay_password))
+            return false;
       }
       else
       {

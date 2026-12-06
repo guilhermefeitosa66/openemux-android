@@ -139,6 +139,13 @@ were held (the skin's bolt), and `notification_show_autoload_state = false`
 mutes the message when Continuar loads the automatic state, while saving and
 loading from the action strip still report.
 
+The netplay client answers the server's password challenge with
+`netplay_password` when it is set (nick first, then `netplay_send_password()`
+in `network/netplay/netplay_frontend.c`) instead of opening RetroArch's
+"Enter netplay server password" dialog: a game together writes its code
+there on both phones (issue 1103). With no password set, the dialog opens as
+upstream.
+
 ### Frontend → engine
 
 The pause sheet talks to the running engine over RetroArch's network

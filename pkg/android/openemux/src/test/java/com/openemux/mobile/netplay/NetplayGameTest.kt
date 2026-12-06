@@ -1,5 +1,6 @@
 package com.openemux.mobile.netplay
 
+import com.openemux.mobile.launch.SessionMarks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -49,6 +50,23 @@ class NetplayGameTest {
             assertEquals(EndReason.HOST_FAILED, ends.poll(3, TimeUnit.SECONDS))
             assertEquals(EndReason.HOST_FAILED, NetplayEnd.read(dir))
         }
+    }
+
+    @Test
+    fun `a code the host's engine refuses ends player 2 on the wrong code and the host on a failed connection`() {
+        val channel = ServerSocket(0).use { it.localPort }
+        host(port = channel - 1).contentUp()
+        val p2Dir = Files.createTempDirectory("netplay-p2").toFile()
+        java.io.File(p2Dir, SessionMarks.LOG).writeText("[ERROR] [Netplay] Incorrect password\n")
+        val p2Ends = LinkedBlockingQueue<EndReason>()
+        val p2Ui = object : NetplayGame.Ui {
+            override fun joined() {}
+            override fun end(reason: EndReason) { p2Ends.add(reason) }
+        }
+        NetplayGame(NetplayRole.CLIENT, "K7P4QX", channel - 1, "127.0.0.1", null, p2Dir, {}, p2Ui).contentUp()
+        assertEquals(EndReason.WRONG_CODE, p2Ends.poll(5, TimeUnit.SECONDS))
+        assertEquals(EndReason.WRONG_CODE, NetplayEnd.read(p2Dir))
+        assertEquals(EndReason.CONNECT_FAILED, ends.poll(5, TimeUnit.SECONDS))
     }
 
     @Test
