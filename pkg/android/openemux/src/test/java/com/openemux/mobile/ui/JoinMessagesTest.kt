@@ -42,6 +42,9 @@ class JoinMessagesTest {
             JoinProblem(R.string.netplay_err_other_game_title, R.string.netplay_err_other_game, listOf("Contra", Console.FC.displayName, "Mario")),
             joinProblem(PreflightResult.OtherGame(info, picked)),
         )
+        // Another dump with the same title: the file's name tells the two apart.
+        val dump = Rom("k", Console.FC, File("Contra (Rev 1).nes"), "Contra")
+        assertEquals(listOf("Contra", Console.FC.displayName, "Contra (Rev 1).nes"), joinProblem(PreflightResult.OtherGame(info, dump))!!.args)
     }
 
     @Test

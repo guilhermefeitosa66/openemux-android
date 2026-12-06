@@ -8,13 +8,13 @@
     <string name="netplay_no_wifi">சேர்ந்து விளையாட Wi-Fi-உடன் இணையுங்கள்.</string>
     <string name="netplay_waiting_tag">ஒரு வீரருக்காகக் காத்திருக்கிறது</string>
     <string name="netplay_waiting_title">மற்றவரைச் சேரச் சொல்லுங்கள்</string>
-    <string name="netplay_waiting_body">மற்ற கைபேசியில்: இதே விளையாட்டைத் திறந்து, சேர்ந்து விளையாடு, பிறகு ஒருவரின் விளையாட்டில் சேர் என்பதைத் தேர்ந்தெடுத்து, இவ்விரண்டையும் தட்டச்சிடுங்கள். இரண்டு கைபேசிகளும் ஒரே Wi-Fi-யில் இருக்க வேண்டும்.</string>
+    <string name="netplay_waiting_body">மற்ற தொலைபேசியில்: இதே விளையாட்டைத் திறந்து, சேர்ந்து விளையாடு, பிறகு ஒருவரின் விளையாட்டில் சேர் என்பதைத் தேர்ந்தெடுத்து, இவ்விரண்டையும் தட்டச்சிடுங்கள். இரண்டு தொலைபேசிகளும் ஒரே Wi-Fi-யில் இருக்க வேண்டும்.</string>
     <string name="netplay_address">முகவரி</string>
     <string name="netplay_code">குறியீடு</string>
     <string name="netplay_cancel">ரத்துசெய்</string>
     <string name="netplay_joined_toast">வீரர் 2 சேர்ந்தார்</string>
     <string name="netplay_join_title">ஒருவரின் விளையாட்டில் சேர்</string>
-    <string name="netplay_join_body">விளையாட்டை நடத்து என்பதற்குப் பிறகு மற்ற கைபேசி காட்டுவதைத் தட்டச்சிடுங்கள். அதே விளையாட்டும் அதே Wi-Fi-யும் தேவை.</string>
+    <string name="netplay_join_body">விளையாட்டை நடத்து என்பதற்குப் பிறகு மற்ற தொலைபேசி காட்டுவதைத் தட்டச்சிடுங்கள். அதே விளையாட்டும் அதே Wi-Fi-யும் தேவை.</string>
     <string name="netplay_join">சேர்</string>
     <string name="netplay_checking">விளையாட்டைச் சரிபார்க்கிறது…</string>
     <string name="netplay_same_game">அதே விளையாட்டு, அதே எமுலேட்டர்</string>
@@ -56,11 +56,11 @@
     <string name="netplay_end_host_failed">சேர்ந்து விளையாடுவதைத் தொடங்க முடியவில்லை</string>
     <string name="netplay_end_host_failed_body">சேர்ந்து விளையாட தேவையான இணைப்பை இந்தத் தொலைபேசியில் உள்ள வேறொரு பயன்பாடு பயன்படுத்துகிறது. அதை மூடிவிட்டு மீண்டும் முயலுங்கள்.</string>
     <!-- Play together from each game (issue 1104). -->
-    <string name="netplay_choice_body">ஒரே Wi-Fi-யில் இரண்டு கைபேசிகள், ஒவ்வொன்றிலும் இதே விளையாட்டு.</string>
+    <string name="netplay_choice_body">ஒரே Wi-Fi-யில் இரண்டு தொலைபேசிகள், ஒவ்வொன்றிலும் இதே விளையாட்டு.</string>
     <string name="netplay_host">விளையாட்டை நடத்து</string>
     <string name="netplay_host_body">நீங்கள் வீரர் 1. உங்கள் முகவரியையும் குறியீட்டையும் மற்ற வீரருக்குக் காட்டுங்கள்.</string>
-    <string name="netplay_join_other_body">நீங்கள் வீரர் 2. மற்ற கைபேசி காட்டும் முகவரியையும் குறியீட்டையும் தட்டச்சிடுங்கள்.</string>
+    <string name="netplay_join_other_body">நீங்கள் வீரர் 2. மற்ற தொலைபேசி காட்டும் முகவரியையும் குறியீட்டையும் தட்டச்சிடுங்கள்.</string>
     <string name="netplay_clear_address">முகவரியை அழி</string>
-    <string name="netplay_err_other_game_title">மற்ற கைபேசி வேறு விளையாட்டை விளையாடுகிறது</string>
-    <string name="netplay_err_other_game">மற்ற கைபேசி %3$s அல்ல, %1$s (%2$s) விளையாடுகிறது. உங்கள் நூலகத்தில் %1$s-ஐத் திறந்து அங்கிருந்து சேருங்கள்.</string>
+    <string name="netplay_err_other_game_title">மற்ற தொலைபேசி வேறு விளையாட்டை விளையாடுகிறது</string>
+    <string name="netplay_err_other_game">மற்ற தொலைபேசி %3$s அல்ல, %1$s (%2$s) விளையாடுகிறது. உங்கள் நூலகத்தில் %1$s-ஐத் திறந்து அங்கிருந்து சேருங்கள்.</string>
 </resources>

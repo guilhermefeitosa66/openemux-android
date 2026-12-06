@@ -112,9 +112,17 @@ object NetplayCode {
 
     /**
      * The code field's value from what was typed or pasted (issue 1104): capitals, only the code's own characters (no
-     * 0/O, 1/I/L, no dash or space: the dash is only drawn), at most [LENGTH] of them.
+     * 0/O, 1/I/L, no dash or space: the dash is only drawn), at most [LENGTH] of them. A pasted text with a code in it
+     * ("Code: K7P-4QX") gives that code, not the letters around it.
      */
-    fun mask(text: String): String = text.uppercase().filter { it in ALPHABET }.take(LENGTH)
+    fun mask(text: String): String {
+        val upper = text.uppercase()
+        val pasted = CODE_IN_TEXT.find(upper)?.value
+        return (pasted ?: upper).filter { it in ALPHABET }.take(LENGTH)
+    }
+
+    /** A whole code inside other text: three characters, maybe a dash, three more, with no letter or digit around. */
+    private val CODE_IN_TEXT = Regex("(?<![A-Z0-9])[$ALPHABET]{3}-?[$ALPHABET]{3}(?![A-Z0-9])")
 }
 
 /**

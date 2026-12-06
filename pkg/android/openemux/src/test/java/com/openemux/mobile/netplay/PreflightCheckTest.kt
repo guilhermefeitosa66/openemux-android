@@ -69,6 +69,12 @@ class PreflightCheckTest {
     }
 
     @Test
+    fun `joining from another game when the library lacks the host's is no game`() {
+        val missing = info.copy(sha256 = "f".repeat(64))
+        assertEquals(PreflightResult.NoGame(missing), check(missing, wanted = roms[1]))
+    }
+
+    @Test
     fun `the same file and the same core are ready`() {
         val result = check() as PreflightResult.Ready
         assertEquals(game, result.rom.file)

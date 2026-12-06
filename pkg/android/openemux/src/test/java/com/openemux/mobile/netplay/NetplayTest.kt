@@ -84,6 +84,9 @@ class NetplayTest {
         assertEquals("", NetplayCode.mask("0O1IL#-"))
         assertEquals("AB", NetplayCode.mask("a0b"))
         assertEquals("", NetplayCode.mask(""))
+        // A pasted message with the code in it gives the code, not the letters around it.
+        assertEquals("K7P4QX", NetplayCode.mask("Code: K7P-4QX"))
+        assertEquals("K7P4QX", NetplayCode.mask("join with k7p4qx please"))
     }
 
     @Test

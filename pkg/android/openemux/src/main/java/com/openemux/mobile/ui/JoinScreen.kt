@@ -81,7 +81,11 @@ fun joinProblem(result: PreflightResult): JoinProblem? = when (result) {
     is PreflightResult.NotAllowed -> JoinProblem(R.string.netplay_err_not_allowed_title, R.string.netplay_err_not_allowed, listOf(result.info.title))
     is PreflightResult.OtherGame -> JoinProblem(
         R.string.netplay_err_other_game_title, R.string.netplay_err_other_game,
-        listOf(result.info.title, consoleName(result.info.console), result.wanted.title),
+        // Two dumps of one game share a title: "not Contra" would read as nonsense, the file's name says which one.
+        listOf(
+            result.info.title, consoleName(result.info.console),
+            if (result.wanted.title.equals(result.info.title, ignoreCase = true)) result.wanted.file.name else result.wanted.title,
+        ),
     )
     is PreflightResult.NoGame -> JoinProblem(
         R.string.netplay_err_no_game_title, R.string.netplay_err_no_game,
@@ -130,7 +134,10 @@ fun JoinScreen(romKey: String) {
     val a = LocalActions.current
     val context = LocalContext.current
     val roms by a.app.library.roms.collectAsState()
+    val loaded by a.app.library.loaded.collectAsState()
     val wanted = roms.firstOrNull { it.key == romKey }
+    // Restored before the library is known (a recreated activity): wait for it rather than leave.
+    if (wanted == null && !loaded) return
     if (wanted == null) {
         // The game went away (deleted, renamed) while this screen was in the back stack: nothing to join from.
         LaunchedEffect(Unit) { a.nav.popBackStack() }
@@ -155,6 +162,8 @@ fun JoinScreen(romKey: String) {
         addressError = host == null
         codeError = typed == null
         if (host == null || typed == null) return
+        // The address as sent: the field can still be edited while the host answers.
+        val asked = address
         checking = true
         found = null
         problem = null
@@ -164,7 +173,7 @@ fun JoinScreen(romKey: String) {
             try {
                 val info = withContext(Dispatchers.IO) { NetplayClient.preflight(host, typed) }
                 // A host answered: next time this address comes filled in, whatever the check says now (issue 1104).
-                NetplayAddressMemory.save(context, address)
+                NetplayAddressMemory.save(context, asked)
                 found = info
                 val identities = CoreIdentities(paths)
                 val result = withContext(Dispatchers.IO) {
