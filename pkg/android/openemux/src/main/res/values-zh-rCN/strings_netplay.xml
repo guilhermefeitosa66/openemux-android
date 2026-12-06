@@ -8,13 +8,13 @@
     <string name="netplay_no_wifi">请连接 Wi-Fi 后再一起玩。</string>
     <string name="netplay_waiting_tag">正在等待玩家</string>
     <string name="netplay_waiting_title">请另一位玩家加入</string>
-    <string name="netplay_waiting_body">在另一部手机上点按陈列架顶部的“加入游戏”，然后输入这两项。两部手机需要连接同一个 Wi-Fi，并且有同一个游戏。</string>
+    <string name="netplay_waiting_body">在另一部手机上：打开同一个游戏，选择“一起玩”，再选“加入别人的游戏”，然后输入这两项。两部手机必须连接同一个 Wi-Fi。</string>
     <string name="netplay_address">地址</string>
     <string name="netplay_code">代码</string>
     <string name="netplay_cancel">取消</string>
     <string name="netplay_joined_toast">玩家 2 已加入</string>
-    <string name="netplay_join_title">加入游戏</string>
-    <string name="netplay_join_body">输入另一部手机在“一起玩”中显示的内容。你的游戏库中需要有同一个游戏，并连接同一个 Wi-Fi。</string>
+    <string name="netplay_join_title">加入别人的游戏</string>
+    <string name="netplay_join_body">输入对方手机在“主持游戏”后显示的内容。需要相同的游戏和同一个 Wi-Fi。</string>
     <string name="netplay_join">加入</string>
     <string name="netplay_checking">正在检查游戏…</string>
     <string name="netplay_same_game">同一个游戏，同一个模拟器</string>
@@ -55,4 +55,12 @@
     <string name="netplay_end_self_background_body">离开应用会让两部手机上一起玩的游戏都结束。</string>
     <string name="netplay_end_host_failed">无法开始一起玩</string>
     <string name="netplay_end_host_failed_body">这部手机上的另一个应用正在使用“一起玩”需要的连接。请关闭它后再试。</string>
+    <!-- Play together from each game (issue 1104). -->
+    <string name="netplay_choice_body">两部手机连接同一个 Wi-Fi，并且都有这个游戏。</string>
+    <string name="netplay_host">主持游戏</string>
+    <string name="netplay_host_body">你是玩家 1。把你的地址和代码给对方看。</string>
+    <string name="netplay_join_other_body">你是玩家 2。输入对方手机显示的地址和代码。</string>
+    <string name="netplay_clear_address">清除地址</string>
+    <string name="netplay_err_other_game_title">对方手机在玩另一个游戏</string>
+    <string name="netplay_err_other_game">对方手机在玩 %1$s（%2$s），不是 %3$s。请在你的游戏库中打开 %1$s，再从那里加入。</string>
 </resources>

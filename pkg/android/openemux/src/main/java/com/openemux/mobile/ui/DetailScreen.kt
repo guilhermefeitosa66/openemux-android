@@ -86,7 +86,7 @@ import com.openemux.mobile.data.SaveState
 import com.openemux.mobile.data.shaderById
 import com.retroarch.R
 
-private enum class Sheet { None, Core, Shader, States, Skin, Metadata, Achievements, WrongCore }
+private enum class Sheet { None, Core, Shader, States, Skin, Metadata, Achievements, WrongCore, PlayTogether }
 
 /** One of the game's settings: what the list row or the tabletop tile shows, and what a tap opens. */
 private class Setting(val label: String, val value: String, val isDefault: Boolean, val onClick: (() -> Unit)?)
@@ -239,11 +239,11 @@ fun RomDetail(
                 PrimaryButton(stringResource(R.string.detail_play), { a.play(rom, false, null) }, Modifier.weight(1f).then(playFocusModifier), icon = Icons.Play, height = height)
             }
         }
-        // Play together (issue 1076): only on the consoles that play together; a core that does not asks to switch.
+        // Play together (issue 1076): only on the consoles that play together. It asks Host or Join (issue 1104).
         if (known != null && Netplay.offered(rom.console)) {
             SecondaryButton(
                 stringResource(R.string.netplay_play_together),
-                { if (Netplay.allowed(rom.console, core.id)) a.host(rom) else sheet = Sheet.WrongCore },
+                { sheet = Sheet.PlayTogether },
                 Modifier.padding(top = 10.dp).fillMaxWidth(), height = height, icon = Icons.Players,
             )
         }
@@ -538,6 +538,11 @@ fun RomDetail(
     when (sheet) {
         Sheet.Core -> CoreSheet(rom) { sheet = Sheet.None }
         Sheet.WrongCore -> WrongCoreSheet(rom, core) { sheet = Sheet.None }
+        Sheet.PlayTogether -> PlayTogetherSheet(
+            onHost = { if (Netplay.allowed(rom.console, core.id)) { sheet = Sheet.None; a.host(rom) } else sheet = Sheet.WrongCore },
+            // Joining takes the host's core, whatever this game's own is: no core check here.
+            onJoin = { sheet = Sheet.None; a.nav.navigate(Routes.join(rom.key)) },
+        ) { sheet = Sheet.None }
         Sheet.Shader -> ShaderSheet(rom) { sheet = Sheet.None }
         Sheet.States -> StatesSheet(states, ::playState, ::deleteState) { sheet = Sheet.None }
         Sheet.Skin -> SkinSheet(lib, rom.console) { sheet = Sheet.None; skinRevision++ }
@@ -836,6 +841,43 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawShaderLook(id: String) 
     }
     if (id == "zfast" || id == "geom") {
         drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0x99000000)), center = center, radius = size.maxDimension * 0.75f))
+    }
+}
+
+/**
+ * What Play together does (issue 1104): host this game, or join someone who hosts it. Both start from the game, so
+ * the two players meet on the same page.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayTogetherSheet(onHost: () -> Unit, onJoin: () -> Unit, onClose: () -> Unit) {
+    OeSheet(onClose) {
+        SheetBarIcons()
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.netplay_play_together), style = Type.Title.copy(fontSize = 22.sp))
+            Text(stringResource(R.string.netplay_choice_body), style = Type.Small)
+            ChoiceButton(Icons.Players, stringResource(R.string.netplay_host), stringResource(R.string.netplay_host_body), onHost, Modifier.padding(top = 4.dp))
+            ChoiceButton(Icons.Plus, stringResource(R.string.netplay_join_title), stringResource(R.string.netplay_join_other_body), onJoin)
+            SecondaryButton(stringResource(R.string.netplay_cancel), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
+        }
+    }
+}
+
+/** One of Play together's two choices: an icon, what it does, and a line on who does what. */
+@Composable
+private fun ChoiceButton(icon: String, title: String, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(18.dp.themed)
+    Row(
+        modifier.fillMaxWidth().gamepadFocus(corner = 18.dp.themed, background = Oe.Control).clip(shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, Oe.AccentText, 26.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = Type.Section)
+            Text(description, style = Type.Small)
+        }
     }
 }
 

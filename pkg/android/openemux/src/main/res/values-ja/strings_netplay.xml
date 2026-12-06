@@ -8,13 +8,13 @@
     <string name="netplay_no_wifi">いっしょに遊ぶにはWi-Fiに接続してください。</string>
     <string name="netplay_waiting_tag">プレイヤーを待っています</string>
     <string name="netplay_waiting_title">相手に参加してもらいましょう</string>
-    <string name="netplay_waiting_body">相手のスマホで棚の上にある「ゲームに参加」をタップし、この2つを入力します。両方のスマホが同じWi-Fiにつながり、同じゲームを持っている必要があります。</string>
+    <string name="netplay_waiting_body">相手のスマホで同じゲームを開き、「いっしょに遊ぶ」から「相手のゲームに参加」を選んで、この2つを入力します。両方のスマホが同じWi-Fiにつながっている必要があります。</string>
     <string name="netplay_address">アドレス</string>
     <string name="netplay_code">コード</string>
     <string name="netplay_cancel">キャンセル</string>
     <string name="netplay_joined_toast">プレイヤー2が参加しました</string>
-    <string name="netplay_join_title">ゲームに参加</string>
-    <string name="netplay_join_body">相手のスマホの「いっしょに遊ぶ」に表示された内容を入力してください。ライブラリに同じゲームがあり、同じWi-Fiにつながっている必要があります。</string>
+    <string name="netplay_join_title">相手のゲームに参加</string>
+    <string name="netplay_join_body">相手のスマホで「ゲームをホスト」を選んだあとに表示される内容を入力してください。同じゲームと同じWi-Fiが必要です。</string>
     <string name="netplay_join">参加</string>
     <string name="netplay_checking">ゲームを確認しています…</string>
     <string name="netplay_same_game">同じゲーム、同じエミュレーター</string>
@@ -55,4 +55,12 @@
     <string name="netplay_end_self_background_body">アプリを離れると、両方のスマホでいっしょに遊ぶゲームが終了します。</string>
     <string name="netplay_end_host_failed">いっしょに遊ぶを開始できませんでした</string>
     <string name="netplay_end_host_failed_body">このスマホの別のアプリが、いっしょに遊ぶに必要な接続を使っています。そのアプリを閉じて、もう一度お試しください。</string>
+    <!-- Play together from each game (issue 1104). -->
+    <string name="netplay_choice_body">同じWi-Fiにつながった2台のスマホに、それぞれこのゲームが必要です。</string>
+    <string name="netplay_host">ゲームをホスト</string>
+    <string name="netplay_host_body">あなたはプレイヤー1です。アドレスとコードを相手に見せてください。</string>
+    <string name="netplay_join_other_body">あなたはプレイヤー2です。相手のスマホに表示されたアドレスとコードを入力します。</string>
+    <string name="netplay_clear_address">アドレスを消去</string>
+    <string name="netplay_err_other_game_title">相手のスマホは別のゲームを遊んでいます</string>
+    <string name="netplay_err_other_game">相手のスマホは%3$sではなく%1$s(%2$s)を遊んでいます。ライブラリで%1$sを開き、そこから参加してください。</string>
 </resources>

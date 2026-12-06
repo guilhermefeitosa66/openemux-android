@@ -242,8 +242,6 @@ fun ShelfScreen() {
                             Text("OpenEmux", style = Type.Title.copy(fontSize = 18.sp))
                             PoweredByRetroArch()
                         }
-                        // Join a game together (issue 1076), beside Search.
-                        Box(Modifier.padding(end = 8.dp)) { RoundIconButton(Icons.Players, stringResource(R.string.netplay_join_title), { a.nav.navigate(Routes.JOIN) }) }
                         RoundIconButton(Icons.Search, stringResource(R.string.library_search_all_consoles), { a.nav.navigate(Routes.library("SEARCH")) })
                     }
                     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp)) {
@@ -542,8 +540,6 @@ private fun TabletShelfHeader(spec: ShelfSpec, roms: List<Rom>, known: Boolean) 
             } else {
                 Box(Modifier.padding(start = 12.dp)) { RoundIconButton(Icons.Search, search, { a.nav.navigate(Routes.library("SEARCH")) }) }
             }
-            // Join a game together (issue 1076).
-            Box(Modifier.padding(start = 12.dp)) { RoundIconButton(Icons.Players, stringResource(R.string.netplay_join_title), { a.nav.navigate(Routes.JOIN) }) }
             PrimaryButton(
                 stringResource(R.string.library_shelf_empty_action), { a.nav.navigateTab(Routes.IMPORT) },
                 Modifier.padding(start = 12.dp), icon = Icons.Download, height = 48.dp, sidePadding = 20.dp,
