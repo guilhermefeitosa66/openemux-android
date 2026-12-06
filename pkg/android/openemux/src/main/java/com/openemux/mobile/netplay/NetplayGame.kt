@@ -98,6 +98,12 @@ class NetplayGame(
                     finish(EndReason.CONNECT_FAILED)
                     return
                 }
+                // The host did nothing wrong: it hears of a failed connection, player 2 of the code.
+                NetplayLog.Verdict.WRONG_CODE -> {
+                    link?.bye(EndReason.CONNECT_FAILED)
+                    finish(EndReason.WRONG_CODE)
+                    return
+                }
                 null -> sleep(WATCH_POLL_MS)
             }
         }

@@ -54,7 +54,9 @@ enum class EndReason(val id: String) {
     /** This phone went to the background, which ends the game for both. */
     SELF_BACKGROUND("self-background"),
     /** The host could not open its channel port: another app holds it. Nobody tried to join. */
-    HOST_FAILED("host-failed");
+    HOST_FAILED("host-failed"),
+    /** The host's engine refused the code, though the app's check passed (issue 1103). Shown only to player 2. */
+    WRONG_CODE("wrong-code");
 
     companion object {
         fun of(id: String?): EndReason? = entries.firstOrNull { it.id == id }

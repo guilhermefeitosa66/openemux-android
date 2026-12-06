@@ -1055,21 +1055,16 @@ static bool netplay_handshake_init_send(netplay_t *netplay,
    return true;
 }
 
-#ifdef HAVE_MENU
-static void handshake_password(void *userdata, const char *line)
+/* Answers the server's password challenge: the salt it sent, as eight hex
+ * digits, then the password, hashed with SHA-256. */
+static void netplay_send_password(struct netplay_connection *connection,
+      const char *line)
 {
    size_t _len;
    struct password_buf_s password_buf;
    char password[8+NETPLAY_PASS_LEN]; /* 8 for salt, 128 for password */
    char hash[NETPLAY_PASS_HASH_LEN+1]; /* + NULL terminator */
-   struct netplay_connection *connection;
-   net_driver_state_t *net_st            = &networking_driver_st;
-   netplay_t *netplay                    = net_st->data;
 
-   if (!netplay)
-      return;
-
-   connection = &netplay->connections[0];
    _len       = snprintf(password, sizeof(password),
          "%08lX", (unsigned long)connection->salt);
    if (line && *line)
@@ -1085,6 +1080,18 @@ static void handshake_password(void *userdata, const char *line)
    /* We have no way to handle an error here, so we'll let the next function error out */
    if (netplay_send(&connection->send_packet_buffer, connection->fd, &password_buf, sizeof(password_buf)))
       netplay_send_flush(&connection->send_packet_buffer, connection->fd, false);
+}
+
+#ifdef HAVE_MENU
+static void handshake_password(void *userdata, const char *line)
+{
+   net_driver_state_t *net_st            = &networking_driver_st;
+   netplay_t *netplay                    = net_st->data;
+
+   if (!netplay)
+      return;
+
+   netplay_send_password(&netplay->connections[0], line);
 
    menu_input_dialog_end();
    retroarch_menu_running_finished(false);
@@ -1359,23 +1366,38 @@ bool netplay_handshake_init(netplay_t *netplay,
 
    if (!(netplay->flags & NETPLAY_FLAG_IS_SERVER))
    {
-      /* If a password is demanded, ask for it */
-      if ((connection->salt = ntohl(header[3])))
-      {
-#ifdef HAVE_MENU
-         menu_input_ctx_line_t line = {0};
-         retroarch_menu_running();
-         line.label         = msg_hash_to_str(MSG_NETPLAY_ENTER_PASSWORD);
-         line.label_setting = "no_setting";
-         line.text_type     = MENU_INPUT_DIALOG_KB_TYPE_PASSWORD;
-         line.cb            = handshake_password;
-         if (!menu_input_dialog_start(&line))
-            return false;
-#endif
-      }
+      settings_t *settings = config_get_ptr();
 
-      if (!netplay_handshake_nick(netplay, connection))
-         return false;
+      /* If a password is demanded and one is configured (OpenEmux writes the
+       * session's code there, issue 1103), answer with it: the nick first,
+       * then the password, the order the server reads them in. */
+      if (     (connection->salt = ntohl(header[3]))
+            && *settings->paths.netplay_password)
+      {
+         if (!netplay_handshake_nick(netplay, connection))
+            return false;
+         netplay_send_password(connection, settings->paths.netplay_password);
+      }
+      else
+      {
+         /* If a password is demanded, ask for it */
+         if (connection->salt)
+         {
+#ifdef HAVE_MENU
+            menu_input_ctx_line_t line = {0};
+            retroarch_menu_running();
+            line.label         = msg_hash_to_str(MSG_NETPLAY_ENTER_PASSWORD);
+            line.label_setting = "no_setting";
+            line.text_type     = MENU_INPUT_DIALOG_KB_TYPE_PASSWORD;
+            line.cb            = handshake_password;
+            if (!menu_input_dialog_start(&line))
+               return false;
+#endif
+         }
+
+         if (!netplay_handshake_nick(netplay, connection))
+            return false;
+      }
    }
 
    /* Move on to the next mode */
