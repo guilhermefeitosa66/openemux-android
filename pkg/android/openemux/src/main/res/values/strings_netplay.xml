@@ -8,13 +8,13 @@
     <string name="netplay_no_wifi">Connect to Wi-Fi to play together.</string>
     <string name="netplay_waiting_tag">Waiting for a player</string>
     <string name="netplay_waiting_title">Ask the other player to join</string>
-    <string name="netplay_waiting_body">On the other phone: the Join a game button at the top of the Shelf, then type these two. Both phones must be on the same Wi-Fi and have this same game.</string>
+    <string name="netplay_waiting_body">On the other phone: open this same game, choose Play together, then Join someone\'s game, and type these two. Both phones must be on the same Wi-Fi.</string>
     <string name="netplay_address">Address</string>
     <string name="netplay_code">Code</string>
     <string name="netplay_cancel">Cancel</string>
     <string name="netplay_joined_toast">Player 2 joined</string>
-    <string name="netplay_join_title">Join a game</string>
-    <string name="netplay_join_body">Type what the other phone shows under Play together. You need the same game in your library and the same Wi-Fi.</string>
+    <string name="netplay_join_title">Join someone\'s game</string>
+    <string name="netplay_join_body">Type what the other phone shows after Host a game. You need the same game and the same Wi-Fi.</string>
     <string name="netplay_join">Join</string>
     <string name="netplay_checking">Checking the game…</string>
     <string name="netplay_same_game">Same game, same emulator</string>
@@ -55,4 +55,12 @@
     <string name="netplay_end_self_background_body">Leaving the app ends a game together for both phones.</string>
     <string name="netplay_end_host_failed">Couldn\'t start playing together</string>
     <string name="netplay_end_host_failed_body">Another app on this phone is using the connection Play together needs. Close it and try again.</string>
+    <!-- Play together from each game (issue 1104). -->
+    <string name="netplay_choice_body">Two phones on the same Wi-Fi, each with this same game.</string>
+    <string name="netplay_host">Host a game</string>
+    <string name="netplay_host_body">You are player 1. Show your address and code to the other player.</string>
+    <string name="netplay_join_other_body">You are player 2. Type the address and code the other phone shows.</string>
+    <string name="netplay_clear_address">Clear the address</string>
+    <string name="netplay_err_other_game_title">The other phone is playing another game</string>
+    <string name="netplay_err_other_game">The other phone is playing %1$s (%2$s), not %3$s. Open %1$s in your library and join from there.</string>
 </resources>

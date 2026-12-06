@@ -151,14 +151,15 @@ object Routes {
     const val SHARE_RECEIVE = "share/receive"
     const val SHARE_ITEMS = "share/items"
     const val SHARE_ADDRESS = "share/address?addr={addr}"
-    /** Join a game together (issue 1076): the host's address and code. */
-    const val JOIN = "join"
+    /** Join a game together (issue 1076) from a game's Play together (issue 1104): the host's address and code. */
+    const val JOIN = "join/{key}"
     /** The theme editor (issue 1018): a saved theme by [id], or a new one from a name and a base. */
     const val THEME_EDIT = "theme-edit?id={id}&name={name}&base={base}"
 
     fun library(filter: String) = "library/$filter"
     fun rom(key: String) = "rom/${Uri.encode(key)}"
     fun cheats(key: String) = "cheats/${Uri.encode(key)}"
+    fun join(key: String) = "join/${Uri.encode(key)}"
     fun artwork(key: String, tab: String? = null) = "artwork/${Uri.encode(key)}" + (tab?.let { "?tab=$it" } ?: "")
     fun console(id: String) = "settings/$id"
     /** The BIOS screen scrolled to [console], from a launch that found its BIOS missing (issue 923). */
@@ -401,7 +402,7 @@ fun OpenEmuxRoot() {
                         composable(Routes.ABOUT) { RememberRowFocus { AboutScreen() } }
                         composable(Routes.LICENSES) { RememberRowFocus { LicensesScreen() } }
                         composable(Routes.LICENSE) { RememberRowFocus { LicenseTextScreen(it.arguments?.getString("id").orEmpty()) } }
-                        composable(Routes.JOIN) { JoinScreen() }
+                        composable(Routes.JOIN) { JoinScreen(Uri.decode(it.arguments?.getString("key") ?: "")) }
                         composable(Routes.SHARE) { ShareScreen(receive = false) }
                         composable(Routes.SHARE_RECEIVE) { ShareScreen(receive = true) }
                         composable(Routes.SHARE_ITEMS) { WhatToSendScreen() }

@@ -8,13 +8,13 @@
     <string name="netplay_no_wifi">Verbinde dich mit einem WLAN, um zusammen zu spielen.</string>
     <string name="netplay_waiting_tag">Warte auf einen Spieler</string>
     <string name="netplay_waiting_title">Bitte die andere Person, beizutreten</string>
-    <string name="netplay_waiting_body">Auf dem anderen Handy: oben im Regal auf Spiel beitreten tippen, dann diese beiden Angaben eingeben. Beide Handys müssen im selben WLAN sein und genau dieses Spiel haben.</string>
+    <string name="netplay_waiting_body">Auf dem anderen Handy: dieses Spiel öffnen, „Zusammen spielen“ wählen, dann „Einem Spiel beitreten“, und diese beiden eingeben. Beide Handys müssen im selben WLAN sein.</string>
     <string name="netplay_address">Adresse</string>
     <string name="netplay_code">Code</string>
     <string name="netplay_cancel">Abbrechen</string>
     <string name="netplay_joined_toast">Spieler 2 ist beigetreten</string>
-    <string name="netplay_join_title">Spiel beitreten</string>
-    <string name="netplay_join_body">Gib ein, was das andere Handy unter Zusammen spielen zeigt. Du brauchst dasselbe Spiel in deiner Bibliothek und dasselbe WLAN.</string>
+    <string name="netplay_join_title">Einem Spiel beitreten</string>
+    <string name="netplay_join_body">Gib ein, was das andere Handy nach „Spiel hosten“ anzeigt. Du brauchst dasselbe Spiel und dasselbe WLAN.</string>
     <string name="netplay_join">Beitreten</string>
     <string name="netplay_checking">Spiel wird geprüft…</string>
     <string name="netplay_same_game">Gleiches Spiel, gleicher Emulator</string>
@@ -55,4 +55,12 @@
     <string name="netplay_end_self_background_body">Wer die App verlässt, beendet das gemeinsame Spiel auf beiden Handys.</string>
     <string name="netplay_end_host_failed">Zusammen spielen konnte nicht starten</string>
     <string name="netplay_end_host_failed_body">Eine andere App auf diesem Handy nutzt die Verbindung, die Zusammen spielen braucht. Schließe sie und versuche es erneut.</string>
+    <!-- Play together from each game (issue 1104). -->
+    <string name="netplay_choice_body">Zwei Handys im selben WLAN, jedes mit diesem Spiel.</string>
+    <string name="netplay_host">Spiel hosten</string>
+    <string name="netplay_host_body">Du bist Spieler 1. Zeig dem anderen Spieler deine Adresse und deinen Code.</string>
+    <string name="netplay_join_other_body">Du bist Spieler 2. Gib die Adresse und den Code ein, die das andere Handy zeigt.</string>
+    <string name="netplay_clear_address">Adresse löschen</string>
+    <string name="netplay_err_other_game_title">Das andere Handy spielt ein anderes Spiel</string>
+    <string name="netplay_err_other_game">Das andere Handy spielt %1$s (%2$s), nicht %3$s. Öffne %1$s in deiner Bibliothek und tritt von dort bei.</string>
 </resources>

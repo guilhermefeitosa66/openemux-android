@@ -21,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +50,7 @@ import com.openemux.mobile.netplay.ChannelException
 import com.openemux.mobile.netplay.EndReason
 import com.openemux.mobile.netplay.HostInfo
 import com.openemux.mobile.netplay.NetplayAddress
+import com.openemux.mobile.netplay.NetplayAddressMemory
 import com.openemux.mobile.netplay.NetplayClient
 import com.openemux.mobile.netplay.NetplayCode
 import com.openemux.mobile.netplay.NetplayLaunch
@@ -76,9 +79,17 @@ fun joinProblem(error: ChannelError, address: String): JoinProblem = when (error
 fun joinProblem(result: PreflightResult): JoinProblem? = when (result) {
     is PreflightResult.Ready -> null
     is PreflightResult.NotAllowed -> JoinProblem(R.string.netplay_err_not_allowed_title, R.string.netplay_err_not_allowed, listOf(result.info.title))
+    is PreflightResult.OtherGame -> JoinProblem(
+        R.string.netplay_err_other_game_title, R.string.netplay_err_other_game,
+        // Two dumps of one game share a title: "not Contra" would read as nonsense, the file's name says which one.
+        listOf(
+            result.info.title, consoleName(result.info.console),
+            if (result.wanted.title.equals(result.info.title, ignoreCase = true)) result.wanted.file.name else result.wanted.title,
+        ),
+    )
     is PreflightResult.NoGame -> JoinProblem(
         R.string.netplay_err_no_game_title, R.string.netplay_err_no_game,
-        listOf(result.info.title, Console.entries.firstOrNull { it.id == result.info.console }?.displayName ?: result.info.console),
+        listOf(result.info.title, consoleName(result.info.console)),
     )
     is PreflightResult.OtherCore -> JoinProblem(R.string.netplay_err_other_core_title, R.string.netplay_err_other_core, listOf(result.info.corename))
     is PreflightResult.OtherVersion -> JoinProblem(
@@ -86,6 +97,9 @@ fun joinProblem(result: PreflightResult): JoinProblem? = when (result) {
         listOf(result.info.corename, result.info.version, result.mine),
     )
 }
+
+/** A console's name from its id as the host sends it; the id itself for one this app does not know. */
+private fun consoleName(id: String): String = Console.entries.firstOrNull { it.id == id }?.displayName ?: id
 
 /** The title of the dialog a game together ends with (issue 1076). */
 @StringRes
@@ -111,15 +125,27 @@ fun netplayEndBody(reason: EndReason): Int = when (reason) {
 }
 
 /**
- * Route `join` (issue 1076): the address and the code the host shows, then the host's game checked against this
- * library, and the same game started connected to the host, or why not.
+ * Route `join/{key}` (issue 1076, opened from a game's Play together since issue 1104): the address and the code the
+ * host shows, then the host's game checked against the game [romKey] names, and that game started connected to the
+ * host, or why not. The address of the last host that answered comes filled in.
  */
 @Composable
-fun JoinScreen() {
+fun JoinScreen(romKey: String) {
     val a = LocalActions.current
     val context = LocalContext.current
+    val roms by a.app.library.roms.collectAsState()
+    val loaded by a.app.library.loaded.collectAsState()
+    val wanted = roms.firstOrNull { it.key == romKey }
+    // Restored before the library is known (a recreated activity): wait for it rather than leave.
+    if (wanted == null && !loaded) return
+    if (wanted == null) {
+        // The game went away (deleted, renamed) while this screen was in the back stack: nothing to join from.
+        LaunchedEffect(Unit) { a.nav.popBackStack() }
+        return
+    }
     GamepadButtons(hints = listOf("A" to stringResource(R.string.settings_hint_choose), "B" to stringResource(R.string.settings_hint_back)))
-    var address by rememberSaveable { mutableStateOf("") }
+    val remembered = remember { NetplayAddressMemory.read(context) }
+    var address by rememberSaveable { mutableStateOf(remembered) }
     var code by rememberSaveable { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<HostInfo?>(null) }
@@ -136,6 +162,8 @@ fun JoinScreen() {
         addressError = host == null
         codeError = typed == null
         if (host == null || typed == null) return
+        // The address as sent: the field can still be edited while the host answers.
+        val asked = address
         checking = true
         found = null
         problem = null
@@ -144,6 +172,8 @@ fun JoinScreen() {
             val setup = a.app.setup
             try {
                 val info = withContext(Dispatchers.IO) { NetplayClient.preflight(host, typed) }
+                // A host answered: next time this address comes filled in, whatever the check says now (issue 1104).
+                NetplayAddressMemory.save(context, asked)
                 found = info
                 val identities = CoreIdentities(paths)
                 val result = withContext(Dispatchers.IO) {
@@ -153,7 +183,7 @@ fun JoinScreen() {
                         installed = setup::coreInstalled,
                         ensureCore = { core -> setup.ensureCore(core) { _, _ -> } },
                         identity = identities::identityOf,
-                    ).check(info)
+                    ).check(info, wanted)
                 }
                 val why = joinProblem(result)
                 if (why != null) {
@@ -181,22 +211,29 @@ fun JoinScreen() {
     MarginFocusScroll(trailing = FocusMargin + hintBarInset) {
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             Column(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BackLink(stringResource(R.string.library_shelf_title)) { a.nav.popBackStack() }
+                BackLink(wanted.title) { a.nav.popBackStack() }
                 Text(stringResource(R.string.netplay_join_title), style = Type.Title)
                 Text(stringResource(R.string.netplay_join_body), style = Type.Small)
                 OeTextField(
                     stringResource(R.string.netplay_address), address, { address = it; addressError = false; problem = null },
-                    Modifier.fillMaxWidth().restorableFocus("address", focus, initial = true),
+                    Modifier.fillMaxWidth().restorableFocus("address", focus, initial = remembered.isEmpty()),
                     isError = addressError,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                    onClear = { address = ""; addressError = false; problem = null },
+                    clearLabel = stringResource(R.string.netplay_clear_address),
                 )
                 if (addressError) ErrorLine(stringResource(R.string.netplay_bad_address))
                 OeTextField(
-                    stringResource(R.string.netplay_code), code, { code = it; codeError = false; problem = null },
-                    Modifier.fillMaxWidth().restorableFocus("code", focus),
+                    stringResource(R.string.netplay_code), code, { code = NetplayCode.mask(it); codeError = false; problem = null },
+                    Modifier.fillMaxWidth().restorableFocus("code", focus, initial = remembered.isNotEmpty()),
                     isError = codeError,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Go),
+                    // No suggestions: a keyboard's autocorrect would fight the field dropping what is not the code's.
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Go,
+                    ),
                     keyboardActions = KeyboardActions(onGo = { join() }),
+                    visualTransformation = CodeDashTransformation,
                 )
                 if (codeError) ErrorLine(stringResource(R.string.netplay_bad_code_format))
                 Box(contentAlignment = Alignment.Center) {

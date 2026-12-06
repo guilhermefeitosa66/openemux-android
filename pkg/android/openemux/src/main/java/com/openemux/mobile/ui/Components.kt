@@ -565,9 +565,21 @@ fun OeTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     /** More than one: a field of a few paragraphs (a game's notes, issue 1028), at least this many lines tall. */
     minLines: Int = 1,
+    /** How the value is drawn when it is not a password, such as the join code's dash (issue 1104). */
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    /** A clear button, shown while there is text (issue 1104); [clearLabel] is what it says to a screen reader. */
+    onClear: (() -> Unit)? = null,
+    clearLabel: String = "",
 ) {
     val interaction = remember { MutableInteractionSource() }
     OeFieldFrame(label, isError, interaction, modifier, trailing = {
+        if (onClear != null && value.isNotEmpty() && !readOnly) {
+            Box(
+                Modifier.size(MinTouchTarget).clip(CircleShape).clickable(onClickLabel = clearLabel, role = Role.Button, onClick = onClear)
+                    .semantics { contentDescription = clearLabel },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Close, Oe.Muted, 18.dp) }
+        }
         if (onReveal != null) {
             Box(
                 Modifier.size(MinTouchTarget).clip(CircleShape).clickable(onClickLabel = revealLabel, role = Role.Button, onClick = onReveal)
@@ -584,7 +596,7 @@ fun OeTextField(
             minLines = minLines,
             textStyle = Type.Body,
             cursorBrush = SolidColor(Oe.AccentText),
-            visualTransformation = if (password && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (password && !revealed) PasswordVisualTransformation() else visualTransformation,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             interactionSource = interaction,

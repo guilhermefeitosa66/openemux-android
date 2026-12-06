@@ -34,6 +34,7 @@ class PreflightCheckTest {
         info: HostInfo = this.info,
         installed: Boolean = true,
         identity: CoreIdentity = CoreIdentity("FCEUmm", "v2.0"),
+        wanted: Rom? = null,
     ) = runBlocking {
         PreflightCheck(
             roms = { roms },
@@ -41,7 +42,36 @@ class PreflightCheckTest {
             installed = { installed },
             ensureCore = { ensured += it },
             identity = { identity },
-        ).check(info)
+        ).check(info, wanted)
+    }
+
+    @Test
+    fun `joining from the host's game starts that very game`() {
+        val copy = Rom("FC/copy.nes", Console.FC, File(dir, "copy.nes").apply { writeBytes(game.readBytes()) }, "Copy")
+        val result = check(wanted = copy) as PreflightResult.Ready
+        // The game the join started from, not the first identical file of the library.
+        assertEquals(copy, result.rom)
+        assertEquals(listOf(copy.file), read)
+    }
+
+    @Test
+    fun `joining from another game names the host's`() {
+        val other = roms[1]
+        assertEquals(PreflightResult.OtherGame(info, other), check(wanted = other))
+        val bigRom = roms[0]
+        assertEquals(PreflightResult.OtherGame(info, bigRom), check(wanted = bigRom))
+        // Another size is never read; the same file on another console is another game too.
+        assertTrue(bigRom.file !in read)
+        val wrongConsole = roms[2]
+        assertEquals(PreflightResult.OtherGame(info, wrongConsole), check(wanted = wrongConsole))
+        // A host that plays nothing allowed says so first.
+        assertEquals(PreflightResult.NotAllowed(info.copy(core = "bsnes")), check(info.copy(core = "bsnes"), wanted = other))
+    }
+
+    @Test
+    fun `joining from another game when the library lacks the host's is no game`() {
+        val missing = info.copy(sha256 = "f".repeat(64))
+        assertEquals(PreflightResult.NoGame(missing), check(missing, wanted = roms[1]))
     }
 
     @Test

@@ -8,13 +8,13 @@
     <string name="netplay_no_wifi">Conéctate a una Wi-Fi para jugar juntos.</string>
     <string name="netplay_waiting_tag">Esperando a un jugador</string>
     <string name="netplay_waiting_title">Pide a la otra persona que se una</string>
-    <string name="netplay_waiting_body">En el otro teléfono: el botón Unirse a un juego, arriba en la estantería, y escribe estos dos datos. Ambos teléfonos deben estar en la misma Wi-Fi y tener este mismo juego.</string>
+    <string name="netplay_waiting_body">En el otro teléfono: abre este mismo juego, elige Jugar juntos, luego Unirse a la partida de alguien, y escribe estos dos. Ambos teléfonos deben estar en la misma Wi-Fi.</string>
     <string name="netplay_address">Dirección</string>
     <string name="netplay_code">Código</string>
     <string name="netplay_cancel">Cancelar</string>
     <string name="netplay_joined_toast">El jugador 2 se unió</string>
-    <string name="netplay_join_title">Unirse a un juego</string>
-    <string name="netplay_join_body">Escribe lo que muestra el otro teléfono en Jugar juntos. Necesitas el mismo juego en tu biblioteca y la misma Wi-Fi.</string>
+    <string name="netplay_join_title">Unirse a la partida de alguien</string>
+    <string name="netplay_join_body">Escribe lo que muestra el otro teléfono tras Crear una partida. Necesitas el mismo juego y la misma Wi-Fi.</string>
     <string name="netplay_join">Unirse</string>
     <string name="netplay_checking">Comprobando el juego…</string>
     <string name="netplay_same_game">Mismo juego, mismo emulador</string>
@@ -55,4 +55,12 @@
     <string name="netplay_end_self_background_body">Salir de la app termina el juego en compañía en ambos teléfonos.</string>
     <string name="netplay_end_host_failed">No se pudo empezar a jugar juntos</string>
     <string name="netplay_end_host_failed_body">Otra app de este teléfono está usando la conexión que necesita Jugar juntos. Ciérrala y vuelve a intentarlo.</string>
+    <!-- Play together from each game (issue 1104). -->
+    <string name="netplay_choice_body">Dos teléfonos en la misma Wi-Fi, cada uno con este mismo juego.</string>
+    <string name="netplay_host">Crear una partida</string>
+    <string name="netplay_host_body">Eres el jugador 1. Muestra tu dirección y tu código al otro jugador.</string>
+    <string name="netplay_join_other_body">Eres el jugador 2. Escribe la dirección y el código que muestra el otro teléfono.</string>
+    <string name="netplay_clear_address">Borrar la dirección</string>
+    <string name="netplay_err_other_game_title">El otro teléfono está jugando a otro juego</string>
+    <string name="netplay_err_other_game">El otro teléfono está jugando a %1$s (%2$s), no a %3$s. Abre %1$s en tu biblioteca y únete desde ahí.</string>
 </resources>

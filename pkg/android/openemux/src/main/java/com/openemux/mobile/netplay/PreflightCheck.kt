@@ -14,6 +14,8 @@ sealed interface PreflightResult {
     data class Ready(val rom: Rom, val core: CoreDef, val info: HostInfo) : PreflightResult
     /** The host plays something this app never plays together (a newer app, a different console list). */
     data class NotAllowed(val info: HostInfo) : PreflightResult
+    /** Joining from [wanted]'s page (issue 1104), while the host plays another file. */
+    data class OtherGame(val info: HostInfo, val wanted: Rom) : PreflightResult
     /** No file in the library is the exact same as the host's. */
     data class NoGame(val info: HostInfo) : PreflightResult
     /** The host's emulator is not one this phone has. */
@@ -35,11 +37,23 @@ class PreflightCheck(
     private val ensureCore: suspend (CoreDef) -> Unit,
     private val identity: (CoreDef) -> CoreIdentity,
 ) {
-    suspend fun check(info: HostInfo): PreflightResult {
+    /**
+     * [wanted] is the game the join started from (issue 1104): its own file must be the host's, else [PreflightResult.OtherGame]
+     * (or [PreflightResult.NoGame] when no file of the library is the host's);
+     * without it, any file of the library that is the host's will do.
+     */
+    suspend fun check(info: HostInfo, wanted: Rom? = null): PreflightResult {
         val console = Console.entries.firstOrNull { it.id == info.console } ?: return PreflightResult.NotAllowed(info)
         if (!Netplay.allowed(console, info.core)) return PreflightResult.NotAllowed(info)
-        val rom = roms().filter { it.console == console && it.file.length() == info.size }
-            .firstOrNull { sha256(it.file) == info.sha256 } ?: return PreflightResult.NoGame(info)
+        fun inLibrary() = roms().filter { it.console == console && it.file.length() == info.size }
+            .firstOrNull { sha256(it.file) == info.sha256 }
+        val rom = if (wanted != null) {
+            wanted.takeIf { it.console == console && it.file.length() == info.size && sha256(it.file) == info.sha256 }
+                // "Open it in your library" only when the library has it; else the host's game is missing here.
+                ?: return if (inLibrary() != null) PreflightResult.OtherGame(info, wanted) else PreflightResult.NoGame(info)
+        } else {
+            inLibrary() ?: return PreflightResult.NoGame(info)
+        }
         val core = console.cores.firstOrNull { it.id == info.core } ?: return PreflightResult.OtherCore(info)
         if (!installed(core)) ensureCore(core)
         val mine = identity(core)

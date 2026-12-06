@@ -76,6 +76,20 @@ class NetplayTest {
     }
 
     @Test
+    fun `the code field keeps capitals of the code's own characters, six at most`() {
+        assertEquals("K7P4QX", NetplayCode.mask("k7p4qx"))
+        assertEquals("K7P4QX", NetplayCode.mask("k7p-4qx"))
+        assertEquals("K7P4QX", NetplayCode.mask(" K7P 4QX "))
+        assertEquals("K7P4QX", NetplayCode.mask("K7P4QXY"))
+        assertEquals("", NetplayCode.mask("0O1IL#-"))
+        assertEquals("AB", NetplayCode.mask("a0b"))
+        assertEquals("", NetplayCode.mask(""))
+        // A pasted message with the code in it gives the code, not the letters around it.
+        assertEquals("K7P4QX", NetplayCode.mask("Code: K7P-4QX"))
+        assertEquals("K7P4QX", NetplayCode.mask("join with k7p4qx please"))
+    }
+
+    @Test
     fun `an address is a host with an optional port, and the channel is the next port`() {
         assertEquals(NetplayAddress("192.168.1.20"), NetplayAddress.parse(" 192.168.1.20 "))
         assertEquals(NetplayAddress("pixel.local", 6000), NetplayAddress.parse("pixel.local:6000"))
