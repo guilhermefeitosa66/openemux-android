@@ -24,9 +24,19 @@ class NetplayEndTest {
         assertNull(NetplayLog.verdict(listOf("[INFO] Content loaded")))
         assertEquals(NetplayLog.Verdict.JOINED, NetplayLog.verdict(listOf("x", "[INFO] [Netplay] You have joined as player 2")))
         assertEquals(NetplayLog.Verdict.FAILED, NetplayLog.verdict(listOf("[ERROR] [Netplay] Failed to connect to host.")))
-        assertEquals(NetplayLog.Verdict.FAILED, NetplayLog.verdict(listOf("[Netplay] Incorrect password")))
         val log = File(dir, "retroarch.log").apply { writeText("[Netplay] Netplay disconnected\n") }
         assertEquals(NetplayLog.Verdict.FAILED, NetplayLog.verdict(log))
         assertNull(NetplayLog.verdict(File(dir, "none.log")))
+    }
+
+    @Test
+    fun `a code the host's engine refuses is told apart from a failed connection`() {
+        assertEquals(NetplayLog.Verdict.WRONG_CODE, NetplayLog.verdict(listOf("[ERROR] [Netplay] Incorrect password")))
+        // The disconnection that follows the refusal does not hide it: the first line that settles it wins.
+        assertEquals(
+            NetplayLog.Verdict.WRONG_CODE,
+            NetplayLog.verdict(listOf("[ERROR] [Netplay] Incorrect password", "[INFO] [Netplay] Netplay disconnected")),
+        )
+        assertEquals(EndReason.WRONG_CODE, EndReason.of("wrong-code"))
     }
 }

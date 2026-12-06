@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a fork of RetroArch (public at https://github.com/guilhermefeitosa66/openemux-android,
 branch `openemux-mobile`) whose own work lives in `pkg/android/openemux/`: an
-Android frontend (Kotlin + Jetpack Compose) on top of the unchanged RetroArch engine.
+Android frontend (Kotlin + Jetpack Compose) on top of the RetroArch engine, changed only where listed below.
 `pkg/android/openemux/README.md` is the design reference; read it before changing the
 launch flow, the pause sheet or the engine hooks.
 
@@ -59,7 +59,7 @@ what to do with upstream's workflows after merging `upstream/master`.
 - **Frontend → engine** goes over RetroArch's network command interface, UDP
   127.0.0.1:55355 (`game/RaCommand.kt`), not JNI. The pause sheet's window must stay
   non-focusable: an unfocused engine stops polling commands.
-- **Engine → frontend** is two small C hooks, the only engine changes:
+- **Engine → frontend** is a few small C hooks, the only engine changes besides the netplay handshake below:
   `android_app_external_menu()` (`frontend/drivers/platform_unix.c`, called from
   `runloop.c` / `retroarch.c`) asks the activity's `onExternalMenuRequested()` before
   opening RetroArch's menu, and `android_input_back_to_menu()`
@@ -71,6 +71,11 @@ what to do with upstream's workflows after merging `upstream/master`.
   screen layout). The base
   `RetroActivityCommon` returns false, so stock RetroArch behaviour is preserved; keep
   it that way, and keep these hooks under the C89/AGENTS.md rules.
+- **Netplay handshake** (`network/netplay/netplay_frontend.c`, issue 1103): a client with
+  `netplay_password` set answers the server's password challenge with it (nick first,
+  then `netplay_send_password()`) instead of opening the "Enter netplay server password"
+  dialog; with none set the dialog opens as upstream. Keep it on upstream syncs: player 2
+  of a game together cannot join without it.
 - `data/` holds the library model (`Console`, `Library`, `Importer`), cover matching
   against the No-Intro lists in `assets/covers` (`Covers`) and ScreenScraper label sync
   (`Labels`). Runtime data lives under `Android/data/com.openemux.mobile/files/`.

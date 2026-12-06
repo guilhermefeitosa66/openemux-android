@@ -96,6 +96,7 @@ fun netplayEndTitle(reason: EndReason): Int = when (reason) {
     EndReason.CONNECT_FAILED -> R.string.netplay_end_connect_failed
     EndReason.SELF_BACKGROUND -> R.string.netplay_end_self_background
     EndReason.HOST_FAILED -> R.string.netplay_end_host_failed
+    EndReason.WRONG_CODE -> R.string.netplay_err_bad_code_title
 }
 
 /** Its body. */
@@ -105,6 +106,7 @@ fun netplayEndBody(reason: EndReason): Int = when (reason) {
     EndReason.CONNECT_FAILED -> R.string.netplay_end_connect_failed_body
     EndReason.SELF_BACKGROUND -> R.string.netplay_end_self_background_body
     EndReason.HOST_FAILED -> R.string.netplay_end_host_failed_body
+    EndReason.WRONG_CODE -> R.string.netplay_err_bad_code
     EndReason.LEFT, EndReason.BACKGROUND -> R.string.netplay_end_body
 }
 

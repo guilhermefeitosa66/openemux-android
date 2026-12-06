@@ -98,6 +98,16 @@ class NetplayGame(
                     finish(EndReason.CONNECT_FAILED)
                     return
                 }
+                // The engine logs this for any drop right after the password, so a host that left in that moment
+                // says so first on the channel: give it one poll. The host did nothing wrong, so it hears of a
+                // failed connection; player 2 of the code.
+                NetplayLog.Verdict.WRONG_CODE -> {
+                    sleep(WATCH_POLL_MS)
+                    if (over.get()) return
+                    link?.bye(EndReason.CONNECT_FAILED)
+                    finish(EndReason.WRONG_CODE)
+                    return
+                }
                 null -> sleep(WATCH_POLL_MS)
             }
         }

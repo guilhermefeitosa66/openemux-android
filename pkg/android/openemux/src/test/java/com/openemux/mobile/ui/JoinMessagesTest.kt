@@ -44,5 +44,8 @@ class JoinMessagesTest {
         assertEquals(R.string.netplay_end_connect_failed_body, netplayEndBody(EndReason.CONNECT_FAILED))
         assertEquals(R.string.netplay_end_self_background_body, netplayEndBody(EndReason.SELF_BACKGROUND))
         assertEquals(R.string.netplay_end_host_failed_body, netplayEndBody(EndReason.HOST_FAILED))
+        // A code the host's engine refused reads as the join screen's own wrong-code message (issue 1103).
+        assertEquals(R.string.netplay_err_bad_code_title, netplayEndTitle(EndReason.WRONG_CODE))
+        assertEquals(R.string.netplay_err_bad_code, netplayEndBody(EndReason.WRONG_CODE))
     }
 }
