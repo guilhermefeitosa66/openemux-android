@@ -259,8 +259,9 @@ class Library(
      */
     private fun scanRoms(): Boolean {
         val present = consoleFolders() ?: return false
-        val found = Console.entries.filter { it.id in present }.flatMap { console ->
-            val dir = paths.roms(console)
+        val found = Console.entries.flatMap { console ->
+            // Shared storage ignores letter case: a "gba" folder is the GBA one, as it was when the scan made the folder.
+            val dir = present[console.id.lowercase()] ?: return@flatMap emptyList()
             val files = (dir.listFiles() ?: return false).filter { it.isFile }
             // A disc's track files belong to its .cue, as in the desktop scanner.
             val tracks = files.filter { it.extension.equals("cue", ignoreCase = true) }.flatMap(::cueTracksOf).toSet()
@@ -275,14 +276,15 @@ class Library(
     }
 
     /**
-     * The names in `roms/`; empty on a fresh install, with no `roms/` in a storage that is there. Null when it cannot
-     * be told: `roms/` not listable, or the storage itself missing.
+     * What `roms/` holds, by lower-cased name; empty on a fresh install, with no `roms/` in a storage that is there.
+     * Null when it cannot be told: `roms/` not listable, the storage itself missing, or a backup restore between
+     * setting the device's `roms/` aside and moving its own in (BackupRoots.swapIn).
      */
-    private fun consoleFolders(): Set<String>? {
+    private fun consoleFolders(): Map<String, File>? {
         val root = paths.romsRoot
         return when {
-            root.isDirectory -> root.list()?.toSet()
-            !root.exists() && paths.base.isDirectory -> emptySet()
+            root.isDirectory -> root.listFiles()?.associateBy { it.name.lowercase() }
+            !root.exists() && paths.base.isDirectory && !File(root.path + ".old").exists() -> emptyMap()
             else -> null
         }
     }

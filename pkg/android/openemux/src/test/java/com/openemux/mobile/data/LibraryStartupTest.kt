@@ -231,4 +231,28 @@ class LibraryStartupTest {
         assertEquals(emptyList<SaveState>(), library.states(library.roms.value.single()))
         assertEquals(SaveSlots.DEFAULT, SaveSlots.current(paths.states(Console.GBA), "Zelda (USA)"))
     }
+
+    @Test
+    fun aConsoleFolderInAnotherCaseIsStillItsConsole() = runBlocking {
+        // Shared storage ignores letter case, so roms/GBA always reached a hand-made roms/gba.
+        File(paths.romsRoot, "gba").mkdirs()
+        File(paths.romsRoot, "gba/Zelda (USA).gba").writeText("")
+        val library = start()
+        library.scan()
+        assertEquals(listOf("GBA/Zelda (USA).gba"), keys(library))
+    }
+
+    @Test
+    fun aScanInTheMiddleOfABackupRestoreKeepsTheLibrary() = runBlocking {
+        put(Console.SFC, "Aero (Europe).sfc")
+        start().scan()
+        val index = paths.index.readText()
+
+        // The restore has set the device's roms/ aside and not yet moved the backup's in.
+        check(paths.romsRoot.renameTo(File(paths.romsRoot.path + ".old")))
+        val library = start()
+        library.scan()
+        assertEquals(listOf("SFC/Aero (Europe).sfc"), keys(library))
+        assertEquals(index, paths.index.readText())
+    }
 }
