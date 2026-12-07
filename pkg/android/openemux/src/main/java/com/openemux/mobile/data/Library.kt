@@ -24,7 +24,9 @@ import java.util.concurrent.TimeUnit
 class Paths(val base: File, val internal: File) {
     constructor(context: Context) : this(context.getExternalFilesDir(null) ?: context.filesDir, context.filesDir)
 
-    fun roms(console: Console) = File(base, "roms/${console.id}")
+    /** Where every console's ROM folder goes; a console's own is made only when something is put in it (issue 1152). */
+    val romsRoot = File(base, "roms")
+    fun roms(console: Console) = File(romsRoot, console.id)
     fun states(console: Console) = File(base, "states/${console.id}")
     fun saves(console: Console) = File(base, "saves/${console.id}")
     val system = File(base, "system")
@@ -250,11 +252,15 @@ class Library(
     /**
      * False, with nothing published, when a folder cannot be listed: a null listing is an
      * I/O error (storage going away mid-scan, a folder not reachable yet), not an empty folder.
+     *
+     * A console's folder is never created here (issue 1152): whatever puts a file in it does. Which ones exist comes
+     * from one listing of `roms/`, never from a console folder being absent, which is also what unmounted storage
+     * looks like.
      */
     private fun scanRoms(): Boolean {
-        val found = Console.entries.flatMap { console ->
+        val present = consoleFolders() ?: return false
+        val found = Console.entries.filter { it.id in present }.flatMap { console ->
             val dir = paths.roms(console)
-            dir.mkdirs()
             val files = (dir.listFiles() ?: return false).filter { it.isFile }
             // A disc's track files belong to its .cue, as in the desktop scanner.
             val tracks = files.filter { it.extension.equals("cue", ignoreCase = true) }.flatMap(::cueTracksOf).toSet()
@@ -266,6 +272,19 @@ class Library(
         saveIndex(_roms.value)
         _revision.value++
         return true
+    }
+
+    /**
+     * The names in `roms/`; empty on a fresh install, with no `roms/` in a storage that is there. Null when it cannot
+     * be told: `roms/` not listable, or the storage itself missing.
+     */
+    private fun consoleFolders(): Set<String>? {
+        val root = paths.romsRoot
+        return when {
+            root.isDirectory -> root.list()?.toSet()
+            !root.exists() && paths.base.isDirectory -> emptySet()
+            else -> null
+        }
     }
 
     /** The files [cue] names, read once per version of the sheet: a resume scan reads no unchanged sheet again. */

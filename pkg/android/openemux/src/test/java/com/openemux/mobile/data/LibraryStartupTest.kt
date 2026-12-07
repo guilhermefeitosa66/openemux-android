@@ -162,4 +162,73 @@ class LibraryStartupTest {
         fresh.scan()
         assertEquals(ShelfContent.Loading, shelfContent(fresh.loaded.value, fresh.roms.value))
     }
+
+    @Test
+    fun aFreshInstallIsAnEmptyLibraryAndGetsNoConsoleFolder() = runBlocking {
+        // Issue 1152: the scan used to make roms/<ID> for every console.
+        paths.base.mkdirs()
+        val library = start()
+        library.scan()
+        assertEquals(ShelfContent.Empty, shelfContent(library.loaded.value, library.roms.value))
+        assertFalse(paths.romsRoot.exists())
+        // The empty library is the scan's answer, so the next cold start opens on it rather than on "loading".
+        val next = start()
+        assertEquals(ShelfContent.Empty, shelfContent(next.loaded.value, next.roms.value))
+    }
+
+    @Test
+    fun aScanCreatesNoFolderForAConsoleWithNoGames() = runBlocking {
+        put(Console.GBA, "Zelda (USA).gba")
+        // An install from before issue 1152 keeps its empty folders, which list nothing.
+        paths.roms(Console.SFC).mkdirs()
+        val library = start()
+        library.scan()
+        assertEquals(listOf("GBA/Zelda (USA).gba"), keys(library))
+        assertEquals(setOf("GBA", "SFC"), paths.romsRoot.list()!!.toSet())
+
+        // A console's first game shows up once something put its folder there.
+        put(Console.MD, "Sonic (USA).md")
+        library.scan()
+        assertEquals(setOf("GBA/Zelda (USA).gba", "MD/Sonic (USA).md"), keys(library).toSet())
+    }
+
+    @Test
+    fun aRomsFolderThatCannotBeListedDiscardsTheScan() = runBlocking {
+        put(Console.SFC, "Aero (Europe).sfc")
+        start().scan()
+        val index = paths.index.readText()
+
+        // A file in place of roms/: neither a fresh install nor a listing.
+        paths.romsRoot.deleteRecursively()
+        paths.romsRoot.writeText("")
+        val library = start()
+        library.scan()
+        assertEquals(listOf("SFC/Aero (Europe).sfc"), keys(library))
+        assertEquals(index, paths.index.readText())
+    }
+
+    @Test
+    fun storageThatIsGoneWhileReportedReadyIsNotAnEmptyLibrary() = runBlocking {
+        put(Console.SFC, "Aero (Europe).sfc")
+        start().scan()
+        val index = paths.index.readText()
+
+        // The storage goes away between the readiness check and the scan: no base, so no roms/ either.
+        check(paths.base.renameTo(File(root, "unmounted")))
+        val library = start()
+        library.scan()
+        assertEquals(listOf("SFC/Aero (Europe).sfc"), keys(library))
+        assertEquals(index, paths.index.readText())
+        assertFalse(paths.base.exists())
+    }
+
+    @Test
+    fun aGameWithNoStatesFolderHasNoStates() = runBlocking {
+        put(Console.GBA, "Zelda (USA).gba")
+        val library = start()
+        library.scan()
+        assertFalse(paths.states(Console.GBA).exists())
+        assertEquals(emptyList<SaveState>(), library.states(library.roms.value.single()))
+        assertEquals(SaveSlots.DEFAULT, SaveSlots.current(paths.states(Console.GBA), "Zelda (USA)"))
+    }
 }
