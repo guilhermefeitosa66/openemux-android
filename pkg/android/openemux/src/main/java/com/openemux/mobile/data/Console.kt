@@ -441,6 +441,10 @@ enum class Console(
             "VECTREX" to R.drawable.console_vectrex,
             "VB" to R.drawable.console_vb,
             "WS" to R.drawable.console_ws,
+            // OpenEmu has no Dreamcast icon and only a 16-px arcade one: both drawn
+            // in its style by tools/gen-console-dc-arcade.py.
+            "DC" to R.drawable.console_dc,
+            "ARCADE" to R.drawable.console_arcade,
         )
 
         private val PREFERRED_BY_EXTENSION = mapOf(

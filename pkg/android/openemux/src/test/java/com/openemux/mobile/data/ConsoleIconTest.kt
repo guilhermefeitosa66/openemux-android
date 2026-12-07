@@ -19,4 +19,15 @@ class ConsoleIconTest {
         assertEquals(R.drawable.console_gbc, Console.GBC.icon)
         assertEquals(R.drawable.console_gb, Console.GB.icon)
     }
+
+    @Test
+    fun `dreamcast and arcade have icons of their own`() {
+        assertEquals(R.drawable.console_dc, Console.DC.icon)
+        assertEquals(R.drawable.console_arcade, Console.ARCADE.icon)
+    }
+
+    @Test
+    fun `every console has an icon`() {
+        assertEquals(emptyList<String>(), Console.entries.filter { it.icon == null }.map { it.id })
+    }
 }
