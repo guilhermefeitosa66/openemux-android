@@ -95,4 +95,20 @@
         <item quantity="many">Couleur de cartouche pour %d jeux</item>
         <item quantity="other">Couleur de cartouche pour %d jeux</item>
     </plurals>
+    <!-- Play status (issue 1177) -->
+    <string name="metadata_field_status">Statut</string>
+    <string name="status_none">Aucun statut</string>
+    <string name="status_want_to_play">À jouer</string>
+    <string name="status_playing">En cours</string>
+    <string name="status_beaten">Terminé</string>
+    <string name="status_completed">Complété</string>
+    <string name="status_mastered">Maîtrisé</string>
+    <string name="status_dropped">Abandonné</string>
+    <string name="status_award_offer">RetroAchievements indique : %1$s.</string>
+    <string name="status_award_use">Utiliser</string>
+    <string name="status_set_selected">Définir le statut</string>
+    <plurals name="status_selection_title">
+        <item quantity="one">%d jeu</item>
+        <item quantity="other">%d jeux</item>
+    </plurals>
 </resources>

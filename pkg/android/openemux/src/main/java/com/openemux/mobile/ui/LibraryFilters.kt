@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.Paths
+import com.openemux.mobile.data.PlayStatus
 import com.openemux.mobile.data.Rom
 import com.retroarch.R
 import java.io.File
@@ -20,7 +21,10 @@ internal enum class SortMode(val id: String, @StringRes val label: Int, @StringR
     Unplayed("unplayed", R.string.library_sort_unplayed, R.string.library_section_unplayed),
 
     /** RetroAchievements completion (issue 1041): offered only while the library shows achievements. */
-    Completion("completion", R.string.library_sort_completion, R.string.library_section_completion);
+    Completion("completion", R.string.library_sort_completion, R.string.library_section_completion),
+
+    /** Play status (issue 1177): playing, the backlog, no status, done, dropped. */
+    Status("status", R.string.library_sort_status, R.string.library_section_status);
 
     companion object {
         /** A stored id, or [Az] for none or one this version does not know. */
@@ -60,6 +64,9 @@ internal enum class LibraryFlag(val id: String, @StringRes val label: Int) {
     MissingArt("noart", R.string.library_flag_missing_art),
     Unplayed("unplayed", R.string.library_flag_unplayed),
 
+    /** The game's play status is Playing (issue 1177). */
+    Playing("playing", R.string.library_flag_playing),
+
     /** The game has a RetroAchievements set (issue 1041): offered only while the library shows achievements. */
     Achievements("cheevos", R.string.library_flag_achievements);
 
@@ -87,6 +94,7 @@ internal fun <T> sortGames(
     added: (T) -> Long,
     playtime: (T) -> Long,
     completion: (T) -> Float? = { null },
+    status: (T) -> PlayStatus? = { null },
 ): List<T> = when (sort) {
     SortMode.Az -> items
     SortMode.Recent -> items.sortedByDescending(lastPlayed)
@@ -95,6 +103,7 @@ internal fun <T> sortGames(
     SortMode.Unplayed -> items.sortedBy { if (lastPlayed(it) > 0) 1 else 0 }
     // The most complete first; games with a set and nothing unlocked next; games without a set last.
     SortMode.Completion -> items.sortedWith(compareBy({ completionRank(completion(it)) }, { -(completion(it) ?: 0f) }))
+    SortMode.Status -> items.sortedBy { PlayStatus.sortRank(status(it)) }
 }
 
 private fun completionRank(fraction: Float?): Int = when {
@@ -112,6 +121,7 @@ internal fun <T> flagHolds(
     missingArt: (T) -> Boolean,
     lastPlayed: (T) -> Long,
     achievements: (T) -> Boolean = { false },
+    status: (T) -> PlayStatus? = { null },
 ): Boolean =
     when (flag) {
         LibraryFlag.Favorite -> favorite(item)
@@ -119,6 +129,7 @@ internal fun <T> flagHolds(
         LibraryFlag.MissingArt -> missingArt(item)
         LibraryFlag.Unplayed -> lastPlayed(item) <= 0
         LibraryFlag.Achievements -> achievements(item)
+        LibraryFlag.Playing -> status(item) == PlayStatus.PLAYING
     }
 
 /** The games every one of [flags] holds for; all of them with no flag. */
@@ -130,8 +141,9 @@ internal fun <T> flaggedGames(
     missingArt: (T) -> Boolean,
     lastPlayed: (T) -> Long,
     achievements: (T) -> Boolean = { false },
+    status: (T) -> PlayStatus? = { null },
 ): List<T> =
-    if (flags.isEmpty()) items else items.filter { item -> flags.all { flagHolds(it, item, favorite, saved, missingArt, lastPlayed, achievements) } }
+    if (flags.isEmpty()) items else items.filter { item -> flags.all { flagHolds(it, item, favorite, saved, missingArt, lastPlayed, achievements, status) } }
 
 /** How many of [items] each flag holds for: the chips' counts, the page's scope before the flags. */
 internal fun <T> flagCounts(
@@ -141,8 +153,9 @@ internal fun <T> flagCounts(
     missingArt: (T) -> Boolean,
     lastPlayed: (T) -> Long,
     achievements: (T) -> Boolean = { false },
+    status: (T) -> PlayStatus? = { null },
 ): Map<LibraryFlag, Int> =
-    LibraryFlag.entries.associateWith { flag -> items.count { flagHolds(flag, it, favorite, saved, missingArt, lastPlayed, achievements) } }
+    LibraryFlag.entries.associateWith { flag -> items.count { flagHolds(flag, it, favorite, saved, missingArt, lastPlayed, achievements, status) } }
 
 /** The keys of the games with a save state, one folder listing per console: reads the disk. */
 internal fun savedGameKeys(roms: List<Rom>, paths: Paths): Set<String> {

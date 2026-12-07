@@ -149,6 +149,7 @@ import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.coverAspect
 import com.openemux.mobile.data.Meta
+import com.openemux.mobile.data.PlayStatus
 import com.openemux.mobile.data.RaProgress
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.RomMeta
@@ -810,6 +811,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     val saved = { rom: Rom -> rom.key in savedKeys }
     val missingArt = { rom: Rom -> artMissing(rom.console, labelsFound[rom.key], coverUrls[rom.key]) }
     val lastPlayed = { rom: Rom -> meta.roms[rom.key]?.lastPlayed ?: 0L }
+    val statusOf = { rom: Rom -> meta.roms[rom.key]?.status }
     // RetroAchievements (issue 1041): the chip, the order and the Table field only while the library shows them.
     val achievements = LocalAchievements.current
     val cheevosOn = achievements.enabled
@@ -831,9 +833,9 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
             // The title and every metadata field (issue 1028), case and accents aside.
             .filter { query.isBlank() || GameInfo.matches(it.title, meta.roms[it.key]?.info.orEmpty(), query) }
     }
-    val facetCounts = remember(scoped, meta, savedKeys, coverUrls, labelsFound, achievements) { flagCounts(scoped, favorite, saved, missingArt, lastPlayed, hasSet) }
+    val facetCounts = remember(scoped, meta, savedKeys, coverUrls, labelsFound, achievements) { flagCounts(scoped, favorite, saved, missingArt, lastPlayed, hasSet, statusOf) }
     val list = remember(scoped, meta, flagsNow, savedKeys, coverUrls, labelsFound, sortNow, playedSeconds, addedAt, achievements) {
-        sortGames(flaggedGames(scoped, flagsNow, favorite, saved, missingArt, lastPlayed, hasSet), sortNow, lastPlayed, { addedAt[it.key] ?: 0L }, { playedSeconds[it.key] ?: 0L }, completion)
+        sortGames(flaggedGames(scoped, flagsNow, favorite, saved, missingArt, lastPlayed, hasSet, statusOf), sortNow, lastPlayed, { addedAt[it.key] ?: 0L }, { playedSeconds[it.key] ?: 0L }, completion, statusOf)
     }
     val toggleFlag = { f: LibraryFlag -> flags = LibraryFlag.join(if (f in flagSet) flagSet - f else flagSet + f) }
     val clearFlags = { flags = "" }
@@ -917,6 +919,8 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     val scope = rememberCoroutineScope()
     // The game whose options Y opened, and the one waiting for its removal to be confirmed.
     var optionsFor by remember { mutableStateOf<String?>(null) }
+    // The status sheet (issue 1177): for one game from its options, or for the selection.
+    var statusFor by remember { mutableStateOf<List<String>?>(null) }
     var removeKey by remember { mutableStateOf<String?>(null) }
     // The game holding the pad's focus: A opens it; null when another stop has it, where A just chooses.
     // Empty until focus first moves, so the bar opens on "Details" (the screen's first game is about to take it).
@@ -1007,7 +1011,16 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                 a.nav.navigate(Routes.SHARE)
             },
             onRemove = { optionsFor = null; removeKey = rom.key },
+            status = meta.roms[rom.key]?.status,
+            onStatus = { optionsFor = null; statusFor = listOf(rom.key) },
         )
+    }
+    statusFor?.let { keys ->
+        ModalPadButtons()
+        val statuses = keys.map { meta.roms[it]?.status }
+        val title = keys.singleOrNull()?.let { k -> roms.firstOrNull { it.key == k }?.title }
+            ?: pluralStringResource(R.plurals.status_selection_title, keys.size, keys.size)
+        StatusSheet(title, sharedStatus(statuses), statuses.any { it != null }, { lib.setStatus(keys, it) }) { statusFor = null }
     }
     removeKey?.let { k -> roms.firstOrNull { it.key == k } }?.let { rom ->
         // Modal for the gamepad too, as the bulk remove: the buttons behind it would act on the list.
@@ -1035,6 +1048,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                 onShare = ::shareSelection,
                 onRemove = { if (selection.count(visibleKeys) > 0) confirmRemove = true },
                 onColor = if (list.any { it.key in selection && it.console.frame != null }) ({ colorSelection = true }) else null,
+                onStatus = { list.filter { it.key in selection }.map { it.key }.takeIf { it.isNotEmpty() }?.let { statusFor = it } },
             )
         }
     }
@@ -1296,7 +1310,8 @@ private fun TableHeader(fields: TableFields) {
         }
         Text(stringResource(R.string.library_col_time).uppercase(), style = caps, modifier = Modifier.width(96.dp))
         Text(stringResource(R.string.library_col_last).uppercase(), style = caps, modifier = Modifier.width(80.dp))
-        Spacer(Modifier.width(24.dp))
+        // The status mark's column and the star's.
+        Spacer(Modifier.width(48.dp))
     }
 }
 
@@ -1310,7 +1325,9 @@ private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boole
     val last = if (lastPlayed > 0) formatAgo(lastPlayed) else ""
     // Never played: the time already says so, and "last played never played" says it twice.
     val base = if (last.isEmpty()) "${rom.title}, $time" else stringResource(R.string.library_row_description, rom.title, time, last)
-    val description = fieldsDescription(base, info, fields, achievements)
+    val status = PlayStatus.parse(info[GameInfo.STATUS])
+    val statusName = status?.let { stringResource(playStatusLabel(it)) }
+    val description = listOfNotNull(fieldsDescription(base, info, fields, achievements), statusName).joinToString(", ")
     var lit by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).gamepadFocus(corner = 12.dp.themed, background = if (chosen) Oe.AccentSoft else null) { lit = it }.then(focus)
@@ -1334,6 +1351,7 @@ private fun TableRow(rom: Rom, playtime: Long, lastPlayed: Long, favorite: Boole
             }
             Text(time, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(96.dp))
             Text(last, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(80.dp))
+            Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) { StatusMark(status) }
             Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) { if (favorite) Icon(Icons.Star, Oe.Star, 16.dp, filled = true) }
         }
     }
@@ -1399,7 +1417,7 @@ private fun GameTile(
             ) {
                 Box(Modifier.selectionLook(selecting, chosen)) {
                     Cartridge(rom.console, labelFor(rom), rom.title, lib.effectiveColor(rom), Modifier.fillMaxWidth(), pending = labelPending(rom), cover = coverFor(rom), cropped = true)
-                    TileBadges(selecting, chosen, romMeta?.favorite == true, achievements.of(rom))
+                    TileBadges(selecting, chosen, romMeta?.favorite == true, achievements.of(rom), romMeta?.status)
                 }
                 if (caption != null) GameName(
                     rom.title, style = Type.Caption.copy(color = captionColor(selecting, chosen), fontSize = caption.sp),
@@ -1413,7 +1431,7 @@ private fun GameTile(
             Column(it.gamepadFocus(corner = 10.dp.themed, scale = 1.05f, mat = FocusMat) { on -> lit = on }.then(focus).pickable(pick, rom.key, open)) {
                 Box(Modifier.selectionLook(selecting, chosen)) {
                     BoxArt(rom, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp.themed)), cropped = true)
-                    TileBadges(selecting, chosen, romMeta?.favorite == true, achievements.of(rom))
+                    TileBadges(selecting, chosen, romMeta?.favorite == true, achievements.of(rom), romMeta?.status)
                 }
                 if (caption != null) GameName(rom.title, style = Type.Caption.copy(color = captionColor(selecting, chosen), fontSize = caption.sp), focused = lit, modifier = Modifier.padding(top = 6.dp).fillMaxWidth())
             }
@@ -1444,6 +1462,7 @@ private fun GameTile(
                     )
                 }
             }
+            StatusMark(romMeta?.status, Modifier.padding(end = 6.dp))
             if (romMeta?.favorite == true) Icon(Icons.Star, Oe.Star, 16.dp, filled = true)
         }
     }
@@ -1482,11 +1501,13 @@ private fun captionColor(selecting: Boolean, picked: Boolean) = if (selecting &&
 
 /** The marker at the top start of a tile while selecting; the favorite star moves to the other corner. */
 @Composable
-private fun BoxScope.TileBadges(selecting: Boolean, picked: Boolean, favorite: Boolean, achievement: RaProgress? = null) {
+private fun BoxScope.TileBadges(selecting: Boolean, picked: Boolean, favorite: Boolean, achievement: RaProgress? = null, status: PlayStatus? = null) {
     // The RetroAchievements pill and bar along the bottom (issue 1041), under the corner marks.
     AchievementBadge(achievement)
     if (selecting) CheckCircle(picked, outline = Color.White.copy(alpha = 0.85f), hollow = Color.Black.copy(alpha = 0.35f), modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
     if (favorite) FavBadge(Modifier.align(if (selecting) Alignment.TopEnd else Alignment.TopStart).padding(4.dp))
+    // The play status (issue 1177) in the other top corner; while selecting, that corner is the star's.
+    if (!selecting) StatusBadge(status, Modifier.align(Alignment.TopEnd).padding(4.dp))
 }
 
 /** Selected: an accent disc with a check, haloed; not selected: a hollow ring. Never colour alone. */
@@ -1509,6 +1530,7 @@ private fun CheckCircle(picked: Boolean, outline: Color, modifier: Modifier = Mo
 private fun SelectionBar(
     count: Int, allSelected: Boolean, onClose: () -> Unit, onSelectAll: () -> Unit, onShare: () -> Unit, onRemove: () -> Unit,
     onColor: (() -> Unit)? = null,
+    onStatus: () -> Unit = {},
 ) {
     val short = LocalWindowLayout.current.short
     Column(
@@ -1542,6 +1564,8 @@ private fun SelectionBar(
             )
             // One colour for every selected cartridge (issue 1146).
             if (onColor != null) RoundIconButton(Icons.Palette, stringResource(R.string.library_color_selected), onColor)
+            // One play status for every selected game (issue 1177).
+            RoundIconButton(Icons.Trophy, stringResource(R.string.status_set_selected), onStatus)
             RoundIconButton(Icons.Trash, stringResource(R.string.library_remove_selected), onRemove, tint = Oe.Danger, background = Oe.DangerBg)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Oe.Border))
@@ -2379,7 +2403,9 @@ private fun ModalPadButtons() {
 /** A game's options from the list (Y): what the detail's three-dot menu offers, for the focused game. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GameOptionsSheet(rom: Rom, onDismiss: () -> Unit, onShare: () -> Unit, onRemove: () -> Unit) {
+private fun GameOptionsSheet(
+    rom: Rom, onDismiss: () -> Unit, onShare: () -> Unit, onRemove: () -> Unit, status: PlayStatus? = null, onStatus: () -> Unit = {},
+) {
     OeSheet(onDismiss) {
         SheetBarIcons()
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
@@ -2387,6 +2413,10 @@ private fun GameOptionsSheet(rom: Rom, onDismiss: () -> Unit, onShare: () -> Uni
             Text(rom.console.displayName, style = Type.Small, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
             Card {
                 ListRow(stringResource(R.string.detail_share), leading = { Icon(Icons.Share, Oe.AccentText, 20.dp) }, onClick = onShare)
+                ListRow(
+                    stringResource(R.string.metadata_field_status), stringResource(status?.let { playStatusLabel(it) } ?: R.string.status_none),
+                    divider = true, leading = { Icon(Icons.Trophy, Oe.AccentText, 20.dp) }, onClick = onStatus,
+                )
                 ListRow(stringResource(R.string.detail_remove_from_library), divider = true, onClick = onRemove)
             }
         }

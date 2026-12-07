@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.DEFAULT_COVER_ASPECT
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.MetadataLookup
+import com.openemux.mobile.data.PlayStatus
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.RomIdentity
 import com.openemux.mobile.data.RomNaming
@@ -214,7 +215,7 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
     val scope = rememberCoroutineScope()
     val meta by lib.meta.collectAsState()
     val saved = meta.roms[rom.key]?.info.orEmpty()
-    val edited = GameInfo.FIELDS.filter { it != GameInfo.RATING && it != GameInfo.NOTES }
+    val edited = GameInfo.FIELDS.filter { it !in GameInfo.fieldsOf(GameInfo.Group.PERSONAL) }
     val values = remember(rom.key, saved) { mutableStateMapOf<String, String>().apply { edited.forEach { put(it, saved[it].orEmpty()) } } }
     var hack by remember(rom.key, saved) { mutableStateOf(GameInfo.isRomHack(saved)) }
     var busy by remember { mutableStateOf(false) }
@@ -320,16 +321,30 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
     }
 }
 
-/** The Personal tab: the rating, cleared with its own button, and the notes. */
+/**
+ * The Personal tab: the play status (issue 1177), with RetroAchievements' award offered when it is ahead of the one
+ * the player chose; the rating, cleared with its own button; and the notes.
+ */
 @Composable
 fun PersonalTab(rom: Rom) {
     val lib = LocalActions.current.app.library
     val meta by lib.meta.collectAsState()
-    val saved = meta.roms[rom.key]?.info.orEmpty()
+    val romMeta = meta.roms[rom.key]
+    val saved = romMeta?.info.orEmpty()
     var notes by remember(rom.key, saved[GameInfo.NOTES]) { mutableStateOf(saved[GameInfo.NOTES].orEmpty()) }
     fun set(field: String, value: String) = lib.updateRom(rom.key) { it.copy(info = GameInfo.cleanFields(it.info + (field to value))) }
+    val status = romMeta?.status
+    val offered = PlayStatus.offered(status, romMeta?.statusAuto == true, LocalAchievements.current.award(rom))
     Column {
-        SectionTitle(stringResource(R.string.metadata_field_rating))
+        SectionTitle(stringResource(R.string.metadata_field_status))
+        StatusChoices(status, { lib.setStatus(listOf(rom.key), it) })
+        if (offered != null) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.status_award_offer, stringResource(playStatusLabel(offered))), style = Type.Small, modifier = Modifier.weight(1f))
+                SecondaryButton(stringResource(R.string.status_award_use), { lib.setStatus(listOf(rom.key), offered) }, height = 40.dp, compact = true)
+            }
+        }
+        SectionTitle(stringResource(R.string.metadata_field_rating), Modifier.padding(top = 8.dp))
         Card {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 RatingStars(saved[GameInfo.RATING], { set(GameInfo.RATING, it) }, Modifier.weight(1f))

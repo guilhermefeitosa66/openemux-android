@@ -19,7 +19,9 @@ class StringsLibraryFiltersTest {
     @Test
     fun `every locale translates the sort and facet strings`() {
         val names = listOf("library_sort_heading", "library_sort_added", "library_sort_most_played", "library_sort_unplayed", "library_section_added", "library_section_played",
-            "library_section_unplayed", "library_flag_favorites", "library_flag_saved", "library_flag_missing_art", "library_flag_unplayed", "library_flags_clear", "library_no_match")
+            "library_section_unplayed", "library_flag_favorites", "library_flag_saved", "library_flag_missing_art", "library_flag_unplayed", "library_flags_clear", "library_no_match",
+            // Play status (issue 1177).
+            "library_sort_status", "library_section_status", "library_flag_playing")
         val english = read("values")
         for (name in names) assertTrue("$name missing in English", !english[name].isNullOrBlank())
         for (locale in listOf("de", "es", "fr", "ja", "pt-rBR", "ta", "zh-rCN")) {

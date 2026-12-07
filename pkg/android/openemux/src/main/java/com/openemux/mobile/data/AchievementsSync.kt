@@ -181,13 +181,15 @@ object AchievementsSync {
 
 /**
  * The app's single owner of the cache and the network for the library's achievements: one run at a time, one paced
- * client per account. [state] is the account as it is now; [http] the app's GET.
+ * client per account. [state] is the account as it is now; [http] the app's GET. [onRefreshed] runs after every
+ * refresh that went through, with its ROMs: the library fills in play statuses from the awards there (issue 1177).
  */
 class AchievementsLibrary(
     val cache: AchievementsCache,
     private val state: () -> AchievementsState,
     private val http: HttpGet,
     private val now: () -> Long = System::currentTimeMillis,
+    private val onRefreshed: (List<Rom>) -> Unit = {},
 ) {
     private val mutex = Mutex()
     private var client: Pair<Pair<String, String>, RaWebApi>? = null
@@ -216,6 +218,9 @@ class AchievementsLibrary(
         return RaWebApi(s.username, s.webApiKey, http).also { client = key to it }
     }
 
+    /** The highest award the user holds for the ROM at [path]'s game, or null; null too when the feature is off. */
+    fun award(path: String): String? = if (state().libraryEnabled) cache.awardFor(path) else null
+
     /** The progress of the ROM at [path], or null; null too when the feature is off. */
     fun progress(path: String): RaProgress? = if (state().libraryEnabled) cache.progressFor(path) else null
 
@@ -223,7 +228,7 @@ class AchievementsLibrary(
     suspend fun refresh(roms: List<Rom>, force: Boolean = false): RaWebError? = withContext(Dispatchers.IO) {
         val s = state()
         if (!s.libraryEnabled) return@withContext null
-        mutex.withLock {
+        val error = mutex.withLock {
             _refreshing.value = true
             try {
                 noted(AchievementsSync.runRefresh(cache, clientFor(s), roms, force, now) { account(state()) == account(s) && state().libraryEnabled })
@@ -231,6 +236,8 @@ class AchievementsLibrary(
                 _refreshing.value = false
             }
         }
+        if (error == null) onRefreshed(roms)
+        error
     }
 
     /**

@@ -93,4 +93,20 @@
         <item quantity="one">Modulfarbe für %d Spiel</item>
         <item quantity="other">Modulfarbe für %d Spiele</item>
     </plurals>
+    <!-- Play status (issue 1177) -->
+    <string name="metadata_field_status">Spielstatus</string>
+    <string name="status_none">Kein Status</string>
+    <string name="status_want_to_play">Möchte ich spielen</string>
+    <string name="status_playing">Spiele ich</string>
+    <string name="status_beaten">Durchgespielt</string>
+    <string name="status_completed">Vervollständigt</string>
+    <string name="status_mastered">Gemeistert</string>
+    <string name="status_dropped">Abgebrochen</string>
+    <string name="status_award_offer">RetroAchievements meldet: %1$s.</string>
+    <string name="status_award_use">Übernehmen</string>
+    <string name="status_set_selected">Status festlegen</string>
+    <plurals name="status_selection_title">
+        <item quantity="one">%d Spiel</item>
+        <item quantity="other">%d Spiele</item>
+    </plurals>
 </resources>

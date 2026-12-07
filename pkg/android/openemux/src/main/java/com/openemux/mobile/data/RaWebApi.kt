@@ -24,8 +24,11 @@ data class RaGameTimes(val beat: Long?, val complete: Long?, val master: Long?) 
     val isEmpty: Boolean get() = beat == null && complete == null && master == null
 }
 
-/** The user's standing in one game, from the completion list. */
-data class RaGameProgress(val title: String, val total: Int, val awarded: Int, val awardedHardcore: Int)
+/**
+ * The user's standing in one game, from the completion list. [award] is its `HighestAwardKind` ("beaten-softcore",
+ * "beaten-hardcore", "completed", "mastered"), null for none (issue 1177).
+ */
+data class RaGameProgress(val title: String, val total: Int, val awarded: Int, val awardedHardcore: Int, val award: String? = null)
 
 /** One achievement of a game, with the user's unlock dates ("" when locked). */
 data class RaAchievement(
@@ -177,6 +180,7 @@ class RaWebApi(
                     row.intOf("MaxPossible"),
                     row.intOf("NumAwarded"),
                     row.intOf("NumAwardedHardcore"),
+                    row.stringOf("HighestAwardKind").ifEmpty { null },
                 )
             }
             offset += results.length()

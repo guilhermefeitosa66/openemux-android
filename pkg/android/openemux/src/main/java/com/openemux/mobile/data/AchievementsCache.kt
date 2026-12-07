@@ -157,6 +157,10 @@ class AchievementsCache(private val file: File) {
         changed()
     }
 
+    /** The highest RetroAchievements award the user holds for the ROM at [path]'s game (issue 1177), or null. */
+    @Synchronized
+    fun awardFor(path: String): String? = gameIdFor(path)?.let { games[it]?.award }
+
     /** The progress of the ROM at [path]'s game, or null when it has no set. */
     @Synchronized
     fun progressFor(path: String): RaProgress? {
@@ -247,7 +251,7 @@ class AchievementsCache(private val file: File) {
         json.put("games", JSONObject().apply {
             games.forEach { (id, g) ->
                 put(id.toString(), JSONObject().put("title", g.title).put("total", g.total)
-                    .put("awarded", g.awarded).put("awardedHardcore", g.awardedHardcore))
+                    .put("awarded", g.awarded).put("awardedHardcore", g.awardedHardcore).apply { g.award?.let { put("award", it) } })
             }
         })
         json.put("progressAt", progressAt)
@@ -322,7 +326,7 @@ class AchievementsCache(private val file: File) {
             o.keys().forEach { key ->
                 val id = key.toIntOrNull() ?: return@forEach
                 val g = o.optJSONObject(key) ?: return@forEach
-                games[id] = RaGameProgress(g.stringOf("title"), g.intOf("total"), g.intOf("awarded"), g.intOf("awardedHardcore"))
+                games[id] = RaGameProgress(g.stringOf("title"), g.intOf("total"), g.intOf("awarded"), g.intOf("awardedHardcore"), g.stringOf("award").ifEmpty { null })
             }
         }
         val progressAt = json.optLong("progressAt")
