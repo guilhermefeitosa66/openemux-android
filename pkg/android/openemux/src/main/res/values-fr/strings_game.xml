@@ -205,4 +205,9 @@
     <string name="launch_close">Fermer</string>
     <string name="launch_no_log">Aucun journal n\'a été écrit.</string>
     <string name="game_starting">Démarrage de %1$s</string>
+    <!-- An error nothing caught (hotfix 1.27.1). -->
+    <string name="app_error_title">Un problème est survenu</string>
+    <string name="app_error_body">OpenEmux a rencontré une erreur et a arrêté ce qu\'il faisait. L\'erreur a été enregistrée dans le journal de l\'app.</string>
+    <string name="app_error_crashed_body">OpenEmux s\'est fermé à cause d\'une erreur la dernière fois. L\'erreur a été enregistrée dans le journal de l\'app.</string>
+    <string name="app_error_back">Retour à la bibliothèque</string>
 </resources>

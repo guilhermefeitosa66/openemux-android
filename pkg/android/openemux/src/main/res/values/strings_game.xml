@@ -204,4 +204,9 @@
     <string name="launch_close">Close</string>
     <string name="launch_no_log">No log was written.</string>
     <string name="game_starting">Starting %1$s</string>
+    <!-- An error nothing caught (hotfix 1.27.1). -->
+    <string name="app_error_title">Something went wrong</string>
+    <string name="app_error_body">OpenEmux ran into an error and stopped what it was doing. The error was saved to the app\'s log.</string>
+    <string name="app_error_crashed_body">OpenEmux closed because of an error last time. The error was saved to the app\'s log.</string>
+    <string name="app_error_back">Back to the library</string>
 </resources>

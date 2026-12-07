@@ -99,6 +99,7 @@ import com.openemux.mobile.ui.share.TransferChip
 import com.openemux.mobile.ui.share.rememberTransferSurface
 import com.openemux.mobile.ui.share.ShareScreen
 import com.openemux.mobile.ui.share.WhatToSendScreen
+import com.openemux.mobile.AppErrors
 import com.openemux.mobile.OpenEmuxApp
 import com.openemux.mobile.findActivity
 import com.openemux.mobile.data.Rom
@@ -451,6 +452,15 @@ fun OpenEmuxRoot() {
                         onRetry = { rom, resume, slot -> problem = null; start(rom, resume, slot, checkBios = true) },
                     )
                 }
+                // An error nothing caught (hotfix 1.27.1): shown over the screen it happened on; closing it goes back to
+                // the library, the one screen sure to work.
+                val appError by AppErrors.current.collectAsState()
+                appError?.let { report ->
+                    AppErrorSheet(report) {
+                        AppErrors.dismiss()
+                        nav.navigateTab(Routes.SHELF)
+                    }
+                }
                 // Share nearby: an incoming offer over whatever is open, a link to an address, an expired offer's toast.
                 IncomingOfferSheet()
                 ShareLinks()
@@ -692,6 +702,22 @@ private fun LaunchProblemSheet(
                     SecondaryButton(stringResource(R.string.launch_close), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
                 }
             }
+        }
+    }
+}
+
+/** An error nothing caught, or the one that closed the app last time ([AppErrors]). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun AppErrorSheet(report: AppErrors.Report, onClose: () -> Unit) {
+    var details by rememberSaveable { mutableStateOf(false) }
+    OeSheet(onClose) {
+        SheetBarIcons()
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.app_error_title), style = Type.Title.copy(fontSize = 22.sp))
+            Text(stringResource(if (report.crashed) R.string.app_error_crashed_body else R.string.app_error_body), style = Type.Small)
+            ProblemDetails(details, report.summary + "\n\n" + report.trace) { details = it }
+            PrimaryButton(stringResource(R.string.app_error_back), onClose, Modifier.fillMaxWidth().padding(top = 8.dp).gamepadFocus(corner = 26.dp))
         }
     }
 }
