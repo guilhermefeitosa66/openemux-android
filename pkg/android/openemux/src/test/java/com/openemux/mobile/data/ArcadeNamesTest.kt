@@ -63,6 +63,10 @@ class ArcadeNamesTest {
         // A zip of that name holding a Game Boy game is the Game Boy's; one of chips and generic files is arcade.
         assertTrue(holdsConsoleGame(listOf("gb")))
         assertFalse(holdsConsoleGame(listOf("bin", "rom", "u1", "zip")))
+        // A lone generic file a console takes is a dump ("sonic.zip" with "sonic.bin"); a lone chip is not.
+        assertTrue(holdsConsoleGame(listOf("bin")))
+        assertFalse(holdsConsoleGame(listOf("u1")))
+        assertFalse(holdsConsoleGame(listOf("zip")))
     }
 
     @Test fun theShippedListIsReadableAndKnowsTheClassics() {

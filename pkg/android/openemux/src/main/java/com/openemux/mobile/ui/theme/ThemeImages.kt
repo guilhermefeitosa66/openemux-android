@@ -91,7 +91,7 @@ fun ThemeBackdrop(
         val h = constraints.maxHeight.takeIf { constraints.hasBoundedHeight }?.toFloat() ?: 0f
         // The shape is what matters, not the size: rounded so a few pixels of change never pick again.
         val shape = if (w > 0f && h > 0f) Math.round(w / h * 20f) else 0
-        val file = remember(image?.path, folder, shape) {
+        val file = remember(image?.path, folder, shape, shown) {
             if (image != null && folder != null && shown) {
                 val path = if (image.fit == ThemeFit.TILE) image.path else BackgroundShapes.pick(image.path, w, h) { File(folder, it).isFile }
                 File(folder, path)

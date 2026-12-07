@@ -221,7 +221,9 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
     var looking by remember { mutableStateOf(false) }
     var message by remember(rom.key) { mutableStateOf<Int?>(null) }
     values[GameInfo.ROM_HACK] = if (hack) "1" else ""
-    val changes = edited.mapNotNull { f -> GameInfo.cleanValue(f, values[f]).takeIf { it != saved[f].orEmpty() }?.let { f to it } }.toMap()
+    // With the switch off the hack fields are cleared on save, or they would turn it back on (isRomHack reads them).
+    fun formValue(f: String) = if (!hack && f in GameInfo.HACK_FIELDS) "" else values[f]
+    val changes = edited.mapNotNull { f -> GameInfo.cleanValue(f, formValue(f)).takeIf { it != saved[f].orEmpty() }?.let { f to it } }.toMap()
 
     fun save() {
         if (busy || changes.isEmpty()) return

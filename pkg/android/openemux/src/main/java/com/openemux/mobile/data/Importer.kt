@@ -80,9 +80,13 @@ private val DISC_SHEETS = setOf("cue", "chd", "pbp", "iso", "cso", "rvz", "gcm",
 
 private val ARCHIVES = setOf("zip", "7z")
 
-/** Whether a zip holding files of these [extensions] holds another console's game: a file only that console takes. */
+/**
+ * Whether a zip holding files of these [extensions] holds another console's game: a file only that console takes, or
+ * a single file a console takes ("sonic.zip" with only "sonic.bin" is a dump; an arcade set is many ROM chips).
+ */
 fun holdsConsoleGame(extensions: List<String>): Boolean =
-    extensions.any { it !in RomIntake.GENERIC && it !in ARCHIVES && Console.forExtension(it).any { c -> c != Console.ARCADE } }
+    extensions.any { it !in RomIntake.GENERIC && it !in ARCHIVES && Console.forExtension(it).any { c -> c != Console.ARCADE } } ||
+        extensions.singleOrNull()?.let { it !in ARCHIVES && Console.forExtension(it).any { c -> c != Console.ARCADE } } == true
 
 /** Whether [name] is an arcade ROM set: a `.zip` the list knows by name, or any `.7z` (only Arcade takes those). */
 fun isArcadeArchive(name: String): Boolean = when (RomIntake.extensionOf(name)) {
@@ -157,7 +161,12 @@ class Importer(private val context: Context, private val library: Library) {
     }
 
     /** The extensions of a zip's files, lower-case; empty when it cannot be read. */
-    private fun zipExtensions(picked: Picked): List<String> = runCatching {
+    private fun zipExtensions(picked: Picked): List<String> = zipCache.getOrPut(picked.uri) { readZipExtensions(picked) }
+
+    /** Zip listings of the batch being read: [key] and [isArcadeSet] ask for the same zip more than once. */
+    private val zipCache = java.util.concurrent.ConcurrentHashMap<Uri, List<String>>()
+
+    private fun readZipExtensions(picked: Picked): List<String> = runCatching {
         resolver.openInputStream(picked.uri)?.use { input ->
             ZipInputStream(input).use { zip ->
                 generateSequence { zip.nextEntry }.filter { !it.isDirectory }.map { RomIntake.extensionOf(it.name) }.toList()

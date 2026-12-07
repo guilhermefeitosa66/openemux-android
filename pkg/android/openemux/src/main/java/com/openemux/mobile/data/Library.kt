@@ -263,7 +263,7 @@ class Library(
                 .map { Rom("${console.id}/${it.name}", console, it, romTitle(console, it.name)) }
         }
         _roms.value = titled(found)
-        saveIndex(found)
+        saveIndex(_roms.value)
         _revision.value++
         return true
     }
