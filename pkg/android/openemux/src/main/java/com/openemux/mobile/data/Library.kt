@@ -37,6 +37,8 @@ class Paths(val base: File, val internal: File) {
     val engineAssets = File(internal, "retroarch-assets")
     val launch = File(internal, "launch")
     val meta = File(internal, "meta.json")
+    /** The free cartridge colours applied so far (issue 1146). */
+    val cartColors = File(internal, "cart_colors.json")
     /** Every game's cheats (issue 1043). */
     val cheats = File(internal, "cheats.json")
     val index = File(internal, "library.index")
@@ -92,6 +94,8 @@ data class ConsoleSettings(
     val custom: String? = null,
     /** Whether the touch pad's anchor mode is on for the console's games (issue 841). */
     val anchor: Boolean = false,
+    /** Core options the console's settings set ([ConsoleOptions], issue 1146): option key to value. */
+    val options: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("core", core)
@@ -100,6 +104,7 @@ data class ConsoleSettings(
         put("skin", skin)
         custom?.let { put("custom", it) }
         if (anchor) put("anchor", true)
+        if (options.isNotEmpty()) put("options", JSONObject(options as Map<*, *>))
     }
 
     companion object {
@@ -109,6 +114,7 @@ data class ConsoleSettings(
             c.optString("skin").ifEmpty { SkinVariant.CONSOLE.id },
             c.optString("custom").ifEmpty { null },
             c.optBoolean("anchor", false),
+            c.optJSONObject("options")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } }.orEmpty(),
         )
     }
 }
@@ -144,6 +150,9 @@ fun Meta.renamedRom(oldKey: String, newKey: String): Meta {
 
 /** A cue sheet's FILE line: quoted or bare name. */
 internal val CUE_FILE = Regex("""(?im)^\s*FILE\s+(?:"([^"]+)"|(\S+))""")
+
+/** Whether a file in [console]'s folder is a game: Arcade's BIOS sets sit next to the games but are not (issue 1146). */
+fun isGame(console: Console, name: String): Boolean = !(console == Console.ARCADE && ArcadeNames.isBios(name))
 
 /** Clean title from a No-Intro style file name: tags and extension go. */
 fun titleFromFileName(name: String): String {
@@ -250,11 +259,11 @@ class Library(
             // A disc's track files belong to its .cue, as in the desktop scanner.
             val tracks = files.filter { it.extension.equals("cue", ignoreCase = true) }.flatMap(::cueTracksOf).toSet()
             files
-                .filter { it.extension.lowercase() in console.extensions && it.name !in tracks }
-                .map { Rom("${console.id}/${it.name}", console, it, titleFromFileName(it.name)) }
-        }.sortedWith(ROM_ORDER)
-        _roms.value = found
-        saveIndex(found)
+                .filter { it.extension.lowercase() in console.extensions && it.name !in tracks && isGame(console, it.name) }
+                .map { Rom("${console.id}/${it.name}", console, it, romTitle(console, it.name)) }
+        }
+        _roms.value = titled(found)
+        saveIndex(_roms.value)
         _revision.value++
         return true
     }
@@ -345,8 +354,23 @@ class Library(
     // writes from the main one: every read-modify-write of the meta is serialised.
     @Synchronized
     fun updateRom(key: String, change: (RomMeta) -> RomMeta) {
+        val before = _meta.value.roms[key]?.info?.get(GameInfo.TITLE)
         _meta.update { it.copy(roms = it.roms + (key to change(it.roms[key] ?: RomMeta()))) }
+        // A display title given or cleared (issue 1146): the library shows and sorts by it.
+        if (_meta.value.roms[key]?.info?.get(GameInfo.TITLE) != before) _roms.update { titled(it) }
         saveMeta()
+    }
+
+    /**
+     * [list] with each game's display title (issue 1146, the desktop's issue 1082): the one the player gave it, else
+     * the name of its file. The file is never renamed for it. In the library's order.
+     */
+    private fun titled(list: List<Rom>): List<Rom> {
+        val roms = _meta.value.roms
+        return list.map { rom ->
+            val title = roms[rom.key]?.info?.get(GameInfo.TITLE) ?: romTitle(rom.console, rom.file.name)
+            if (title == rom.title) rom else rom.copy(title = title)
+        }.sortedWith(ROM_ORDER)
     }
 
     /**
@@ -523,8 +547,8 @@ class Library(
     @Synchronized
     fun renamed(old: Rom, new: Rom) {
         // Both in memory before either write, so a write that throws leaves them consistent and the rename can be undone.
-        _roms.update { list -> (list.filterNot { it.key == old.key || it.key == new.key } + new).sortedWith(ROM_ORDER) }
         _meta.update { it.renamedRom(old.key, new.key) }
+        _roms.update { list -> titled(list.filterNot { it.key == old.key || it.key == new.key } + new) }
         _revision.value++
         saveIndex(_roms.value)
         writeMeta()
@@ -540,7 +564,7 @@ class Library(
         // knows) proves nothing about the files: let the scan decide, not the empty state.
         if (roms.isEmpty() && text.lines().drop(1).any { it.isNotBlank() }) return
         indexed = roms.map { it.key }
-        _roms.value = roms
+        _roms.value = titled(roms)
         _loaded.value = true
     }
 

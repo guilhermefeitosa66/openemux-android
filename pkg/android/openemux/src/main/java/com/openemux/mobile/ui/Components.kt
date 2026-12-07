@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -197,6 +198,8 @@ object Icons {
     const val TouchControls = "M8.5 2.5h7a2.5 2.5 0 0 1 2.5 2.5v14a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19V5a2.5 2.5 0 0 1 2.5-2.5zM12 8.5v5M9.5 11h5"
     /** A skin: a gamepad's outline, its D-pad and two buttons. */
     const val Skin = "M7.5 7h9a4.5 4.5 0 0 1 0 9c-1.4 0-2.2-.6-3-1.6h-3c-.8 1-1.6 1.6-3 1.6a4.5 4.5 0 0 1 0-9zM7.5 9.8v3.4M5.8 11.5h3.4M15.6 10.6h.01M17.4 12.4h.01"
+    /** A painter's palette: the cartridge colour of the selected games (issue 1146). */
+    const val Palette = "M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.6-4-8.2-9-8.2zM7.5 12h.01M9.5 8h.01M14.5 8h.01M16.5 12h.01"
 
     /**
      * The line of [SaveState] and [LoadState], in 24 units, for a glyph [sizeDp] across (issue 945): 1.8 from 20 dp,
@@ -318,7 +321,17 @@ fun Cartridge(
                 BlankLabel(title)
             }
         }
-        Image(
+        // A free colour (issue 1146): its shell is mixed off the main thread; the plain one shows until it is ready.
+        val custom = if (com.openemux.mobile.data.CartColors.isCustom(color)) {
+            produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, console, color) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    runCatching { CartArt.customFrame(context, console, color)?.asImageBitmap() }.getOrNull()
+                }
+            }.value
+        } else null
+        if (custom != null) {
+            Image(custom, contentDescription = title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        } else Image(
             painterResource(frame),
             contentDescription = title,
             modifier = Modifier.fillMaxSize().let { if (shadow) it else it },
@@ -328,7 +341,7 @@ fun Cartridge(
 }
 
 @Composable
-private fun BoxTitle(title: String, console: Console) {
+internal fun BoxTitle(title: String, console: Console) {
     Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(console.short, style = Type.Tag.copy(color = Oe.Faint))
         Text(

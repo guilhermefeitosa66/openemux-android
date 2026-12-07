@@ -123,4 +123,12 @@
     <string name="theme_ready_hint">只读。复制一个即可自行修改。</string>
     <string name="theme_duplicate_named">复制 %1$s</string>
     <string name="theme_key_console_list_bg">主机列表</string>
+    <string name="theme_slot_light">浅色主题</string>
+    <string name="theme_slot_light_desc">手机处于浅色模式时显示</string>
+    <string name="theme_slot_dark">深色主题</string>
+    <string name="theme_slot_dark_desc">手机处于深色模式时显示</string>
+    <string name="theme_background_section">背景</string>
+    <string name="theme_background_picture">背景图片</string>
+    <string name="theme_background_picture_desc">游戏库后方的主题图片</string>
+    <string name="theme_background_strength">强度</string>
 </resources>

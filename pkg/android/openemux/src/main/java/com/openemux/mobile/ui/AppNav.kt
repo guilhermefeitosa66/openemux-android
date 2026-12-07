@@ -141,8 +141,10 @@ object Routes {
     const val SETTINGS = "settings"
     const val CONSOLE = "settings/{console}"
     const val BIOS = "bios"
-    const val ACHIEVEMENTS = "achievements"
+    const val ACCOUNTS = "accounts"
     const val BACKUP = "backup"
+    const val SAVE_STATES = "captures/states"
+    const val SCREENSHOTS = "captures/screenshots"
     const val CONTROLLERS = "controllers"
     const val ABOUT = "about"
     const val LICENSES = "about/licenses"
@@ -396,8 +398,10 @@ fun OpenEmuxRoot() {
                         composable("${Routes.BIOS}?console={console}", listOf(navArgument("console") { defaultValue = "" })) {
                             RememberRowFocus { BiosScreen(console = it.arguments?.getString("console")?.takeIf(String::isNotEmpty)) }
                         }
-                        composable(Routes.ACHIEVEMENTS) { RememberRowFocus { AchievementsScreen() } }
+                        composable(Routes.ACCOUNTS) { RememberRowFocus { AccountsScreen() } }
                         composable(Routes.BACKUP) { RememberRowFocus { BackupScreen() } }
+                        composable(Routes.SAVE_STATES) { RememberRowFocus { CapturesScreen(screenshots = false) } }
+                        composable(Routes.SCREENSHOTS) { RememberRowFocus { CapturesScreen(screenshots = true) } }
                         composable(Routes.CONTROLLERS) { RememberRowFocus { ControllersScreen() } }
                         composable(Routes.ABOUT) { RememberRowFocus { AboutScreen() } }
                         composable(Routes.LICENSES) { RememberRowFocus { LicensesScreen() } }

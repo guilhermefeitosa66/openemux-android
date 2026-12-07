@@ -88,6 +88,9 @@ internal fun toggleTableField(current: List<String>, field: String): List<String
 /** A metadata field's name, as the form and the table show it. */
 @StringRes
 internal fun gameInfoLabel(field: String): Int = when (field) {
+    GameInfo.TITLE -> R.string.metadata_field_title
+    GameInfo.RATING -> R.string.metadata_field_rating
+    GameInfo.ROM_HACK -> R.string.metadata_field_rom_hack
     "subtitle" -> R.string.metadata_field_subtitle
     "genre" -> R.string.metadata_field_genre
     "series" -> R.string.metadata_field_series
@@ -110,10 +113,11 @@ internal fun gameInfoLabel(field: String): Int = when (field) {
 /** A form section's heading. */
 @StringRes
 internal fun gameInfoSection(group: GameInfo.Group): Int = when (group) {
+    GameInfo.Group.TITLE -> R.string.metadata_section_title
     GameInfo.Group.GAME -> R.string.metadata_section_game
     GameInfo.Group.RELEASE -> R.string.metadata_section_release
     GameInfo.Group.HACK -> R.string.metadata_section_hack
-    GameInfo.Group.NOTES -> R.string.metadata_section_notes
+    GameInfo.Group.PERSONAL -> R.string.metadata_section_personal
 }
 
 /** The Table view's chosen fields as one stable value, so a game's row recomposes only when they change. */
@@ -122,4 +126,5 @@ internal data class TableFields(val keys: List<String>)
 
 /** What a row shows for [field] of a game with [info]: its value, or a dash so every row keeps its lines. */
 internal fun tableValue(info: Map<String, String>, field: String, achievements: String? = null): String =
-    (if (field == ACHIEVEMENTS_FIELD) achievements else info[field])?.takeIf { it.isNotBlank() } ?: "—"
+    (if (field == ACHIEVEMENTS_FIELD) achievements else if (field == GameInfo.RATING) GameInfo.stars(info[field]) else info[field])
+        ?.takeIf { it.isNotBlank() } ?: "—"

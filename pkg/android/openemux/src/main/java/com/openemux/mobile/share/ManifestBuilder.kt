@@ -1,7 +1,7 @@
 package com.openemux.mobile.share
 
 import android.util.Log
-import com.openemux.mobile.data.CART_COLORS
+import com.openemux.mobile.data.CartColors
 import com.openemux.mobile.data.Covers
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.Rom
@@ -130,7 +130,8 @@ class ManifestBuilder(
         // What the player knows about the game (issue 1028), as the desktop sends it: only the fields with a value.
         if (GameInfo.cleanFields(meta.info).isNotEmpty()) json.put("info", GameInfo.toJson(meta.info))
         if (meta.favorite) json.put("favorite", true)
-        meta.color?.takeIf { color -> color != "default" && CART_COLORS.any { it.id == color } }?.let { json.put("cartridge_color", it) }
+        // A named shell or a free colour (issue 1146): the desktop takes both.
+        CartColors.shareable(meta.color)?.let { json.put("cartridge_color", it) }
         meta.core?.let { id -> rom.console.cores.firstOrNull { it.id == id } }
             ?.let { cores.identityOf(it).corename }?.takeIf { it.isNotEmpty() }?.let { json.put("core", it) }
         meta.shader?.takeIf { shader -> SHADERS.any { it.id == shader } }?.let { json.put("shader", it) }

@@ -125,6 +125,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -894,6 +895,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
     }
     // Selection mode (issue #585): it only ever holds games on screen, so a hidden one is never removed.
     var selection by remember { mutableStateOf(RomSelection()) }
+    var colorSelection by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
     val visibleKeys = remember(list) { list.map { it.key } }
     LaunchedEffect(visibleKeys) { selection = selection.retain(visibleKeys) }
@@ -962,6 +964,18 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
             start = { selection = selection.clear() },
         )
     }
+    if (colorSelection) {
+        val carts = list.filter { it.key in selection && it.console.frame != null }
+        val first = carts.firstOrNull()
+        if (first == null) colorSelection = false else {
+            ModalPadButtons()
+            CartColorSheet(
+                first.console, lib.effectiveColor(first), pluralStringResource(R.plurals.cart_color_selection_title, carts.size, carts.size), null, first,
+                onPick = { id -> carts.forEach { rom -> lib.updateRom(rom.key) { it.copy(color = id) } } },
+                onDefault = { carts.forEach { rom -> lib.updateRom(rom.key) { it.copy(color = null) } }; colorSelection = false },
+            ) { colorSelection = false }
+        }
+    }
     if (confirmRemove) {
         // The dialog is modal for the gamepad too: X, Start, L1/R1 and Select would otherwise
         // reach the selection (or the filter) behind it and change which games get removed.
@@ -1020,6 +1034,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                 onSelectAll = { selection = selection.selectAll(visibleKeys) },
                 onShare = ::shareSelection,
                 onRemove = { if (selection.count(visibleKeys) > 0) confirmRemove = true },
+                onColor = if (list.any { it.key in selection && it.console.frame != null }) ({ colorSelection = true }) else null,
             )
         }
     }
@@ -1491,7 +1506,10 @@ private fun CheckCircle(picked: Boolean, outline: Color, modifier: Modifier = Mo
 
 /** The contextual bar over the top of the library while selecting. */
 @Composable
-private fun SelectionBar(count: Int, allSelected: Boolean, onClose: () -> Unit, onSelectAll: () -> Unit, onShare: () -> Unit, onRemove: () -> Unit) {
+private fun SelectionBar(
+    count: Int, allSelected: Boolean, onClose: () -> Unit, onSelectAll: () -> Unit, onShare: () -> Unit, onRemove: () -> Unit,
+    onColor: (() -> Unit)? = null,
+) {
     val short = LocalWindowLayout.current.short
     Column(
         Modifier.fillMaxWidth().background(Oe.Surface)
@@ -1522,6 +1540,8 @@ private fun SelectionBar(count: Int, allSelected: Boolean, onClose: () -> Unit, 
                 Icons.Share, countString(R.plurals.library_share_selection, count, count), onShare,
                 tint = Oe.AccentOnSoft, background = Oe.AccentSoft,
             )
+            // One colour for every selected cartridge (issue 1146).
+            if (onColor != null) RoundIconButton(Icons.Palette, stringResource(R.string.library_color_selected), onColor)
             RoundIconButton(Icons.Trash, stringResource(R.string.library_remove_selected), onRemove, tint = Oe.Danger, background = Oe.DangerBg)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Oe.Border))

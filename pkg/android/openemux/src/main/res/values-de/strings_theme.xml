@@ -123,4 +123,12 @@
     <string name="theme_ready_hint">Nur lesbar. Dupliziere eins, um es anzupassen.</string>
     <string name="theme_duplicate_named">%1$s duplizieren</string>
     <string name="theme_key_console_list_bg">Konsolenliste</string>
+    <string name="theme_slot_light">Helles Design</string>
+    <string name="theme_slot_light_desc">Wird angezeigt, wenn das Telefon im hellen Modus ist</string>
+    <string name="theme_slot_dark">Dunkles Design</string>
+    <string name="theme_slot_dark_desc">Wird angezeigt, wenn das Telefon im dunklen Modus ist</string>
+    <string name="theme_background_section">Hintergrund</string>
+    <string name="theme_background_picture">Hintergrundbild</string>
+    <string name="theme_background_picture_desc">Das Bild des Designs hinter der Bibliothek</string>
+    <string name="theme_background_strength">Stärke</string>
 </resources>

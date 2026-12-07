@@ -158,7 +158,6 @@
 
     <!-- RetroAchievements -->
     <string name="ra_title" translatable="false">RetroAchievements</string>
-    <string name="settings_section_achievements">Achievements</string>
     <string name="ra_not_signed_in">Not signed in</string>
     <string name="ra_signed_in_as">Signed in as %1$s</string>
     <string name="ra_signed_in_tracking_off">Signed in as %1$s · tracking off</string>
@@ -372,4 +371,34 @@
     <string name="settings_setup_later">Later</string>
     <string name="settings_setup_background_note">Keep using the app meanwhile: the download goes on in the background.</string>
     <string name="settings_setup_missing">%1$d emulators still to download.</string>
+    <string name="console_option_gb_colors">Colors</string>
+    <string name="console_option_gb_colors_desc">Original Game Boy games in color. With Gambatte only.</string>
+    <string name="console_option_gb_colors_off">Off</string>
+    <string name="console_option_gb_colors_auto">Automatic</string>
+    <string name="console_option_gb_colors_gbc">Game Boy Color</string>
+    <string name="console_option_gb_colors_sgb">Super Game Boy</string>
+    <string name="console_option_dc_threaded">Threaded rendering</string>
+    <string name="console_option_dc_threaded_desc">Faster. Turn off for more reliable save states.</string>
+    <string name="console_option_on">On</string>
+    <string name="console_option_off">Off</string>
+    <string name="console_core_on_request_desc">%1$s plays arcade ROM sets (.zip). It isn\'t part of OpenEmux: it\'s downloaded from the libretro buildbot only when you choose it. Its license allows non-commercial use only.</string>
+    <string name="console_core_download">Download %1$s</string>
+    <string name="console_core_downloading">Downloading %1$s… %2$d%%</string>
+    <string name="settings_section_accounts">Accounts</string>
+    <string name="accounts_title">Accounts</string>
+    <string name="accounts_ss_not_signed_in">Not signed in: lookups use the app\'s shared account</string>
+    <string name="captures_states">Save States</string>
+    <string name="captures_states_desc">Every game\'s states, newest first</string>
+    <string name="captures_screenshots">Screenshots</string>
+    <string name="captures_screenshots_desc">The pictures you took in game</string>
+    <string name="captures_no_states">No save states yet. Save one from a game\'s pause menu.</string>
+    <string name="captures_no_screenshots">No screenshots yet. Take one from a game\'s pause menu.</string>
+    <string name="captures_other_games">Other games</string>
+    <string name="captures_play_state">Play from this state</string>
+    <string name="captures_game_details">Game details</string>
+    <string name="captures_share">Share</string>
+    <string name="captures_share_failed">Couldn\'t share the screenshot.</string>
+    <string name="captures_delete_screenshot">Delete screenshot</string>
+    <string name="captures_delete_screenshot_title">Delete this screenshot?</string>
+    <string name="captures_delete_screenshot_body">It\'s removed from the device. This can\'t be undone.</string>
 </resources>

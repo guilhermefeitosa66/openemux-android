@@ -26,6 +26,7 @@ import com.openemux.mobile.data.AchievementsStore
 import com.openemux.mobile.data.BiosDef
 import com.openemux.mobile.data.Cheats
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.ConsoleOptions
 import com.openemux.mobile.data.Covers
 import com.openemux.mobile.data.Labels
 import com.openemux.mobile.data.Library
@@ -70,6 +71,7 @@ import java.io.InputStream
 
 /** Composes the cartridge art the way the desktop does: label under the frame. */
 object CartArt {
+    private const val CUSTOM_FRAMES_KEPT = 12
     /** The frame drawable per console and colour, looked up by name once (issue 918): a tile never asks the resources again. */
     private val frames = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
@@ -84,6 +86,41 @@ object CartArt {
             res.getIdentifier(name, "drawable", context.packageName)
         }
     }
+
+    /** Free-colour shells made so far (issue 1146): a few, as a library shows the same colours over and over. */
+    private val customFrames = android.util.LruCache<String, Bitmap>(CUSTOM_FRAMES_KEPT)
+
+    /**
+     * The console's shell in the free colour [hex], mixed from its black and white shells (the desktop's mix_shell);
+     * null for a named colour, or a console without both shells. Off the main thread: it reads two images.
+     */
+    fun customFrame(context: Context, console: Console, hex: String): Bitmap? {
+        val name = console.frame?.name ?: return null
+        if (!com.openemux.mobile.data.CartColors.isCustom(hex)) return null
+        val key = "$name/$hex"
+        customFrames.get(key)?.let { return it }
+        val plain = frameRes(context, console, "default")
+        val blackRes = frameRes(context, console, "black")
+        val whiteRes = frameRes(context, console, "white")
+        if (plain == 0 || blackRes == plain || whiteRes == plain) return null
+        val dark = (ResourcesCompat.getDrawable(context.resources, blackRes, null) as? BitmapDrawable)?.bitmap ?: return null
+        val light = (ResourcesCompat.getDrawable(context.resources, whiteRes, null) as? BitmapDrawable)?.bitmap ?: return null
+        if (dark.width != light.width || dark.height != light.height) return null
+        val w = dark.width
+        val h = dark.height
+        val a = IntArray(w * h).also { dark.getPixels(it, 0, w, 0, 0, w, h) }
+        val b = IntArray(w * h).also { light.getPixels(it, 0, w, 0, 0, w, h) }
+        val k = com.openemux.mobile.data.CartColors.mixFactors(hex)
+        for (i in a.indices) a[i] = com.openemux.mobile.data.CartColors.mix(a[i], b[i], k)
+        val out = Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888)
+        customFrames.put(key, out)
+        return out
+    }
+
+    /** The shell to draw for [colorId]: a free colour's mix, else the named shell (the default one when unknown). */
+    fun frameBitmap(context: Context, console: Console, colorId: String): Bitmap =
+        customFrame(context, console, colorId)
+            ?: (ResourcesCompat.getDrawable(context.resources, frameRes(context, console, colorId), null) as BitmapDrawable).bitmap
 
     fun loadLabel(file: File?): Bitmap? = file?.let { BitmapFactory.decodeFile(it.path) }
 
@@ -102,7 +139,7 @@ object CartArt {
     }
 
     fun compose(context: Context, console: Console, colorId: String, label: Bitmap?, title: String): Bitmap {
-        val frame = (ResourcesCompat.getDrawable(context.resources, frameRes(context, console, colorId), null) as BitmapDrawable).bitmap
+        val frame = frameBitmap(context, console, colorId)
         val out = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val l = console.frame!!.label
@@ -357,7 +394,9 @@ class GameLauncher(
                     // The skin opens on the saved layout of the orientation the game starts in (the engine turns to the
                     // landscape page at once), so the first frame is drawn right; the activity follows the overlay from there.
                     (ndsLayouts?.let { "desmume_screens_layout = \"${ndsLaunchLayout(it, landscape).value}\"\n" } ?: "") +
-                    (if (rom.console == Console.NDS && drawn.packaged && ndsLayouts == null) "desmume_screens_layout = \"$PACKAGE_NDS_LAYOUT\"\n" else "")
+                    (if (rom.console == Console.NDS && drawn.packaged && ndsLayouts == null) "desmume_screens_layout = \"$PACKAGE_NDS_LAYOUT\"\n" else "") +
+                    // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
+                    ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options)
             )
 
             listOf(paths.states(rom.console), paths.saves(rom.console), paths.system, paths.screenshots, paths.playtime)

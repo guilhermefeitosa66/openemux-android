@@ -71,8 +71,8 @@
     <string name="artwork_saving">正在保存…</string>
     <string name="artwork_msg_offline">没有网络连接。请检查网络后重新搜索。</string>
     <string name="artwork_msg_refused">ScreenScraper 拒绝了请求。账号信息可能有误。</string>
-    <string name="artwork_msg_no_credentials">ScreenScraper 需要账号，而此版本没有内置账号。请在 设置 › 封面图来源 中添加。</string>
-    <string name="artwork_msg_quota">此应用今天的 ScreenScraper 配额已用完。请明天再试，或在 设置 › 封面图来源 中添加你自己的账号。</string>
+    <string name="artwork_msg_no_credentials">ScreenScraper 需要账号，而此版本没有内置账号。请在 设置 › 账号 中添加。</string>
+    <string name="artwork_msg_quota">此应用今天的 ScreenScraper 配额已用完。请明天再试，或在 设置 › 账号 中添加你自己的账号。</string>
     <string name="artwork_msg_ss_unreachable">无法连接 ScreenScraper。请稍后再试。</string>
     <string name="artwork_msg_save_failed">无法保存图片。没有做任何更改。</string>
     <string name="artwork_msg_not_image">该文件不是 PNG、JPEG 或 WebP 图片。</string>

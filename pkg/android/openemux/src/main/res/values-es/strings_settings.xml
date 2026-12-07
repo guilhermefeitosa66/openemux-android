@@ -166,7 +166,6 @@
     <string name="settings_setup_source">Los archivos vienen del buildbot oficial de libretro.</string>
 
     <!-- RetroAchievements -->
-    <string name="settings_section_achievements">Logros</string>
     <string name="ra_not_signed_in">Sin iniciar sesión</string>
     <string name="ra_signed_in_as">Sesión iniciada como %1$s</string>
     <string name="ra_signed_in_tracking_off">Sesión iniciada como %1$s · seguimiento desactivado</string>
@@ -383,4 +382,34 @@
     <string name="settings_setup_later">Más tarde</string>
     <string name="settings_setup_background_note">Puedes seguir usando la app: la descarga continúa en segundo plano.</string>
     <string name="settings_setup_missing">Faltan %1$d emuladores por descargar.</string>
+    <string name="console_option_gb_colors">Colores</string>
+    <string name="console_option_gb_colors_desc">Juegos de Game Boy original en color. Solo con Gambatte.</string>
+    <string name="console_option_gb_colors_off">Desactivado</string>
+    <string name="console_option_gb_colors_auto">Automático</string>
+    <string name="console_option_gb_colors_gbc">Game Boy Color</string>
+    <string name="console_option_gb_colors_sgb">Super Game Boy</string>
+    <string name="console_option_dc_threaded">Renderizado en hilos</string>
+    <string name="console_option_dc_threaded_desc">Más rápido. Desactívalo para estados guardados más fiables.</string>
+    <string name="console_option_on">Activado</string>
+    <string name="console_option_off">Desactivado</string>
+    <string name="console_core_on_request_desc">%1$s ejecuta conjuntos de ROM de arcade (.zip). No forma parte de OpenEmux: se descarga del buildbot de libretro solo cuando lo eliges. Su licencia solo permite el uso no comercial.</string>
+    <string name="console_core_download">Descargar %1$s</string>
+    <string name="console_core_downloading">Descargando %1$s… %2$d%%</string>
+    <string name="settings_section_accounts">Cuentas</string>
+    <string name="accounts_title">Cuentas</string>
+    <string name="accounts_ss_not_signed_in">Sin sesión: las búsquedas usan la cuenta compartida de la app</string>
+    <string name="captures_states">Estados guardados</string>
+    <string name="captures_states_desc">Los estados de todos los juegos, los más recientes primero</string>
+    <string name="captures_screenshots">Capturas</string>
+    <string name="captures_screenshots_desc">Las imágenes que tomaste en el juego</string>
+    <string name="captures_no_states">Aún no hay estados guardados. Guarda uno desde el menú de pausa de un juego.</string>
+    <string name="captures_no_screenshots">Aún no hay capturas. Toma una desde el menú de pausa de un juego.</string>
+    <string name="captures_other_games">Otros juegos</string>
+    <string name="captures_play_state">Jugar desde este estado</string>
+    <string name="captures_game_details">Detalles del juego</string>
+    <string name="captures_share">Compartir</string>
+    <string name="captures_share_failed">No se pudo compartir la captura.</string>
+    <string name="captures_delete_screenshot">Eliminar captura</string>
+    <string name="captures_delete_screenshot_title">¿Eliminar esta captura?</string>
+    <string name="captures_delete_screenshot_body">Se elimina del dispositivo. No se puede deshacer.</string>
 </resources>

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Game metadata and the library's Table view (issue 1028). -->
 <resources>
-    <string name="metadata_title">Metadata</string>
     <string name="metadata_section_game">Game</string>
     <string name="metadata_section_release">Release</string>
     <string name="metadata_section_hack">ROM hack</string>
-    <string name="metadata_section_notes">Notes</string>
     <string name="metadata_field_title">Title</string>
     <string name="metadata_field_subtitle">Subtitle</string>
     <string name="metadata_field_genre">Genre</string>
@@ -25,7 +23,6 @@
     <string name="metadata_field_notes">Notes</string>
     <string name="metadata_notes_count">%1$d / %2$d</string>
     <string name="metadata_save">Save</string>
-    <string name="metadata_row_empty">Empty</string>
     <string name="library_view_carts">Cartridges</string>
     <string name="library_view_covers">Covers</string>
     <string name="library_view_table">Table</string>
@@ -34,8 +31,66 @@
     <string name="library_fields_heading">Show in table</string>
     <string name="library_fields_title">Title is always shown</string>
     <string name="library_fields_limit">Up to two at a time</string>
-    <plurals name="metadata_row_fields">
-        <item quantity="one">%d field</item>
-        <item quantity="other">%d fields</item>
+    <string name="metadata_field_rating">Rating</string>
+    <string name="metadata_field_rom_hack">ROM hack</string>
+    <string name="metadata_section_title">Title</string>
+    <string name="metadata_section_personal">Personal</string>
+    <string name="details_tab_summary">Summary</string>
+    <string name="details_tab_info">Info</string>
+    <string name="details_tab_artwork">Artwork</string>
+    <string name="details_tab_file">File</string>
+    <string name="details_tab_personal">Personal</string>
+    <string name="details_lookup_found">Filled the empty fields from ScreenScraper. Save to keep them.</string>
+    <string name="details_lookup_nothing_new">ScreenScraper has nothing for the empty fields.</string>
+    <string name="details_lookup_not_found">ScreenScraper does not know this game.</string>
+    <string name="details_lookup_off">Turn on ScreenScraper in Settings › Artwork providers to look games up.</string>
+    <string name="details_lookup_refused">ScreenScraper refused the request. Check the account in Settings › Accounts.</string>
+    <string name="details_lookup_unreachable">Could not reach ScreenScraper. Try again later.</string>
+    <string name="details_look_up">Look Up</string>
+    <string name="details_looking_up">Looking up…</string>
+    <string name="details_title_note">The title is shown in the library; the file keeps its name.</string>
+    <string name="details_title_empty">Empty: the library shows “%1$s”.</string>
+    <string name="details_rom_hack_note">Author, hack version, base game</string>
+    <string name="details_revert">Revert</string>
+    <string name="details_rename_skipped">Saved. The file kept its name.</string>
+    <string name="details_rating_clear">Clear</string>
+    <string name="details_file_computing">Reading…</string>
+    <string name="details_file_name">File name</string>
+    <string name="details_file_folder">Folder</string>
+    <string name="details_file_size">Size</string>
+    <string name="details_file_name_section">Name</string>
+    <string name="details_rename_from_metadata">Rename from metadata</string>
+    <string name="details_rename_from_metadata_none">The metadata gives no other name.</string>
+    <string name="details_rename_on_save">Rename the file when saving</string>
+    <string name="details_rename_on_save_note">After a title is saved in Info, the file takes a name built from the metadata.</string>
+    <string name="details_art_pick_match">Pick another match…</string>
+    <string name="details_art_adjust">Adjust…</string>
+    <string name="details_art_manage">Where it came from, remove…</string>
+    <string name="details_art_choose_image">Choose image…</string>
+    <string name="details_art_choose_label">Choose label…</string>
+    <string name="details_art_cartridge">Cartridge</string>
+    <string name="cart_palette_shell">Shells</string>
+    <string name="cart_palette_saved">Saved</string>
+    <string name="cart_palette_basic">Basic</string>
+    <string name="cart_palette_dracula">Dracula</string>
+    <string name="cart_palette_pastel">Pastel</string>
+    <string name="cart_palette_nord">Nord</string>
+    <string name="cart_palette_gruvbox">Gruvbox</string>
+    <string name="cart_palette_neon">Neon</string>
+    <string name="cart_palette_earth">Earth</string>
+    <string name="cart_palette_green_screen">Green screen</string>
+    <string name="cart_palette_saved_empty">The colors you apply by hex show up here.</string>
+    <string name="cart_color_use_default">Use default</string>
+    <string name="cart_color_custom">Any color</string>
+    <string name="cart_color_hex">Hex (#RRGGBB)</string>
+    <string name="cart_color_apply">Apply</string>
+    <string name="library_color_selected">Cartridge color</string>
+    <plurals name="details_rate_stars">
+        <item quantity="one">%d star</item>
+        <item quantity="other">%d stars</item>
+    </plurals>
+    <plurals name="cart_color_selection_title">
+        <item quantity="one">Cartridge color for %d game</item>
+        <item quantity="other">Cartridge color for %d games</item>
     </plurals>
 </resources>

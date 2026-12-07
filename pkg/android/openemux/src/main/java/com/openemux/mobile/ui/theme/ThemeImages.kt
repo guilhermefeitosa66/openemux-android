@@ -5,6 +5,7 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,10 +21,12 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.openemux.mobile.data.ArtImages
+import com.openemux.mobile.data.theme.BackgroundShapes
 import com.openemux.mobile.data.theme.ThemeBlur
 import com.openemux.mobile.data.theme.ThemeFit
 import com.openemux.mobile.data.theme.ThemeImage
 import com.openemux.mobile.data.theme.ThemeImageCodec
+import com.openemux.mobile.ui.BackgroundPref
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -72,17 +75,33 @@ private fun prepare(file: File, blur: Float): ImageBitmap? {
 
 /**
  * [image] of the theme in [folder] behind [content], dimmed toward [dimTo] so text on it stays readable. Nothing when
- * the theme has no picture there or it cannot be read.
+ * the theme has no picture there, it cannot be read, or the person turned "Background picture" off (issue 1146).
+ * A ready-made theme's picture comes in three shapes: the one closest to this area's is drawn
+ * ([BackgroundShapes.pick]), so it stays sharp and whole in portrait, landscape and on a tablet. [preview] draws it
+ * as the theme has it, whatever the person's setting (the editor's and the picker's previews).
  */
 @Composable
-fun ThemeBackdrop(image: ThemeImage?, folder: File?, dimTo: Color, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val file = remember(image?.path, folder) { if (image != null && folder != null) File(folder, image.path) else null }
-    val bitmap by produceState<ImageBitmap?>(null, file, image?.blur) {
-        value = file?.let { f -> withContext(Dispatchers.IO) { runCatching { prepare(f, image!!.blur) }.getOrNull() } }
-    }
-    Box(modifier) {
+fun ThemeBackdrop(
+    image: ThemeImage?, folder: File?, dimTo: Color, modifier: Modifier = Modifier, preview: Boolean = false,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        val shown = preview || BackgroundPref.visible
+        val w = constraints.maxWidth.takeIf { constraints.hasBoundedWidth }?.toFloat() ?: 0f
+        val h = constraints.maxHeight.takeIf { constraints.hasBoundedHeight }?.toFloat() ?: 0f
+        // The shape is what matters, not the size: rounded so a few pixels of change never pick again.
+        val shape = if (w > 0f && h > 0f) Math.round(w / h * 20f) else 0
+        val file = remember(image?.path, folder, shape, shown) {
+            if (image != null && folder != null && shown) {
+                val path = if (image.fit == ThemeFit.TILE) image.path else BackgroundShapes.pick(image.path, w, h) { File(folder, it).isFile }
+                File(folder, path)
+            } else null
+        }
+        val bitmap by produceState<ImageBitmap?>(null, file, image?.blur) {
+            value = file?.let { f -> withContext(Dispatchers.IO) { runCatching { prepare(f, image!!.blur) }.getOrNull() } }
+        }
         val b = bitmap
-        if (image != null && b != null) {
+        if (image != null && b != null && shown) {
             when (image.fit) {
                 ThemeFit.TILE -> {
                     val brush = remember(b) { ShaderBrush(ImageShader(b, TileMode.Repeated, TileMode.Repeated)) }
@@ -93,7 +112,8 @@ fun ThemeBackdrop(image: ThemeImage?, folder: File?, dimTo: Color, modifier: Mod
                     contentScale = if (image.fit == ThemeFit.CONTAIN) ContentScale.Fit else ContentScale.Crop,
                 )
             }
-            Box(Modifier.fillMaxSize().drawBehind { drawRect(dimTo.copy(alpha = image.dim)) })
+            val dim = if (preview) image.dim else BackgroundShapes.fadedDim(image.dim, BackgroundPref.strength)
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(dimTo.copy(alpha = dim)) })
         }
         content()
     }

@@ -33,8 +33,8 @@ fun decodeLibraryIndex(
             if (slash < 0) return@mapNotNull null
             val console = consoleById(key.substring(0, slash)) ?: return@mapNotNull null
             val name = key.substring(slash + 1)
-            if (name.substringAfterLast('.', "").lowercase() !in console.extensions) return@mapNotNull null
-            Rom(key, console, File(romsDir(console), name), titleFromFileName(name))
+            if (name.substringAfterLast('.', "").lowercase() !in console.extensions || !isGame(console, name)) return@mapNotNull null
+            Rom(key, console, File(romsDir(console), name), romTitle(console, name))
         }
         .sortedWith(ROM_ORDER)
 }

@@ -543,6 +543,27 @@ Template: [`SATURN-template.zip`](SATURN-template.zip).
 | `c` | button | `c` | C | `c.png` |
 | `start` | button | `start` | START | `start.png` |
 
+## DC: Sega Dreamcast
+
+Template: [`DC-template.zip`](DC-template.zip).
+
+| Element | Type | Bind | Label | Images |
+|---|---|---|---|---|
+| `save` | action | `quickSave` |  | `save.png` |
+| `load` | action | `quickLoad` |  | `load.png` |
+| `turbo` | action | `turbo` |  | `turbo.png` |
+| `fast-forward` | action | `toggleFastForward` |  | `fast-forward.png` |
+| `l` | button | `l` | L | `l.png` |
+| `r` | button | `r` | R | `r.png` |
+| `menu` | button | `menu` | ☰ | `menu.png` |
+| `dpad` | dpad | `dpad` |  | `dpad.png`, `dpad-ball.png` |
+| `y` | button | `y` | Y | `y.png` |
+| `x` | button | `x` | X | `x.png` |
+| `b` | button | `b` | B | `b.png` |
+| `a` | button | `a` | A | `a.png` |
+| `stick` | stick | `analogStick` |  | `stick-base.png`, `stick-knob.png` |
+| `start` | button | `start` | START | `start.png` |
+
 ## PS: Sony PlayStation
 
 Template: [`PS-template.zip`](PS-template.zip).
@@ -699,4 +720,25 @@ Template: [`WS-template.zip`](WS-template.zip).
 | `dpad` | dpad | `dpad` |  | `dpad.png`, `dpad-ball.png` |
 | `b` | button | `b` | B | `b.png` |
 | `a` | button | `a` | A | `a.png` |
+| `start` | button | `start` | START | `start.png` |
+
+## ARCADE: Arcade
+
+Template: [`ARCADE-template.zip`](ARCADE-template.zip).
+
+| Element | Type | Bind | Label | Images |
+|---|---|---|---|---|
+| `save` | action | `quickSave` |  | `save.png` |
+| `load` | action | `quickLoad` |  | `load.png` |
+| `turbo` | action | `turbo` |  | `turbo.png` |
+| `fast-forward` | action | `toggleFastForward` |  | `fast-forward.png` |
+| `menu` | button | `menu` | ☰ | `menu.png` |
+| `dpad` | dpad | `dpad` |  | `dpad.png`, `dpad-ball.png` |
+| `x` | button | `x` | X | `x.png` |
+| `y` | button | `y` | Y | `y.png` |
+| `z` | button | `z` | Z | `z.png` |
+| `a` | button | `a` | A | `a.png` |
+| `b` | button | `b` | B | `b.png` |
+| `c` | button | `c` | C | `c.png` |
+| `select` | button | `select` | COIN | `select.png` |
 | `start` | button | `start` | START | `start.png` |

@@ -158,4 +158,5 @@
     <string name="library_flag_unplayed">Jamais joués</string>
     <string name="library_flags_clear">Effacer les filtres</string>
     <string name="library_no_match">Aucun jeu ne correspond à ces filtres.</string>
+    <string name="rename_error_keeps_name">Un jeu d\'arcade garde son nom de fichier : l\'émulateur le trouve par ce nom. Changez plutôt son titre.</string>
 </resources>

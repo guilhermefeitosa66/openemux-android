@@ -44,11 +44,12 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RenameSheet(rom: Rom, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
+fun RenameSheet(rom: Rom, initial: String = rom.baseName, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
     val app = LocalActions.current.app
     val renamer = app.renamer
     val scope = rememberCoroutineScope()
-    var name by remember(rom.key) { mutableStateOf(TextFieldValue(rom.baseName, TextRange(0, rom.baseName.length))) }
+    // From the File tab's "Rename from metadata" (issue 1146) it starts on the name the metadata builds.
+    var name by remember(rom.key, initial) { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     // A refusal at the last moment (something took the name meanwhile) shows until the name is edited.
@@ -91,6 +92,7 @@ fun RenameSheet(rom: Rom, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
             RenameCheck.LEFTOVERS -> stringResource(R.string.rename_error_leftovers)
             RenameCheck.SHARED -> stringResource(R.string.rename_error_shared, sharer?.file?.name.orEmpty())
             RenameCheck.BUSY -> stringResource(R.string.rename_error_busy)
+            RenameCheck.KEEPS_NAME -> stringResource(R.string.rename_error_keeps_name)
             RenameCheck.OK, RenameCheck.UNCHANGED -> null
         }
     }

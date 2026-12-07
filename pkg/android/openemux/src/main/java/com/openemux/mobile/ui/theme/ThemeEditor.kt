@@ -476,7 +476,7 @@ private fun ImageRow(spec: ThemeKey, draft: ThemeDraft, folder: File?, actions: 
     ) {
         ThemeBackdrop(
             file?.let { com.openemux.mobile.data.theme.ThemeImage(it.name, ThemeFit.COVER, 0f, 0f) }, file?.parentFile, Color.Transparent,
-            Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Oe.Surface2),
+            Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Oe.Surface2), preview = true,
         ) { if (file == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Icons.Image, Oe.Muted, 20.dp) } }
         Column(Modifier.weight(1f)) {
             Text(stringResource(keyName(spec.key)), style = Type.Body)
@@ -493,7 +493,7 @@ private fun ImageRow(spec: ThemeKey, draft: ThemeDraft, folder: File?, actions: 
 
 /** A value between [min] and [max]: dragged, tapped, or stepped by [step] with the D-pad's left and right. */
 @Composable
-private fun ThemeSlider(value: Double, min: Double, max: Double, step: Double, label: String, modifier: Modifier = Modifier, onChange: (Double) -> Unit) {
+internal fun ThemeSlider(value: Double, min: Double, max: Double, step: Double, label: String, modifier: Modifier = Modifier, onChange: (Double) -> Unit) {
     val share = ((value - min) / (max - min)).toFloat().coerceIn(0f, 1f)
     val latest = rememberUpdatedState(onChange)
     fun snap(v: Double) = (Math.round((v - min) / step) * step + min).coerceIn(min, max)

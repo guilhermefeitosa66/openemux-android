@@ -349,7 +349,8 @@ private class Planner(
         // The folder is flat: a unit's tracks cannot be renamed without
         // rewriting its sheet, so only a single-file ROM gets a free name. Keep
         // Both on a unit is a Skip (the offer sheet never offers it one, #615).
-        if (policy == Policy.KEEP_BOTH && !multi) {
+        // An arcade set is found by its exact name (issue 1146): never renamed, so Keep Both skips it too.
+        if (policy == Policy.KEEP_BOTH && !multi && !console.keepsFiles) {
             val suffix = main.name.substring(stem.length)
             val finalStem = freeStem(stem) { listOf(File(dir, "$it$suffix")) }
             val target = File(dir, "$finalStem$suffix")

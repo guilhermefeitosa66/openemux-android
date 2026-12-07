@@ -75,10 +75,11 @@ class SkinConversionTest {
         val list = { dir: String -> File(assets, dir).list() }
         fun kind(k: SkinConversion.Kind) = Console.entries.filter { SkinConversion.kind(list, it, SkinVariant.CONSOLE) == k }.map { it.id }.sorted()
         // Issue 770 shipped eight consoles in OpenEmux's format, issue 771 seven more, issue 772 the four with a keypad,
-        // issue 806 the eleven single-screen consoles that shipped Delta/Manic packages, issue 808 the DS.
+        // issue 806 the eleven single-screen consoles that shipped Delta/Manic packages, issue 808 the DS, issue 1146
+        // the Dreamcast and Arcade.
         assertEquals(
             listOf(
-                "A2600", "A5200", "A7800", "CV", "FC", "FDS", "GB", "GBA", "GBC", "GC", "GG", "INTV", "LYNX", "MCD", "MD", "N64",
+                "A2600", "A5200", "A7800", "ARCADE", "CV", "DC", "FC", "FDS", "GB", "GBA", "GBC", "GC", "GG", "INTV", "LYNX", "MCD", "MD", "N64",
                 "NDS", "NGP", "O2", "PCE", "PCECD", "PS", "PSP", "S32X", "SATURN", "SFC", "SG1000", "SMS", "VB", "VECTREX", "WS",
             ),
             kind(SkinConversion.Kind.OPENEMUX),
@@ -182,9 +183,9 @@ class SkinConversionTest {
 
     @Test fun everyOwnFormatBundledSkinCopiesWithEveryLayoutElementAndFile() {
         val packages = ownFormatPackages()
-        // Thirty-one consoles in their own colours and Dark, the 33 official colours of the eleven issue 806 moved and
+        // Thirty-three consoles (the Dreamcast and Arcade since issue 1146) in their own colours and Dark, the 33 official colours of the eleven issue 806 moved and
         // the DS's five (issue 808).
-        assertEquals(31 * 2 + 38, packages.size)
+        assertEquals(33 * 2 + 38, packages.size)
         for ((variant, zip) in packages) {
             val where = "${variant.id} ${zip.name}"
             val source = SkinFormat.readZip(zip)

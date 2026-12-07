@@ -247,4 +247,17 @@ class BiosImportTest {
         }
         assertEquals(mapOf("a860e8c0b6d573d191e4ec7db1b1e4f6" to "gba_bios.bin"), biosHashesFor(Console.GBA))
     }
+
+    @Test
+    fun aDreamcastBiosGoesInItsFolderAndIsFoundThere() {
+        val r = import(Console.DC, source("DC_BOOT.BIN", byteArrayOf(4, 5)))
+        assertEquals(listOf(Imported("DC_BOOT.BIN", "dc/dc_boot.bin", byContent = false, replaced = false)), r.imported)
+        assertArrayEquals(byteArrayOf(4, 5), File(system, "dc/dc_boot.bin").readBytes())
+        assertEquals(listOf("dc/dc_boot.bin"), biosFilesIn(system, Console.DC).map { it.first })
+        // The same name at the top of the system folder is not the one Flycast reads.
+        File(system, "dc/dc_boot.bin").delete()
+        File(system, "dc_boot.bin").writeBytes(byteArrayOf(1))
+        assertTrue(biosFilesIn(system, Console.DC).isEmpty())
+        assertEquals("dc_boot.bin", KNOWN_BIOS.single { it.console == Console.DC }.files.single().substringAfterLast('/'))
+    }
 }

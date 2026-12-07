@@ -45,7 +45,7 @@ CHROME = shutil.which("google-chrome") or shutil.which("google-chrome-stable")
 OWN_FORMAT = ["NDS", "FC", "SFC", "N64", "GBC", "GBA", "MD", "GB", "GC", "SMS", "PS", "PSP",
               "GG", "SG1000", "S32X", "MCD", "SATURN", "PCE", "PCECD", "FDS",
               "A2600", "A7800", "LYNX", "NGP", "WS", "VECTREX", "VB",
-              "A5200", "CV", "INTV", "O2"]
+              "A5200", "CV", "INTV", "O2", "DC", "ARCADE"]
 CONSOLES = OWN_FORMAT
 # The D-pad's circle: one image per console, stretched by the app over each D-pad's travel square.
 KNOB_UNITS, KNOB_SCALE = 100, 4

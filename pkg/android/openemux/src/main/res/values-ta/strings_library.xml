@@ -156,4 +156,5 @@
     <string name="library_flag_unplayed">விளையாடாதவை</string>
     <string name="library_flags_clear">வடிகட்டிகளை நீக்கு</string>
     <string name="library_no_match">இந்த வடிகட்டிகளுக்குப் பொருந்தும் விளையாட்டு இல்லை.</string>
+    <string name="rename_error_keeps_name">ஆர்கேட் விளையாட்டு அதன் கோப்புப் பெயரை வைத்திருக்கும்: எமுலேட்டர் அந்தப் பெயரால் அதைக் கண்டறிகிறது. அதற்குப் பதிலாகத் தலைப்பை மாற்றவும்.</string>
 </resources>

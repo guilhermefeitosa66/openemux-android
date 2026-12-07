@@ -80,4 +80,7 @@
     <string name="data_core_vecx">Der Vectrex-Emulator.</string>
     <string name="data_core_beetle_vb">Der Virtual-Boy-Emulator.</string>
     <string name="data_core_beetle_wswan">WonderSwan und WonderSwan Color.</string>
+    <string name="data_core_flycast">Der Dreamcast-Emulator.</string>
+    <string name="data_core_fbneo">Arcade-ROM-Sets. Wird nur heruntergeladen, wenn du ihn wählst.</string>
+    <string name="data_setup_on_request">%1$s ist noch nicht heruntergeladen. Lade ihn in den Einstellungen der Konsole herunter.</string>
 </resources>

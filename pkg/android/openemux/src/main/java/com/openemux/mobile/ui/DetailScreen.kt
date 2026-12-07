@@ -79,14 +79,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.ArtKind
-import com.openemux.mobile.data.CART_COLORS
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.SHADERS
 import com.openemux.mobile.data.SaveState
 import com.openemux.mobile.data.shaderById
 import com.retroarch.R
 
-private enum class Sheet { None, Core, Shader, States, Skin, Metadata, Achievements, WrongCore, PlayTogether }
+private enum class Sheet { None, Core, Shader, States, Skin, Achievements, WrongCore, PlayTogether, Color }
 
 /** One of the game's settings: what the list row or the tabletop tile shows, and what a tap opens. */
 private class Setting(val label: String, val value: String, val isDefault: Boolean, val onClick: (() -> Unit)?)
@@ -148,13 +147,17 @@ fun RomDetail(
     var skinRevision by remember { mutableIntStateOf(0) }
     val skinList = rememberSkinList(lib, rom.console, skinRevision)
     var confirmDelete by remember { mutableStateOf(false) }
-    var renaming by rememberSaveable { mutableStateOf(false) }
+    // The name a rename starts from: the file's own, or one built from the metadata (File tab); null when closed.
+    var renameFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    // Game details' tab (issue 1146); a new game opens on Summary.
+    var tab by rememberSaveable(key) { mutableStateOf(DetailTab.SUMMARY) }
     val close = onClose ?: { a.nav.popBackStack(); Unit }
     fun share() {
         a.app.shareCoordinator.startSend(listOf(rom))
         a.nav.navigate(Routes.SHARE)
     }
-    val rename = { renaming = true }
+    // The title is the game's display title now: tapping it opens Info, where it is edited (issue 1146).
+    val rename = { tab = DetailTab.INFO }
     // The state whose menu is open, and the one being confirmed.
     var stateMenu by remember { mutableStateOf<SaveState?>(null) }
     var deletingState by remember { mutableStateOf<SaveState?>(null) }
@@ -211,18 +214,31 @@ fun RomDetail(
     val shareButton: @Composable () -> Unit = {
         RoundIconButton(Icons.Share, stringResource(R.string.detail_share), ::share, background = Oe.Control.copy(alpha = 0.8f), padFocus = false)
     }
-    val header: @Composable () -> Unit = {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(Icons.Back, stringResource(R.string.detail_back), { a.nav.popBackStack() }, background = Oe.Control.copy(alpha = 0.8f), padFocus = false)
-            Spacer(Modifier.weight(1f))
+    // The bar over every tab: back, the game's name, favorite and share (issue 1146). The layouts below no longer
+    // carry a header of their own.
+    val topBar: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (style != DetailStyle.Pane) {
+                RoundIconButton(Icons.Back, stringResource(R.string.detail_back), { a.nav.popBackStack() }, background = Oe.Control.copy(alpha = 0.8f), padFocus = false)
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(rom.console.displayName, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (tab != DetailTab.SUMMARY) Text(rom.title, style = Type.Section, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (onOpenFull != null) {
+                RoundIconButton(Icons.Expand, stringResource(R.string.library_open_full), onOpenFull, background = Oe.Control.copy(alpha = 0.8f))
+                Spacer(Modifier.width(8.dp))
+            }
             favoriteButton()
             Spacer(Modifier.width(8.dp))
             shareButton()
         }
     }
+    val header: @Composable () -> Unit = {}
     val cartridge: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            Cartridge(rom.console, labelFor(rom), rom.title, color, Modifier.fillMaxWidth(), pending = labelPending(rom), cover = coverFor(rom))
+            DetailArt(rom, color, Modifier.fillMaxWidth())
             Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.83f).height(10.dp).blur(6.dp).clip(CircleShape).background(Color(0x8C000000)))
             if (showsNoArt(rom)) SearchArtworkButton(rom, Modifier.padding(top = 10.dp))
         }
@@ -276,31 +292,9 @@ fun RomDetail(
             }
         }
     }
-    val colorHeader: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.detail_cart_color), style = Type.Section, modifier = Modifier.weight(1f))
-            Text(
-                stringResource(CART_COLORS.first { it.id == color }.label) + if (romMeta?.color == null) stringResource(R.string.detail_default_suffix) else "",
-                style = Type.Small,
-            )
-        }
-    }
-    // [fadeEnd]: the swatches row fades at its end while more swatches can scroll in.
-    val colorBlock: @Composable (Boolean) -> Unit = { fadeEnd ->
-        Column {
-            colorHeader()
-            ColorSwatches(color, Modifier.padding(top = 10.dp), fadeEnd = fadeEnd) { id -> lib.updateRom(key) { it.copy(color = id) } }
-        }
-    }
     // The game's settings: label, value, whether the console's default applies, and what a tap opens.
-    val infoCount = romMeta?.info.orEmpty().size
+    val info = romMeta?.info.orEmpty()
     val settings = listOf(
-        // What the player knows about the game (issue 1028): how many fields hold something, the form a tap away.
-        Setting(
-            stringResource(R.string.metadata_title),
-            if (infoCount == 0) stringResource(R.string.metadata_row_empty) else pluralStringResource(R.plurals.metadata_row_fields, infoCount, infoCount),
-            false,
-        ) { sheet = Sheet.Metadata },
         Setting(stringResource(R.string.detail_core), core.name, romMeta?.core == null) { sheet = Sheet.Core },
         Setting(stringResource(R.string.detail_shader), shader.name(), romMeta?.shader == null) { sheet = Sheet.Shader },
         // The way into the artwork manager (issue 746): the art the game shows, and where it came from.
@@ -321,217 +315,221 @@ fun RomDetail(
                         trailing = if (it.isDefault) ({ Tag(stringResource(R.string.detail_default_tag), Oe.Surface2, Oe.Muted) }) else null)
                 }
             }
-            // Export and import of the game's file and save (issue 1005), above the one destructive row.
-            GameFilesCard(rom, core, hasAutoState, Modifier.padding(top = 18.dp))
-            // The last thing on the screen, out in the open (issue 790), still behind its confirmation.
-            RemoveCard(Modifier.padding(top = 14.dp)) { confirmDelete = true }
         }
     }
 
-    if (tabletop && style != DetailStyle.Pane) {
-        TabletopDeck {
-            MarginFocusScroll { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp)) {
-                playButtons(54.dp, if (compact) 120.dp else 160.dp)
-                achievements(Modifier.padding(top = 18.dp))
-                Spacer(Modifier.height(18.dp))
-                statesSection(if (compact) 3 else 4)
-                Spacer(Modifier.height(18.dp))
-                SettingTiles(settings, columns = if (compact) 2 else 4)
-                if (rom.console.frame != null) {
-                    Spacer(Modifier.height(18.dp))
-                    colorBlock(false)
+    // Followed after a rename: the screen is keyed on the game, as L1/R1 are.
+    val followRename: (Rom) -> Unit = { renamed ->
+        onRenamed?.invoke(renamed.key) ?: a.nav.navigate(Routes.rom(renamed.key)) { popUpTo(Routes.ROM) { inclusive = true } }
+    }
+    // Game details (issue 1146): one bar and the tabs over everything; Summary is the page the game always had.
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        topBar()
+        DetailTabRow(tab, { tab = it })
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+    if (tab == DetailTab.SUMMARY) {
+            if (tabletop && style != DetailStyle.Pane) {
+                TabletopDeck {
+                    MarginFocusScroll { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp)) {
+                        playButtons(54.dp, if (compact) 120.dp else 160.dp)
+                        achievements(Modifier.padding(top = 18.dp))
+                        Spacer(Modifier.height(18.dp))
+                        statesSection(if (compact) 3 else 4)
+                        Spacer(Modifier.height(18.dp))
+                        SettingTiles(settings, columns = if (compact) 2 else 4)
+                    } }
                 }
-                GameFilesCard(rom, core, hasAutoState, Modifier.padding(top = 18.dp))
-                RemoveCard(Modifier.padding(top = 18.dp)) { confirmDelete = true }
-            } }
-        }
-        // The top half: the game itself, art beside the title when the half is wide enough.
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val room = maxHeight
-            Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(top = 14.dp)) {
-                header()
-                val overline = "${rom.console.short} · ${core.name}"
-                val meta = formatPlaytime(playtime)
-                if (compact) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        cartridge(Modifier.width(minOf(264.dp, (room - 160.dp) * 1.6f).coerceAtLeast(120.dp)))
-                        DetailTitle(overline, rom.title, meta, TextAlign.Center, rename)
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Box(Modifier.matchParentSize().drawBehind { drawCircle(Brush.radialGradient(listOf(Color(0x617C3AED), Color(0x007C3AED)), radius = size.maxDimension * 0.6f), radius = size.maxDimension * 0.6f) })
-                            cartridge(Modifier.width(minOf(320.dp, (room - 90.dp) * 1.6f).coerceAtLeast(140.dp)))
-                        }
-                        Box(Modifier.weight(1f)) { DetailTitle(overline, rom.title, meta, TextAlign.Start, rename) }
-                    }
-                }
-            }
-        }
-    } else when (style) {
-        DetailStyle.Phone -> Box(Modifier.fillMaxSize()) {
-            // The violet glow behind the cartridge.
-            Glow(Modifier.fillMaxWidth().height(340.dp).offset(y = 40.dp))
-            MarginFocusScroll(trailing = FocusMargin + hintBarInset) { Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-                header()
-
-                cartridge(Modifier.fillMaxWidth().padding(top = 6.dp).wrapContentWidth().width(264.dp))
-
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    RenamableTitle(rom.title, Type.Title, TextAlign.Center, onRename = rename)
-                    Text(
-                        "${rom.console.displayName} · ${core.name} · ${formatPlaytime(playtime)}",
-                        style = Type.Small, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-
-                Box(Modifier.padding(horizontal = 20.dp)) { playButtons(52.dp, 120.dp) }
-                achievements(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
-                Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) { statesSection(3) }
-
-                if (rom.console.frame != null) Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) { colorBlock(false) }
-
-                settingsCard(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp))
-                Spacer(Modifier.height(28.dp))
-                Spacer(Modifier.height(hintBarInset))
-            } }
-        }
-
-        DetailStyle.Pane -> Box(Modifier.fillMaxSize()) {
-            Glow(Modifier.fillMaxWidth().height(320.dp).offset(y = 20.dp))
-            // Room for the tab bar if one ever sits under the pane (beside the rail it is 0dp), and Down stops at the last item.
-            MarginFocusScroll(trailing = FocusMargin + TabBarHeight + hintBarInset) { Column(Modifier.fillMaxSize().statusBarsPadding().holdFocusAtEnd(FocusDirection.Down).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                    if (onOpenFull != null) RoundIconButton(Icons.Expand, stringResource(R.string.library_open_full), onOpenFull, background = Oe.Control.copy(alpha = 0.8f))
-                    favoriteButton()
-                    shareButton()
-                }
-                Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Cartridge(rom.console, labelFor(rom), rom.title, color, Modifier.width(236.dp), pending = labelPending(rom), cover = coverFor(rom))
-                    if (showsNoArt(rom)) SearchArtworkButton(rom, Modifier.padding(top = 12.dp))
-                    RenamableTitle(rom.title, Type.Title.copy(fontSize = 23.sp), TextAlign.Center, Modifier.padding(top = 18.dp), onRename = rename)
-                    Text(
-                        "${rom.console.displayName} · ${core.name} · ${formatPlaytime(playtime)}",
-                        style = Type.Small, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-                Box(Modifier.padding(top = 16.dp)) { playButtons(52.dp, 120.dp) }
-                achievements(Modifier.padding(top = 18.dp))
-                Box(Modifier.padding(top = 18.dp)) { statesSection(3) }
-                settingsCard(Modifier.padding(top = 16.dp))
-                Spacer(Modifier.height(TabBarHeight + 24.dp))
-                Spacer(Modifier.height(hintBarInset))
-            } }
-        }
-
-        // A phone on its side: the cartridge with its name on the left, every action on the right. Continue,
-        // Restart and the colour fit 360dp of height with the hint bar; the settings below them scroll, and say so.
-        DetailStyle.Landscape -> Row(
-            // The app's root already pads the system bars and the cutout on every side.
-            Modifier.fillMaxSize().statusBarsPadding(),
-        ) {
-            // One focus group per column: Right from the header enters the actions, Left from them comes back.
-            Box(Modifier.fillMaxWidth(0.42f).fillMaxHeight().focusGroup()) {
-                Glow(Modifier.fillMaxWidth().fillMaxHeight(0.9f).offset(y = 30.dp))
-                Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-                    header()
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                        // The cartridge by the height left over (less its shadow), never wider than the column.
-                        val width = minOf(maxWidth, (maxHeight - 16.dp) * rom.console.cartAspect).coerceAtLeast(0.dp)
-                        cartridge(Modifier.width(width))
-                    }
-                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        RenamableTitle(rom.title, Type.Title, TextAlign.Center, onRename = rename)
-                        Text(
-                            "${rom.console.displayName} · ${core.name} · ${formatPlaytime(playtime)}",
-                            style = Type.Small, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp + hintBarInset))
-                }
-            }
-            val scroll = rememberScrollState()
-            // Up from the play buttons stays on them, off the rail and the header beside them.
-            Box(Modifier.weight(1f).fillMaxHeight().holdFocusAtEnd(FocusDirection.Up)) {
-                // A focused row stops above the fade, not under it.
-                MarginFocusScroll(trailing = maxOf(FocusMargin, EndFade) + hintBarInset) { Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 12.dp, end = 20.dp, top = 12.dp)) {
-                    playButtons(48.dp, 112.dp)
-                    achievements(Modifier.padding(top = 14.dp))
-                    Box(Modifier.padding(top = 14.dp)) { statesSection(3) }
-                    if (rom.console.frame != null) Box(Modifier.padding(top = 14.dp)) { colorBlock(true) }
-                    Text(stringResource(R.string.detail_settings_for_game), style = Type.Section, modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
-                    settingsCard(Modifier)
-                    Spacer(Modifier.height(28.dp + hintBarInset))
-                    Spacer(Modifier.navigationBarsPadding())
-                } }
-                // There is more below: the foot fades into the page until the end is reached.
-                if (scroll.canScrollForward) {
-                    Box(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = hintBarInset).fillMaxWidth().height(EndFade)
-                            .background(Brush.verticalGradient(listOf(Oe.Bg.copy(alpha = 0f), Oe.Bg))),
-                    )
-                }
-            }
-        }
-
-        DetailStyle.TwoColumns -> BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
-            // The cartridge's column gives way first, down to 240dp, so the right one keeps up to 320dp;
-            // below 840dp the gutters narrow too, or a 600dp window leaves the right column 216dp.
-            val gap = if (maxWidth < 840.dp) 24.dp else 48.dp
-            val room = maxWidth - gap * 3
-            val left = minOf(460.dp, room - 320.dp).coerceAtLeast(240.dp)
-            val right = minOf(560.dp, room - left)
-            Row(Modifier.fillMaxSize().padding(horizontal = gap), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)) {
-                MarginFocusScroll(trailing = FocusMargin + hintBarInset) { Column(Modifier.width(left).fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-                    Box(Modifier.padding(top = 22.dp)) { BackLink(rom.console.displayName) { a.nav.popBackStack() } }
-                    Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
-                        Glow(Modifier.fillMaxWidth().height(360.dp))
-                        Column(Modifier.padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Cartridge(rom.console, labelFor(rom), rom.title, color, Modifier.widthIn(max = 400.dp).fillMaxWidth(), pending = labelPending(rom), cover = coverFor(rom))
-                            Box(Modifier.padding(top = 10.dp).fillMaxWidth(0.8f).height(12.dp).blur(8.dp).clip(CircleShape).background(Color(0x8C000000)))
-                            if (showsNoArt(rom)) SearchArtworkButton(rom, Modifier.padding(top = 12.dp))
+                // The top half: the game itself, art beside the title when the half is wide enough.
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val room = maxHeight
+                    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(top = 14.dp)) {
+                        header()
+                        val overline = "${rom.console.short} · ${core.name}"
+                        val meta = formatPlaytime(playtime)
+                        if (compact) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                cartridge(Modifier.width(minOf(264.dp, (room - 160.dp) * 1.6f).coerceAtLeast(120.dp)))
+                                DetailTitle(overline, rom.title, meta, TextAlign.Center, rename)
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Box(Modifier.matchParentSize().drawBehind { drawCircle(Brush.radialGradient(listOf(Color(0x617C3AED), Color(0x007C3AED)), radius = size.maxDimension * 0.6f), radius = size.maxDimension * 0.6f) })
+                                    cartridge(Modifier.width(minOf(320.dp, (room - 90.dp) * 1.6f).coerceAtLeast(140.dp)))
+                                }
+                                Box(Modifier.weight(1f)) { DetailTitle(overline, rom.title, meta, TextAlign.Start, rename) }
+                            }
                         }
                     }
-                    if (rom.console.frame != null) {
-                        Column(Modifier.padding(top = 28.dp, bottom = 24.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp.themed)).background(Oe.Surface).padding(18.dp)) {
-                            colorHeader()
-                            ColorSwatches(color, Modifier.padding(top = 12.dp)) { id -> lib.updateRom(key) { it.copy(color = id) } }
-                        }
-                    }
-                    Spacer(Modifier.height(hintBarInset))
-                } }
-                MarginFocusScroll(trailing = FocusMargin + hintBarInset) { Column(Modifier.width(right).fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 44.dp, bottom = 28.dp)) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) {
-                            Text("${rom.console.short} · ${core.name}".uppercase(), style = Type.Eyebrow)
-                            RenamableTitle(rom.title, Type.Display.copy(fontSize = 34.sp, lineHeight = 38.sp), TextAlign.Start, Modifier.padding(top = 4.dp), onRename = rename)
-                            val last = romMeta?.lastPlayed ?: 0L
+                }
+            } else when (style) {
+                DetailStyle.Phone -> Box(Modifier.fillMaxSize()) {
+                    // The violet glow behind the cartridge.
+                    Glow(Modifier.fillMaxWidth().height(340.dp).offset(y = 40.dp))
+                    MarginFocusScroll(trailing = FocusMargin + hintBarInset) { Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                        header()
+
+                        cartridge(Modifier.fillMaxWidth().padding(top = 6.dp).wrapContentWidth().width(264.dp))
+
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            RenamableTitle(rom.title, Type.Title, TextAlign.Center, onRename = rename)
                             Text(
-                                if (last > 0) stringResource(R.string.detail_played_last, formatPlaytime(playtime), formatAgo(last)) else formatPlaytime(playtime),
-                                style = Type.Small, modifier = Modifier.padding(top = 8.dp),
+                                "${rom.console.displayName} · ${core.name} · ${formatPlaytime(playtime)}",
+                                style = Type.Small, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+                            )
+                            SummaryFacts(rom, info, TextAlign.Center)
+                        }
+
+                        Box(Modifier.padding(horizontal = 20.dp)) { playButtons(52.dp, 120.dp) }
+                        achievements(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
+                        Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) { statesSection(3) }
+
+                        settingsCard(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp))
+                        Spacer(Modifier.height(28.dp))
+                        Spacer(Modifier.height(hintBarInset))
+                    } }
+                }
+
+                DetailStyle.Pane -> Box(Modifier.fillMaxSize()) {
+                    Glow(Modifier.fillMaxWidth().height(320.dp).offset(y = 20.dp))
+                    // Room for the tab bar if one ever sits under the pane (beside the rail it is 0dp), and Down stops at the last item.
+                    MarginFocusScroll(trailing = FocusMargin + TabBarHeight + hintBarInset) { Column(Modifier.fillMaxSize().statusBarsPadding().holdFocusAtEnd(FocusDirection.Down).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            DetailArt(rom, color, Modifier.width(236.dp))
+                            if (showsNoArt(rom)) SearchArtworkButton(rom, Modifier.padding(top = 12.dp))
+                            RenamableTitle(rom.title, Type.Title.copy(fontSize = 23.sp), TextAlign.Center, Modifier.padding(top = 18.dp), onRename = rename)
+                            Text(
+                                "${rom.console.displayName} · ${core.name} · ${formatPlaytime(playtime)}",
+                                style = Type.Small, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+                            )
+                            SummaryFacts(rom, info, TextAlign.Center)
+                        }
+                        Box(Modifier.padding(top = 16.dp)) { playButtons(52.dp, 120.dp) }
+                        achievements(Modifier.padding(top = 18.dp))
+                        Box(Modifier.padding(top = 18.dp)) { statesSection(3) }
+                        settingsCard(Modifier.padding(top = 16.dp))
+                        Spacer(Modifier.height(TabBarHeight + 24.dp))
+                        Spacer(Modifier.height(hintBarInset))
+                    } }
+                }
+
+                // A phone on its side: the cartridge with its name on the left, every action on the right. Continue,
+                // Restart and the colour fit 360dp of height with the hint bar; the settings below them scroll, and say so.
+                DetailStyle.Landscape -> Row(
+                    // The app's root already pads the system bars and the cutout on every side.
+                    Modifier.fillMaxSize().statusBarsPadding(),
+                ) {
+                    // One focus group per column: Right from the header enters the actions, Left from them comes back.
+                    Box(Modifier.fillMaxWidth(0.42f).fillMaxHeight().focusGroup()) {
+                        Glow(Modifier.fillMaxWidth().fillMaxHeight(0.9f).offset(y = 30.dp))
+                        Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                            header()
+                            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                                // The cartridge by the height left over (less its shadow), never wider than the column.
+                                val width = minOf(maxWidth, (maxHeight - 16.dp) * rom.console.cartAspect).coerceAtLeast(0.dp)
+                                cartridge(Modifier.width(width))
+                            }
+                            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                RenamableTitle(rom.title, Type.Title, TextAlign.Center, onRename = rename)
+                                Text(
+                                    "${rom.console.displayName} · ${core.name} · ${formatPlaytime(playtime)}",
+                                    style = Type.Small, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                                SummaryFacts(rom, info, TextAlign.Center)
+                            }
+                            Spacer(Modifier.height(10.dp + hintBarInset))
+                        }
+                    }
+                    val scroll = rememberScrollState()
+                    // Up from the play buttons stays on them, off the rail and the header beside them.
+                    Box(Modifier.weight(1f).fillMaxHeight().holdFocusAtEnd(FocusDirection.Up)) {
+                        // A focused row stops above the fade, not under it.
+                        MarginFocusScroll(trailing = maxOf(FocusMargin, EndFade) + hintBarInset) { Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 12.dp, end = 20.dp, top = 12.dp)) {
+                            playButtons(48.dp, 112.dp)
+                            achievements(Modifier.padding(top = 14.dp))
+                            Box(Modifier.padding(top = 14.dp)) { statesSection(3) }
+                            Text(stringResource(R.string.detail_settings_for_game), style = Type.Section, modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
+                            settingsCard(Modifier)
+                            Spacer(Modifier.height(28.dp + hintBarInset))
+                            Spacer(Modifier.navigationBarsPadding())
+                        } }
+                        // There is more below: the foot fades into the page until the end is reached.
+                        if (scroll.canScrollForward) {
+                            Box(
+                                Modifier.align(Alignment.BottomCenter).padding(bottom = hintBarInset).fillMaxWidth().height(EndFade)
+                                    .background(Brush.verticalGradient(listOf(Oe.Bg.copy(alpha = 0f), Oe.Bg))),
                             )
                         }
-                        Row(Modifier.padding(start = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            favoriteButton()
-                            shareButton()
-                        }
                     }
-                    // Restart never takes more than 40% of a narrow column from Continue.
-                    Box(Modifier.padding(top = 22.dp)) { playButtons(56.dp, minOf(160.dp, right * 0.4f)) }
-                    achievements(Modifier.padding(top = 26.dp))
-                    Box(Modifier.padding(top = 26.dp)) { statesSection(detailStatesCount(right.value)) }
-                    Text(stringResource(R.string.detail_settings_for_game), style = Type.Section, modifier = Modifier.padding(top = 26.dp, bottom = 10.dp))
-                    settingsCard(Modifier)
-                    // A stat of the file: off the main thread, like the other reads of this screen.
-                    val size by produceState<Long?>(null, rom) { value = withContext(Dispatchers.IO) { rom.file.length() } }
-                    Text(
-                        listOfNotNull(rom.file.name, size?.let { Formatter.formatShortFileSize(context, it) }, rom.file.parentFile?.name).joinToString(" · "),
-                        style = Type.Small, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp),
-                    )
-                    Spacer(Modifier.height(hintBarInset))
-                } }
+                }
+
+                DetailStyle.TwoColumns -> BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
+                    // The cartridge's column gives way first, down to 240dp, so the right one keeps up to 320dp;
+                    // below 840dp the gutters narrow too, or a 600dp window leaves the right column 216dp.
+                    val gap = if (maxWidth < 840.dp) 24.dp else 48.dp
+                    val room = maxWidth - gap * 3
+                    val left = minOf(460.dp, room - 320.dp).coerceAtLeast(240.dp)
+                    val right = minOf(560.dp, room - left)
+                    Row(Modifier.fillMaxSize().padding(horizontal = gap), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)) {
+                        MarginFocusScroll(trailing = FocusMargin + hintBarInset) { Column(Modifier.width(left).fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                            Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
+                                Glow(Modifier.fillMaxWidth().height(360.dp))
+                                Column(Modifier.padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    DetailArt(rom, color, Modifier.widthIn(max = 400.dp).fillMaxWidth())
+                                    Box(Modifier.padding(top = 10.dp).fillMaxWidth(0.8f).height(12.dp).blur(8.dp).clip(CircleShape).background(Color(0x8C000000)))
+                                    if (showsNoArt(rom)) SearchArtworkButton(rom, Modifier.padding(top = 12.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(hintBarInset))
+                        } }
+                        MarginFocusScroll(trailing = FocusMargin + hintBarInset) { Column(Modifier.width(right).fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 44.dp, bottom = 28.dp)) {
+                            Row(verticalAlignment = Alignment.Top) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("${rom.console.short} · ${core.name}".uppercase(), style = Type.Eyebrow)
+                                    RenamableTitle(rom.title, Type.Display.copy(fontSize = 34.sp, lineHeight = 38.sp), TextAlign.Start, Modifier.padding(top = 4.dp), onRename = rename)
+                                    val last = romMeta?.lastPlayed ?: 0L
+                                    Text(
+                                        if (last > 0) stringResource(R.string.detail_played_last, formatPlaytime(playtime), formatAgo(last)) else formatPlaytime(playtime),
+                                        style = Type.Small, modifier = Modifier.padding(top = 8.dp),
+                                    )
+                                    SummaryFacts(rom, info, TextAlign.Start)
+                                }
+                            }
+                            // Restart never takes more than 40% of a narrow column from Continue.
+                            Box(Modifier.padding(top = 22.dp)) { playButtons(56.dp, minOf(160.dp, right * 0.4f)) }
+                            achievements(Modifier.padding(top = 26.dp))
+                            Box(Modifier.padding(top = 26.dp)) { statesSection(detailStatesCount(right.value)) }
+                            Text(stringResource(R.string.detail_settings_for_game), style = Type.Section, modifier = Modifier.padding(top = 26.dp, bottom = 10.dp))
+                            settingsCard(Modifier)
+                            Spacer(Modifier.height(hintBarInset))
+                        } }
+                    }
+                }
             }
+    } else {
+        val trailing = FocusMargin + hintBarInset + if (style == DetailStyle.Pane) TabBarHeight else 0.dp
+        MarginFocusScroll(trailing = trailing) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
+                    .padding(horizontal = if (style == DetailStyle.TwoColumns) 48.dp else 20.dp).padding(top = 8.dp),
+            ) {
+                when (tab) {
+                    DetailTab.INFO -> InfoTab(rom, followRename)
+                    DetailTab.ARTWORK -> ArtworkTab(rom, color, romMeta?.color == null) { sheet = Sheet.Color }
+                    DetailTab.FILE -> FileTab(rom, files = {
+                        // Export and import of the game's file and save (issue 1005), above the one destructive row.
+                        GameFilesCard(rom, core, hasAutoState, Modifier.padding(top = 18.dp))
+                        // Still behind its confirmation (issue 790).
+                        RemoveCard(Modifier.padding(top = 14.dp)) { confirmDelete = true }
+                    }) { renameFrom = it }
+                    DetailTab.PERSONAL -> PersonalTab(rom)
+                    DetailTab.SUMMARY -> {}
+                }
+                Spacer(Modifier.height(28.dp + hintBarInset))
+            }
+        }
+    }
         }
     }
 
@@ -547,18 +545,18 @@ fun RomDetail(
         Sheet.States -> StatesSheet(states, ::playState, ::deleteState) { sheet = Sheet.None }
         Sheet.Skin -> SkinSheet(lib, rom.console) { sheet = Sheet.None; skinRevision++ }
         Sheet.Achievements -> AchievementsSheet(rom) { sheet = Sheet.None }
-        Sheet.Metadata -> MetadataSheet(rom, onClose = { sheet = Sheet.None }) { renamed ->
-            sheet = Sheet.None
-            onRenamed?.invoke(renamed.key) ?: a.nav.navigate(Routes.rom(renamed.key)) { popUpTo(Routes.ROM) { inclusive = true } }
-        }
+        Sheet.Color -> CartColorSheet(
+            rom.console, color, stringResource(R.string.detail_cart_color), null, rom,
+            onPick = { id -> lib.updateRom(key) { it.copy(color = id) } },
+            onDefault = { lib.updateRom(key) { it.copy(color = null) }; sheet = Sheet.None },
+        ) { sheet = Sheet.None }
         Sheet.None -> {}
     }
 
-    if (renaming) {
-        RenameSheet(rom, onClose = { renaming = false }) { renamed ->
-            renaming = false
-            // The screen is keyed on the game: it follows the game to its new key, as L1/R1 do.
-            onRenamed?.invoke(renamed.key) ?: a.nav.navigate(Routes.rom(renamed.key)) { popUpTo(Routes.ROM) { inclusive = true } }
+    renameFrom?.let { from ->
+        RenameSheet(rom, initial = from, onClose = { renameFrom = null }) { renamed ->
+            renameFrom = null
+            followRename(renamed)
         }
     }
     if (confirmDelete) {
@@ -667,22 +665,6 @@ private fun SettingTiles(settings: List<Setting>, columns: Int) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { SettingTile(it.label, if (it.isDefault) it.value + defaultSuffix else it.value, it.onClick, Modifier.weight(1f)) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-fun ColorSwatches(selected: String, modifier: Modifier = Modifier, fadeEnd: Boolean = false, onPick: (String) -> Unit) {
-    FocusRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), fadeEnd = fadeEnd) {
-        CART_COLORS.forEach { c ->
-            Box(
-                Modifier.size(padSize(SwatchSize, SwatchSizePad)).gamepadFocus(corner = padSize(19.dp, 22.dp), mat = FocusMat).clip(CircleShape)
-                    .border(2.dp, if (c.id == selected) Oe.AccentText else Color.Transparent, CircleShape)
-                    .clickable(onClickLabel = stringResource(c.label), role = Role.RadioButton) { onPick(c.id) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.size(26.dp).clip(CircleShape).background(c.swatch).border(1.dp, Oe.Text.copy(alpha = 0.18f), CircleShape))
             }
         }
     }
@@ -908,4 +890,12 @@ private fun WrongCoreSheet(rom: Rom, core: CoreDef, onClose: () -> Unit) {
             SecondaryButton(stringResource(R.string.netplay_not_now), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
         }
     }
+}
+
+/** The game's art on Summary: the cover as a 3D box for a console with no cartridge (issue 1146), else the cartridge. */
+@Composable
+private fun DetailArt(rom: Rom, color: String, modifier: Modifier) {
+    val cover = coverFor(rom)
+    if (rom.console.frame == null && cover != null) BoxArt(cover, rom.title, modifier)
+    else Cartridge(rom.console, labelFor(rom), rom.title, color, modifier, pending = labelPending(rom), cover = cover)
 }

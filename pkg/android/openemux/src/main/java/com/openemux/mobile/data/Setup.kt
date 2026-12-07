@@ -146,11 +146,25 @@ class Setup(
      * [SetupException] when a download fails; cancellation stops it between chunks.
      */
     suspend fun ensureCore(core: CoreDef, onProgress: (bytes: Long, total: Long) -> Unit) = withContext(Dispatchers.IO) {
+        // A core downloaded only on request (FinalBurn Neo, issue 1146) is fetched by [installOnRequest], never here.
+        if (core.onRequest && !coreInstalled(core)) throw SetupException(R.string.data_setup_on_request, core.name, "", IOException("on request"))
+        install(core, onProgress)
+    }
+
+    /**
+     * Downloads [core], one of those fetched only when the player asks for it ([CoreDef.onRequest]), from the
+     * buildbot like any other: the console's settings call this after showing its license note.
+     */
+    suspend fun installOnRequest(core: CoreDef, onProgress: (bytes: Long, total: Long) -> Unit) = withContext(Dispatchers.IO) {
+        install(core, onProgress)
+    }
+
+    private suspend fun install(core: CoreDef, onProgress: (bytes: Long, total: Long) -> Unit) {
         val abi = abi ?: throw SetupException(R.string.data_setup_unsupported, core.name, abisNamed, IOException("unsupported ABI"))
         if (core.source == CoreSource.OPENEMUX_CORES) {
             // Not the buildbot's: its own release, verified, with its own .info (ExtraCores).
             extra.install(core, onProgress)
-            return@withContext
+            return
         }
         val wanted = listOfNotNull(
             coreItem(abi, core),
@@ -281,10 +295,11 @@ class Setup(
 
 
     /** The cores "Download all emulators" fetches and the shelf's pill counts: every console's, but OpenEmux's own. */
-    private fun buildbotCores() = Console.entries.flatMap { it.cores }.filter { it.source == CoreSource.BUILDBOT }.distinctBy { it.id }
+    private fun buildbotCores() = Console.entries.flatMap { it.cores }.filter { it.source == CoreSource.BUILDBOT && !it.onRequest }.distinctBy { it.id }
 
     private companion object {
-        const val VERSION = 1
+        // 2: Dreamcast's Flycast joined the downloads (issue 1146).
+        const val VERSION = 2
         const val BUILDBOT = "https://buildbot.libretro.com"
         const val PARALLEL = 3
         const val TAG = "OpenEmuxSetup"

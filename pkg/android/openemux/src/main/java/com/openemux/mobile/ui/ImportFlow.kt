@@ -37,6 +37,7 @@ import com.openemux.mobile.data.RomIntake
 import com.retroarch.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 
@@ -148,7 +149,9 @@ fun importMessage(r: ImportResult): String {
 
 /**
  * Files handed over by "Open with" or "Share": imported like Settings ›
- * Import, the result told in a toast and the library opened on the console.
+ * Import, the result told in a toast and the library opened on the console;
+ * one game opens its Game details instead, Play at hand (issue 1146, the
+ * desktop's issue 1131).
  * Only the activity in front takes them, as with Share nearby's links.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -201,8 +204,15 @@ fun ExternalImports() {
         val text = importMessage(r)
         LaunchedEffect(r) {
             Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-            r.consoles.firstOrNull()?.let { a.nav.navigate(Routes.library(it.id)) { launchSingleTop = true } }
+            // The library is scanned after the copy: the game is listed once the import is over.
+            snapshotFlow { flow.working }.first { !it }
+            val game = openedGame(r, a.app.library.roms.value.map { it.key }.toSet())
+            if (game != null) a.nav.navigate(Routes.rom(game)) { launchSingleTop = true }
+            else r.consoles.firstOrNull()?.let { a.nav.navigate(Routes.library(it.id)) { launchSingleTop = true } }
             flow.result = null // last: clearing it leaves this effect
         }
     }
 }
+
+/** The game an "Open with" opens the details of: the import's only game, once the library lists it (issue 1146). */
+fun openedGame(result: ImportResult, listed: Set<String>): String? = result.games.singleOrNull()?.takeIf { it in listed }

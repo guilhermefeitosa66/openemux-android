@@ -157,7 +157,6 @@
     <string name="settings_setup_source">Die Dateien stammen vom offiziellen libretro-Buildbot.</string>
 
     <!-- RetroAchievements -->
-    <string name="settings_section_achievements">Erfolge</string>
     <string name="ra_not_signed_in">Nicht angemeldet</string>
     <string name="ra_signed_in_as">Angemeldet als %1$s</string>
     <string name="ra_signed_in_tracking_off">Angemeldet als %1$s · Erfassung aus</string>
@@ -371,4 +370,34 @@
     <string name="settings_setup_later">Später</string>
     <string name="settings_setup_background_note">Die App kann weiter benutzt werden: der Download läuft im Hintergrund weiter.</string>
     <string name="settings_setup_missing">Noch %1$d Emulatoren herunterzuladen.</string>
+    <string name="console_option_gb_colors">Farben</string>
+    <string name="console_option_gb_colors_desc">Original-Game-Boy-Spiele in Farbe. Nur mit Gambatte.</string>
+    <string name="console_option_gb_colors_off">Aus</string>
+    <string name="console_option_gb_colors_auto">Automatisch</string>
+    <string name="console_option_gb_colors_gbc">Game Boy Color</string>
+    <string name="console_option_gb_colors_sgb">Super Game Boy</string>
+    <string name="console_option_dc_threaded">Rendern in eigenem Thread</string>
+    <string name="console_option_dc_threaded_desc">Schneller. Ausschalten für zuverlässigere Spielstände.</string>
+    <string name="console_option_on">An</string>
+    <string name="console_option_off">Aus</string>
+    <string name="console_core_on_request_desc">%1$s spielt Arcade-ROM-Sets (.zip). Er ist nicht Teil von OpenEmux: Er wird nur vom libretro-Buildbot heruntergeladen, wenn du ihn wählst. Seine Lizenz erlaubt nur nicht-kommerzielle Nutzung.</string>
+    <string name="console_core_download">%1$s herunterladen</string>
+    <string name="console_core_downloading">%1$s wird heruntergeladen… %2$d%%</string>
+    <string name="settings_section_accounts">Konten</string>
+    <string name="accounts_title">Konten</string>
+    <string name="accounts_ss_not_signed_in">Nicht angemeldet: Abfragen nutzen das gemeinsame Konto der App</string>
+    <string name="captures_states">Spielstände</string>
+    <string name="captures_states_desc">Die Spielstände aller Spiele, neueste zuerst</string>
+    <string name="captures_screenshots">Screenshots</string>
+    <string name="captures_screenshots_desc">Die Bilder, die du im Spiel aufgenommen hast</string>
+    <string name="captures_no_states">Noch keine Spielstände. Speichere einen im Pausenmenü eines Spiels.</string>
+    <string name="captures_no_screenshots">Noch keine Screenshots. Nimm einen im Pausenmenü eines Spiels auf.</string>
+    <string name="captures_other_games">Andere Spiele</string>
+    <string name="captures_play_state">Ab diesem Spielstand spielen</string>
+    <string name="captures_game_details">Spieldetails</string>
+    <string name="captures_share">Teilen</string>
+    <string name="captures_share_failed">Der Screenshot konnte nicht geteilt werden.</string>
+    <string name="captures_delete_screenshot">Screenshot löschen</string>
+    <string name="captures_delete_screenshot_title">Diesen Screenshot löschen?</string>
+    <string name="captures_delete_screenshot_body">Er wird vom Gerät entfernt. Das lässt sich nicht rückgängig machen.</string>
 </resources>

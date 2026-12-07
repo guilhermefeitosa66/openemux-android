@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Game metadata and the library's Table view (issue 1028). -->
 <resources>
-    <string name="metadata_title">Metadados</string>
     <string name="metadata_section_game">Jogo</string>
     <string name="metadata_section_release">Lançamento</string>
     <string name="metadata_section_hack">ROM hack</string>
-    <string name="metadata_section_notes">Notas</string>
     <string name="metadata_field_title">Título</string>
     <string name="metadata_field_subtitle">Subtítulo</string>
     <string name="metadata_field_genre">Gênero</string>
@@ -25,7 +23,6 @@
     <string name="metadata_field_notes">Notas</string>
     <string name="metadata_notes_count">%1$d / %2$d</string>
     <string name="metadata_save">Salvar</string>
-    <string name="metadata_row_empty">Vazio</string>
     <string name="library_view_carts">Cartuchos</string>
     <string name="library_view_covers">Capas</string>
     <string name="library_view_table">Tabela</string>
@@ -34,9 +31,68 @@
     <string name="library_fields_heading">Mostrar na tabela</string>
     <string name="library_fields_title">O título aparece sempre</string>
     <string name="library_fields_limit">Até dois de cada vez</string>
-    <plurals name="metadata_row_fields">
-        <item quantity="one">%d campo</item>
-        <item quantity="many">%d campos</item>
-        <item quantity="other">%d campos</item>
+    <string name="metadata_field_rating">Avaliação</string>
+    <string name="metadata_field_rom_hack">ROM hack</string>
+    <string name="metadata_section_title">Título</string>
+    <string name="metadata_section_personal">Pessoal</string>
+    <string name="details_tab_summary">Resumo</string>
+    <string name="details_tab_info">Info</string>
+    <string name="details_tab_artwork">Arte</string>
+    <string name="details_tab_file">Arquivo</string>
+    <string name="details_tab_personal">Pessoal</string>
+    <string name="details_lookup_found">Os campos vazios foram preenchidos pelo ScreenScraper. Salve para manter.</string>
+    <string name="details_lookup_nothing_new">O ScreenScraper não tem nada para os campos vazios.</string>
+    <string name="details_lookup_not_found">O ScreenScraper não conhece este jogo.</string>
+    <string name="details_lookup_off">Ative o ScreenScraper em Configurações › Fontes de arte para buscar jogos.</string>
+    <string name="details_lookup_refused">O ScreenScraper recusou o pedido. Confira a conta em Configurações › Contas.</string>
+    <string name="details_lookup_unreachable">Não foi possível acessar o ScreenScraper. Tente mais tarde.</string>
+    <string name="details_look_up">Buscar</string>
+    <string name="details_looking_up">Buscando…</string>
+    <string name="details_title_note">O título aparece na biblioteca; o arquivo mantém o nome.</string>
+    <string name="details_title_empty">Vazio: a biblioteca mostra “%1$s”.</string>
+    <string name="details_rom_hack_note">Autor, versão do hack, jogo base</string>
+    <string name="details_revert">Desfazer</string>
+    <string name="details_rename_skipped">Salvo. O arquivo manteve o nome.</string>
+    <string name="details_rating_clear">Limpar</string>
+    <string name="details_file_computing">Lendo…</string>
+    <string name="details_file_name">Nome do arquivo</string>
+    <string name="details_file_folder">Pasta</string>
+    <string name="details_file_size">Tamanho</string>
+    <string name="details_file_name_section">Nome</string>
+    <string name="details_rename_from_metadata">Renomear pelos metadados</string>
+    <string name="details_rename_from_metadata_none">Os metadados não geram outro nome.</string>
+    <string name="details_rename_on_save">Renomear o arquivo ao salvar</string>
+    <string name="details_rename_on_save_note">Depois de salvar um título em Info, o arquivo recebe um nome montado pelos metadados.</string>
+    <string name="details_art_pick_match">Escolher outro resultado…</string>
+    <string name="details_art_adjust">Ajustar…</string>
+    <string name="details_art_manage">De onde veio, remover…</string>
+    <string name="details_art_choose_image">Escolher imagem…</string>
+    <string name="details_art_choose_label">Escolher rótulo…</string>
+    <string name="details_art_cartridge">Cartucho</string>
+    <string name="cart_palette_shell">Carcaças</string>
+    <string name="cart_palette_saved">Salvas</string>
+    <string name="cart_palette_basic">Básica</string>
+    <string name="cart_palette_dracula">Dracula</string>
+    <string name="cart_palette_pastel">Pastel</string>
+    <string name="cart_palette_nord">Nord</string>
+    <string name="cart_palette_gruvbox">Gruvbox</string>
+    <string name="cart_palette_neon">Neon</string>
+    <string name="cart_palette_earth">Terra</string>
+    <string name="cart_palette_green_screen">Tela verde</string>
+    <string name="cart_palette_saved_empty">As cores que você aplicar por hex aparecem aqui.</string>
+    <string name="cart_color_use_default">Usar o padrão</string>
+    <string name="cart_color_custom">Qualquer cor</string>
+    <string name="cart_color_hex">Hex (#RRGGBB)</string>
+    <string name="cart_color_apply">Aplicar</string>
+    <string name="library_color_selected">Cor do cartucho</string>
+    <plurals name="details_rate_stars">
+        <item quantity="one">%d estrela</item>
+        <item quantity="many">%d estrelas</item>
+        <item quantity="other">%d estrelas</item>
+    </plurals>
+    <plurals name="cart_color_selection_title">
+        <item quantity="one">Cor do cartucho de %d jogo</item>
+        <item quantity="many">Cor do cartucho de %d jogos</item>
+        <item quantity="other">Cor do cartucho de %d jogos</item>
     </plurals>
 </resources>

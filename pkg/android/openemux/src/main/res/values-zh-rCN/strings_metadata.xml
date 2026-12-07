@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Game metadata and the library's Table view (issue 1028). -->
 <resources>
-    <string name="metadata_title">元数据</string>
     <string name="metadata_section_game">游戏</string>
     <string name="metadata_section_release">发行</string>
     <string name="metadata_section_hack">ROM 修改版</string>
-    <string name="metadata_section_notes">备注</string>
     <string name="metadata_field_title">标题</string>
     <string name="metadata_field_subtitle">副标题</string>
     <string name="metadata_field_genre">类型</string>
@@ -25,7 +23,6 @@
     <string name="metadata_field_notes">备注</string>
     <string name="metadata_notes_count">%1$d / %2$d</string>
     <string name="metadata_save">保存</string>
-    <string name="metadata_row_empty">空</string>
     <string name="library_view_carts">卡带</string>
     <string name="library_view_covers">封面</string>
     <string name="library_view_table">表格</string>
@@ -34,7 +31,64 @@
     <string name="library_fields_heading">在表格中显示</string>
     <string name="library_fields_title">标题始终显示</string>
     <string name="library_fields_limit">最多同时两个</string>
-    <plurals name="metadata_row_fields">
-        <item quantity="other">%d 个字段</item>
+    <string name="metadata_field_rating">评分</string>
+    <string name="metadata_field_rom_hack">ROM 改版</string>
+    <string name="metadata_section_title">标题</string>
+    <string name="metadata_section_personal">个人</string>
+    <string name="details_tab_summary">概览</string>
+    <string name="details_tab_info">信息</string>
+    <string name="details_tab_artwork">图片</string>
+    <string name="details_tab_file">文件</string>
+    <string name="details_tab_personal">个人</string>
+    <string name="details_lookup_found">已用 ScreenScraper 填写空白字段。保存后才会保留。</string>
+    <string name="details_lookup_nothing_new">ScreenScraper 没有可填入空白字段的信息。</string>
+    <string name="details_lookup_not_found">ScreenScraper 未收录此游戏。</string>
+    <string name="details_lookup_off">请在 设置 › 图片来源 中开启 ScreenScraper 以查询游戏。</string>
+    <string name="details_lookup_refused">ScreenScraper 拒绝了请求。请在 设置 › 账户 中检查账户。</string>
+    <string name="details_lookup_unreachable">无法连接 ScreenScraper。请稍后再试。</string>
+    <string name="details_look_up">查询</string>
+    <string name="details_looking_up">正在查询…</string>
+    <string name="details_title_note">标题显示在游戏库中；文件名保持不变。</string>
+    <string name="details_title_empty">留空：游戏库显示“%1$s”。</string>
+    <string name="details_rom_hack_note">作者、改版版本、原版游戏</string>
+    <string name="details_revert">还原</string>
+    <string name="details_rename_skipped">已保存。文件名未改变。</string>
+    <string name="details_rating_clear">清除</string>
+    <string name="details_file_computing">正在读取…</string>
+    <string name="details_file_name">文件名</string>
+    <string name="details_file_folder">文件夹</string>
+    <string name="details_file_size">大小</string>
+    <string name="details_file_name_section">名称</string>
+    <string name="details_rename_from_metadata">按元数据重命名</string>
+    <string name="details_rename_from_metadata_none">元数据不会产生其他名称。</string>
+    <string name="details_rename_on_save">保存时重命名文件</string>
+    <string name="details_rename_on_save_note">在“信息”中保存标题后，文件会改用根据元数据生成的名称。</string>
+    <string name="details_art_pick_match">选择其他匹配…</string>
+    <string name="details_art_adjust">调整…</string>
+    <string name="details_art_manage">来源、移除…</string>
+    <string name="details_art_choose_image">选择图片…</string>
+    <string name="details_art_choose_label">选择标签…</string>
+    <string name="details_art_cartridge">卡带</string>
+    <string name="cart_palette_shell">外壳</string>
+    <string name="cart_palette_saved">已保存</string>
+    <string name="cart_palette_basic">基础</string>
+    <string name="cart_palette_dracula">Dracula</string>
+    <string name="cart_palette_pastel">柔和</string>
+    <string name="cart_palette_nord">Nord</string>
+    <string name="cart_palette_gruvbox">Gruvbox</string>
+    <string name="cart_palette_neon">霓虹</string>
+    <string name="cart_palette_earth">大地</string>
+    <string name="cart_palette_green_screen">绿屏</string>
+    <string name="cart_palette_saved_empty">用十六进制应用过的颜色会显示在这里。</string>
+    <string name="cart_color_use_default">使用默认</string>
+    <string name="cart_color_custom">任意颜色</string>
+    <string name="cart_color_hex">十六进制 (#RRGGBB)</string>
+    <string name="cart_color_apply">应用</string>
+    <string name="library_color_selected">卡带颜色</string>
+    <plurals name="details_rate_stars">
+        <item quantity="other">%d 星</item>
+    </plurals>
+    <plurals name="cart_color_selection_title">
+        <item quantity="other">%d 个游戏的卡带颜色</item>
     </plurals>
 </resources>

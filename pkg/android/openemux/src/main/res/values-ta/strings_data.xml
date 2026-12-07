@@ -80,4 +80,7 @@
     <string name="data_core_vecx">Vectrex எமுலேட்டர்.</string>
     <string name="data_core_beetle_vb">Virtual Boy எமுலேட்டர்.</string>
     <string name="data_core_beetle_wswan">WonderSwan மற்றும் WonderSwan Color.</string>
+    <string name="data_core_flycast">Dreamcast எமுலேட்டர்.</string>
+    <string name="data_core_fbneo">ஆர்கேட் ROM தொகுப்புகள். நீங்கள் தேர்ந்தெடுக்கும்போது மட்டுமே பதிவிறக்கப்படும்.</string>
+    <string name="data_setup_on_request">%1$s இன்னும் பதிவிறக்கப்படவில்லை. கன்சோலின் அமைப்புகளில் பதிவிறக்கவும்.</string>
 </resources>

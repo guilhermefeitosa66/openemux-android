@@ -39,6 +39,11 @@ object SkinBinds {
             "a" to "b", "b" to "a", "c" to "r", "x" to "y", "y" to "x", "z" to "l", "l" to "l2", "r" to "r2",
         ),
         Console.GC to mapOf("z" to "r", "l" to "l2", "r" to "r2"),
+        // Flycast: A on B, B on A, X on Y, Y on X; the triggers on L2 and R2 (issue 1146).
+        Console.DC to mapOf("a" to "b", "b" to "a", "x" to "y", "y" to "x", "l" to "l2", "r" to "r2"),
+        // FinalBurn Neo's six buttons, as Beetle Saturn's: the bottom row (a Neo Geo's A and B, a fighter's kicks) on
+        // B, A and R, the top row (C and D, the punches) on Y, X and L (issue 1146).
+        Console.ARCADE to mapOf("a" to "b", "b" to "a", "c" to "r", "x" to "y", "y" to "x", "z" to "l"),
         // Nestopia turns the disk over on L: the skin's disk key, an input name of the app's own.
         Console.FDS to mapOf(DISK_INPUT to "l"),
         // Beetle Lynx has Option 1 on R and Option 2 on L.

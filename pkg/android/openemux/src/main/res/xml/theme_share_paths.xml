@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the themes' FileProvider may hand out: the theme file just exported for Share, nothing else. -->
+<!-- What the app's FileProvider may hand out: the theme file just exported for Share, and the screenshot just
+     copied for Share from the Screenshots page (issue 1146); nothing else. -->
 <paths>
     <cache-path name="theme-export" path="theme-export/" />
+    <cache-path name="capture-share" path="capture-share/" />
 </paths>

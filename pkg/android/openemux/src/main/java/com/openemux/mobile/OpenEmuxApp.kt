@@ -73,6 +73,8 @@ class OpenEmuxApp : Application() {
     lateinit var accounts: AccountStore
         private set
     lateinit var screenScraper: ScreenScraper
+    /** The Info tab's Look Up (issue 1146). */
+    lateinit var metadataLookup: com.openemux.mobile.data.MetadataLookup
         private set
     lateinit var artSearch: ArtSearch
         private set
@@ -139,6 +141,8 @@ class OpenEmuxApp : Application() {
         super.onCreate()
         // The :game process only needs the RetroArch side.
         if (getProcessName().endsWith(":game")) return
+        // Arcade's game names (issue 1146), read from the APK on first use.
+        com.openemux.mobile.data.ArcadeNames.install { assets.open("arcade/names.tsv.gz") }
         // Debug builds log every disk read, write or network call on the main thread (issue 920).
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(
@@ -157,6 +161,7 @@ class OpenEmuxApp : Application() {
         providers = ProviderSettingsStore(this)
         accounts = PrefsAccountStore(this)
         screenScraper = ScreenScraper(UrlHttp("OpenEmuxScreenScraper"), { accounts.account.value })
+        metadataLookup = com.openemux.mobile.data.MetadataLookup(screenScraper, { providers.settings.value })
         covers = Covers(this, library.paths) { providers.settings.value }
         labels = Labels(library.paths, screenScraper) { providers.settings.value }
         artwork = Artwork(library.paths, covers, labels, File(cacheDir, "artwork"))

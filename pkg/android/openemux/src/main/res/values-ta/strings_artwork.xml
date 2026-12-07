@@ -75,8 +75,8 @@
     <string name="artwork_saving">சேமிக்கிறது…</string>
     <string name="artwork_msg_offline">இணைப்பு இல்லை. பிணையத்தைச் சரிபார்த்து மீண்டும் தேடவும்.</string>
     <string name="artwork_msg_refused">ScreenScraper கோரிக்கையை மறுத்தது. கணக்கு விவரங்கள் தவறாக இருக்கலாம்.</string>
-    <string name="artwork_msg_no_credentials">ScreenScraper க்கு ஒரு கணக்கு தேவை, இந்த உருவாக்கத்தில் அது இல்லை. அமைப்புகள் › கலைப்பட வழங்குநர்கள் இல் ஒன்றைச் சேர்க்கவும்.</string>
-    <string name="artwork_msg_quota">இந்தச் செயலிக்கான இன்றைய ScreenScraper ஒதுக்கீடு தீர்ந்துவிட்டது. நாளை மீண்டும் முயலவும் அல்லது அமைப்புகள் › கலைப்பட வழங்குநர்கள் இல் உங்கள் சொந்தக் கணக்கைச் சேர்க்கவும்.</string>
+    <string name="artwork_msg_no_credentials">ScreenScraper க்கு ஒரு கணக்கு தேவை, இந்த உருவாக்கத்தில் அது இல்லை. அமைப்புகள் › கணக்குகள் இல் ஒன்றைச் சேர்க்கவும்.</string>
+    <string name="artwork_msg_quota">இந்தச் செயலிக்கான இன்றைய ScreenScraper ஒதுக்கீடு தீர்ந்துவிட்டது. நாளை மீண்டும் முயலவும் அல்லது அமைப்புகள் › கணக்குகள் இல் உங்கள் சொந்தக் கணக்கைச் சேர்க்கவும்.</string>
     <string name="artwork_msg_ss_unreachable">ScreenScraper ஐ அணுக முடியவில்லை. பின்னர் மீண்டும் முயலவும்.</string>
     <string name="artwork_msg_save_failed">படத்தைச் சேமிக்க முடியவில்லை. எதுவும் மாற்றப்படவில்லை.</string>
     <string name="artwork_msg_not_image">அந்தக் கோப்பு PNG, JPEG அல்லது WebP படம் அல்ல.</string>

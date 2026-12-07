@@ -80,4 +80,7 @@
     <string name="data_core_vecx">Vectrex のエミュレーター。</string>
     <string name="data_core_beetle_vb">Virtual Boy のエミュレーター。</string>
     <string name="data_core_beetle_wswan">WonderSwan と WonderSwan Color。</string>
+    <string name="data_core_flycast">Dreamcast のエミュレーター。</string>
+    <string name="data_core_fbneo">アーケードの ROM セット。選んだときだけダウンロードされます。</string>
+    <string name="data_setup_on_request">%1$s はまだダウンロードされていません。本体の設定からダウンロードしてください。</string>
 </resources>

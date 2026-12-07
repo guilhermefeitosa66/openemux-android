@@ -123,4 +123,12 @@
     <string name="theme_ready_hint">読み取り専用です。複製すると自分用に編集できます。</string>
     <string name="theme_duplicate_named">%1$s を複製</string>
     <string name="theme_key_console_list_bg">コンソール一覧</string>
+    <string name="theme_slot_light">ライトテーマ</string>
+    <string name="theme_slot_light_desc">端末がライトモードのときに表示</string>
+    <string name="theme_slot_dark">ダークテーマ</string>
+    <string name="theme_slot_dark_desc">端末がダークモードのときに表示</string>
+    <string name="theme_background_section">背景</string>
+    <string name="theme_background_picture">背景画像</string>
+    <string name="theme_background_picture_desc">ライブラリの後ろに表示するテーマの画像</string>
+    <string name="theme_background_strength">強さ</string>
 </resources>

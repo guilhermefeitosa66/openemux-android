@@ -37,6 +37,10 @@ val COVER_ASPECTS: Map<Console, Float> = mapOf(
     Console.SMS to 0.71f,
     Console.SATURN to 0.65f,
     Console.PS to 1.00f,
+    // The Dreamcast's North American and Japanese CD jewel case (issue 1146).
+    Console.DC to 1.00f,
+    // Arcade's covers are its flyers, portrait (issue 1146).
+    Console.ARCADE to 0.72f,
     Console.PSP to 0.58f,
     Console.SFC to 1.41f,
     Console.PCE to 1.00f,

@@ -399,4 +399,29 @@ class RomRenameTest {
         sources.rename("U", "V")
         assertNull(sources.entry("V")!!.file)
     }
+
+    @Test
+    fun `an arcade game keeps its file name and shows the list's title`() {
+        ArcadeNames.install { gz("sf2\tStreet Fighter II\t1991\tCapcom\n") }
+        try {
+            put(paths.roms(Console.ARCADE), "sf2.zip")
+            // A BIOS set sits next to the games but is not one.
+            put(paths.roms(Console.ARCADE), "neogeo.zip")
+            val lib = library()
+            assertEquals(listOf("ARCADE/sf2.zip"), lib.roms.value.filter { it.console == Console.ARCADE }.map { it.key })
+            val sf2 = game(lib, "sf2.zip", Console.ARCADE)
+            assertEquals("Street Fighter II", sf2.title)
+            assertEquals(RenameCheck.KEEPS_NAME, RomRenamer(paths, lib, covers, labels).check(sf2, "Street Fighter"))
+            assertEquals(RenameResult.Refused(RenameCheck.KEEPS_NAME), RomRenamer(paths, lib, covers, labels).rename(sf2, "Street Fighter"))
+            assertTrue(File(paths.roms(Console.ARCADE), "sf2.zip").isFile)
+        } finally {
+            ArcadeNames.install { null }
+        }
+    }
+
+    private fun gz(text: String): java.io.InputStream {
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(out).use { it.write(text.toByteArray()) }
+        return java.io.ByteArrayInputStream(out.toByteArray())
+    }
 }
