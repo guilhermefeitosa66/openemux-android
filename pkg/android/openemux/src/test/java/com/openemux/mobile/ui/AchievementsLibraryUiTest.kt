@@ -70,6 +70,16 @@ class AchievementsLibraryUiTest {
         assertEquals("2026-11", formatUnlockDate("2026-11 garbage", Locale.US))
     }
 
+    @Test
+    fun `median times read in hours from one hour up, minutes below`() {
+        assertEquals(PlayTime(true, 1), playTime(3600))
+        assertEquals(PlayTime(true, 5), playTime(5 * 3600 + 1799))
+        assertEquals(PlayTime(true, 6), playTime(5 * 3600 + 1800))
+        assertEquals(PlayTime(false, 45), playTime(45 * 60))
+        assertEquals(PlayTime(false, 60), playTime(3599))
+        assertEquals(PlayTime(false, 1), playTime(10))
+    }
+
     private val res = File("src/main/res")
 
     private fun read(folder: String): Map<String, String> {
@@ -85,7 +95,7 @@ class AchievementsLibraryUiTest {
     fun `every locale translates the achievements strings`() {
         val english = read("values")
         // Numbers and symbols only, the same in every language.
-        val universal = setOf("achievements_table_value")
+        val universal = setOf("achievements_table_value", "achievements_hours", "achievements_minutes", "achievements_patch")
         for (locale in listOf("de", "es", "fr", "ja", "pt-rBR", "ta", "zh-rCN")) {
             val other = read("values-$locale")
             for ((name, text) in english) {

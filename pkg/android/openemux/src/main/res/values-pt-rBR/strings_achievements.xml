@@ -27,6 +27,19 @@
     <string name="ra_web_api_key_refused">O RetroAchievements não aceitou esta chave. Remova e copie de novo da seção “Keys”.</string>
     <string name="ra_web_api_key_show">Mostrar chave</string>
     <string name="ra_web_api_key_hide">Ocultar chave</string>
+    <!-- Why a game has no achievements, and the times to beat it (issue 1178). -->
+    <string name="achievements_unsupported_version">O RetroAchievements tem conquistas para “%1$s”, mas não para esta versão do jogo.</string>
+    <string name="achievements_supported_versions">Versões suportadas:</string>
+    <string name="achievements_versions_loading">Carregando as versões suportadas…</string>
+    <string name="achievements_versions_error">Não foi possível carregar as versões suportadas.</string>
+    <string name="achievements_patch">Patch</string>
+    <string name="achievements_patch_description">%1$s, com patch</string>
+    <string name="achievements_times">Tempo mediano: %1$s</string>
+    <string name="achievements_time_beat">Zerar %1$s</string>
+    <string name="achievements_time_complete">Completar %1$s</string>
+    <string name="achievements_time_master">Dominar %1$s</string>
+    <string name="achievements_hours">%1$d h</string>
+    <string name="achievements_minutes">%1$d min</string>
     <plurals name="achievements_tile_description">
         <item quantity="one">%1$d de %2$d conquista</item>
         <item quantity="many">%1$d de %2$d conquistas</item>

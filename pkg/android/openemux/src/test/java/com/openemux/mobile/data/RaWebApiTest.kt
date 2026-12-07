@@ -150,5 +150,66 @@ class RaWebApiTest {
         assertEquals("7", o.stringOf("e"))
         assertEquals("", o.stringOf("missing"))
     }
-}
 
+    @Test
+    fun `the game list keeps each game's title`() = runBlocking {
+        val http = FakeHttp().on("API_GetGameList.php", FakeHttp.ok("""[{"ID":1,"Title":"Sonic the Hedgehog"},{"ID":2,"Title":" "},{"ID":3}]"""))
+        assertEquals(mapOf(1 to "Sonic the Hedgehog"), api(http).gameList(1).titles)
+    }
+
+    @Test
+    fun `a game's supported versions keep https patch links only`() = runBlocking {
+        val http = FakeHttp().on("API_GetGameHashes.php", FakeHttp.ok(
+            """{"Results":[
+              {"MD5":"ABC","Name":"Game (USA).md","Labels":["nointro",3],"PatchUrl":null},
+              {"MD5":"def","Name":"Game (Europe).md","Labels":[],"PatchUrl":"https://github.com/RetroAchievements/RAPatches/raw/main/MD/1.zip"},
+              {"MD5":"g","Name":"Game (Japan).md","PatchUrl":"http://example.com/p.zip"},
+              {"MD5":"h","Name":"  "},
+              "junk"]}""",
+        ))
+        val list = api(http).gameHashes(7)
+        assertEquals(listOf(
+            RaGameVersion("abc", "Game (USA).md", listOf("nointro"), null),
+            RaGameVersion("def", "Game (Europe).md", emptyList(), "https://github.com/RetroAchievements/RAPatches/raw/main/MD/1.zip"),
+            RaGameVersion("g", "Game (Japan).md", emptyList(), null),
+        ), list)
+        assertTrue(http.asked.single().contains("i=7"))
+        assertTrue(api(FakeHttp().on("Hashes", FakeHttp.ok("{}"))).gameHashes(1).isEmpty())
+    }
+
+    @Test
+    fun `patch links are plain https urls or nothing`() {
+        assertEquals("https://x.org/p.zip", RaWebApi.safePatchUrl(" https://x.org/p.zip "))
+        assertEquals("HTTPS://x.org/p", RaWebApi.safePatchUrl("HTTPS://x.org/p"))
+        assertNull(RaWebApi.safePatchUrl(""))
+        assertNull(RaWebApi.safePatchUrl("https://"))
+        assertNull(RaWebApi.safePatchUrl("javascript:alert(1)"))
+        assertNull(RaWebApi.safePatchUrl("file:///sdcard/x"))
+        assertNull(RaWebApi.safePatchUrl("https://x.org/a b"))
+        assertNull(RaWebApi.safePatchUrl("https://x.org/a\u0001"))
+    }
+
+    @Test
+    fun `a game's median times are read in seconds, softcore beat first`() = runBlocking {
+        val http = FakeHttp().on("API_GetGameProgression.php", FakeHttp.ok(
+            """{"MedianTimeToBeat":"18000","MedianTimeToBeatHardcore":20000,"MedianTimeToComplete":64800.0,"MedianTimeToMaster":null}""",
+        ))
+        assertEquals(RaGameTimes(18000, 64800, null), api(http).gameTimes(9))
+        assertTrue(http.asked.single().contains("i=9"))
+        val hardcoreOnly = FakeHttp().on("Progression", FakeHttp.ok("""{"MedianTimeToBeat":0,"MedianTimeToBeatHardcore":2700}"""))
+        assertEquals(RaGameTimes(2700, null, null), api(hardcoreOnly).gameTimes(1))
+        val none = api(FakeHttp().on("Progression", FakeHttp.ok("""{"MedianTimeToBeat":-5,"MedianTimeToMaster":"x"}"""))).gameTimes(1)
+        assertTrue(none.isEmpty)
+        assertFalse(RaGameTimes(null, null, 1).isEmpty)
+    }
+
+    @Test
+    fun `the new calls fail like the others`() = runBlocking {
+        val garbage = FakeHttp().on("API_", FakeHttp.ok("<html>"))
+        assertEquals("Unexpected answer", failure { api(garbage).gameHashes(1) }.message)
+        assertEquals("Unexpected answer", failure { api(garbage).gameTimes(1) }.message)
+        val offline = FakeHttp().apply { fallback = HttpReply(-1, null) }
+        assertEquals(-1, failure { api(offline).gameHashes(1) }.status)
+        assertEquals(-1, failure { api(offline).gameTimes(1) }.status)
+    }
+}

@@ -27,6 +27,19 @@
     <string name="ra_web_api_key_refused">RetroAchievements no aceptó esta clave. Quítala y cópiala de nuevo de la sección «Keys».</string>
     <string name="ra_web_api_key_show">Mostrar clave</string>
     <string name="ra_web_api_key_hide">Ocultar clave</string>
+    <!-- Why a game has no achievements, and the times to beat it (issue 1178). -->
+    <string name="achievements_unsupported_version">RetroAchievements tiene logros para “%1$s”, pero no para esta versión del juego.</string>
+    <string name="achievements_supported_versions">Versiones compatibles:</string>
+    <string name="achievements_versions_loading">Cargando las versiones compatibles…</string>
+    <string name="achievements_versions_error">No se pudieron cargar las versiones compatibles.</string>
+    <string name="achievements_patch">Parche</string>
+    <string name="achievements_patch_description">%1$s, con parche</string>
+    <string name="achievements_times">Tiempo medio: %1$s</string>
+    <string name="achievements_time_beat">Terminar %1$s</string>
+    <string name="achievements_time_complete">Completar %1$s</string>
+    <string name="achievements_time_master">Dominar %1$s</string>
+    <string name="achievements_hours">%1$d h</string>
+    <string name="achievements_minutes">%1$d min</string>
     <plurals name="achievements_tile_description">
         <item quantity="one">%1$d de %2$d logro</item>
         <item quantity="many">%1$d de %2$d logros</item>

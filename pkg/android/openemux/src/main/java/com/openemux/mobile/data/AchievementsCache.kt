@@ -19,6 +19,15 @@ data class RaProgress(val gameId: Int, val total: Int, val awarded: Int, val awa
 /** One game's list in the cache, with when it was fetched (epoch ms). */
 data class RaCachedDetail(val fetchedAt: Long, val detail: RaGameDetail)
 
+/** A game's supported versions in the cache (issue 1178), with when they were fetched (epoch ms). */
+data class RaCachedVersions(val fetchedAt: Long, val versions: List<RaGameVersion>)
+
+/** A game's median times in the cache (issue 1178), with when they were fetched (epoch ms). */
+data class RaCachedTimes(val fetchedAt: Long, val times: RaGameTimes)
+
+/** A file RetroAchievements does not recognize, which looks like [gameId] ([title]), a game with a set (issue 1178). */
+data class RaUnsupported(val gameId: Int, val title: String)
+
 /**
  * What the library knows about RetroAchievements (issue 1041; the desktop's `achievements_cache.py`), in one JSON
  * file in app storage so the library works offline: the hash of each ROM (by path, valid while its size and mtime
@@ -30,13 +39,20 @@ data class RaCachedDetail(val fetchedAt: Long, val detail: RaGameDetail)
  */
 class AchievementsCache(private val file: File) {
     private data class RomEntry(val size: Long, val mtime: Long, val console: Int, val hash: String?)
-    private data class ConsoleIndex(val fetchedAt: Long, val hashes: Map<String, Int>, val totals: Map<Int, Int>)
+    private data class ConsoleIndex(
+        val fetchedAt: Long,
+        val hashes: Map<String, Int>,
+        val totals: Map<Int, Int>,
+        val titles: Map<Int, String> = emptyMap(),
+    )
 
     private val roms = HashMap<String, RomEntry>()
     private val index = HashMap<Int, ConsoleIndex>()
     private val games = HashMap<Int, RaGameProgress>()
     private var progressAt = 0L
     private val details = HashMap<Int, RaCachedDetail>()
+    private val versions = HashMap<Int, RaCachedVersions>()
+    private val times = HashMap<Int, RaCachedTimes>()
 
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
@@ -81,7 +97,7 @@ class AchievementsCache(private val file: File) {
 
     @Synchronized
     fun setIndex(console: Int, list: RaGameList, now: Long) {
-        index[console] = ConsoleIndex(now, list.hashes, list.totals)
+        index[console] = ConsoleIndex(now, list.hashes, list.totals, list.titles)
         changed()
     }
 
@@ -91,6 +107,41 @@ class AchievementsCache(private val file: File) {
         val e = roms[path] ?: return null
         val hash = e.hash ?: return null
         return index[e.console]?.hashes?.get(hash)
+    }
+
+    /**
+     * What the ROM at [path] looks like when RetroAchievements does not recognize its file but [romTitle] (or its
+     * file name) names one game with a set on its console; null otherwise, and while the file or the console's
+     * list is not known yet.
+     */
+    @Synchronized
+    fun unsupportedFor(path: String, romTitle: String): RaUnsupported? {
+        val e = roms[path] ?: return null
+        val hash = e.hash ?: return null
+        val list = index[e.console] ?: return null
+        if (hash in list.hashes) return null
+        val id = AchievementsMatch.match(romTitle, File(path).nameWithoutExtension, list.titles, list.totals) ?: return null
+        return RaUnsupported(id, list.titles.getValue(id))
+    }
+
+    // -- a game's supported versions and times (public data, kept on sign-out) ------------------------------------
+
+    @Synchronized
+    fun versions(gameId: Int): RaCachedVersions? = versions[gameId]
+
+    @Synchronized
+    fun setVersions(gameId: Int, list: List<RaGameVersion>, now: Long) {
+        versions[gameId] = RaCachedVersions(now, list)
+        changed()
+    }
+
+    @Synchronized
+    fun times(gameId: Int): RaCachedTimes? = times[gameId]
+
+    @Synchronized
+    fun setTimes(gameId: Int, value: RaGameTimes, now: Long) {
+        times[gameId] = RaCachedTimes(now, value)
+        changed()
     }
 
     // -- the user's progress -------------------------------------------------------------------------------------
@@ -136,7 +187,10 @@ class AchievementsCache(private val file: File) {
         changed()
     }
 
-    /** Forgets the account's data (sign-out); the public console lists and the hashes stay. True when it had any. */
+    /**
+     * Forgets the account's data (sign-out); the public data stays: the console lists, the hashes, and the games'
+     * versions and times. True when it had any.
+     */
     @Synchronized
     fun clearProgress(): Boolean {
         if (games.isEmpty() && details.isEmpty() && progressAt == 0L) return false
@@ -156,10 +210,10 @@ class AchievementsCache(private val file: File) {
      * while the library draws never wait for the file; two saves write one after the other.
      */
     fun save() {
-        val (roms, index, games, progressAt, details) = synchronized(this) {
-            Snapshot(HashMap(roms), HashMap(index), HashMap(games), progressAt, HashMap(details))
+        val snapshot = synchronized(this) {
+            Snapshot(HashMap(roms), HashMap(index), HashMap(games), progressAt, HashMap(details), HashMap(versions), HashMap(times))
         }
-        synchronized(writing) { write(roms, index, games, progressAt, details) }
+        synchronized(writing) { write(snapshot) }
     }
 
     private data class Snapshot(
@@ -168,15 +222,12 @@ class AchievementsCache(private val file: File) {
         val games: Map<Int, RaGameProgress>,
         val progressAt: Long,
         val details: Map<Int, RaCachedDetail>,
+        val versions: Map<Int, RaCachedVersions>,
+        val times: Map<Int, RaCachedTimes>,
     )
 
-    private fun write(
-        roms: Map<String, RomEntry>,
-        index: Map<Int, ConsoleIndex>,
-        games: Map<Int, RaGameProgress>,
-        progressAt: Long,
-        details: Map<Int, RaCachedDetail>,
-    ) {
+    private fun write(snapshot: Snapshot) {
+        val (roms, index, games, progressAt, details) = snapshot
         val json = JSONObject()
         json.put("v", 1)
         json.put("roms", JSONObject().apply {
@@ -189,7 +240,8 @@ class AchievementsCache(private val file: File) {
                 put(console.toString(), JSONObject()
                     .put("fetchedAt", i.fetchedAt)
                     .put("hashes", JSONObject().apply { i.hashes.forEach { (h, id) -> put(h, id) } })
-                    .put("totals", JSONObject().apply { i.totals.forEach { (id, n) -> put(id.toString(), n) } }))
+                    .put("totals", JSONObject().apply { i.totals.forEach { (id, n) -> put(id.toString(), n) } })
+                    .put("titles", JSONObject().apply { i.titles.forEach { (id, t) -> put(id.toString(), t) } }))
             }
         })
         json.put("games", JSONObject().apply {
@@ -201,6 +253,21 @@ class AchievementsCache(private val file: File) {
         json.put("progressAt", progressAt)
         json.put("details", JSONObject().apply {
             details.forEach { (id, c) -> put(id.toString(), detailJson(c)) }
+        })
+        json.put("versions", JSONObject().apply {
+            snapshot.versions.forEach { (id, c) ->
+                put(id.toString(), JSONObject().put("fetchedAt", c.fetchedAt).put("list", JSONArray().apply {
+                    c.versions.forEach { v ->
+                        put(JSONObject().put("md5", v.md5).put("name", v.name).put("labels", JSONArray(v.labels)).put("patch", v.patchUrl ?: ""))
+                    }
+                }))
+            }
+        })
+        json.put("times", JSONObject().apply {
+            snapshot.times.forEach { (id, c) ->
+                put(id.toString(), JSONObject().put("fetchedAt", c.fetchedAt)
+                    .put("beat", c.times.beat ?: 0).put("complete", c.times.complete ?: 0).put("master", c.times.master ?: 0))
+            }
         })
         try {
             file.parentFile?.mkdirs()
@@ -221,6 +288,8 @@ class AchievementsCache(private val file: File) {
         val index = HashMap<Int, ConsoleIndex>()
         val games = HashMap<Int, RaGameProgress>()
         val details = HashMap<Int, RaCachedDetail>()
+        val versions = HashMap<Int, RaCachedVersions>()
+        val times = HashMap<Int, RaCachedTimes>()
         val text = try {
             if (!file.isFile) return
             file.readText()
@@ -242,7 +311,11 @@ class AchievementsCache(private val file: File) {
                 e.optJSONObject("hashes")?.let { h -> h.keys().forEach { k -> hashes[k] = h.intOf(k) } }
                 val totals = HashMap<Int, Int>()
                 e.optJSONObject("totals")?.let { t -> t.keys().forEach { k -> k.toIntOrNull()?.let { totals[it] = t.intOf(k) } } }
-                index[console] = ConsoleIndex(e.optLong("fetchedAt"), hashes, totals)
+                val titles = HashMap<Int, String>()
+                val named = e.optJSONObject("titles")
+                named?.let { t -> t.keys().forEach { k -> k.toIntOrNull()?.let { titles[it] = t.stringOf(k) } } }
+                // A list saved before titles were kept (issue 1178) is fetched again on the next refresh.
+                index[console] = ConsoleIndex(if (named == null) 0L else e.optLong("fetchedAt"), hashes, totals, titles)
             }
         }
         json.optJSONObject("games")?.let { o ->
@@ -259,12 +332,33 @@ class AchievementsCache(private val file: File) {
                 o.optJSONObject(key)?.let { details[id] = parseDetail(it) }
             }
         }
+        json.optJSONObject("versions")?.let { o ->
+            o.keys().forEach { key ->
+                val id = key.toIntOrNull() ?: return@forEach
+                val c = o.optJSONObject(key) ?: return@forEach
+                val list = c.optJSONArray("list") ?: JSONArray()
+                versions[id] = RaCachedVersions(c.optLong("fetchedAt"), (0 until list.length()).mapNotNull { i ->
+                    val v = list.optJSONObject(i) ?: return@mapNotNull null
+                    val labels = v.optJSONArray("labels")?.let { l -> (0 until l.length()).mapNotNull { l.opt(it) as? String } } ?: emptyList()
+                    RaGameVersion(v.stringOf("md5"), v.stringOf("name"), labels, RaWebApi.safePatchUrl(v.stringOf("patch")))
+                })
+            }
+        }
+        json.optJSONObject("times")?.let { o ->
+            o.keys().forEach { key ->
+                val id = key.toIntOrNull() ?: return@forEach
+                val c = o.optJSONObject(key) ?: return@forEach
+                times[id] = RaCachedTimes(c.optLong("fetchedAt"), RaGameTimes(c.secondsOf("beat"), c.secondsOf("complete"), c.secondsOf("master")))
+            }
+        }
         synchronized(this) {
             this.roms.putAll(roms)
             this.index.putAll(index)
             this.games.putAll(games)
             this.progressAt = progressAt
             this.details.putAll(details)
+            this.versions.putAll(versions)
+            this.times.putAll(times)
             changed()
         }
     }

@@ -27,6 +27,19 @@
     <string name="ra_web_api_key_refused">RetroAchievements did not accept this key. Remove it and copy it again from the Keys section.</string>
     <string name="ra_web_api_key_show">Show key</string>
     <string name="ra_web_api_key_hide">Hide key</string>
+    <!-- Why a game has no achievements, and the times to beat it (issue 1178). -->
+    <string name="achievements_unsupported_version">RetroAchievements has achievements for “%1$s”, but not for this version of the game.</string>
+    <string name="achievements_supported_versions">Supported versions:</string>
+    <string name="achievements_versions_loading">Loading supported versions…</string>
+    <string name="achievements_versions_error">The supported versions could not be loaded.</string>
+    <string name="achievements_patch">Patch</string>
+    <string name="achievements_patch_description">%1$s, patch available</string>
+    <string name="achievements_times">Median time: %1$s</string>
+    <string name="achievements_time_beat">Beat %1$s</string>
+    <string name="achievements_time_complete">Complete %1$s</string>
+    <string name="achievements_time_master">Master %1$s</string>
+    <string name="achievements_hours">%1$d h</string>
+    <string name="achievements_minutes">%1$d min</string>
     <plurals name="achievements_tile_description">
         <item quantity="one">%1$d of %2$d achievement</item>
         <item quantity="other">%1$d of %2$d achievements</item>

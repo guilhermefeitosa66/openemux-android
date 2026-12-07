@@ -10,8 +10,19 @@ import java.net.URLEncoder
 /** A Web API call failed. Never carries the key or the URL: [status] is the HTTP code, -1 for no answer. */
 class RaWebError(message: String, val status: Int = 0) : Exception(message)
 
-/** A console's games with achievements: `md5 → game id` and `game id → achievement count`. */
-data class RaGameList(val hashes: Map<String, Int>, val totals: Map<Int, Int>)
+/** A console's games with achievements: `md5 → game id`, `game id → achievement count` and `game id → title`. */
+data class RaGameList(val hashes: Map<String, Int>, val totals: Map<Int, Int>, val titles: Map<Int, String> = emptyMap())
+
+/** One version of a game RetroAchievements supports (issue 1178): its file name and, when it needs one, a patch. */
+data class RaGameVersion(val md5: String, val name: String, val labels: List<String>, val patchUrl: String?)
+
+/**
+ * RetroAchievements' median times for a game (issue 1178), in seconds; null where it has none. [beat] is the
+ * softcore median, the hardcore one when only that exists.
+ */
+data class RaGameTimes(val beat: Long?, val complete: Long?, val master: Long?) {
+    val isEmpty: Boolean get() = beat == null && complete == null && master == null
+}
 
 /** The user's standing in one game, from the completion list. */
 data class RaGameProgress(val title: String, val total: Int, val awarded: Int, val awardedHardcore: Int)
@@ -99,18 +110,51 @@ class RaWebApi(
         }
         val hashes = HashMap<String, Int>()
         val totals = HashMap<Int, Int>()
+        val titles = HashMap<Int, String>()
         for (i in 0 until payload.length()) {
             val game = payload.optJSONObject(i) ?: continue
             val id = game.intOf("ID")
             if (id <= 0) continue
             totals[id] = game.intOf("NumAchievements")
+            game.stringOf("Title").takeIf { it.isNotBlank() }?.let { titles[id] = it }
             val list = game.optJSONArray("Hashes") ?: continue
             for (j in 0 until list.length()) {
                 val hash = list.opt(j) as? String ?: continue
                 if (hash.isNotEmpty()) hashes[hash.lowercase()] = id
             }
         }
-        return RaGameList(hashes, totals)
+        return RaGameList(hashes, totals, titles)
+    }
+
+    /** The versions of a game RetroAchievements supports, in its order (issue 1178). */
+    suspend fun gameHashes(gameId: Int): List<RaGameVersion> {
+        val payload = try {
+            JSONObject(call("GetGameHashes", listOf("i" to gameId)))
+        } catch (_: JSONException) {
+            throw RaWebError("Unexpected answer")
+        }
+        val results = payload.optJSONArray("Results") ?: JSONArray()
+        return (0 until results.length()).mapNotNull { i ->
+            val row = results.optJSONObject(i) ?: return@mapNotNull null
+            val name = row.stringOf("Name").trim()
+            if (name.isEmpty()) return@mapNotNull null
+            val labels = row.optJSONArray("Labels")?.let { l -> (0 until l.length()).mapNotNull { l.opt(it) as? String } } ?: emptyList()
+            RaGameVersion(row.stringOf("MD5").lowercase(), name, labels, safePatchUrl(row.stringOf("PatchUrl")))
+        }
+    }
+
+    /** RetroAchievements' median times to beat, complete and master a game (issue 1178). */
+    suspend fun gameTimes(gameId: Int): RaGameTimes {
+        val payload = try {
+            JSONObject(call("GetGameProgression", listOf("i" to gameId)))
+        } catch (_: JSONException) {
+            throw RaWebError("Unexpected answer")
+        }
+        return RaGameTimes(
+            beat = payload.secondsOf("MedianTimeToBeat") ?: payload.secondsOf("MedianTimeToBeatHardcore"),
+            complete = payload.secondsOf("MedianTimeToComplete"),
+            master = payload.secondsOf("MedianTimeToMaster"),
+        )
     }
 
     /** `game id → progress` of every game the user has played. */
@@ -192,6 +236,13 @@ class RaWebApi(
 
         private val SAFE_BADGE = Regex("[A-Za-z0-9_-]+")
 
+        /** A patch link as RetroAchievements gives it, kept only when it is a plain https URL; null otherwise. */
+        fun safePatchUrl(raw: String): String? {
+            val url = raw.trim()
+            if (!url.startsWith("https://", ignoreCase = true) || url.length <= "https://".length) return null
+            return url.takeIf { u -> u.none { it.isWhitespace() || it.code < 0x20 } }
+        }
+
         /**
          * The image of a badge, its dimmed `_lock` form when [locked]; null for a name that is not a plain token,
          * which is refused rather than put in a URL. Badges are RetroAchievements' own images, loaded and cached by
@@ -215,3 +266,10 @@ internal fun JSONObject.stringOf(key: String): String = when (val v = opt(key)) 
     is Number -> v.toString()
     else -> ""
 }
+
+/** A duration in seconds, as a number or a numeric string; null for null, missing, zero or negative. */
+internal fun JSONObject.secondsOf(key: String): Long? = when (val v = opt(key)) {
+    is Number -> v.toLong()
+    is String -> v.trim().toDoubleOrNull()?.toLong()
+    else -> null
+}?.takeIf { it > 0 }

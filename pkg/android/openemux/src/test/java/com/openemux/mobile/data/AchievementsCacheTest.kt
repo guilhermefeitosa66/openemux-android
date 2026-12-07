@@ -153,4 +153,64 @@ class AchievementsCacheTest {
         assertFalse(RaProgress(1, 0, 0, 0).mastered)
         assertFalse(RaProgress(1, 3, 2, 0).mastered)
     }
+
+    @Test
+    fun `an unrecognized file that names a game with a set is an unsupported version`() {
+        val cache = AchievementsCache(file)
+        val titles = mapOf(42 to "Sonic the Hedgehog", 43 to "Empty Game")
+        // Not hashed yet, then no hash, then no list for the console: nothing to say.
+        assertNull(cache.unsupportedFor("/r/Sonic the Hedgehog (Europe).md", "Sonic the Hedgehog"))
+        cache.rememberHash("/r/none.md", 1, 1, 1, null)
+        assertNull(cache.unsupportedFor("/r/none.md", "Sonic the Hedgehog"))
+        cache.rememberHash("/r/Sonic the Hedgehog (Europe).md", 1, 1, 1, "bad")
+        assertNull(cache.unsupportedFor("/r/Sonic the Hedgehog (Europe).md", "Sonic the Hedgehog"))
+        cache.setIndex(1, RaGameList(mapOf("good" to 42), mapOf(42 to 30, 43 to 0), titles), 100)
+        assertEquals(RaUnsupported(42, "Sonic the Hedgehog"), cache.unsupportedFor("/r/Sonic the Hedgehog (Europe).md", "Whatever"))
+        // A recognized file is not unsupported; a title with no set or no match says nothing.
+        cache.rememberHash("/r/ok.md", 1, 1, 1, "good")
+        assertNull(cache.unsupportedFor("/r/ok.md", "Sonic the Hedgehog"))
+        cache.rememberHash("/r/empty.md", 1, 1, 1, "x")
+        assertNull(cache.unsupportedFor("/r/empty.md", "Empty Game"))
+        assertNull(cache.unsupportedFor("/r/empty.md", "Homebrew"))
+    }
+
+    @Test
+    fun `versions and times are public data, kept on sign-out and across a restart`() {
+        val cache = AchievementsCache(file)
+        val versions = listOf(RaGameVersion("abc", "Game (USA).md", listOf("nointro"), "https://x.org/p.zip"), RaGameVersion("d", "Game (EU).md", emptyList(), null))
+        assertNull(cache.versions(42))
+        assertNull(cache.times(42))
+        val before = cache.revision.value
+        cache.setVersions(42, versions, 100)
+        cache.setTimes(42, RaGameTimes(18000, null, 72000), 200)
+        assertEquals(before + 2, cache.revision.value)
+        cache.setIndex(1, RaGameList(mapOf("abc" to 42), mapOf(42 to 3), mapOf(42 to "Game")), 50)
+        cache.setProgress(mapOf(42 to RaGameProgress("Game", 3, 1, 0)), 60)
+        assertTrue(cache.clearProgress())
+        assertEquals(versions, cache.versions(42)?.versions)
+        cache.save()
+
+        val again = AchievementsCache(file).apply { load() }
+        assertEquals(RaCachedVersions(100, versions), again.versions(42))
+        assertEquals(RaCachedTimes(200, RaGameTimes(18000, null, 72000)), again.times(42))
+        // The titles came back with their list, which is still fresh.
+        assertEquals(50L, again.indexAge(1, 100))
+        again.rememberHash("/r/Game (Japan).md", 1, 1, 1, "zzz")
+        assertEquals(RaUnsupported(42, "Game"), again.unsupportedFor("/r/Game (Japan).md", "Game"))
+    }
+
+    @Test
+    fun `a list saved before titles were kept is fetched again, and odd entries are skipped`() {
+        file.parentFile!!.mkdirs()
+        file.writeText("""{"index":{"7":{"fetchedAt":900,"hashes":{"a":1},"totals":{"1":2}},"8":{"fetchedAt":900,"titles":{"1":"T","x":"y"}}},
+            "versions":{"x":{},"1":2,"3":{"fetchedAt":5,"list":[1,{"name":"N","labels":["a",2],"patch":"http://no"},{"md5":"m","name":"O"}]},"4":{"fetchedAt":6}},
+            "times":{"x":{},"1":2,"3":{"fetchedAt":7,"beat":60,"complete":0}}}""")
+        val cache = AchievementsCache(file).apply { load() }
+        assertEquals(1000L, cache.indexAge(7, 1000))
+        assertEquals(100L, cache.indexAge(8, 1000))
+        assertEquals(listOf(RaGameVersion("", "N", listOf("a"), null), RaGameVersion("m", "O", emptyList(), null)), cache.versions(3)?.versions)
+        assertEquals(RaCachedVersions(6, emptyList()), cache.versions(4))
+        assertEquals(RaCachedTimes(7, RaGameTimes(60, null, null)), cache.times(3))
+        assertNull(cache.times(1))
+    }
 }

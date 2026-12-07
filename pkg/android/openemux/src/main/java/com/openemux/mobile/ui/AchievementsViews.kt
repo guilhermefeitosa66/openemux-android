@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +55,9 @@ import com.openemux.mobile.data.AchievementsLibrary
 import com.openemux.mobile.data.AchievementsSync
 import com.openemux.mobile.data.RaAchievement
 import com.openemux.mobile.data.RaGameDetail
+import com.openemux.mobile.data.RaGameTimes
+import com.openemux.mobile.data.RaGameVersion
+import com.openemux.mobile.data.RaUnsupported
 import com.openemux.mobile.data.RaProgress
 import com.openemux.mobile.data.RaWebApi
 import com.openemux.mobile.data.Rom
@@ -72,6 +76,12 @@ import java.util.TimeZone
 @Immutable
 internal data class AchievementLookup(val enabled: Boolean, val revision: Int, private val library: AchievementsLibrary?) {
     fun of(rom: Rom): RaProgress? = if (enabled) library?.cache?.progressFor(rom.file.path) else null
+
+    /** The game an unrecognized file looks like, for "this version isn't supported" (issue 1178); null otherwise. */
+    fun unsupported(rom: Rom): RaUnsupported? = if (enabled) library?.cache?.unsupportedFor(rom.file.path, rom.title) else null
+
+    /** RetroAchievements' median times for a game, when cached and any is known (issue 1178). */
+    fun times(gameId: Int): RaGameTimes? = if (enabled) library?.cache?.times(gameId)?.times?.takeUnless { it.isEmpty } else null
 
     companion object {
         val Off = AchievementLookup(false, 0, null)
@@ -131,6 +141,30 @@ internal fun formatUnlockDate(raw: String, locale: Locale = Locale.getDefault())
     }
 }
 
+/** A median time as the card writes it (issue 1178): whole hours from one hour up, minutes (at least 1) below. */
+internal data class PlayTime(val hours: Boolean, val value: Long)
+
+internal fun playTime(seconds: Long): PlayTime =
+    if (seconds >= 3600) PlayTime(true, (seconds + 1800) / 3600) else PlayTime(false, maxOf(1L, (seconds + 30) / 60))
+
+@Composable
+private fun playTimeText(seconds: Long): String {
+    val t = playTime(seconds)
+    return stringResource(if (t.hours) R.string.achievements_hours else R.string.achievements_minutes, t.value)
+}
+
+/** "Median time: Beat 5 h · Complete 18 h · Master 22 h", the parts RetroAchievements has. */
+@Composable
+private fun TimesLine(times: RaGameTimes?, modifier: Modifier = Modifier) {
+    if (times == null) return
+    val parts = listOfNotNull(
+        times.beat?.let { stringResource(R.string.achievements_time_beat, playTimeText(it)) },
+        times.complete?.let { stringResource(R.string.achievements_time_complete, playTimeText(it)) },
+        times.master?.let { stringResource(R.string.achievements_time_master, playTimeText(it)) },
+    )
+    Text(stringResource(R.string.achievements_times, parts.joinToString(" · ")), style = Type.Small, modifier = modifier)
+}
+
 /** The line under the bar: unlocked and points when the game's list is known, unlocked only before. */
 @Composable
 private fun countsLine(progress: RaProgress, detail: RaGameDetail?): String {
@@ -167,8 +201,13 @@ private fun BadgeImage(achievement: RaAchievement, size: androidx.compose.ui.uni
 internal fun AchievementsSection(rom: Rom, onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
     val app = LocalActions.current.app
     val lookup = LocalAchievements.current
-    val progress = lookup.of(rom) ?: return
+    val progress = lookup.of(rom)
+    if (progress == null) {
+        lookup.unsupported(rom)?.let { UnsupportedVersionCard(it, modifier) }
+        return
+    }
     val detail = remember(lookup) { app.achievementsLibrary.cache.details(progress.gameId)?.detail }
+    val times = remember(lookup) { lookup.times(progress.gameId) }
     var loading by remember(rom.key) { mutableStateOf(false) }
     var failed by remember(rom.key) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -177,6 +216,8 @@ internal fun AchievementsSection(rom: Rom, onSeeAll: () -> Unit, modifier: Modif
         scope.launch {
             failed = app.achievementsLibrary.refreshGame(rom.file.path, force) != null
             loading = false
+            // The times are extra: without them the line is simply not shown.
+            app.achievementsLibrary.refreshTimes(rom.file.path, force)
         }
     }
     LaunchedEffect(rom.key, lookup.enabled) { load(force = false) }
@@ -193,6 +234,7 @@ internal fun AchievementsSection(rom: Rom, onSeeAll: () -> Unit, modifier: Modif
             }
             ProgressLine(progress.fraction, Modifier.padding(top = 12.dp))
             Text(countsLine(progress, detail), style = Type.Small, modifier = Modifier.padding(top = 8.dp))
+            TimesLine(times, Modifier.padding(top = 4.dp))
             when {
                 detail != null -> {
                     val row = AchievementsSync.badgeRow(detail, BADGE_ROW)
@@ -213,6 +255,69 @@ internal fun AchievementsSection(rom: Rom, onSeeAll: () -> Unit, modifier: Modif
     }
 }
 
+/**
+ * The card for a file RetroAchievements does not recognize while its title is a game with a set (issue 1178): this
+ * version isn't supported, and the versions that are, each with its patch link when RetroAchievements has one.
+ */
+@Composable
+private fun UnsupportedVersionCard(game: RaUnsupported, modifier: Modifier = Modifier) {
+    val app = LocalActions.current.app
+    val lookup = LocalAchievements.current
+    val versions = remember(lookup, game.gameId) { app.achievementsLibrary.cache.versions(game.gameId)?.versions }
+    var loading by remember(game.gameId) { mutableStateOf(false) }
+    var failed by remember(game.gameId) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun load(force: Boolean) {
+        loading = true
+        scope.launch {
+            failed = app.achievementsLibrary.refreshVersions(game.gameId, force) != null
+            loading = false
+        }
+    }
+    LaunchedEffect(game.gameId, lookup.enabled) { load(force = false) }
+    Card(modifier) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Trophy, Oe.AccentText, 18.dp)
+                Text(stringResource(R.string.achievements_title), style = Type.Section, modifier = Modifier.padding(start = 8.dp))
+            }
+            Text(stringResource(R.string.achievements_unsupported_version, game.title), style = Type.Small.copy(color = Oe.Text),
+                modifier = Modifier.padding(top = 10.dp))
+            when {
+                !versions.isNullOrEmpty() -> {
+                    Text(stringResource(R.string.achievements_supported_versions), style = Type.Small, modifier = Modifier.padding(top = 12.dp))
+                    versions.forEach { VersionRow(it) }
+                }
+                loading -> Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = Oe.AccentText, strokeWidth = 2.dp)
+                    Text(stringResource(R.string.achievements_versions_loading), style = Type.Small, modifier = Modifier.padding(start = 10.dp))
+                }
+                failed -> Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.achievements_versions_error), style = Type.Small, modifier = Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.achievements_retry), { load(force = true) }, height = 40.dp, compact = true)
+                }
+            }
+        }
+    }
+}
+
+/** One supported version: RetroAchievements' file name, and "Patch" when it links one (opened in the browser). */
+@Composable
+private fun VersionRow(version: RaGameVersion) {
+    val uri = LocalUriHandler.current
+    val patch = version.patchUrl
+    val description = if (patch != null) stringResource(R.string.achievements_patch_description, version.name) else version.name
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(version.name, style = Type.Small.copy(color = Oe.Text), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).clearAndSetSemantics {})
+        if (patch != null) SecondaryButton(stringResource(R.string.achievements_patch), { runCatching { uri.openUri(patch) } },
+            Modifier.padding(start = 10.dp), compact = true)
+    }
+}
+
 /** At most this many badges in the game page's row: a phone's width of 40dp badges. */
 private const val BADGE_ROW = 6
 
@@ -224,6 +329,7 @@ internal fun AchievementsSheet(rom: Rom, onClose: () -> Unit) {
     val lookup = LocalAchievements.current
     val progress = lookup.of(rom)
     val detail = remember(lookup, progress) { progress?.let { app.achievementsLibrary.cache.details(it.gameId)?.detail } }
+    val times = remember(lookup, progress) { progress?.let { lookup.times(it.gameId) } }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -241,12 +347,14 @@ internal fun AchievementsSheet(rom: Rom, onClose: () -> Unit) {
                     scope.launch {
                         failed = app.achievementsLibrary.refreshGame(rom.file.path, force = true) != null
                         loading = false
+                        app.achievementsLibrary.refreshTimes(rom.file.path, force = true)
                     }
                 })
             }
             if (progress != null) {
                 Text(countsLine(progress, detail), style = Type.Small, modifier = Modifier.padding(top = 4.dp))
                 ProgressLine(progress.fraction, Modifier.padding(top = 10.dp))
+                TimesLine(times, Modifier.padding(top = 8.dp))
             }
             if (failed) Text(stringResource(R.string.achievements_error), style = Type.Small.copy(color = Oe.Danger), modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(10.dp))

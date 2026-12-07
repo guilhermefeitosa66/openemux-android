@@ -27,6 +27,19 @@
     <string name="ra_web_api_key_refused">RetroAchievements がこのキーを受け付けませんでした。削除して「Keys」欄からもう一度コピーしてください。</string>
     <string name="ra_web_api_key_show">キーを表示</string>
     <string name="ra_web_api_key_hide">キーを隠す</string>
+    <!-- Why a game has no achievements, and the times to beat it (issue 1178). -->
+    <string name="achievements_unsupported_version">RetroAchievements には「%1$s」の実績がありますが、このバージョンのゲームには対応していません。</string>
+    <string name="achievements_supported_versions">対応バージョン:</string>
+    <string name="achievements_versions_loading">対応バージョンを読み込み中…</string>
+    <string name="achievements_versions_error">対応バージョンを読み込めませんでした。</string>
+    <string name="achievements_patch">パッチ</string>
+    <string name="achievements_patch_description">%1$s、パッチあり</string>
+    <string name="achievements_times">中央値: %1$s</string>
+    <string name="achievements_time_beat">クリア %1$s</string>
+    <string name="achievements_time_complete">コンプリート %1$s</string>
+    <string name="achievements_time_master">マスター %1$s</string>
+    <string name="achievements_hours">%1$d時間</string>
+    <string name="achievements_minutes">%1$d分</string>
     <plurals name="achievements_tile_description">
         <item quantity="other">%2$d 個中 %1$d 個の実績</item>
     </plurals>

@@ -27,6 +27,19 @@
     <string name="ra_web_api_key_refused">RetroAchievements இந்த சாவியை ஏற்கவில்லை. அதை நீக்கி “Keys” பகுதியிலிருந்து மீண்டும் நகலெடுக்கவும்.</string>
     <string name="ra_web_api_key_show">சாவியைக் காட்டு</string>
     <string name="ra_web_api_key_hide">சாவியை மறை</string>
+    <!-- Why a game has no achievements, and the times to beat it (issue 1178). -->
+    <string name="achievements_unsupported_version">RetroAchievements-இல் “%1$s”-க்கு சாதனைகள் உள்ளன, ஆனால் இந்த விளையாட்டுப் பதிப்புக்கு இல்லை.</string>
+    <string name="achievements_supported_versions">ஆதரிக்கப்படும் பதிப்புகள்:</string>
+    <string name="achievements_versions_loading">ஆதரிக்கப்படும் பதிப்புகள் ஏற்றப்படுகின்றன…</string>
+    <string name="achievements_versions_error">ஆதரிக்கப்படும் பதிப்புகளை ஏற்ற முடியவில்லை.</string>
+    <string name="achievements_patch">பேட்ச்</string>
+    <string name="achievements_patch_description">%1$s, பேட்ச் உள்ளது</string>
+    <string name="achievements_times">சராசரி நேரம்: %1$s</string>
+    <string name="achievements_time_beat">முடிக்க %1$s</string>
+    <string name="achievements_time_complete">முழுமையாக்க %1$s</string>
+    <string name="achievements_time_master">தேர்ச்சி %1$s</string>
+    <string name="achievements_hours">%1$d மணி</string>
+    <string name="achievements_minutes">%1$d நிமி</string>
     <plurals name="achievements_tile_description">
         <item quantity="one">%2$d இல் %1$d சாதனை</item>
         <item quantity="other">%2$d இல் %1$d சாதனைகள்</item>
