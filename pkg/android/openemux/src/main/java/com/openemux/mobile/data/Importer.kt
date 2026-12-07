@@ -135,14 +135,15 @@ class Importer(private val context: Context, private val library: Library) {
     }
 
     suspend fun importRoms(uris: List<Uri>, choices: Map<String, Console> = emptyMap()): ImportResult = withContext(Dispatchers.IO) {
-        copying.withLock { importPicked(uris.mapNotNull { describe(it) }, choices) }
+        copying.withLock { try { importPicked(uris.mapNotNull { describe(it) }, choices) } finally { zipCache.clear() } }
     }
 
     suspend fun importRomTree(tree: Uri, choices: Map<String, Console> = emptyMap()): ImportResult = withContext(Dispatchers.IO) {
-        copying.withLock { importPicked(walkTree(tree), choices) }
+        copying.withLock { try { importPicked(walkTree(tree), choices) } finally { zipCache.clear() } }
     }
 
     private fun ambiguitiesOf(files: List<Picked>): Map<String, List<Console>> {
+        zipCache.clear()
         val followers = cueTracks(files)
         return files.filter { it.name !in followers }
             .mapNotNull { key(it)?.let { ext -> ext to Console.forExtension(ext) } }
@@ -163,7 +164,7 @@ class Importer(private val context: Context, private val library: Library) {
     /** The extensions of a zip's files, lower-case; empty when it cannot be read. */
     private fun zipExtensions(picked: Picked): List<String> = zipCache.getOrPut(picked.uri) { readZipExtensions(picked) }
 
-    /** Zip listings of the batch being read: [key] and [isArcadeSet] ask for the same zip more than once. */
+    /** Zip listings of the batch being read: [key] and [isArcadeSet] ask for the same zip more than once. Cleared per batch. */
     private val zipCache = java.util.concurrent.ConcurrentHashMap<Uri, List<String>>()
 
     private fun readZipExtensions(picked: Picked): List<String> = runCatching {
