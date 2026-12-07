@@ -261,9 +261,7 @@ static unsigned gfx_widget_achievement_popup_wrap(void *font,
       }
 
       rest = fit;
-      while (*rest == ' ')
-         rest++;
-      if (*rest == '\n')
+      while (*rest == ' ' || *rest == '\n')
          rest++;
 
       /* The last line, with text left over: room for the ellipsis */
@@ -368,7 +366,8 @@ static void gfx_widget_achievement_popup_layout(
    if (lines < 4)
       lines      = 4;
    state->height = line_height * lines;
-   state->width  = widest + padding * 2;}
+   state->width  = widest + padding * 2;
+}
 
 /* Draws the popup's lines: the header faint, the achievement's title
  * bright, its description faint */
