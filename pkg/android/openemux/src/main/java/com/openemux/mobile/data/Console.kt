@@ -28,6 +28,11 @@ data class CoreDef(
     @StringRes val description: Int,
     val recommended: Boolean = false,
     val source: CoreSource = CoreSource.BUILDBOT,
+    /**
+     * Downloaded only when the player asks for it, in the console's settings: never by the first run, "Download all"
+     * or a launch. FinalBurn Neo (issue 1146, the desktop's issue 1142), whose license allows non-commercial use only.
+     */
+    val onRequest: Boolean = false,
 ) {
     val fileName: String get() = "${id}_libretro_android.so"
 
@@ -291,6 +296,14 @@ enum class Console(
         "SATURN", "Sega Saturn", "SATURN", setOf("cue", "chd", "iso"), "Sega_-_Saturn", null,
         Color(0xFF3A3A4A), 4f / 3f, listOf(core("mednafen_saturn", "Beetle Saturn", R.string.data_core_beetle_saturn)), "geom", 4, 22,
     ),
+    /**
+     * Sega Dreamcast with Flycast (issue 1146, the desktop's issue 1141): `.gdi` and `.cue` games are a sheet plus its
+     * tracks, which follow it; Flycast boots most games with its own BIOS, `dc_boot.bin` is optional.
+     */
+    DC(
+        "DC", "Sega Dreamcast", "DC", setOf("chd", "gdi", "cdi", "cue", "m3u"), "Sega_-_Dreamcast", null,
+        Color(0xFF3F4F66), 4f / 3f, listOf(core("flycast", "Flycast", R.string.data_core_flycast)), "none", 4, 23,
+    ),
     PS(
         "PS", "Sony PlayStation", "PS1", setOf("cue", "chd", "pbp", "iso", "bin"), "Sony_-_PlayStation", null,
         Color(0xFF4A4A5A), 4f / 3f,
@@ -342,7 +355,24 @@ enum class Console(
         "WS", "WonderSwan", "WS", setOf("ws", "wsc"), "Bandai_-_WonderSwan",
         frame("cart_ws", 400f, 241f, 14.667f, 32.000f, 370.667f, 136.000f),
         Color(0xFF3A4A4A), 224f / 144f, listOf(core("mednafen_wswan", "Beetle WonderSwan", R.string.data_core_beetle_wswan)), "dot", 4, 45,
+    ),
+    /**
+     * Arcade games, played with FinalBurn Neo (issue 1146, the desktop's issue 1142). The zip is the game: FinalBurn
+     * Neo opens it by its exact name, so it is never extracted, renamed or rewritten ([keepsFiles]). Its titles come
+     * from [ArcadeNames]; its BIOS sets stay out of the library. The core is downloaded only on the player's choice.
+     */
+    ARCADE(
+        "ARCADE", "Arcade", "ARCADE", setOf("zip", "7z"), "FBNeo_-_Arcade_Games", null,
+        Color(0xFF6B2E4F), 4f / 3f,
+        listOf(CoreDef("fbneo", "FinalBurn Neo", R.string.data_core_fbneo, onRequest = true)),
+        "geom", 4, 75,
     );
+
+    /**
+     * Whether the console's game files must stay exactly as they are: not extracted, renamed or rewritten, because
+     * the core finds them by name (Arcade's ROM sets).
+     */
+    val keepsFiles: Boolean get() = this == ARCADE
 
     fun core(id: String?): CoreDef = cores.firstOrNull { it.id == id } ?: cores[0]
 
@@ -417,8 +447,8 @@ enum class Console(
             "bin" to listOf("MD", "PS", "A2600", "SMS", "PCE"),
             "rom" to listOf("A2600", "CV", "INTV", "O2"),
             "iso" to listOf("PS", "PSP", "GC", "SATURN", "MCD", "PCECD"),
-            "chd" to listOf("PS", "SATURN", "MCD", "PCECD"),
-            "cue" to listOf("PS", "SATURN", "MCD", "PCECD"),
+            "chd" to listOf("PS", "SATURN", "MCD", "PCECD", "DC"),
+            "cue" to listOf("PS", "SATURN", "MCD", "PCECD", "DC"),
             "pbp" to listOf("PS", "PSP"),
             "md" to listOf("MD", "S32X"),
         )

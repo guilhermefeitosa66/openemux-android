@@ -26,7 +26,7 @@ data class BiosDef(
     val md5: Set<String> = emptySet(),
 ) {
     @Composable
-    fun fileName(): String = files.joinToString(stringResource(R.string.data_bios_or))
+    fun fileName(): String = files.map { it.substringAfterLast('/') }.joinToString(stringResource(R.string.data_bios_or))
 }
 
 private fun bios(console: Console, required: Boolean, vararg files: String) = BiosDef(console, files.toList(), required)
@@ -72,9 +72,24 @@ val KNOWN_BIOS = listOf(
     bios(Console.SATURN, false, "mpr-19367-mx.ic1"),
     bios(Console.SMS, false, "bios.sms"),
     bios(Console.GC, false, "IPL.bin"),
+    // Flycast boots most games with its own BIOS; it uses this one when it is there (issue 1146). Never supplied.
+    bios(Console.DC, false, "dc/dc_boot.bin"),
 )
 
-private val DISC_SHEETS = setOf("cue", "chd", "pbp", "iso", "cso", "rvz", "gcm", "ciso")
+private val DISC_SHEETS = setOf("cue", "chd", "pbp", "iso", "cso", "rvz", "gcm", "ciso", "gdi")
+
+private val ARCHIVES = setOf("zip", "7z")
+
+/** Whether a zip holding files of these [extensions] holds another console's game: a file only that console takes. */
+fun holdsConsoleGame(extensions: List<String>): Boolean =
+    extensions.any { it !in RomIntake.GENERIC && it !in ARCHIVES && Console.forExtension(it).any { c -> c != Console.ARCADE } }
+
+/** Whether [name] is an arcade ROM set: a `.zip` the list knows by name, or any `.7z` (only Arcade takes those). */
+fun isArcadeArchive(name: String): Boolean = when (RomIntake.extensionOf(name)) {
+    "7z" -> true
+    "zip" -> ArcadeNames.isKnown(name)
+    else -> false
+}
 
 data class ImportResult(
     val imported: Int,
@@ -129,32 +144,43 @@ class Importer(private val context: Context, private val library: Library) {
             .toMap()
     }
 
-    /** The extension that decides a file's console; for a zip, its main entry's. */
+    /** The extension that decides a file's console; for a zip, its main entry's. An arcade set decides nothing here. */
     private fun key(picked: Picked): String? {
         val ext = picked.name.substringAfterLast('.', "").lowercase()
+        if (isArcadeSet(picked)) return null
         if (ext != "zip") return ext.takeIf { Console.forExtension(it).isNotEmpty() }
-        val exts = resolver.openInputStream(picked.uri)?.use { input ->
-            ZipInputStream(input).use { zip ->
-                generateSequence { zip.nextEntry }.filter { !it.isDirectory }
-                    .map { it.name.substringAfterLast('.', "").lowercase() }
-                    .filter { Console.forExtension(it).isNotEmpty() }.toList()
-            }
-        }.orEmpty()
+        val exts = zipExtensions(picked).filter { it !in ARCHIVES && Console.forExtension(it).isNotEmpty() }
         // A disc's sheet names the console better than its tracks do.
         return exts.firstOrNull { it in DISC_SHEETS } ?: exts.firstOrNull { it != "bin" } ?: exts.firstOrNull()
     }
+
+    /** The extensions of a zip's files, lower-case; empty when it cannot be read. */
+    private fun zipExtensions(picked: Picked): List<String> = runCatching {
+        resolver.openInputStream(picked.uri)?.use { input ->
+            ZipInputStream(input).use { zip ->
+                generateSequence { zip.nextEntry }.filter { !it.isDirectory }.map { RomIntake.extensionOf(it.name) }.toList()
+            }
+        }
+    }.getOrNull().orEmpty()
+
+    /**
+     * An arcade game to place as it is (issue 1146): a 7z, or a zip named after a set the list knows that holds no
+     * other console's game ("tetris.zip" with a `.gb` inside is a Game Boy game, extracted as before).
+     */
+    private fun isArcadeSet(picked: Picked): Boolean =
+        isArcadeArchive(picked.name) && (RomIntake.extensionOf(picked.name) == "7z" || !holdsConsoleGame(zipExtensions(picked)))
 
     private fun consoleFor(ext: String, choices: Map<String, Console>): Console? {
         val candidates = Console.forExtension(ext)
         return if (candidates.size > 1) choices[ext] ?: candidates.first() else candidates.firstOrNull()
     }
 
-    /** Track files named by a .cue in the batch: they go wherever their sheet goes. */
+    /** Track files named by a .cue or a .gdi (issue 1146) in the batch: they go wherever their sheet goes. */
     private fun cueTracks(files: List<Picked>): Map<String, String> {
         val tracks = mutableMapOf<String, String>()
-        for (cue in files.filter { it.name.endsWith(".cue", ignoreCase = true) }) {
+        for (cue in files.filter { RomIntake.isSheet(it.name) }) {
             val text = resolver.openInputStream(cue.uri)?.use { it.readBytes().decodeToString() } ?: continue
-            CUE_FILE.findAll(text).forEach { tracks[it.groupValues[1].ifEmpty { it.groupValues[2] }.trim()] = cue.name }
+            RomIntake.sheetTracks(cue.name, text).forEach { tracks[it] = cue.name }
         }
         return tracks
     }
@@ -190,17 +216,22 @@ class Importer(private val context: Context, private val library: Library) {
         val followers = cueTracks(files)
         val cueConsole = mutableMapOf<String, Console?>()
         // Sheets first, so their tracks know where to go.
-        for (picked in files.sortedBy { if (it.name.endsWith(".cue", ignoreCase = true)) 0 else 1 }) {
+        for (picked in files.sortedBy { if (RomIntake.isSheet(it.name)) 0 else 1 }) {
             val ext = RomIntake.extensionOf(picked.name)
             var console: Console? = null
             // One unreadable file is that file's failure, not the whole batch's.
             val placed = runCatching {
-                if (ext == "zip") {
+                if (isArcadeSet(picked)) {
+                    // An arcade game is the zip itself, under its own name (issue 1146): never opened or renamed. A
+                    // different file of that name already there is left alone, as every duplicate is.
+                    console = Console.ARCADE
+                    resolver.openInputStream(picked.uri)?.use { RomIntake.place(library.paths.roms(Console.ARCADE), picked.name, it) }
+                } else if (ext == "zip") {
                     console = key(picked)?.let { consoleFor(it, choices) }
                     console?.let { c -> resolver.openInputStream(picked.uri)?.use { extractZip(it, c) } }
                 } else {
                     console = followers[picked.name]?.let { cueConsole[it] } ?: consoleFor(ext, choices)
-                    if (ext == "cue") cueConsole[picked.name] = console
+                    if (RomIntake.isSheet(picked.name)) cueConsole[picked.name] = console
                     console?.let { c -> resolver.openInputStream(picked.uri)?.use { RomIntake.place(library.paths.roms(c), picked.name, it) } }
                 }
             }.getOrNull()
@@ -225,8 +256,8 @@ class Importer(private val context: Context, private val library: Library) {
                 if (entry.isDirectory) continue
                 val name = entry.name.substringAfterLast('/')
                 val ext = RomIntake.extensionOf(name)
-                // Disc tracks travel with their sheet even where .bin is not a game of its own.
-                if (ext !in console.extensions && !(ext == "bin" && "cue" in console.extensions)) continue
+                // Disc tracks travel with their sheet even where .bin (or a .gdi's .raw) is not a game of its own.
+                if (ext !in console.extensions && !RomIntake.isTrackOf(ext, console.extensions)) continue
                 val placed = RomIntake.place(library.paths.roms(console), name, zip)
                 if (result != RomIntake.Placed.COPIED) result = placed
             }

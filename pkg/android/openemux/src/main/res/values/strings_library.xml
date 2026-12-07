@@ -156,4 +156,5 @@
     <string name="library_flag_unplayed">Never played</string>
     <string name="library_flags_clear">Clear filters</string>
     <string name="library_no_match">No games match these filters.</string>
+    <string name="rename_error_keeps_name">An arcade game keeps its file name: the emulator finds it by that name. Change its title instead.</string>
 </resources>

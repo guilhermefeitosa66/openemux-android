@@ -224,6 +224,7 @@ private fun appNotices() = listOf(
         Notice("Space Grotesk", "SIL OFL 1.1", "https://github.com/floriankarsten/space-grotesk"),
         Notice("openemux-artwork (box art)", "Community box art, mirrored from libretro-thumbnails", "https://github.com/guilhermefeitosa66/openemux-artwork"),
         Notice("ScreenScraper (cartridge labels)", "Data and media © ScreenScraper.fr and contributors", "https://www.screenscraper.fr/"),
+        Notice("libretro-database (Arcade game names)", "CC BY-SA 4.0 · © libretro and contributors", "https://github.com/libretro/libretro-database"),
 )
 
 /** A license as a card of the pane's grid. */

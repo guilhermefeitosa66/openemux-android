@@ -146,6 +146,9 @@ private fun skin(
 private val SIX_LABELS = listOf("A" to "y", "B" to "b", "C" to "a", "X" to "l", "Y" to "x", "Z" to "r")
 
 // Beetle Saturn: A on B, B on A, C on R, X on Y, Y on X, Z on L; its L and R on L2 and R2.
+// FinalBurn Neo: the bottom row (a Neo Geo's A and B, a fighter's kicks) on B A R, the top row on Y X L (SkinBinds).
+private val ARCADE_LABELS = listOf("A" to "b", "B" to "a", "C" to "r", "X" to "y", "Y" to "x", "Z" to "l")
+
 private val SATURN_LABELS = listOf("A" to "b", "B" to "a", "C" to "r", "X" to "y", "Y" to "x", "Z" to "l")
 private val DIAMOND_LABELS = listOf("X" to "x", "A" to "a", "B" to "b", "Y" to "y")
 private val PS_LABELS = listOf("△" to "x", "○" to "a", "✕" to "b", "□" to "y")
@@ -344,6 +347,20 @@ val Console.skin: Skin
             standard(Slots.SIX, buttons(SATURN_LABELS, listOf(0xFF4B4B55, 0xFF4B4B55, 0xFF4B4B55, 0xFF5E5E68, 0xFF5E5E68, 0xFF5E5E68), listOf(0xFFF3F3F6))),
             keys("START" to "start"), left = keys("L" to "l2"), right = keys("R" to "r2"),
         )
+        // Flycast: A on B, B on A, X on Y, Y on X; the triggers on L2 and R2 (issue 1146).
+        Console.DC -> skin(
+            "DREAMCAST", SkinFamily.ANALOG,
+            LIGHT.with(body = 0xFFE4E4E8, ink = 0xFF3A3A44, dpad = 0xFF4A4A55, mark = 0xFF6E6E78, shoulder = 0xFFBDBDC4, shoulderInk = 0xFF26262C, pill = 0xFF7A7A84),
+            listOf(
+                SkinCluster.Stick(SkinSide.LEFT, SkinRow.UPPER, 96f, "analog_left"),
+                SkinCluster.DPad(SkinSide.LEFT, SkinRow.LOWER, 120f),
+                SkinCluster.Face(
+                    SkinSide.RIGHT, SkinRow.CENTER, Slots.DIAMOND,
+                    buttons(listOf("Y" to "x", "B" to "a", "A" to "b", "X" to "y"), listOf(0xFF3FA55B, 0xFF3B6FD0, 0xFFD43A3A, 0xFFE0B020)),
+                ),
+            ),
+            keys("START" to "start"), left = keys("L" to "l2"), right = keys("R" to "r2"),
+        )
         Console.PS -> skin(
             "PLAYSTATION", SkinFamily.ANALOG,
             LIGHT.with(body = 0xFFBDBDC4, ink = 0xFF3A3A44, dpad = 0xFF8E8E98, mark = 0xFF4A4A55, hub = 0xFF7A7A84, shoulder = 0xFF9A9AA4, shoulderInk = 0xFF26262C, pill = 0xFF7A7A84),
@@ -411,6 +428,12 @@ val Console.skin: Skin
             LIGHT.with(body = 0xFFD8D9DF, ink = 0xFF4A4A58, pill = 0xFF6E6E7A),
             standard(Slots.TWO, buttons(two("B", "A"), listOf(0xFF4A4A55), listOf(0xFFF3F3F6))),
             keys("START" to "start"),
+        )
+        Console.ARCADE -> skin(
+            "ARCADE", SkinFamily.SIX,
+            DARK.with(body = 0xFF161619, strip = 0xFF0F0F12, ink = 0xFFC9C9D2, pill = 0xFF2C2C32),
+            standard(Slots.SIX, buttons(ARCADE_LABELS, listOf(0xFFD43A3A, 0xFFE0B020, 0xFF3FA55B, 0xFF3B6FD0, 0xFF8E4FC2, 0xFFE0702A))),
+            keys("COIN" to "select", "START" to "start"),
         )
     }
 

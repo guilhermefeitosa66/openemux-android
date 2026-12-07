@@ -8,6 +8,8 @@ import java.io.IOException
 /** Why a new name cannot be used, or [OK]; the sheet shows each as it is typed (issue 790). */
 enum class RenameCheck {
     OK, UNCHANGED, EMPTY, BAD_CHARS, LEADING_DOT, TOO_LONG, CLASH, LEFTOVERS,
+    /** The console's files keep their names (Arcade's ROM sets, issue 1146): the title can change, the file cannot. */
+    KEEPS_NAME,
     /** Another game of the console has the same base name, so its states, saves and art are this one's too. */
     SHARED,
     /** An artwork sync is running: it could write art under the old name mid-rename. */
@@ -43,6 +45,7 @@ class RomRenamer(
 
     fun check(rom: Rom, input: String): RenameCheck {
         val stem = stemOf(input)
+        if (rom.console.keepsFiles) return RenameCheck.KEEPS_NAME
         if (stem == rom.baseName) return RenameCheck.UNCHANGED
         if (stem.isEmpty()) return RenameCheck.EMPTY
         if (sharer(rom) != null) return RenameCheck.SHARED
@@ -78,7 +81,7 @@ class RomRenamer(
         library.absorbShaderPicks()
         val stem = stemOf(input)
         val name = nameFor(rom, stem)
-        val renamed = Rom("${rom.console.id}/$name", rom.console, File(rom.file.parentFile, name), titleFromFileName(name))
+        val renamed = Rom("${rom.console.id}/$name", rom.console, File(rom.file.parentFile, name), romTitle(rom.console, name))
         // A cover the mirror serves follows the name: when the new one would match another title, keep the one shown.
         val shown = if (covers.localCover(rom) == null) covers.mirrorUrl(rom) else null
         val keepCover = shown != null && covers.mirrorUrl(renamed) != shown

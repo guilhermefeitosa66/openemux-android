@@ -14,13 +14,13 @@ object RomIntake {
      * filter so OpenEmux is never offered for a README.md or any .bin: they
      * still arrive through the MIME filter (octet-stream, zip, ISO types).
      */
-    val GENERIC = setOf("bin", "iso", "zip", "rom", "md")
+    val GENERIC = setOf("bin", "iso", "zip", "rom", "md", "raw", "m3u", "7z")
 
     /** How many dots a name may carry before its extension and still match: pathPattern does not backtrack. */
     const val PATH_DEPTH = 4
 
-    /** Every extension the import takes: each console's, plus .zip. */
-    fun importableExtensions(): Set<String> = Console.entries.flatMap { it.extensions }.toSet() + "zip"
+    /** Every extension the import takes: each console's, plus .zip and a Dreamcast disc's `.raw` tracks. */
+    fun importableExtensions(): Set<String> = Console.entries.flatMap { it.extensions }.toSet() + "zip" + "raw"
 
     /** The extensions matched by name in the manifest, whatever MIME type the file manager sends. */
     fun pathFilterExtensions(): Set<String> = importableExtensions() - GENERIC
@@ -29,6 +29,25 @@ object RomIntake {
     fun pathPatterns(ext: String): List<String> = (0..PATH_DEPTH).map { depth -> ".*\\\\.".repeat(depth + 1) + ext }
 
     fun extensionOf(name: String): String = name.substringAfterLast('.', "").lowercase()
+
+    /** A disc's sheet, whose track files follow it: a `.cue`, or a Dreamcast `.gdi` (issue 1146). */
+    fun isSheet(name: String): Boolean = extensionOf(name) in SHEETS
+
+    private val SHEETS = setOf("cue", "gdi")
+
+    /** A `.gdi` line: track number, start, type, sector size, file (quoted or not), offset. */
+    private val GDI_LINE = Regex("""^\s*\d+\s+\d+\s+\d+\s+\d+\s+(?:"([^"]+)"|(\S+))""")
+
+    /** The track files [name] (a `.cue` or `.gdi`) names in [text]. */
+    fun sheetTracks(name: String, text: String): List<String> = when (extensionOf(name)) {
+        "cue" -> CUE_FILE.findAll(text).map { it.groupValues[1].ifEmpty { it.groupValues[2] }.trim() }.toList()
+        "gdi" -> text.lineSequence().drop(1).mapNotNull { GDI_LINE.find(it) }.map { it.groupValues[1].ifEmpty { it.groupValues[2] }.trim() }.toList()
+        else -> emptyList()
+    }
+
+    /** Whether a file of extension [ext] is a disc track of a console taking [extensions]: `.bin` for a cue, `.raw`/`.bin` for a gdi. */
+    fun isTrackOf(ext: String, extensions: Set<String>): Boolean =
+        (ext == "bin" && ("cue" in extensions || "gdi" in extensions)) || (ext == "raw" && "gdi" in extensions)
 
     fun isImportable(name: String): Boolean = extensionOf(name) in importableExtensions()
 

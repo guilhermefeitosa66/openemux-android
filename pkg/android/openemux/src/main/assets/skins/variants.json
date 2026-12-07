@@ -393,6 +393,30 @@
    "key": "#232327"
   }
  ],
+ "DC": [
+  {
+   "id": "console",
+   "body": "#E4E4E8",
+   "key": "#3A3A44"
+  },
+  {
+   "id": "dark",
+   "body": "#050506",
+   "key": "#232327"
+  }
+ ],
+ "ARCADE": [
+  {
+   "id": "console",
+   "body": "#1A1A1E",
+   "key": "#2C2C32"
+  },
+  {
+   "id": "dark",
+   "body": "#050506",
+   "key": "#232327"
+  }
+ ],
  "PCE": [
   {
    "id": "console",

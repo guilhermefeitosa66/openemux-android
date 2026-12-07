@@ -115,6 +115,7 @@ fun MetadataSheet(rom: Rom, onClose: () -> Unit, onRenamed: (Rom) -> Unit) {
             RenameCheck.LEFTOVERS -> stringResource(R.string.rename_error_leftovers)
             RenameCheck.SHARED -> stringResource(R.string.rename_error_shared, renamer.sharer(rom)?.file?.name.orEmpty())
             RenameCheck.BUSY -> stringResource(R.string.rename_error_busy)
+            RenameCheck.KEEPS_NAME -> stringResource(R.string.rename_error_keeps_name)
             RenameCheck.OK, RenameCheck.UNCHANGED -> null
         }
     }

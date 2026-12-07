@@ -139,6 +139,8 @@ class OpenEmuxApp : Application() {
         super.onCreate()
         // The :game process only needs the RetroArch side.
         if (getProcessName().endsWith(":game")) return
+        // Arcade's game names (issue 1146), read from the APK on first use.
+        com.openemux.mobile.data.ArcadeNames.install { assets.open("arcade/names.tsv.gz") }
         // Debug builds log every disk read, write or network call on the main thread (issue 920).
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(

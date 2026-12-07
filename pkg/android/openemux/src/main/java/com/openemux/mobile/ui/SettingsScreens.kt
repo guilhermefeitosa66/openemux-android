@@ -551,6 +551,7 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
             SkinList(lib, console, skinList, onChanged = { skinRevision++ }, Modifier.padding(horizontal = 20.dp))
         }
 
+        OnRequestCoreCard(console, a.app.setup, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp))
         Card(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
             val bios = KNOWN_BIOS.filter { it.console == console }.sortedByDescending { it.required }.firstOrNull()
             if (bios != null) {
@@ -578,6 +579,7 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
                 onClick = { colorSheet = true },
                 trailing = { Box(Modifier.size(18.dp).clip(RoundedCornerShape(9.dp.themed)).background(CART_COLORS.first { it.id == settings.color }.swatch)) },
             )
+            ConsoleOptionRows(console, settings, lib)
         }
 
         Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

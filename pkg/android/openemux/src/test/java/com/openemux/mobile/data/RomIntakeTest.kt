@@ -15,7 +15,8 @@ class RomIntakeTest {
     @get:Rule val tmp = TemporaryFolder()
 
     @Test fun importableIsEveryConsoleExtensionPlusZip() {
-        val expected = Console.entries.flatMap { it.extensions }.toSet() + "zip"
+        // Plus a Dreamcast .gdi's .raw tracks (issue 1146).
+        val expected = Console.entries.flatMap { it.extensions }.toSet() + "zip" + "raw"
         assertEquals(expected, RomIntake.importableExtensions())
         assertTrue("nes" in expected && "cue" in expected && "chd" in expected)
     }
@@ -79,5 +80,23 @@ class RomIntakeTest {
         val error = runCatching { RomIntake.place(dir, "game.sfc", failing) }.exceptionOrNull()
         assertTrue(error is IOException)
         assertEquals(emptyList<String>(), dir.list()!!.toList())
+    }
+
+    @Test fun aGdiAndACueAreSheetsWithTheirTracks() {
+        assertTrue(RomIntake.isSheet("Game.GDI") && RomIntake.isSheet("game.cue"))
+        assertFalse(RomIntake.isSheet("game.chd"))
+        val gdi = "3\n1 0 4 2352 track01.bin 0\n2 756 0 2352 \"track 02.raw\" 0\n3 45000 4 2352 track03.bin 0\n"
+        assertEquals(listOf("track01.bin", "track 02.raw", "track03.bin"), RomIntake.sheetTracks("game.gdi", gdi))
+        val cue = "FILE \"Game (Track 1).bin\" BINARY\n  TRACK 01 MODE1/2352\n"
+        assertEquals(listOf("Game (Track 1).bin"), RomIntake.sheetTracks("game.cue", cue))
+        assertEquals(emptyList<String>(), RomIntake.sheetTracks("game.chd", cue))
+    }
+
+    @Test fun tracksFollowTheirSheetOnlyWhereTheConsoleTakesOne() {
+        assertTrue(RomIntake.isTrackOf("raw", Console.DC.extensions))
+        assertTrue(RomIntake.isTrackOf("bin", Console.DC.extensions))
+        assertTrue(RomIntake.isTrackOf("bin", Console.PS.extensions))
+        assertFalse(RomIntake.isTrackOf("raw", Console.PS.extensions))
+        assertFalse(RomIntake.isTrackOf("bin", Console.GBA.extensions))
     }
 }

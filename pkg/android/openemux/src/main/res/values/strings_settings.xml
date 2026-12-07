@@ -372,4 +372,17 @@
     <string name="settings_setup_later">Later</string>
     <string name="settings_setup_background_note">Keep using the app meanwhile: the download goes on in the background.</string>
     <string name="settings_setup_missing">%1$d emulators still to download.</string>
+    <string name="console_option_gb_colors">Colors</string>
+    <string name="console_option_gb_colors_desc">Original Game Boy games in color. With Gambatte only.</string>
+    <string name="console_option_gb_colors_off">Off</string>
+    <string name="console_option_gb_colors_auto">Automatic</string>
+    <string name="console_option_gb_colors_gbc">Game Boy Color</string>
+    <string name="console_option_gb_colors_sgb">Super Game Boy</string>
+    <string name="console_option_dc_threaded">Threaded rendering</string>
+    <string name="console_option_dc_threaded_desc">Faster. Turn off for more reliable save states.</string>
+    <string name="console_option_on">On</string>
+    <string name="console_option_off">Off</string>
+    <string name="console_core_on_request_desc">%1$s plays arcade ROM sets (.zip). It isn\'t part of OpenEmux: it\'s downloaded from the libretro buildbot only when you choose it. Its license allows non-commercial use only.</string>
+    <string name="console_core_download">Download %1$s</string>
+    <string name="console_core_downloading">Downloading %1$s… %2$d%%</string>
 </resources>

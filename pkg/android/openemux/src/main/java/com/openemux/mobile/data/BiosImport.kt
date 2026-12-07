@@ -32,9 +32,12 @@ data class BiosImportReport(val console: Console, val imported: List<Imported>, 
     val noneImported: Boolean get() = imported.isEmpty()
 }
 
-/** Every file name [console]'s entries take, lowercase, to the catalog spelling. */
+/**
+ * Every file name [console]'s entries take, lowercase, to the catalog spelling. A catalog entry may sit in a folder
+ * of the system directory (Dreamcast's `dc/dc_boot.bin`, issue 1146): it is matched by its own name.
+ */
 fun biosNamesFor(console: Console): Map<String, String> =
-    KNOWN_BIOS.filter { it.console == console }.flatMap { it.files }.associateBy { it.lowercase() }
+    KNOWN_BIOS.filter { it.console == console }.flatMap { it.files }.associateBy { it.substringAfterLast('/').lowercase() }
 
 /**
  * The catalog BIOS of [console] that [systemDir] holds, as `(catalog name, file)`
@@ -44,9 +47,10 @@ fun biosNamesFor(console: Console): Map<String, String> =
 fun biosFilesIn(systemDir: File, console: Console): List<Pair<String, File>> {
     val names = biosNamesFor(console)
     val found = sortedMapOf<String, File>()
-    for (file in systemDir.listFiles().orEmpty().sortedBy { it.name }) {
+    val folders = listOf("") + names.values.filter { '/' in it }.map { it.substringBeforeLast('/') }.distinct()
+    for (folder in folders) for (file in File(systemDir, folder).listFiles().orEmpty().sortedBy { it.name }) {
         val canonical = names[file.name.lowercase()] ?: continue
-        if (!file.isFile) continue
+        if (!file.isFile || canonical.substringBeforeLast('/', "") != folder) continue
         if (canonical !in found || file.name == canonical) found[canonical] = file
     }
     return found.map { (name, file) -> name to file }
@@ -116,6 +120,7 @@ private fun importOne(
         }
         val target = named ?: hashes[hash] ?: return BiosImportReport.Reason.WRONG_NAME
         val dest = File(systemDir, target)
+        dest.parentFile?.mkdirs()
         val replaced = dest.exists() && (dest.isDirectory || dest.length() != part.length() || md5Of(dest) != hash)
         if (!part.renameTo(dest)) {
             // rename(2) will not put a file over a folder: clear an empty one and try again.

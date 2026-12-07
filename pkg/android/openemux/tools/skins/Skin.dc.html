@@ -183,6 +183,23 @@ const OE = (() => {
       face: { kind: 'md', color: '#4B4B55', ink: '#F3F3F6', colors: { x: '#5E5E68', y: '#5E5E68', z: '#5E5E68' } },
       shoulders: [[{ input: 'l', label: 'L' }], [{ input: 'r', label: 'R' }]], center: [{ input: 'start', label: 'START' }],
     },
+    // Issue 1146: the Dreamcast's pad (A B X Y in their colours, the analog stick, the L and R triggers, START) and a
+    // six-button arcade panel (COIN and START), each on the buttons its core reads (launch/SkinBinds.kt).
+    DC: {
+      name: 'Dreamcast', res: '640 × 480', aspect: 4 / 3, body: '#E4E4E8', bezel: '#2E2E34', bar: '#CFCFD5', barIcon: '#E2702B',
+      dpad: '#4A4A55', dpadMark: '#8E8E98', shoulder: '#BDBDC4', shoulderInk: '#26262C', pill: '#7A7A84', labelInk: '#5A5A64', brandInk: '#5A5A64',
+      face: { kind: 'diamond', color: '#3A3A44', ink: '#FFFFFF', map: {
+        top: { input: 'y', label: 'Y', color: '#3FA55B' }, left: { input: 'x', label: 'X', color: '#E0B020' },
+        right: { input: 'b', label: 'B', color: '#3B6FD0' }, bottom: { input: 'a', label: 'A', color: '#D43A3A' } } },
+      shoulders: [[{ input: 'l', label: 'L' }], [{ input: 'r', label: 'R' }]],
+      secondary: [{ pos: 'left', kind: 'stick', knob: '#B4B4BC' }], center: [{ input: 'start', label: 'START' }],
+    },
+    ARCADE: {
+      name: 'Arcade', res: '320 × 224', aspect: 4 / 3, body: '#1A1A1E', bezel: '#0E0E10', bar: '#121215', barIcon: '#E04848',
+      dpad: '#2C2C33', dpadMark: '#6A6A74', pill: '#2C2C32', labelInk: '#C9C9D2', brandInk: '#9A9AA4',
+      face: { kind: 'md', color: '#2C2C32', ink: '#F3F3F6', colors: { a: '#D43A3A', b: '#E0B020', c: '#3FA55B', x: '#3B6FD0', y: '#8E4FC2', z: '#E0702A' } },
+      shoulders: [[], []], center: [{ input: 'select', label: 'COIN' }, { input: 'start', label: 'START' }],
+    },
     // The PC Engine's white pad: II and I side by side, SELECT and RUN between.
     PCE: {
       name: 'PC Engine', res: '256 × 224', aspect: 4 / 3, body: '#E6E4DF', bezel: '#2C2C30', bar: '#CFCDC8', barIcon: '#3A3A40',

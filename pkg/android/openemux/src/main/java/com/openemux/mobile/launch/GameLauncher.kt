@@ -26,6 +26,7 @@ import com.openemux.mobile.data.AchievementsStore
 import com.openemux.mobile.data.BiosDef
 import com.openemux.mobile.data.Cheats
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.ConsoleOptions
 import com.openemux.mobile.data.Covers
 import com.openemux.mobile.data.Labels
 import com.openemux.mobile.data.Library
@@ -357,7 +358,9 @@ class GameLauncher(
                     // The skin opens on the saved layout of the orientation the game starts in (the engine turns to the
                     // landscape page at once), so the first frame is drawn right; the activity follows the overlay from there.
                     (ndsLayouts?.let { "desmume_screens_layout = \"${ndsLaunchLayout(it, landscape).value}\"\n" } ?: "") +
-                    (if (rom.console == Console.NDS && drawn.packaged && ndsLayouts == null) "desmume_screens_layout = \"$PACKAGE_NDS_LAYOUT\"\n" else "")
+                    (if (rom.console == Console.NDS && drawn.packaged && ndsLayouts == null) "desmume_screens_layout = \"$PACKAGE_NDS_LAYOUT\"\n" else "") +
+                    // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
+                    ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options)
             )
 
             listOf(paths.states(rom.console), paths.saves(rom.console), paths.system, paths.screenshots, paths.playtime)

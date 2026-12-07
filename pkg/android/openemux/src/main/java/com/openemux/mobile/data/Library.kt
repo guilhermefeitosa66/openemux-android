@@ -92,6 +92,8 @@ data class ConsoleSettings(
     val custom: String? = null,
     /** Whether the touch pad's anchor mode is on for the console's games (issue 841). */
     val anchor: Boolean = false,
+    /** Core options the console's settings set ([ConsoleOptions], issue 1146): option key to value. */
+    val options: Map<String, String> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("core", core)
@@ -100,6 +102,7 @@ data class ConsoleSettings(
         put("skin", skin)
         custom?.let { put("custom", it) }
         if (anchor) put("anchor", true)
+        if (options.isNotEmpty()) put("options", JSONObject(options as Map<*, *>))
     }
 
     companion object {
@@ -109,6 +112,7 @@ data class ConsoleSettings(
             c.optString("skin").ifEmpty { SkinVariant.CONSOLE.id },
             c.optString("custom").ifEmpty { null },
             c.optBoolean("anchor", false),
+            c.optJSONObject("options")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } }.orEmpty(),
         )
     }
 }
@@ -144,6 +148,9 @@ fun Meta.renamedRom(oldKey: String, newKey: String): Meta {
 
 /** A cue sheet's FILE line: quoted or bare name. */
 internal val CUE_FILE = Regex("""(?im)^\s*FILE\s+(?:"([^"]+)"|(\S+))""")
+
+/** Whether a file in [console]'s folder is a game: Arcade's BIOS sets sit next to the games but are not (issue 1146). */
+fun isGame(console: Console, name: String): Boolean = !(console == Console.ARCADE && ArcadeNames.isBios(name))
 
 /** Clean title from a No-Intro style file name: tags and extension go. */
 fun titleFromFileName(name: String): String {
@@ -250,8 +257,8 @@ class Library(
             // A disc's track files belong to its .cue, as in the desktop scanner.
             val tracks = files.filter { it.extension.equals("cue", ignoreCase = true) }.flatMap(::cueTracksOf).toSet()
             files
-                .filter { it.extension.lowercase() in console.extensions && it.name !in tracks }
-                .map { Rom("${console.id}/${it.name}", console, it, titleFromFileName(it.name)) }
+                .filter { it.extension.lowercase() in console.extensions && it.name !in tracks && isGame(console, it.name) }
+                .map { Rom("${console.id}/${it.name}", console, it, romTitle(console, it.name)) }
         }.sortedWith(ROM_ORDER)
         _roms.value = found
         saveIndex(found)
