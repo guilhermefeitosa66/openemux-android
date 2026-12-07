@@ -276,5 +276,28 @@ class AchievementsSyncTest {
         assertEquals(401, library.refreshVersions(42)?.status)
         assertTrue(library.keyRefused.value)
         assertEquals(401, library.refreshTimes(game.file.path)?.status)
+
+    @Test
+    fun `a refresh that went through hands its roms on, and the award reads only while enabled`() = runBlocking {
+        val game = rom(Console.GBA, "award.gba", gba)
+        var state = AchievementsState(username = "player", token = "t", webApiKey = "KEY")
+        val http = FakeHttp()
+            .on("API_GetGameList.php", FakeHttp.ok("""[{"ID":42,"NumAchievements":10,"Hashes":["$gbaHash"]}]"""))
+            .on("API_GetUserCompletionProgress.php", FakeHttp.ok(
+                """{"Total":1,"Results":[{"GameID":42,"Title":"G","MaxPossible":10,"NumAwarded":10,"NumAwardedHardcore":0,"HighestAwardKind":"completed"}]}""",
+            ))
+        val handed = mutableListOf<List<Rom>>()
+        val library = AchievementsLibrary(AchievementsCache(File(dir, "award.json")), { state }, http, { handed += it }) { 1000L }
+        assertNull(library.refresh(listOf(game)))
+        assertEquals(listOf(listOf(game)), handed)
+        assertEquals("completed", library.award(game.file.path))
+        state = state.copy(webApiKey = "")
+        assertNull(library.award(game.file.path))
+
+        // A failed refresh hands nothing on.
+        state = state.copy(webApiKey = "KEY")
+        val failing = AchievementsLibrary(AchievementsCache(File(dir, "fail.json")), { state }, FakeHttp().on("API_", HttpReply(500, null)), { handed += it }) { 1000L }
+        assertNotNull(failing.refresh(listOf(game)))
+        assertEquals(1, handed.size)
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -120,6 +121,7 @@ private fun StatusChoiceRow(label: String, status: PlayStatus?, on: Boolean, div
  * The status sheet for one game or a selection ([title] says which): picking a status sets it on every one of them
  * and closes the sheet. [current] is the status they share, or null; [clearable] when any of them has one.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatusSheet(title: String, current: PlayStatus?, clearable: Boolean, onPick: (PlayStatus?) -> Unit, onDismiss: () -> Unit) {
     OeSheet(onDismiss) {

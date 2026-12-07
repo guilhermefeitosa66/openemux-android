@@ -25,7 +25,7 @@ class GameInfoTest {
         assertEquals(
             listOf(
                 "title", "subtitle", "genre", "series", "players", "developer", "publisher", "version", "region", "languages",
-                "release_date", "product_code", "rom_hack", "hack_author", "hack_version", "base_game", "base_rom_version", "rating", "notes",
+                "release_date", "product_code", "rom_hack", "hack_author", "hack_version", "base_game", "base_rom_version", "status", "rating", "notes",
             ),
             GameInfo.FIELDS,
         )
@@ -35,8 +35,25 @@ class GameInfoTest {
         assertEquals(GameInfo.RATING, GameInfo.TABLE_FIELDS.first())
         assertEquals(listOf("rom_hack", "hack_author", "hack_version", "base_game", "base_rom_version"), GameInfo.fieldsOf(GameInfo.Group.HACK))
         assertEquals(listOf("hack_author", "hack_version", "base_game", "base_rom_version"), GameInfo.HACK_FIELDS)
-        assertEquals(listOf("rating", "notes"), GameInfo.fieldsOf(GameInfo.Group.PERSONAL))
+        assertEquals(listOf("status", "rating", "notes"), GameInfo.fieldsOf(GameInfo.Group.PERSONAL))
+        // The status is a fixed id, not text for a column.
+        assertFalse(GameInfo.STATUS in GameInfo.TABLE_FIELDS)
         assertEquals(listOf("title", "subtitle"), GameInfo.fieldsOf(GameInfo.Group.TITLE))
+    }
+
+    @Test
+    fun aStatusIsKeptOnlyAsAKnownIdAndIsNotSearched() {
+        assertEquals("beaten", GameInfo.cleanValue("status", " beaten "))
+        assertEquals("", GameInfo.cleanValue("status", "Beaten"))
+        assertEquals("", GameInfo.cleanValue("status", "paused"))
+        assertEquals("", GameInfo.cleanValue("status", null))
+        assertEquals(mapOf("status" to "want_to_play"), GameInfo.fromJson(org.json.JSONObject("""{"status":"want_to_play","statusAuto":true}""")))
+        assertEquals(emptyMap<String, String>(), GameInfo.fromJson(org.json.JSONObject("""{"status":"later"}""")))
+        // Its id is not what the player reads: "playing" finds the games named so, not the ones being played.
+        assertFalse(GameInfo.matches("Tetris", mapOf("status" to "playing"), "playing"))
+        // A status shared from another device fills only an empty one.
+        assertEquals("dropped", GameInfo.fillEmpty(mapOf("status" to "dropped"), mapOf("status" to "beaten"))["status"])
+        assertEquals("beaten", GameInfo.fillEmpty(emptyMap(), mapOf("status" to "beaten"))["status"])
     }
 
     @Test

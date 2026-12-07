@@ -40,9 +40,9 @@ class AchievementsLibraryUiTest {
     fun `the with achievements chip keeps and counts games with a set`() {
         val games = listOf(G("a", null), G("b", 0f), G("c", 0.5f))
         val no = { _: G -> false }
-        val flagged = flaggedGames(games, setOf(LibraryFlag.Achievements), no, no, no, { 0L }) { it.hasSet }
+        val flagged = flaggedGames(games, setOf(LibraryFlag.Achievements), no, no, no, { 0L }, achievements = { it.hasSet })
         assertEquals(listOf("b", "c"), flagged.map { it.name })
-        assertEquals(2, flagCounts(games, no, no, no, { 0L }) { it.hasSet }[LibraryFlag.Achievements])
+        assertEquals(2, flagCounts(games, no, no, no, { 0L }, achievements = { it.hasSet })[LibraryFlag.Achievements])
         // Without the lambda, no game has a set.
         assertEquals(0, flagCounts(games, no, no, no, { 0L })[LibraryFlag.Achievements])
         assertTrue(flaggedGames(games, setOf(LibraryFlag.Achievements), no, no, no, { 0L }).isEmpty())

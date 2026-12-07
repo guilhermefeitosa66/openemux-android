@@ -42,13 +42,14 @@ class RaWebApiTest {
     @Test
     fun `completion progress pages until the total is reached`() = runBlocking {
         val replies = ArrayDeque(listOf(
-            """{"Total":3,"Results":[{"GameID":1,"Title":"A","MaxPossible":10,"NumAwarded":4,"NumAwardedHardcore":2},{"GameID":0}]}""",
-            """{"Total":3,"Results":[{"GameID":"2","Title":"B","MaxPossible":"5","NumAwarded":5,"NumAwardedHardcore":null},"x"]}""",
+            """{"Total":3,"Results":[{"GameID":1,"Title":"A","MaxPossible":10,"NumAwarded":4,"NumAwardedHardcore":2,"HighestAwardKind":"beaten-hardcore"},{"GameID":0}]}""",
+            """{"Total":3,"Results":[{"GameID":"2","Title":"B","MaxPossible":"5","NumAwarded":5,"NumAwardedHardcore":null,"HighestAwardKind":null},"x"]}""",
         ))
         val asked = mutableListOf<String>()
         val http = HttpGet { url -> asked += url; FakeHttp.ok(replies.removeFirst()) }
         val games = api(http).completionProgress()
-        assertEquals(RaGameProgress("A", 10, 4, 2), games[1])
+        // The highest award is kept (issue 1177); null when there is none.
+        assertEquals(RaGameProgress("A", 10, 4, 2, "beaten-hardcore"), games[1])
         assertEquals(RaGameProgress("B", 5, 5, 0), games[2])
         assertEquals(2, asked.size)
         assertTrue(asked[0].contains("u=player") && asked[0].contains("c=500") && asked[0].contains("o=0"))

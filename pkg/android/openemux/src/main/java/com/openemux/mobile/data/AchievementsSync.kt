@@ -188,8 +188,8 @@ class AchievementsLibrary(
     val cache: AchievementsCache,
     private val state: () -> AchievementsState,
     private val http: HttpGet,
-    private val now: () -> Long = System::currentTimeMillis,
     private val onRefreshed: (List<Rom>) -> Unit = {},
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val mutex = Mutex()
     private var client: Pair<Pair<String, String>, RaWebApi>? = null
