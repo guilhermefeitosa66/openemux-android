@@ -14,8 +14,8 @@ import java.util.zip.CRC32
  *
  * So a GameCube launch copies the imported dump into the folders of its own region, found from its CRC32, removes
  * it from the others (a dump replaced or deleted leaves nothing behind), and turns the option off when a copy is in
- * place. The `Sys/GC` region folders are in OpenEmux's own system folder and are OpenEmux's: Dolphin's other system
- * files beside them, and a `User/GC` IPL put there by hand, are never touched. A copy, not a link: the app's
+ * place. The copies go in OpenEmux's own system folder, recorded so only they are ever replaced or removed: Dolphin's
+ * other system files beside them, and an IPL put in `Sys/GC` or `User/GC` by hand, are never touched. A copy, not a link: the app's
  * external storage takes neither kind. No Android types, so plain JUnit tests it.
  */
 object GcIpl {
@@ -70,14 +70,37 @@ object GcIpl {
         return crc.value
     }
 
-    /** Puts the IPL imported into [systemDir] where Dolphin looks for it, and takes it out of every other region. */
+    /** The list of the region folders whose `IPL.bin` this code wrote, so it never removes one put there by hand. */
+    fun record(systemDir: File) = File(systemDir, "dolphin-emu/Sys/GC/.openemux-ipl")
+
+    /**
+     * Puts the IPL imported into [systemDir] where Dolphin looks for it, and takes the copies it made before out of
+     * every other region. An `IPL.bin` it did not write is left as it is: in a wanted region, Dolphin boots that one.
+     */
     fun sync(systemDir: File): Sync {
         val ipl = biosFilesIn(systemDir, Console.GC).firstOrNull()?.second
         val crc = ipl?.let(::crc)
         val wanted = crc?.let { KNOWN[it] }.orEmpty()
+        val record = record(systemDir)
+        val ours = if (record.isFile) record.readLines().filter { it in FOLDERS }.toSet() else emptySet()
+        val written = mutableSetOf<String>()
         for (folder in FOLDERS) {
             val target = target(systemDir, folder)
-            if (folder in wanted) copyIfChanged(ipl!!, target) else if (target.isFile) target.delete()
+            val byHand = target.exists() && folder !in ours
+            when {
+                byHand -> {}
+                folder in wanted -> {
+                    copyIfChanged(ipl!!, crc!!, target)
+                    written += folder
+                }
+                target.isFile && !target.delete() -> throw IOException("could not remove ${target.path}")
+            }
+        }
+        if (written.isEmpty()) {
+            record.delete()
+        } else {
+            record.parentFile!!.mkdirs()
+            record.writeText(written.sorted().joinToString("\n", postfix = "\n"))
         }
         return Sync(crc, wanted)
     }
@@ -107,9 +130,12 @@ object GcIpl {
         return if (sync.folders.isEmpty()) "" else "$SKIP_OPTION = \"disabled\"\n"
     }
 
-    /** Writes [source] over [target] through a `.part` file, unless [target] already holds the same bytes. */
-    private fun copyIfChanged(source: File, target: File) {
-        if (target.isFile && target.length() == source.length() && target.readBytes().contentEquals(source.readBytes())) return
+    /**
+     * Writes [source], whose CRC32 is [crc], over [target] through a `.part` file, unless [target] already holds it:
+     * same length and same CRC32, read as a stream (an imported file can be large).
+     */
+    private fun copyIfChanged(source: File, crc: Long, target: File) {
+        if (target.isFile && target.length() == source.length() && crc(target) == crc) return
         target.parentFile!!.mkdirs()
         val part = File(target.path + ".part")
         source.copyTo(part, overwrite = true)

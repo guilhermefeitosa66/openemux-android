@@ -158,8 +158,9 @@ class GcIplTest {
     fun aCopyThatDiffersIsRewritten() {
         val bytes = dump(PAL_1_2)
         import(bytes)
+        GcIpl.sync(system)
         // Same length, other bytes.
-        copy("EUR").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(bytes.size)) }
+        copy("EUR").writeBytes(ByteArray(bytes.size))
         GcIpl.sync(system)
         assertArrayEquals(bytes, copy("EUR").readBytes())
         // Another length.
@@ -200,12 +201,65 @@ class GcIplTest {
     @Test
     fun aCopyThatCannotBeWrittenLeavesTheLaunchAsBefore() {
         import(dump(PAL_1_2))
-        // A non-empty folder where the copy goes: the rename fails.
+        GcIpl.sync(system)
+        // A non-empty folder where the copy went: the rename fails.
+        copy("EUR").delete()
         File(copy("EUR"), "keep").apply { parentFile!!.mkdirs(); writeText("x") }
         val (lines, log) = options()
         assertEquals("", lines)
         assertEquals(listOf("IPL not placed: could not write ${copy("EUR").path}"), log)
         assertFalse(File(copy("EUR").path + ".part").exists())
+    }
+
+    @Test
+    fun aCopyThatCannotBeRemovedFailsTheSync() {
+        val ipl = import(dump(PAL_1_2))
+        GcIpl.sync(system)
+        ipl.delete()
+        val folder = copy("EUR").parentFile!!
+        folder.setWritable(false)
+        try {
+            val (lines, log) = options()
+            assertEquals("", lines)
+            assertEquals(listOf("IPL not placed: could not remove ${copy("EUR").path}"), log)
+            assertTrue(copy("EUR").isFile)
+        } finally {
+            folder.setWritable(true)
+        }
+    }
+
+    @Test
+    fun anIplPutThereByHandIsNeverRemoved() {
+        val mine = dump(PAL_1_2, seed = 9)
+        copy("EUR").apply { parentFile!!.mkdirs(); writeBytes(mine) }
+        // Nothing imported: kept, and the skip stays (the app did not place it).
+        assertEquals(GcIpl.Sync(null, emptySet()), GcIpl.sync(system))
+        assertArrayEquals(mine, copy("EUR").readBytes())
+        // Another region imported: kept beside the copies.
+        import(dump(NTSC_1_0))
+        GcIpl.sync(system)
+        assertEquals(setOf("USA", "JAP", "EUR"), placed())
+        assertEquals("JAP\nUSA\n", GcIpl.record(system).readText())
+        // Its own region imported: not overwritten, and Dolphin boots it.
+        import(dump(PAL_1_2))
+        assertEquals(setOf("EUR"), GcIpl.sync(system).folders)
+        assertArrayEquals(mine, copy("EUR").readBytes())
+        assertEquals(setOf("EUR"), placed())
+        assertFalse(GcIpl.record(system).exists())
+    }
+
+    @Test
+    fun theRecordKeepsOnlyRegionFolders() {
+        val ipl = import(dump(PAL_1_2))
+        GcIpl.record(system).apply { parentFile!!.mkdirs(); writeText("EUR\n../../x\nUSA\n") }
+        copy("USA").apply { parentFile!!.mkdirs(); writeText("old copy") }
+        GcIpl.sync(system)
+        assertEquals("EUR\n", GcIpl.record(system).readText())
+        assertEquals(setOf("EUR"), placed())
+        ipl.delete()
+        GcIpl.sync(system)
+        assertTrue(placed().isEmpty())
+        assertFalse(GcIpl.record(system).exists())
     }
 
     @Test
