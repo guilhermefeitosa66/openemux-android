@@ -205,4 +205,9 @@
     <string name="launch_close">Cerrar</string>
     <string name="launch_no_log">No se escribió ningún registro.</string>
     <string name="game_starting">Iniciando %1$s</string>
+    <!-- An error nothing caught (hotfix 1.27.1). -->
+    <string name="app_error_title">Algo salió mal</string>
+    <string name="app_error_body">OpenEmux encontró un error y detuvo lo que estaba haciendo. El error se guardó en el registro de la app.</string>
+    <string name="app_error_crashed_body">OpenEmux se cerró por un error la última vez. El error se guardó en el registro de la app.</string>
+    <string name="app_error_back">Volver a la biblioteca</string>
 </resources>

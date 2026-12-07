@@ -170,8 +170,7 @@ class Covers(
     }
 
     private fun index(console: Console): Index = indexes.getOrPut(console) {
-        val names = context.assets.open("covers/covers_${console.id.lowercase()}.txt")
-            .bufferedReader().readLines().filter { it.isNotBlank() }
+        val names = readTitles(console) { context.assets.open("covers/covers_${console.id.lowercase()}.txt") }
         Index(names = names, exact = names.groupBy { normalize(it) })
     }
 
@@ -206,6 +205,18 @@ class Covers(
     } + (if ("Beta" in name || "Proto" in name || "Demo" in name) 10 else 0)
 
     companion object {
+        /**
+         * The titles of [console]'s bundled list. A list the APK lacks (1.27.0 shipped Dreamcast and Arcade without
+         * one, and closed on every start once the library had such a game) or cannot read is no title at all: the
+         * console's games go without a synced cover, the app goes on.
+         */
+        fun readTitles(console: Console, open: () -> java.io.InputStream): List<String> = try {
+            open().bufferedReader().use { r -> r.readLines().filter { it.isNotBlank() } }
+        } catch (e: IOException) {
+            android.util.Log.w(com.openemux.mobile.AppErrors.TAG, "no cover title list for ${console.id}", e)
+            emptyList()
+        }
+
         private const val MIRROR = "https://raw.githubusercontent.com/guilhermefeitosa66/openemux-artwork/main/"
         private const val LIBRETRO = "https://thumbnails.libretro.com/"
 

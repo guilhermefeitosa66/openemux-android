@@ -203,4 +203,9 @@
     <string name="launch_close">மூடு</string>
     <string name="launch_no_log">பதிவு எதுவும் எழுதப்படவில்லை.</string>
     <string name="game_starting">%1$s ஐத் தொடங்குகிறது</string>
+    <!-- An error nothing caught (hotfix 1.27.1). -->
+    <string name="app_error_title">ஏதோ தவறு நடந்தது</string>
+    <string name="app_error_body">OpenEmux ஒரு பிழையைச் சந்தித்ததால் செய்துகொண்டிருந்ததை நிறுத்தியது. பிழை செயலியின் பதிவில் சேமிக்கப்பட்டது.</string>
+    <string name="app_error_crashed_body">கடந்த முறை ஒரு பிழையால் OpenEmux மூடப்பட்டது. பிழை செயலியின் பதிவில் சேமிக்கப்பட்டது.</string>
+    <string name="app_error_back">நூலகத்திற்குத் திரும்பு</string>
 </resources>

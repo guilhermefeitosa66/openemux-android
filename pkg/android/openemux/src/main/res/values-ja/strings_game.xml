@@ -201,4 +201,9 @@
     <string name="launch_close">閉じる</string>
     <string name="launch_no_log">ログは書かれていません。</string>
     <string name="game_starting">%1$sを起動中</string>
+    <!-- An error nothing caught (hotfix 1.27.1). -->
+    <string name="app_error_title">問題が発生しました</string>
+    <string name="app_error_body">OpenEmux でエラーが発生したため、処理を中止しました。エラーはアプリのログに保存されました。</string>
+    <string name="app_error_crashed_body">前回、OpenEmux はエラーのため終了しました。エラーはアプリのログに保存されました。</string>
+    <string name="app_error_back">ライブラリに戻る</string>
 </resources>

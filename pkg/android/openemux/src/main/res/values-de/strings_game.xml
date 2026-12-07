@@ -203,4 +203,9 @@
     <string name="launch_close">Schließen</string>
     <string name="launch_no_log">Es wurde kein Protokoll geschrieben.</string>
     <string name="game_starting">%1$s wird gestartet</string>
+    <!-- An error nothing caught (hotfix 1.27.1). -->
+    <string name="app_error_title">Etwas ist schiefgelaufen</string>
+    <string name="app_error_body">OpenEmux ist auf einen Fehler gestoßen und hat den Vorgang abgebrochen. Der Fehler wurde im Protokoll der App gespeichert.</string>
+    <string name="app_error_crashed_body">OpenEmux wurde beim letzten Mal wegen eines Fehlers beendet. Der Fehler wurde im Protokoll der App gespeichert.</string>
+    <string name="app_error_back">Zurück zur Bibliothek</string>
 </resources>

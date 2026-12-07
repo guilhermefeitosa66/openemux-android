@@ -201,4 +201,9 @@
     <string name="launch_close">关闭</string>
     <string name="launch_no_log">没有写入日志。</string>
     <string name="game_starting">正在启动 %1$s</string>
+    <!-- An error nothing caught (hotfix 1.27.1). -->
+    <string name="app_error_title">出了点问题</string>
+    <string name="app_error_body">OpenEmux 遇到错误，已停止当前操作。错误已保存到应用日志中。</string>
+    <string name="app_error_crashed_body">OpenEmux 上次因错误而关闭。错误已保存到应用日志中。</string>
+    <string name="app_error_back">返回游戏库</string>
 </resources>
