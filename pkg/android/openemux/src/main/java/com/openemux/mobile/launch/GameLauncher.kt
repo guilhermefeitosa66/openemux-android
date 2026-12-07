@@ -386,6 +386,11 @@ class GameLauncher(
                 File(dir, "global.glslp").writeText("#reference \"${File(paths.shaders, preset).absolutePath}\"\n")
             }
 
+            // An imported GameCube IPL, put where Dolphin looks for it and booted through (issue 1174). Not in a game
+            // together: the two phones would boot differently.
+            val gcIpl = if (rom.console == Console.GC && core.id == GcIpl.CORE && netplay == null) {
+                GcIpl.launchOptions(paths.system, log = { Log.i(TAG, "launch: $it") })
+            } else ""
             File(dir, "core-options.cfg").writeText(
                 "mgba_skip_bios = \"ON\"\n" +
                     "mgba_use_bios = \"ON\"\n" +
@@ -396,7 +401,8 @@ class GameLauncher(
                     (ndsLayouts?.let { "desmume_screens_layout = \"${ndsLaunchLayout(it, landscape).value}\"\n" } ?: "") +
                     (if (rom.console == Console.NDS && drawn.packaged && ndsLayouts == null) "desmume_screens_layout = \"$PACKAGE_NDS_LAYOUT\"\n" else "") +
                     // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
-                    ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options)
+                    ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options) +
+                    gcIpl
             )
 
             listOf(paths.states(rom.console), paths.saves(rom.console), paths.system, paths.screenshots, paths.playtime)
