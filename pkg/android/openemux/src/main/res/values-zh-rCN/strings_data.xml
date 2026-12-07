@@ -80,4 +80,7 @@
     <string name="data_core_vecx">Vectrex 模拟器。</string>
     <string name="data_core_beetle_vb">Virtual Boy 模拟器。</string>
     <string name="data_core_beetle_wswan">WonderSwan 与 WonderSwan Color。</string>
+    <string name="data_core_flycast">Dreamcast 模拟器。</string>
+    <string name="data_core_fbneo">街机 ROM 合集。仅在你选择时下载。</string>
+    <string name="data_setup_on_request">%1$s 尚未下载。请在主机设置中下载。</string>
 </resources>

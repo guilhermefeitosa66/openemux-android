@@ -74,4 +74,7 @@
     <string name="data_core_vecx">O emulador do Vectrex.</string>
     <string name="data_core_beetle_vb">O emulador do Virtual Boy.</string>
     <string name="data_core_beetle_wswan">WonderSwan e WonderSwan Color.</string>
+    <string name="data_core_flycast">O emulador de Dreamcast.</string>
+    <string name="data_core_fbneo">Conjuntos de ROM de fliperama. Só é baixado quando você escolhe.</string>
+    <string name="data_setup_on_request">%1$s ainda não foi baixado. Baixe nas configurações do console.</string>
 </resources>

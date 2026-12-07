@@ -150,4 +150,5 @@
     <string name="library_flag_unplayed">未プレイ</string>
     <string name="library_flags_clear">フィルターを解除</string>
     <string name="library_no_match">このフィルターに合うゲームはありません。</string>
+    <string name="rename_error_keeps_name">アーケードゲームはファイル名を変えられません。エミュレーターはその名前でゲームを探します。代わりにタイトルを変更してください。</string>
 </resources>

@@ -40,7 +40,6 @@
     <string name="details_tab_artwork">Artwork</string>
     <string name="details_tab_file">File</string>
     <string name="details_tab_personal">Personal</string>
-    <string name="details_rate_stars">%1$d stars</string>
     <string name="details_lookup_found">Filled the empty fields from ScreenScraper. Save to keep them.</string>
     <string name="details_lookup_nothing_new">ScreenScraper has nothing for the empty fields.</string>
     <string name="details_lookup_not_found">ScreenScraper does not know this game.</string>
@@ -85,6 +84,13 @@
     <string name="cart_color_custom">Any color</string>
     <string name="cart_color_hex">Hex (#RRGGBB)</string>
     <string name="cart_color_apply">Apply</string>
-    <string name="cart_color_selection_title">Cartridge color for %1$d games</string>
     <string name="library_color_selected">Cartridge color</string>
+    <plurals name="details_rate_stars">
+        <item quantity="one">%d star</item>
+        <item quantity="other">%d stars</item>
+    </plurals>
+    <plurals name="cart_color_selection_title">
+        <item quantity="one">Cartridge color for %d game</item>
+        <item quantity="other">Cartridge color for %d games</item>
+    </plurals>
 </resources>

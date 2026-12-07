@@ -125,6 +125,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -969,7 +970,7 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
         if (first == null) colorSelection = false else {
             ModalPadButtons()
             CartColorSheet(
-                first.console, lib.effectiveColor(first), stringResource(R.string.cart_color_selection_title, carts.size), null, first,
+                first.console, lib.effectiveColor(first), pluralStringResource(R.plurals.cart_color_selection_title, carts.size, carts.size), null, first,
                 onPick = { id -> carts.forEach { rom -> lib.updateRom(rom.key) { it.copy(color = id) } } },
                 onDefault = { carts.forEach { rom -> lib.updateRom(rom.key) { it.copy(color = null) } }; colorSelection = false },
             ) { colorSelection = false }

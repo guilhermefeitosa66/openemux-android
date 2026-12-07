@@ -156,4 +156,5 @@
     <string name="library_flag_unplayed">Nunca jogados</string>
     <string name="library_flags_clear">Limpar filtros</string>
     <string name="library_no_match">Nenhum jogo combina com esses filtros.</string>
+    <string name="rename_error_keeps_name">Um jogo de fliperama mantém o nome do arquivo: o emulador o encontra por esse nome. Mude o título dele.</string>
 </resources>

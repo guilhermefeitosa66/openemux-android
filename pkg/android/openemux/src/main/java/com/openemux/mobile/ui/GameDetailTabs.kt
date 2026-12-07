@@ -1,6 +1,7 @@
 package com.openemux.mobile.ui
 
 import android.content.Context
+import androidx.core.content.edit
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -119,7 +121,7 @@ fun RatingStars(rating: String?, onRate: (String) -> Unit, modifier: Modifier = 
     val label = stringResource(R.string.metadata_field_rating)
     Row(modifier.semantics { contentDescription = label }) {
         (1..5).forEach { i ->
-            val description = stringResource(R.string.details_rate_stars, i)
+            val description = pluralStringResource(R.plurals.details_rate_stars, i, i)
             Box(
                 Modifier.size((size + 8).dp).gamepadFocus(corner = 8.dp).clip(RoundedCornerShape(8.dp))
                     .semantics { contentDescription = description }
@@ -175,7 +177,7 @@ object DetailPrefs {
     private const val FILE = "openemux_details"
     private const val RENAME_ON_SAVE = "rename_on_save"
     fun renameOnSave(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(RENAME_ON_SAVE, true)
-    fun setRenameOnSave(context: Context, on: Boolean) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(RENAME_ON_SAVE, on).apply()
+    fun setRenameOnSave(context: Context, on: Boolean) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean(RENAME_ON_SAVE, on) }
 }
 
 /** The name the file would take from [info], or null when that changes nothing (or the console keeps its names). */

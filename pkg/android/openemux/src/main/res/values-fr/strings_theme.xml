@@ -123,4 +123,12 @@
     <string name="theme_ready_hint">En lecture seule. Dupliquez-en un pour le personnaliser.</string>
     <string name="theme_duplicate_named">Dupliquer %1$s</string>
     <string name="theme_key_console_list_bg">Liste des consoles</string>
+    <string name="theme_slot_light">Thème clair</string>
+    <string name="theme_slot_light_desc">Affiché quand le téléphone est en mode clair</string>
+    <string name="theme_slot_dark">Thème sombre</string>
+    <string name="theme_slot_dark_desc">Affiché quand le téléphone est en mode sombre</string>
+    <string name="theme_background_section">Arrière-plan</string>
+    <string name="theme_background_picture">Image d\'arrière-plan</string>
+    <string name="theme_background_picture_desc">L\'image du thème derrière la bibliothèque</string>
+    <string name="theme_background_strength">Intensité</string>
 </resources>
