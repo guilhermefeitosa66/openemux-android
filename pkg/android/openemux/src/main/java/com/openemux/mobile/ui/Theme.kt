@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.openemux.mobile.data.theme.OeToken
 import com.openemux.mobile.data.theme.ReadyThemes
+import com.openemux.mobile.data.theme.ThemeSlots
 import com.openemux.mobile.data.theme.UserTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +39,13 @@ object Oe {
         }
 
     fun syncSystem(context: Context) {
-        systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val now = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        if (now == systemDark) return
+        // Only a mode the app paints differently fades: System mode, or a theme that follows it.
+        if (ThemePref.value == ThemePref.SYSTEM) ThemeFade.before()
+        systemDark = now
+        // System mode's slots (issue 1146): the other slot's theme takes over.
+        if (ThemePref.value == ThemePref.SYSTEM) ThemePref.apply(context)
     }
 
     private fun pick(dark: Long, light: Long) = Color(if (this.dark) dark else light)
@@ -186,13 +193,24 @@ object Type {
     val Tag: TextStyle get() = styles().tag
 }
 
-/** The theme the user picked: "system", "light", "dark" or a user theme's id (issue 1018). */
+/**
+ * The theme the user picked: "system", "light", "dark" or a user theme's id (issue 1018), plus System mode's light
+ * and dark slots (issue 1146, `ThemeSlots`).
+ */
 object ThemePref {
-    const val SYSTEM = "system"
-    const val LIGHT = "light"
-    const val DARK = "dark"
+    const val SYSTEM = ThemeSlots.SYSTEM
+    const val LIGHT = ThemeSlots.LIGHT
+    const val DARK = ThemeSlots.DARK
 
     var value by mutableStateOf(SYSTEM)
+        private set
+
+    /** The theme System mode paints while the phone is in light mode. */
+    var lightSlot by mutableStateOf(LIGHT)
+        private set
+
+    /** The theme System mode paints while the phone is in dark mode. */
+    var darkSlot by mutableStateOf(DARK)
         private set
 
     private fun prefs(context: Context) = context.getSharedPreferences("openemux", Context.MODE_PRIVATE)
@@ -210,17 +228,68 @@ object ThemePref {
         val stored = prefs(context).getString("theme", SYSTEM)
         value = parse(moved[stored] ?: stored)
         if (moved.containsKey(stored)) prefs(context).edit().putString("theme", value).apply()
-        ActiveTheme.load(context, value)
+        val light = prefs(context).getString("theme_light", LIGHT)
+        val dark = prefs(context).getString("theme_dark", DARK)
+        lightSlot = ThemeSlots.normalize(moved[light] ?: light, LIGHT)
+        darkSlot = ThemeSlots.normalize(moved[dark] ?: dark, DARK)
+        apply(context)
     }
 
     fun set(context: Context, theme: String) {
-        value = parse(theme)
+        val next = parse(theme)
+        if (next != value) ThemeFade.before()
+        value = next
         prefs(context).edit().putString("theme", value).apply()
-        ActiveTheme.load(context, value)
+        apply(context)
+    }
+
+    /** Puts [theme] in System mode's [slot] ([LIGHT] or [DARK]). */
+    fun setSlot(context: Context, slot: String, theme: String) {
+        val normalized = ThemeSlots.normalize(theme, slot)
+        if (value == SYSTEM && (slot == DARK) == Oe.systemDark) ThemeFade.before()
+        if (slot == DARK) darkSlot = normalized else lightSlot = normalized
+        prefs(context).edit().putString(if (slot == DARK) "theme_dark" else "theme_light", normalized).apply()
+        apply(context)
+    }
+
+    /** Paints what the choice and, in System mode, the phone's mode ask for: called again when the mode flips. */
+    fun apply(context: Context) {
+        val active = ThemeSlots.active(value, Oe.systemDark, lightSlot, darkSlot)
+        ActiveTheme.load(context, active, ThemeSlots.expectedBase(value, Oe.systemDark))
     }
 
     /** The user theme or ready-made theme picked, or null for System, Light and Dark. */
     val custom: String? get() = value.takeIf { UserTheme.isCustomId(it) || ReadyThemes.isReadyId(it) }
+}
+
+/** The person's "Background picture" setting (issue 1146, the desktop's issue 1127): shown or not, and how strong. */
+object BackgroundPref {
+    var shown by mutableStateOf(true)
+        private set
+
+    /** 0–100: under 100 the picture fades toward the area's color (`BackgroundShapes.fadedDim`). */
+    var strength by mutableStateOf(100)
+        private set
+
+    private fun prefs(context: Context) = context.getSharedPreferences("openemux", Context.MODE_PRIVATE)
+
+    fun load(context: Context) {
+        shown = prefs(context).getBoolean("background_picture", true)
+        strength = prefs(context).getInt("background_strength", 100).coerceIn(0, 100)
+    }
+
+    fun setShown(context: Context, value: Boolean) {
+        shown = value
+        prefs(context).edit().putBoolean("background_picture", value).apply()
+    }
+
+    fun setStrength(context: Context, value: Int) {
+        strength = value.coerceIn(0, 100)
+        prefs(context).edit().putInt("background_strength", strength).apply()
+    }
+
+    /** Whether a picture is drawn at all. */
+    val visible: Boolean get() = shown && strength > 0
 }
 
 /** How the hint bar names the buttons: "auto" (the pad in use), or a family forced. */

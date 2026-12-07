@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.openemux.mobile.data.theme.OeToken
 import com.openemux.mobile.data.theme.ReadyThemes
 import com.openemux.mobile.data.theme.ResolvedTheme
+import com.openemux.mobile.data.theme.ThemeSlots
 import com.openemux.mobile.data.theme.ThemeStore
 import com.openemux.mobile.data.theme.UserTheme
 import com.openemux.mobile.ui.theme.AndroidThemeCodec
@@ -57,14 +58,17 @@ object ActiveTheme {
         }.onFailure { Log.w("OpenEmuxTheme", "ready-made themes not installed: $it") }
     }
 
-    /** Reads [id] from disk and paints with it; a built-in id, or a theme that is gone, paints the app's own look. */
-    fun load(context: Context, id: String) {
+    /**
+     * Reads [id] from disk and paints with it; a built-in id, or a theme that is gone, paints the app's own look. With
+     * [base] (System mode's slots, issue 1146) a theme of the other base paints the built-in instead.
+     */
+    fun load(context: Context, id: String, base: String? = null) {
         if (ReadyThemes.isReadyId(id)) {
-            val theme = readyThemes(context).firstOrNull { it.id == id }
+            val theme = ThemeSlots.resolve(readyThemes(context).firstOrNull { it.id == id }, base) { it.base }
             apply(theme, theme?.let { File(readyRoot(context), it.id) })
             return
         }
-        val theme = if (UserTheme.isCustomId(id)) store(context).get(id) else null
+        val theme = ThemeSlots.resolve(if (UserTheme.isCustomId(id)) store(context).get(id) else null, base) { it.base }
         apply(theme, theme?.let { File(File(context.filesDir, "themes"), it.id) })
     }
 

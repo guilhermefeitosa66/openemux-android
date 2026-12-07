@@ -49,6 +49,7 @@ import com.openemux.mobile.data.theme.ResolvedTheme
 import com.openemux.mobile.data.theme.ThemeBase
 import com.openemux.mobile.data.theme.UserTheme
 import com.openemux.mobile.ui.ActiveTheme
+import com.openemux.mobile.ui.BackgroundPref
 import com.openemux.mobile.ui.Icon
 import com.openemux.mobile.ui.Icons
 import com.openemux.mobile.ui.LocalActions
@@ -163,7 +164,7 @@ fun UserThemes(background: Color, onLeave: () -> Unit = {}) {
             scope.launch {
                 val ok = withContext(Dispatchers.IO) { runCatching { store.rename(theme.id, store.freeName(name, except = theme.id)) }.isSuccess }
                 if (!ok) saveFailed(context)
-                if (ThemePref.value == theme.id) ActiveTheme.load(context, theme.id)
+                ThemePref.apply(context)
                 version++
             }
         }
@@ -179,6 +180,9 @@ fun UserThemes(background: Color, onLeave: () -> Unit = {}) {
             onConfirm = {
                 runCatching { store.delete(theme.id) }
                 if (active) ThemePref.set(context, ThemePref.SYSTEM)
+                // A deleted theme leaves System mode's slots for the plain built-ins (issue 1146).
+                if (ThemePref.lightSlot == theme.id) ThemePref.setSlot(context, ThemePref.LIGHT, ThemePref.LIGHT)
+                if (ThemePref.darkSlot == theme.id) ThemePref.setSlot(context, ThemePref.DARK, ThemePref.DARK)
                 deleting = null
                 version++
             },
@@ -242,7 +246,7 @@ private fun ReadyRow(theme: UserTheme, folder: File, selected: Boolean, backgrou
         // The look in small: the library picture under a card of the theme's colors.
         ThemeBackdrop(
             r.libraryImage, folder, Color(theme.color("library_bg")),
-            Modifier.size(width = 56.dp, height = 80.dp).clip(RoundedCornerShape(10.dp)).background(Color(theme.color("library_bg"))),
+            Modifier.size(width = 56.dp, height = 80.dp).clip(RoundedCornerShape(10.dp)).background(Color(theme.color("library_bg"))), preview = true,
         ) {
             Column(
                 Modifier.align(Alignment.BottomCenter).padding(6.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
@@ -391,6 +395,83 @@ internal fun <T> Segmented(options: List<Pair<T, String>>, value: T, modifier: M
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = Type.Small.copy(color = if (on) Oe.AccentOnSoft else Oe.Text, fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+        }
+    }
+}
+
+/** A theme a System slot can hold: its id and its name as the picker shows it. */
+private data class SlotChoice(val id: String, val name: String)
+
+/**
+ * System mode's light and dark themes (issue 1146, the desktop's issue 1117): two rows, shown while the choice is
+ * System, each opening a list of the themes of its base. Then the "Background picture" switch and its strength
+ * (the desktop's issue 1127), which apply over every theme.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThemeModeExtras(background: Color) {
+    val context = LocalContext.current
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    val ready = remember { ActiveTheme.readyThemes(context) }
+    val mine = remember(ThemePref.value, ThemePref.lightSlot, ThemePref.darkSlot) { ActiveTheme.store(context).list() }
+    val lightName = stringResource(R.string.settings_theme_light)
+    val darkName = stringResource(R.string.settings_theme_dark)
+    fun choices(slot: String): List<SlotChoice> {
+        val base = if (slot == ThemePref.DARK) ThemeBase.DARK else ThemeBase.LIGHT
+        return listOf(SlotChoice(slot, if (slot == ThemePref.DARK) darkName else lightName)) +
+            (ready + mine).filter { it.base == base }.map { SlotChoice(it.id, it.name) }
+    }
+    fun nameOf(slot: String, id: String) = choices(slot).firstOrNull { it.id == id }?.name ?: choices(slot).first().name
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (ThemePref.value == ThemePref.SYSTEM) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp.themed)).background(background)) {
+                com.openemux.mobile.ui.ListRow(
+                    stringResource(R.string.theme_slot_light), value = nameOf(ThemePref.LIGHT, ThemePref.lightSlot),
+                    subtitle = stringResource(R.string.theme_slot_light_desc), onClick = { picking = ThemePref.LIGHT },
+                )
+                com.openemux.mobile.ui.ListRow(
+                    stringResource(R.string.theme_slot_dark), value = nameOf(ThemePref.DARK, ThemePref.darkSlot),
+                    subtitle = stringResource(R.string.theme_slot_dark_desc), divider = true, onClick = { picking = ThemePref.DARK },
+                )
+            }
+        }
+        Text(stringResource(R.string.theme_background_section).uppercase(), style = Type.SectionCaps, modifier = Modifier.padding(top = 10.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp.themed)).background(background)) {
+            com.openemux.mobile.ui.SwitchRow(
+                stringResource(R.string.theme_background_picture), stringResource(R.string.theme_background_picture_desc),
+                BackgroundPref.shown, { BackgroundPref.setShown(context, it) },
+            )
+            if (BackgroundPref.shown) {
+                val label = stringResource(R.string.theme_background_strength)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = Type.Small, modifier = Modifier.padding(end = 12.dp))
+                    Box(Modifier.weight(1f)) {
+                        ThemeSlider(BackgroundPref.strength.toDouble(), 0.0, 100.0, 5.0, label) { BackgroundPref.setStrength(context, it.toInt()) }
+                    }
+                    Text("${BackgroundPref.strength}%", style = Type.Small, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    }
+
+    val slot = picking
+    if (slot != null) {
+        OeSheet({ picking = null }) {
+            SheetBarIcons()
+            Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(if (slot == ThemePref.DARK) R.string.theme_slot_dark else R.string.theme_slot_light),
+                    style = Type.Title.copy(fontSize = 22.sp), modifier = Modifier.padding(bottom = 6.dp),
+                )
+                val current = if (slot == ThemePref.DARK) ThemePref.darkSlot else ThemePref.lightSlot
+                choices(slot).forEach { choice ->
+                    com.openemux.mobile.ui.RadioCard(current == choice.id, choice.name, "", onClick = {
+                        ThemePref.setSlot(context, slot, choice.id)
+                        picking = null
+                    }, background = Oe.Raised)
+                }
             }
         }
     }

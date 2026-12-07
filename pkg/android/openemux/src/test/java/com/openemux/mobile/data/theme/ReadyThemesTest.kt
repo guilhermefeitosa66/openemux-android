@@ -26,7 +26,7 @@ class ReadyThemesTest {
         open = { File(assets, it).inputStream() },
     )
 
-    @Test fun theFiveShipWithTheirPictureAndOnlyKnownKeys() {
+    @Test fun theFifteenShipWithTheirPicturesAndOnlyKnownKeys() {
         assertEquals(ReadyThemes.IDS.toSet(), assets.list()!!.toSet())
         for (id in ReadyThemes.IDS) {
             val dropped = mutableListOf<String>()
@@ -36,7 +36,12 @@ class ReadyThemesTest {
             assertTrue(id, theme.isChanged("console_list_bg"))
             val image = theme.values[ThemeKeys.LIBRARY_IMAGE] as String
             assertTrue(id, File(assets, "$id/$image").isFile)
-            assertTrue("$id image too large", File(assets, "$id/$image").length() < 200 * 1024)
+            // Every shape the app picks from (issue 1146), each small enough for the APK.
+            for ((suffix, _) in BackgroundShapes.SHAPES) {
+                val shape = File(assets, "$id/${BackgroundShapes.variant(image, suffix)}")
+                assertTrue("$id$suffix", shape.isFile)
+                assertTrue("$id$suffix too large", shape.length() < 200 * 1024)
+            }
         }
     }
 
@@ -53,7 +58,18 @@ class ReadyThemesTest {
     @Test fun installCopiesOncePerStampAndLoads() {
         install()
         val all = ReadyThemes.all(work)
-        assertEquals(listOf("Pastel", "Dracula", "Kitty", "Neon", "Tokyo Night"), all.map { it.name })
+        assertEquals(
+            listOf(
+                "Pastel", "Dracula", "Kitty", "Neon", "Tokyo Night", "Rosé Pine", "Rosé Pine Dawn", "Nord", "Nord Light",
+                "Gruvbox", "Gruvbox Light", "Solarized", "Solarized Light", "Everforest", "Everforest Light",
+            ),
+            all.map { it.name },
+        )
+        // The new ones come in pairs: a dark theme and its light variant (issue 1146).
+        assertEquals(ThemeBase.LIGHT, all.first { it.id == "nord-light" }.base)
+        assertEquals(ThemeBase.DARK, all.first { it.id == "nord" }.base)
+        // The three shapes are copied with the theme.
+        assertTrue(File(work, "nord/images/library-landscape.webp").isFile)
         assertEquals(ThemeBase.LIGHT, all.first().base)
         val dracula = all.first { it.id == "dracula" }
         assertEquals(0xFF282A36.toInt(), dracula.color("window_bg"))

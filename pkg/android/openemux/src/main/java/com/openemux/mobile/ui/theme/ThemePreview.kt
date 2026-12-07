@@ -97,7 +97,7 @@ fun ThemePreview(draft: ThemeDraft, folder: File?, details: Boolean, onToggle: (
             if (!details) {
                 Column(Modifier.fillMaxSize().background(s.library)) {
                     val (libImg, libDir) = image("library_image", r.libraryImage)
-                    ThemeBackdrop(libImg, libDir, s.library, Modifier.weight(1f).fillMaxWidth()) {
+                    ThemeBackdrop(libImg, libDir, s.library, Modifier.weight(1f).fillMaxWidth(), preview = true) {
                         Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Super Nintendo", style = style(13f, s.text, FontWeight.Bold), modifier = Modifier.weight(1f), maxLines = 1)
@@ -126,7 +126,7 @@ fun ThemePreview(draft: ThemeDraft, folder: File?, details: Boolean, onToggle: (
                         }
                     }
                     val (navImg, navDir) = image("sidebar_image", r.navImage)
-                    ThemeBackdrop(navImg, navDir, s.nav, Modifier.fillMaxWidth().height(34.dp).background(s.nav)) {
+                    ThemeBackdrop(navImg, navDir, s.nav, Modifier.fillMaxWidth().height(34.dp).background(s.nav), preview = true) {
                         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
                             listOf(R.string.settings_tab_library, R.string.settings_tab_recent, R.string.settings_tab_import, R.string.settings_tab_settings).map { stringResource(it) }.forEachIndexed { i, label ->
                                 Text(label, style = style(8.5f, if (i == 0) s.navActive else s.navText, if (i == 0) FontWeight.SemiBold else FontWeight.Normal))

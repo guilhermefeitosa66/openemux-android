@@ -54,6 +54,8 @@ import com.openemux.mobile.ui.PadRouter
 import com.openemux.mobile.ui.PadScope
 import com.openemux.mobile.ui.ProvideWindowLayout
 import com.openemux.mobile.ui.ThemePref
+import com.openemux.mobile.ui.BackgroundPref
+import com.openemux.mobile.ui.ThemeFade
 import com.openemux.mobile.ui.immersive
 import com.openemux.mobile.ui.padConnected
 import com.openemux.mobile.ui.padRoot
@@ -78,8 +80,10 @@ class MainActivity : ComponentActivity() {
         LibrarySortPref.load(this)
         LibraryViewPref.load(this)
         TableFieldsPref.load(this)
+        BackgroundPref.load(this)
         Oe.syncSystem(this)
         super.onCreate(savedInstanceState)
+        ThemeFade.attach(this)
         registerDebugGamepad()
         followLaunch(LaunchGate.fresh(restored = savedInstanceState != null, firstInProcess = AppWindow.firstLaunch))
         AppWindow.firstLaunch = false
@@ -252,7 +256,14 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    /** The phone's light or dark mode changed (uiMode is handled here, issue 1146): System mode follows with a fade. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Oe.syncSystem(this)
+    }
+
     override fun onDestroy() {
+        ThemeFade.detach(this)
         debugReceiver?.let(::unregisterReceiver)
         debugReceiver = null
         super.onDestroy()

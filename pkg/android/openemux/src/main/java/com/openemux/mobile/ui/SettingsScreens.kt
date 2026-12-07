@@ -90,6 +90,7 @@ import com.retroarch.BuildConfig
 import com.retroarch.R
 import kotlinx.coroutines.launch
 import com.openemux.mobile.ui.theme.ReadyThemeList
+import com.openemux.mobile.ui.theme.ThemeModeExtras
 import com.openemux.mobile.ui.theme.UserThemes
 
 @Composable
@@ -162,6 +163,7 @@ fun SettingsScreen(entry: NavBackStackEntry? = null) {
             Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.settings_theme), style = Type.Title.copy(fontSize = 22.sp), modifier = Modifier.padding(bottom = 6.dp))
                 ThemeOptions()
+                ThemeModeExtras(Oe.Raised)
                 ReadyThemeList(Oe.Raised)
                 UserThemes(Oe.Raised, onLeave = { themeSheet = false })
             }
@@ -422,6 +424,7 @@ private fun ThemePane() {
             }
         }
         Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp)) {
+            ThemeModeExtras(Oe.Surface)
             ReadyThemeList(Oe.Surface)
             UserThemes(Oe.Surface)
         }
