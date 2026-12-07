@@ -1,5 +1,6 @@
 package com.openemux.mobile.launch
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Context
@@ -65,6 +66,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
 
 /** Composes the cartridge art the way the desktop does: label under the frame. */
 object CartArt {
@@ -195,26 +197,20 @@ class GameLauncher(
         val stamp = File(paths.internal, "engine.stamp")
         val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString()
         if (stamp.exists() && stamp.readText() == version) return
-        copyAssetTree("shaders", paths.shaders)
-        EngineAssets.install(
-            paths.engineAssets,
-            list = { context.assets.list(it).orEmpty().toList() },
-            open = { context.assets.open(it) },
-            font = { context.resources.openRawResource(if (it == EngineAssets.Face.BOLD) R.font.inter_bold else R.font.inter_regular) },
-        )
+        val list = { asset: String -> context.assets.list(asset).orEmpty().toList() }
+        val open = { asset: String -> context.assets.open(asset) }
+        EngineAssets.copyTree("shaders", paths.shaders, list, open)
+        EngineAssets.install(paths.engineAssets, list, open, ::openFont)
         stamp.writeText(version)
     }
 
-    private fun copyAssetTree(asset: String, target: File) {
-        val children = context.assets.list(asset).orEmpty()
-        if (children.isEmpty()) {
-            target.parentFile?.mkdirs()
-            context.assets.open(asset).use { input -> target.outputStream().use { input.copyTo(it) } }
-            return
-        }
-        target.mkdirs()
-        children.forEach { copyAssetTree("$asset/$it", File(target, it)) }
-    }
+    /**
+     * One of the app's fonts as bytes. A res/font file is stored as is, so openRawResource reads it, but lint only
+     * expects raw ids there.
+     */
+    @SuppressLint("ResourceType")
+    private fun openFont(face: EngineAssets.Face): InputStream =
+        context.resources.openRawResource(if (face == EngineAssets.Face.BOLD) R.font.inter_bold else R.font.inter_regular)
 
     /** What the cartridge picture is composed from: a change in any of it is a new picture. */
     private fun cartKey(rom: Rom): String {

@@ -34,7 +34,8 @@ object EngineAssets {
         FONTS.forEach { (path, face) -> write(File(target, path)) { font(face) } }
     }
 
-    private fun copyTree(asset: String, target: File, list: (String) -> List<String>, open: (String) -> InputStream) {
+    /** Copies the APK asset [asset] (a file, or a folder and everything under it) to [target]. */
+    fun copyTree(asset: String, target: File, list: (String) -> List<String>, open: (String) -> InputStream) {
         val children = list(asset)
         if (children.isEmpty()) {
             write(target) { open(asset) }

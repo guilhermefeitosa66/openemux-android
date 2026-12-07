@@ -22,9 +22,10 @@ git -C "$TMP" checkout -q FETCH_HEAD
 rm -rf "$OUT"
 mkdir -p "$OUT/glui" "$OUT/xmb/monochrome/png"
 cp "$TMP"/glui/*.png "$OUT/glui/"
-# The icons gfx/gfx_widgets.c loads (gfx_widgets_icons_names), nothing else of the theme.
+# The icons gfx/gfx_widgets.c (gfx_widgets_icons_names) and gfx/widgets/gfx_widget_volume.c load, nothing else
+# of the theme.
 for icon in menu_pause menu_frameskip menu_rewind resume menu_hourglass menu_check menu_add menu_exit menu_info \
-    menu_achievements; do
+    menu_achievements menu_volume_med menu_volume_max menu_volume_min menu_volume_mute; do
   cp "$TMP/xmb/monochrome/png/$icon.png" "$OUT/xmb/monochrome/png/"
 done
 printf 'libretro/retroarch-assets %s\nLicense: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)\n' "$REF" \

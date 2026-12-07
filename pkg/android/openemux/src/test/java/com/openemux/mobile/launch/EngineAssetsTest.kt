@@ -43,10 +43,11 @@ class EngineAssetsTest {
     }
 
     @Test fun theApkCarriesEveryIconTheWidgetsLoad() {
-        // gfx/gfx_widgets.c, gfx_widgets_icons_names: a missing one is a blank slot in a notification.
+        // gfx/gfx_widgets.c (gfx_widgets_icons_names) and gfx_widget_volume.c: a missing one is a blank slot.
         val icons = listOf(
             "menu_pause", "menu_frameskip", "menu_rewind", "resume", "menu_hourglass", "menu_check", "menu_add",
-            "menu_exit", "menu_info", "menu_achievements",
+            "menu_exit", "menu_info", "menu_achievements", "menu_volume_med", "menu_volume_max", "menu_volume_min",
+            "menu_volume_mute",
         )
         icons.forEach { assertTrue(it, File(apkAssets, "retroarch/xmb/monochrome/png/$it.png").isFile) }
         // glui's own icons (menu/drivers/materialui.c): a few the pause menu always shows.
