@@ -38,6 +38,8 @@ import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.SaveChange
 import com.openemux.mobile.game.RaCommand
 import com.retroarch.R
+import com.openemux.mobile.data.SaveCopy
+import com.openemux.mobile.data.SaveHistory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,7 +70,7 @@ private object GameFilesJobs {
 }
 
 /** What the card knows of a game's files, read off the main thread. */
-private class FilesState(val rom: FilesExport?, val save: FilesExport?, val kept: KeptSave?)
+private class FilesState(val rom: FilesExport?, val save: FilesExport?, val kept: KeptSave?, val history: List<SaveCopy>)
 
 /**
  * The "Game files" section of a game's detail (issue 1005): export the game's file and its save, import a save
@@ -81,15 +83,20 @@ fun GameFilesCard(rom: Rom, core: CoreDef, hasAutoState: Boolean, modifier: Modi
     // The jobs outlive the screen: they hold the application, never the activity.
     val context = LocalContext.current.applicationContext
     val files = remember(a.app) { GameFiles(a.app.library.paths) }
+    val history = remember(a.app) { SaveHistory(a.app.library.paths) }
     val job = GameFilesJobs.running
     val busy = job != null
     // Read again when the library changes too: a game played for the first time comes back with a save.
     val revision by a.app.library.revision.collectAsState()
     val state by produceState<FilesState?>(null, rom, revision, GameFilesJobs.changes) {
-        value = withContext(Dispatchers.IO) { FilesState(files.romExport(rom), files.saveExport(rom), files.kept(rom)) }
+        value = withContext(Dispatchers.IO) {
+            FilesState(files.romExport(rom), files.saveExport(rom), files.kept(rom), runCatching { history.copies(rom.console, rom.baseName) }.getOrDefault(emptyList()))
+        }
     }
     var confirming by remember { mutableStateOf<Pair<Uri, SaveImportCheck>?>(null) }
     var restoring by rememberSaveable { mutableStateOf(false) }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    var restoringCopy by remember { mutableStateOf<SaveCopy?>(null) }
 
     // A long export must not stop because the screen went to sleep.
     val view = LocalView.current
@@ -152,6 +159,17 @@ fun GameFilesCard(rom: Rom, core: CoreDef, hasAutoState: Boolean, modifier: Modi
                     enabled = !busy,
                 )
             }
+            state?.let { st ->
+                // Every copy of the save kept after a session or before something replaced it (issue 1175).
+                ListRow(
+                    stringResource(R.string.save_history),
+                    subtitle = st.history.firstOrNull()?.let { stringResource(R.string.save_history_last, date(context, it.time)) }
+                        ?: stringResource(R.string.save_history_none),
+                    divider = true, minHeight = 60.dp,
+                    onClick = { showHistory = true },
+                    enabled = !busy,
+                )
+            }
             state?.kept?.let { kept ->
                 ListRow(
                     stringResource(R.string.detail_files_restore),
@@ -171,6 +189,17 @@ fun GameFilesCard(rom: Rom, core: CoreDef, hasAutoState: Boolean, modifier: Modi
             importMessage(context, rom, check, hasAutoState),
             stringResource(if (check.replaces) R.string.detail_files_replace else R.string.detail_files_import),
             { confirming = null; import(context, files, rom, core, uri) },
+            stringResource(R.string.detail_cancel),
+        )
+    }
+    if (showHistory) {
+        SaveHistorySheet(state?.history.orEmpty(), onPick = { restoringCopy = it }, onClose = { showHistory = false })
+    }
+    restoringCopy?.let { copy ->
+        OeConfirmDialog(
+            { restoringCopy = null },
+            stringResource(R.string.save_history_restore_title), stringResource(R.string.save_history_restore_text),
+            stringResource(R.string.save_history_restore), { restoringCopy = null; showHistory = false; restoreCopy(context, history, rom, copy) },
             stringResource(R.string.detail_cancel),
         )
     }
@@ -302,6 +331,22 @@ private fun restore(context: Context, files: GameFiles, rom: Rom) {
             null -> toast(context, R.string.detail_files_running)
             SaveChange.DONE -> toast(context, R.string.detail_files_restored)
             else -> toast(context, R.string.detail_files_restore_failed)
+        }
+    }
+}
+
+/** Puts [copy] back as [rom]'s save (issue 1175), never under a running game; the save in use is kept first. */
+private fun restoreCopy(context: Context, history: SaveHistory, rom: Rom, copy: SaveCopy) {
+    if (GameFilesJobs.running != null) return
+    GameFilesJobs.running = FilesJob(rom.key, IMPORT_ROW, 0, 0)
+    GameFilesJobs.scope.launch {
+        val result = if (running(context, rom)) null else runCatching { history.restore(rom.console, rom.baseName, copy) }.isSuccess
+        GameFilesJobs.running = null
+        GameFilesJobs.changes++
+        when (result) {
+            null -> toast(context, R.string.detail_files_running)
+            true -> toast(context, R.string.save_history_restored)
+            false -> toast(context, R.string.detail_files_restore_failed)
         }
     }
 }

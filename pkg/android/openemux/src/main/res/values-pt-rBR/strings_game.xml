@@ -209,4 +209,38 @@
     <string name="app_error_body">O OpenEmux encontrou um erro e parou o que estava fazendo. O erro foi salvo no registro do app.</string>
     <string name="app_error_crashed_body">O OpenEmux fechou por causa de um erro da última vez. O erro foi salvo no registro do app.</string>
     <string name="app_error_back">Voltar para a biblioteca</string>
+
+    <!-- ROM patches and the save history (issue 1175) -->
+    <string name="patch_section">Patch</string>
+    <string name="patch_format">Patch %1$s</string>
+    <string name="patch_base">ROM base</string>
+    <string name="patch_base_missing">ROM base não encontrada</string>
+    <string name="patch_base_missing_body">Este patch roda sobre um jogo da sua biblioteca. Escolha a ROM para a qual ele foi feito.</string>
+    <string name="patch_base_expects">Espera uma ROM com CRC32 %1$s</string>
+    <string name="patch_base_change">Trocar ROM base</string>
+    <string name="patch_base_choose">Escolher ROM base</string>
+    <string name="patch_base_choose_title">Escolha a ROM base</string>
+    <string name="patch_base_none">Ainda não há jogos de %1$s na biblioteca. Importe a ROM para a qual este patch foi feito.</string>
+    <string name="patch_unplayable_title">Não dá para jogar este patch</string>
+    <string name="patch_unplayable_body">O %1$s carrega o jogo direto do arquivo, então este patch não pode ser aplicado. Escolha outro núcleo para este console.</string>
+    <string name="save_history">Histórico do save</string>
+    <string name="save_history_last">Última cópia: %1$s</string>
+    <string name="save_history_none">Nenhuma cópia ainda</string>
+    <string name="save_history_empty">Uma cópia é guardada depois de cada sessão que muda o save.</string>
+    <string name="save_history_hint">As últimas 10 cópias do save deste jogo. Toque em uma para restaurá-la.</string>
+    <string name="save_history_after_play">Depois de jogar %1$s</string>
+    <string name="save_history_after_play_plain">Depois de jogar</string>
+    <string name="save_history_before_play">Antes de jogar</string>
+    <string name="save_history_before_restore">Antes de restaurar uma cópia</string>
+    <string name="save_history_before_import">Antes de importar um save</string>
+    <string name="save_history_before_receive">Antes de receber um save</string>
+    <string name="save_history_before_backup">Antes de restaurar um backup</string>
+    <string name="save_history_before_previous">Antes de restaurar o save anterior</string>
+    <string name="save_history_under_minute">menos de um minuto</string>
+    <string name="save_history_minutes">%1$d min</string>
+    <string name="save_history_hours">%1$d h %2$d min</string>
+    <string name="save_history_restore_title">Restaurar este save?</string>
+    <string name="save_history_restore_text">O save atual é guardado no histórico antes.</string>
+    <string name="save_history_restore">Restaurar</string>
+    <string name="save_history_restored">Save restaurado</string>
 </resources>

@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.ArtKind
 import com.openemux.mobile.data.Rom
+import com.openemux.mobile.data.isPatch
 import com.openemux.mobile.data.SHADERS
 import com.openemux.mobile.data.SaveState
 import com.openemux.mobile.data.shaderById
@@ -265,7 +266,11 @@ fun RomDetail(
         }
     } }
     // RetroAchievements (issue 1041): after Play, before the save states; nothing without a set or the feature.
-    val achievements: @Composable (Modifier) -> Unit = { modifier -> AchievementsSection(rom, { sheet = Sheet.Achievements }, modifier) }
+    // A patch entry's base ROM (issue 1175) follows, with the same spacing.
+    val achievements: @Composable (Modifier) -> Unit = { modifier ->
+        AchievementsSection(rom, { sheet = Sheet.Achievements }, modifier)
+        if (rom.isPatch) PatchCard(rom, modifier)
+    }
     val statesSection: @Composable (Int) -> Unit = { count ->
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -18,7 +18,7 @@ enum class ShareMessage {
 /** Why an item or a game does not travel; each maps to one string. */
 enum class SkipNote {
     EXISTS_SKIP, INCOMPATIBLE_STATE, UNSUPPORTED_CONSOLE, USER_UNCHECKED, INVALID_ITEM, NO_SPACE, UNIT_INCOMPLETE,
-    TOO_MANY_ITEMS, GENERIC,
+    TOO_MANY_ITEMS, PATCH_GAME, GENERIC,
 }
 
 /**
@@ -78,6 +78,7 @@ object ShareFormat {
         ErrorCode.NO_SPACE -> SkipNote.NO_SPACE
         SkipReason.UNIT_INCOMPLETE -> SkipNote.UNIT_INCOMPLETE
         SkipReason.TOO_MANY_ITEMS -> SkipNote.TOO_MANY_ITEMS
+        SkipReason.PATCH_GAME -> SkipNote.PATCH_GAME
         else -> SkipNote.GENERIC
     }
 

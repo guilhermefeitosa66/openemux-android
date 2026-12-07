@@ -73,15 +73,10 @@ class GameFiles(
     }
 
     /** The game's battery saves, by name: `<stem>.<suffix>` only, so "Foo.Bros.srm" stays another game's. */
-    fun saves(rom: Rom): List<File> {
-        val stem = rom.baseName
-        return paths.saves(rom.console).listFiles().orEmpty().filter { file ->
-            val name = file.name
-            val rest = if (name.startsWith(stem)) name.substring(stem.length) else null
-            file.isFile && rest != null && rest.startsWith('.') && rest.count { it == '.' } == 1 &&
-                Units.isBatterySave(name, stem, rom.console)
-        }.sortedBy { it.name }
-    }
+    fun saves(rom: Rom): List<File> = batterySaves(paths.saves(rom.console), rom.baseName, rom.console)
+
+    /** The game's save history (issue 1175): a copy is kept before an import or a restore replaces the save. */
+    private val history = SaveHistory(paths)
 
     /** What exporting [rom]'s save writes: the save itself, or `<stem> save.zip` with its companions; null with none. */
     fun saveExport(rom: Rom): FilesExport? {
@@ -161,6 +156,7 @@ class GameFiles(
                 if (total == 0L) throw IOException("empty file")
             }
             val current = saves(rom)
+            history.snapshot(rom.console, rom.baseName, SaveCopyReason.BEFORE_IMPORT)
             if (current.isNotEmpty()) keep(rom, current)
             if (!move(tmp, target)) throw IOException("could not move the save into place")
             target.setLastModified(System.currentTimeMillis())
@@ -189,6 +185,12 @@ class GameFiles(
      */
     fun restore(rom: Rom): SaveChange {
         val kept = kept(rom) ?: return SaveChange.FAILED
+        try {
+            history.snapshot(rom.console, rom.baseName, SaveCopyReason.BEFORE_PREVIOUS)
+        } catch (e: IOException) {
+            Log.w(TAG, "the save of ${rom.key} could not be kept in its history", e)
+            return SaveChange.FAILED
+        }
         val current = saves(rom)
         val dir = paths.saves(rom.console)
         // The save in use, set aside first: nothing below may lose it.

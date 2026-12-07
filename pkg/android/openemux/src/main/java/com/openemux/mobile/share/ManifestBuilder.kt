@@ -7,6 +7,7 @@ import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.SHADERS
 import com.openemux.mobile.data.biosFilesIn
+import com.openemux.mobile.data.isPatch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -55,6 +56,10 @@ class ManifestBuilder(
         /** Consoles whose BIOS a game already carries: they travel once. */
         val carried = mutableSetOf<String>()
         for (rom in roms) {
+            if (rom.isPatch) {
+                excluded += Excluded(rom.key, SkipReason.PATCH_GAME)
+                continue
+            }
             val unit = Units.collectUnit(rom.file)
             if (unit == null) {
                 excluded += Excluded(rom.key, SkipReason.UNIT_INCOMPLETE)

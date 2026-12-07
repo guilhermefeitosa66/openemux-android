@@ -132,6 +132,9 @@ class BackupManager(private val context: Context, private val library: Library) 
             _state.value = if (e is BackupError.Cancelled) BackupState.Idle else BackupState.Failed(false, e.asBackupError())
             return@restore
         }
+        // Every game's save is kept in its history first (issue 1175): the history is not in the backup, so it stays.
+        runCatching { SaveHistory(library.paths).snapshotAll(library.roms.value, SaveCopyReason.BEFORE_BACKUP) }
+            .onFailure { android.util.Log.w("OpenEmuxBackup", "saves not kept in their history before the restore", it) }
         try {
             roots.swapIn(staged.roots)
         } catch (e: BackupError) {

@@ -280,4 +280,7 @@
     <string name="share_skin_result_sent_none_body">%1$s didn’t take it.</string>
     <string name="share_skin_result_declined_body">%1$s declined the skin.</string>
     <string name="share_skin_reason_sent">%1$s can’t take this skin. OpenEmux there may need an update.</string>
+
+    <!-- A patch entry stays home (issue 1175) -->
+    <string name="share_reason_patch">Patched games can\'t be shared yet</string>
 </resources>

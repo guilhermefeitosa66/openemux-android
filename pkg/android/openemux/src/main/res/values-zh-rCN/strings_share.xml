@@ -258,4 +258,7 @@
     <string name="share_skin_result_sent_none_body">%1$s 没有接收。</string>
     <string name="share_skin_result_declined_body">%1$s 拒绝了这个皮肤。</string>
     <string name="share_skin_reason_sent">%1$s 无法接收此皮肤。那台设备上的 OpenEmux 可能需要更新。</string>
+
+    <!-- A patch entry stays home (issue 1175) -->
+    <string name="share_reason_patch">打过补丁的游戏暂时无法分享</string>
 </resources>

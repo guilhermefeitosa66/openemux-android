@@ -2843,6 +2843,46 @@ static void frontend_unix_get_env(int *argc,
    }
 #endif
 
+#ifdef HAVE_PATCH
+   /* A patch file to apply to the content (OpenEmux): passed on as
+    * --ips/--bps/--ups/--xdelta. */
+   CALL_OBJ_METHOD_PARAM(env, jstr, obj, android_app->getStringExtra,
+         (*env)->NewStringUTF(env, "PATCH"));
+
+   if (android_app->getStringExtra && jstr)
+   {
+      static char patch_path[PATH_MAX_LENGTH];
+      const char *argv = (*env)->GetStringUTFChars(env, jstr, 0);
+
+      *patch_path = '\0';
+
+      if (argv && *argv)
+         strlcpy(patch_path, argv, sizeof(patch_path));
+      (*env)->ReleaseStringUTFChars(env, jstr, argv);
+
+      if (*patch_path && args)
+      {
+         __android_log_print(ANDROID_LOG_INFO,
+            "RetroArch", "[ENV] Patch: \"%s\".\n", patch_path);
+         args->patch_path = patch_path;
+      }
+   }
+
+   /* Load the content unpatched, even with a same-name patch beside it
+    * (OpenEmux): passed on as --no-patch. */
+   CALL_OBJ_METHOD_PARAM(env, jstr, obj, android_app->getStringExtra,
+         (*env)->NewStringUTF(env, "NO_PATCH"));
+
+   if (android_app->getStringExtra && jstr)
+   {
+      const char *argv = (*env)->GetStringUTFChars(env, jstr, 0);
+
+      if (argv && *argv && args)
+         args->flags |= RARCH_MAIN_WRAP_FLAG_NO_PATCH;
+      (*env)->ReleaseStringUTFChars(env, jstr, argv);
+   }
+#endif
+
    /* Internal Storage */
    CALL_OBJ_METHOD_PARAM(env, jstr, obj, android_app->getStringExtra,
          (*env)->NewStringUTF(env, "SDCARD"));

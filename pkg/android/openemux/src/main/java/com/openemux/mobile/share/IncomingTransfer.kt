@@ -5,6 +5,8 @@ import com.openemux.mobile.data.CartColors
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.SHADERS
+import com.openemux.mobile.data.SaveCopyReason
+import com.openemux.mobile.data.SaveHistory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -338,6 +340,7 @@ class IncomingTransfer(
         val aside = mutableListOf<Pair<File, File>>()
         val mtimeNotKept = mutableListOf<File>()
         val skins = mutableListOf<Pair<Console, File>>()
+        keepSavesReplaced()
         try {
             for (decision in plan.toSend()) {
                 if (decision.kind == Item.SKIN) {
@@ -387,6 +390,19 @@ class IncomingTransfer(
         }
         applyMetadata()
         finish(TransferStatus.DONE, committed + skins.map { it.second }, aside.map { it.second }, mtimeNotKept)
+    }
+
+    /**
+     * A received save about to replace one here: the game's save is kept in its history first (issue 1175). It never
+     * stops the receive.
+     */
+    private fun keepSavesReplaced() {
+        val history = SaveHistory(library.paths)
+        plan.toSend().filter { it.kind == Item.BATTERY_SAVE }.mapNotNull { it.replaces?.takeIf(File::exists) }.forEach { replaces ->
+            val console = Console.byId(replaces.parentFile?.name) ?: return@forEach
+            runCatching { history.snapshot(console, replaces.name.substringBeforeLast('.'), SaveCopyReason.BEFORE_RECEIVE) }
+                .onFailure { Log.w(TAG, "share receive: ${replaces.name} not kept in its history", it) }
+        }
     }
 
     /** The staged [zip] as a new skin of [console]: its folder. Whatever refuses it is an [IOException], so the commit rolls back. */

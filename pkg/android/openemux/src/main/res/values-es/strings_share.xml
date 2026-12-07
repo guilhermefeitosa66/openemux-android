@@ -279,4 +279,7 @@
     <string name="share_skin_result_sent_none_body">%1$s no la aceptó.</string>
     <string name="share_skin_result_declined_body">%1$s rechazó la skin.</string>
     <string name="share_skin_reason_sent">%1$s no puede recibir esta skin. Puede que su OpenEmux necesite actualizarse.</string>
+
+    <!-- A patch entry stays home (issue 1175) -->
+    <string name="share_reason_patch">Los juegos con parche aún no se pueden compartir</string>
 </resources>

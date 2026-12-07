@@ -206,4 +206,38 @@
     <string name="app_error_body">OpenEmux 遇到错误，已停止当前操作。错误已保存到应用日志中。</string>
     <string name="app_error_crashed_body">OpenEmux 上次因错误而关闭。错误已保存到应用日志中。</string>
     <string name="app_error_back">返回游戏库</string>
+
+    <!-- ROM patches and the save history (issue 1175) -->
+    <string name="patch_section">补丁</string>
+    <string name="patch_format">%1$s 补丁</string>
+    <string name="patch_base">基础 ROM</string>
+    <string name="patch_base_missing">找不到基础 ROM</string>
+    <string name="patch_base_missing_body">此补丁要在游戏库中的游戏上运行。请选择它所针对的 ROM。</string>
+    <string name="patch_base_expects">需要 CRC32 为 %1$s 的 ROM</string>
+    <string name="patch_base_change">更换基础 ROM</string>
+    <string name="patch_base_choose">选择基础 ROM</string>
+    <string name="patch_base_choose_title">选择基础 ROM</string>
+    <string name="patch_base_none">游戏库中还没有 %1$s 游戏。请导入此补丁所针对的 ROM。</string>
+    <string name="patch_unplayable_title">无法运行此补丁</string>
+    <string name="patch_unplayable_body">%1$s 直接从文件加载游戏，因此无法应用此补丁。请为此主机选择其他核心。</string>
+    <string name="save_history">存档历史</string>
+    <string name="save_history_last">最近一份：%1$s</string>
+    <string name="save_history_none">还没有副本</string>
+    <string name="save_history_empty">每次改变存档的游玩之后都会保留一份副本。</string>
+    <string name="save_history_hint">此游戏存档的最近 10 份副本。点按一份即可恢复。</string>
+    <string name="save_history_after_play">游玩 %1$s 之后</string>
+    <string name="save_history_after_play_plain">游玩之后</string>
+    <string name="save_history_before_play">游玩之前</string>
+    <string name="save_history_before_restore">恢复副本之前</string>
+    <string name="save_history_before_import">导入存档之前</string>
+    <string name="save_history_before_receive">接收存档之前</string>
+    <string name="save_history_before_backup">恢复备份之前</string>
+    <string name="save_history_before_previous">恢复上一个存档之前</string>
+    <string name="save_history_under_minute">不到一分钟</string>
+    <string name="save_history_minutes">%1$d 分钟</string>
+    <string name="save_history_hours">%1$d 小时 %2$d 分钟</string>
+    <string name="save_history_restore_title">恢复此存档？</string>
+    <string name="save_history_restore_text">当前存档会先保留在历史中。</string>
+    <string name="save_history_restore">恢复</string>
+    <string name="save_history_restored">存档已恢复</string>
 </resources>

@@ -80,6 +80,9 @@ private val DISC_SHEETS = setOf("cue", "chd", "pbp", "iso", "cso", "rvz", "gcm",
 
 private val ARCHIVES = setOf("zip", "7z")
 
+/** Patches up to this size are read whole at import to find their console (issue 1175); a larger one is asked about. */
+private const val MAX_PATCH_READ = 32L * 1024 * 1024
+
 /**
  * Whether a zip holding files of these [extensions] holds another console's game: a file only that console takes, or
  * a single file a console takes ("sonic.zip" with only "sonic.bin" is a dump; an arcade set is many ROM chips).
@@ -145,10 +148,32 @@ class Importer(private val context: Context, private val library: Library) {
     private fun ambiguitiesOf(files: List<Picked>): Map<String, List<Console>> {
         zipCache.clear()
         val followers = cueTracks(files)
-        return files.filter { it.name !in followers }
+        val games = files.filter { it.name !in followers }
+        // A patch whose console nothing tells (issue 1175): the player says which, once per extension.
+        val batch = games.filter { !isPatchName(it.name) }
+        val patches = games.filter { isPatchName(it.name) && patchConsoleOf(it, batch, emptyMap()) == null }
+            .associate { RomIntake.extensionOf(it.name) to Console.entries.filter { c -> c != Console.ARCADE } }
+        return games.filter { !isPatchName(it.name) }
             .mapNotNull { key(it)?.let { ext -> ext to Console.forExtension(ext) } }
             .filter { it.second.size > 1 }
-            .toMap()
+            .toMap() + patches
+    }
+
+    /**
+     * The console of a picked patch (issue 1175): the one of the ROM it was made for, among the games on the device
+     * or, by title, the files of the batch ([batch], placed as [choices] says); null when nothing tells.
+     */
+    private fun patchConsoleOf(patch: Picked, batch: List<Picked>, choices: Map<String, Console>): Console? {
+        val bytes = if (patch.size in 1..MAX_PATCH_READ) runCatching { resolver.openInputStream(patch.uri)?.use { it.readBytes() } }.getOrNull() else null
+        val source = bytes?.let { Patcher.source(patch.name, it) }
+        val onDevice = Console.entries.filter { it != Console.ARCADE }.flatMap { c ->
+            library.paths.roms(c).listFiles().orEmpty().filter { it.isFile && it.extension.lowercase() in c.extensions }
+                .map { Rom("${c.id}/${it.name}", c, it, it.name) }
+        }
+        patchConsole(patch.name, source, onDevice, ::fileCrc32)?.let { return it }
+        val title = RomNaming.baseTitle(patch.name.substringBeforeLast('.')).lowercase()
+        return batch.firstOrNull { RomNaming.baseTitle(it.name.substringBeforeLast('.')).lowercase() == title }
+            ?.let { key(it) }?.let { consoleFor(it, choices) }?.takeIf { it != Console.ARCADE }
     }
 
     /** The extension that decides a file's console; for a zip, its main entry's. An arcade set decides nothing here. */
@@ -228,13 +253,18 @@ class Importer(private val context: Context, private val library: Library) {
         val games = LinkedHashSet<String>()
         val followers = cueTracks(files)
         val cueConsole = mutableMapOf<String, Console?>()
-        // Sheets first, so their tracks know where to go.
-        for (picked in files.sortedBy { if (RomIntake.isSheet(it.name)) 0 else 1 }) {
+        val batch = files.filter { !isPatchName(it.name) }
+        // Sheets first, so their tracks know where to go; patches last, so the ROMs they go with are in place (issue 1175).
+        for (picked in files.sortedBy { if (RomIntake.isSheet(it.name)) 0 else if (isPatchName(it.name)) 2 else 1 }) {
             val ext = RomIntake.extensionOf(picked.name)
             var console: Console? = null
             // One unreadable file is that file's failure, not the whole batch's.
             val placed = runCatching {
-                if (isArcadeSet(picked)) {
+                if (isPatchName(picked.name)) {
+                    // Beside the ROM it was made for; with none known, in the console the player named.
+                    console = patchConsoleOf(picked, batch, choices) ?: choices[ext]
+                    console?.let { c -> resolver.openInputStream(picked.uri)?.use { RomIntake.place(library.paths.roms(c), picked.name, it) } }
+                } else if (isArcadeSet(picked)) {
                     // An arcade game is the zip itself, under its own name (issue 1146): never opened or renamed. A
                     // different file of that name already there is left alone, as every duplicate is.
                     console = Console.ARCADE
@@ -272,9 +302,10 @@ class Importer(private val context: Context, private val library: Library) {
                 val name = entry.name.substringAfterLast('/')
                 val ext = RomIntake.extensionOf(name)
                 // Disc tracks travel with their sheet even where .bin (or a .gdi's .raw) is not a game of its own.
-                if (ext !in console.extensions && !RomIntake.isTrackOf(ext, console.extensions)) continue
+                // A patch in the zip goes with the zip's game (issue 1175).
+                if (!takesFile(console, name) && !RomIntake.isTrackOf(ext, console.extensions)) continue
                 val placed = RomIntake.place(library.paths.roms(console), name, zip)
-                if (ext in console.extensions) games += "${console.id}/$name"
+                if (takesFile(console, name)) games += "${console.id}/$name"
                 if (result != RomIntake.Placed.COPIED) result = placed
             }
         }

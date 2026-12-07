@@ -258,4 +258,7 @@
     <string name="share_skin_result_sent_none_body">%1$s は受け取りませんでした。</string>
     <string name="share_skin_result_declined_body">%1$s がスキンを拒否しました。</string>
     <string name="share_skin_reason_sent">%1$s はこのスキンを受け取れません。OpenEmux の更新が必要かもしれません。</string>
+
+    <!-- A patch entry stays home (issue 1175) -->
+    <string name="share_reason_patch">パッチを当てたゲームはまだ共有できません</string>
 </resources>
