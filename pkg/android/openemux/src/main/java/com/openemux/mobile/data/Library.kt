@@ -33,6 +33,8 @@ class Paths(val base: File, val internal: File) {
     val cores = File(internal, "cores")
     val info = File(internal, "info")
     val shaders = File(internal, "shaders")
+    /** RetroArch's assets directory: the fonts and icons of its menu and notifications (EngineAssets). */
+    val engineAssets = File(internal, "retroarch-assets")
     val launch = File(internal, "launch")
     val meta = File(internal, "meta.json")
     /** Every game's cheats (issue 1043). */

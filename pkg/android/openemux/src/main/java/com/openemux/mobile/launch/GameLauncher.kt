@@ -187,12 +187,21 @@ class GameLauncher(
         p.inputStream.bufferedReader().readLines().takeLast(40).joinToString("\n").also { p.waitFor() }
     }.getOrDefault("")
 
-    /** Shaders, copied out of the APK once per install; cores and core info come from the setup. */
+    /**
+     * Shaders and the engine's own fonts and icons (issue 1107), copied out of the APK once per install; cores and
+     * core info come from the setup.
+     */
     private fun prepareEngine() {
         val stamp = File(paths.internal, "engine.stamp")
         val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString()
         if (stamp.exists() && stamp.readText() == version) return
         copyAssetTree("shaders", paths.shaders)
+        EngineAssets.install(
+            paths.engineAssets,
+            list = { context.assets.list(it).orEmpty().toList() },
+            open = { context.assets.open(it) },
+            font = { context.resources.openRawResource(if (it == EngineAssets.Face.BOLD) R.font.inter_bold else R.font.inter_regular) },
+        )
         stamp.writeText(version)
     }
 
@@ -448,6 +457,8 @@ class GameLauncher(
             "menu_driver" to "glui",
             "video_shader_enable" to "true",
             "video_shader_dir" to paths.shaders.absolutePath,
+            // Fonts and icons of the glui menu and the notification widgets (issue 1107), installed by prepareEngine.
+            "assets_directory" to paths.engineAssets.absolutePath,
             "rgui_config_directory" to dir.absolutePath,
             "video_smooth" to "false",
             "video_scale_integer" to "false",
@@ -510,7 +521,7 @@ class GameLauncher(
             "config_save_on_exit" to "false",
             // Every game starts with sound: the pause sheet's Audio tile assumes it until the engine reports a change.
             "audio_mute_enable" to "false",
-            // The app ships its own shaders and core info; extracting the APK would also save the config with a toast.
+            // The app ships its own shaders, core info and engine assets; extracting the APK would also save the config with a toast.
             "bundle_assets_extract_enable" to "false",
             "confirm_quit" to "false",
             "auto_overrides_enable" to "false",

@@ -211,6 +211,7 @@ private fun appNotices() = listOf(
         Notice("RetroArch", "GPL-3.0", "https://github.com/libretro/RetroArch", "gpl"),
         Notice("libretro API (libretro-common)", "MIT", "https://github.com/libretro/libretro-common"),
         Notice("libretro glsl-shaders", "GPL and others, per shader", "https://github.com/libretro/glsl-shaders"),
+        Notice("RetroArch assets (menu and notification icons)", "CC BY 4.0 · © The RetroArch Team", "https://github.com/libretro/retroarch-assets"),
         Notice("Kotlin, AndroidX, Jetpack Compose", "Apache-2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
         Notice("kotlinx.coroutines", "Apache-2.0", "https://github.com/Kotlin/kotlinx.coroutines"),
         Notice("Coil", "Apache-2.0", "https://github.com/coil-kt/coil"),
