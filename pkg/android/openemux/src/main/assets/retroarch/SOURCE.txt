@@ -1,0 +1,2 @@
+libretro/retroarch-assets 8c918e2872482139273374ef4cc6c7aff34d7585
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)

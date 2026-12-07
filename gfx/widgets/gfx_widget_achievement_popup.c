@@ -20,10 +20,17 @@
 
 #include "../../cheevos/cheevos.h"
 #include <queues/mpsc_stack.h>
+#include <string/stdstring.h>
 
 #define CHEEVO_NOTIFICATION_DURATION      4000
 
 #define CHEEVO_QUEUE_SIZE 8
+
+/* Lines a block of the popup may wrap to (the header, the achievement's
+ * title, its description); past that it ends with an ellipsis. A narrow
+ * screen - a phone in portrait - wraps instead of running off the edge. */
+#define CHEEVO_POPUP_MAX_LINES 2
+#define CHEEVO_POPUP_ELLIPSIS  "..."
 
 static mpsc_stack_t gfx_widget_achievement_pending;
 /* Set from any thread: the owner rereads the appearance settings */
@@ -33,8 +40,15 @@ typedef struct cheevo_popup
 {
    char* title;
    char* subtitle;
+   char* description; /* NULL or empty: no third block */
    char* badge_name;
    gfx_surface_t *badge;
+   /* Laid out in _start for the screen the popup shows on: every
+    * block's lines, one after another, separated by '\n' */
+   char* lines;
+   unsigned title_lines;
+   unsigned subtitle_lines;
+   unsigned line_count;
 } cheevo_popup;
 
 enum
@@ -63,6 +77,7 @@ struct cheevo_popup_msg
    mpsc_stack_node_t link; /* first: the stack's, from push to drain */
    char *title;
    char *subtitle;
+   char *description;
    char *badge_name;
    gfx_surface_t *badge;
 };
@@ -74,7 +89,8 @@ struct gfx_widget_achievement_popup_state
    int queue_read_index;
    int queue_write_index;
    unsigned width;         /* Width of popup (in pixels), set in _start (length of strings) */
-   unsigned height;        /* Height of popup (in pixels), set in _start (4 x line height) */
+   unsigned height;        /* Height of popup (in pixels), set in _start (a line height per text line plus two, at least 4) */
+   unsigned badge_size;    /* Side of the badge square (in pixels), set in _start (4 x line height) */
    float timer;            /* For delay of CHEEVO_NOTIFICATION_DURATION before starting _fold */
    float unfold;           /* Progress of unfolding animation, changes in _unfold and _fold */
    float slide_h;          /* Progress of horizontal sliding animation, changes in _unfold and _fold (stay centered) */
@@ -122,6 +138,7 @@ static void gfx_widget_achievement_popup_drain_free(void)
       link = link->next;
       free(node->title);
       free(node->subtitle);
+      free(node->description);
       free(node->badge_name);
       gfx_surface_free(node->badge);
       free(node);
@@ -152,6 +169,238 @@ static void gfx_widget_achievement_popup_context_destroy(void)
    gfx_widget_achievement_popup_state_t* state = &p_w_achievement_popup_st;
 
    gfx_widget_achievement_popup_free_all(state);
+}
+
+/* Width of @len bytes of @text in the popup's font */
+static unsigned gfx_widget_achievement_popup_measure(void *font,
+      const char *text, size_t len)
+{
+   int width = len ? font_driver_get_message_width(font, text, len, 1.0f) : 0;
+   return width > 0 ? (unsigned)width : 0;
+}
+
+/* The next UTF-8 character after @p (or @p itself at the end) */
+static const char *gfx_widget_achievement_popup_next_char(const char *p)
+{
+   if (!*p)
+      return p;
+   p++;
+   while ((*p & 0xC0) == 0x80)
+      p++;
+   return p;
+}
+
+/* Appends @n bytes of @src to @dst (@len bytes used, @size in all) */
+static size_t gfx_widget_achievement_popup_append(char *dst, size_t len,
+      size_t size, const char *src, size_t n)
+{
+   if (len + n + 1 > size)
+      n = (len + 1 < size) ? size - len - 1 : 0;
+   memcpy(dst + len, src, n);
+   dst[len + n] = '\0';
+   return len + n;
+}
+
+/* Greedy word wrap of @src to @max_width pixels in at most
+ * @max_lines lines, appended to @dst after a '\n' when @dst is not
+ * empty. A last line that cannot hold the rest ends with an
+ * ellipsis, and a word wider than a whole line is cut between
+ * characters. Returns the lines written; @widest grows to the
+ * widest of them. */
+static unsigned gfx_widget_achievement_popup_wrap(void *font,
+      const char *src, unsigned max_width, unsigned max_lines,
+      char *dst, size_t *dst_len, size_t dst_size, unsigned *widest)
+{
+   unsigned lines      = 0;
+   const char *p       = src;
+   unsigned ellipsis_w = gfx_widget_achievement_popup_measure(font,
+         CHEEVO_POPUP_ELLIPSIS, STRLEN_CONST(CHEEVO_POPUP_ELLIPSIS));
+
+   if (!p)
+      return 0;
+
+   while (*p == ' ' || *p == '\n')
+      p++;
+
+   while (*p && lines < max_lines)
+   {
+      unsigned width;
+      const char *rest;
+      const char *fit  = NULL;
+      const char *word = p;
+      bool truncated   = false;
+
+      /* The longest run of whole words that fits */
+      for (;;)
+      {
+         const char *end = word;
+         while (*end && *end != ' ' && *end != '\n')
+            end++;
+         if (gfx_widget_achievement_popup_measure(font, p,
+                  (size_t)(end - p)) > max_width)
+            break;
+         fit = end;
+         if (*end != ' ')
+            break;
+         word = end + 1;
+      }
+
+      /* Not even the first word fits: cut it between characters */
+      if (!fit)
+      {
+         const char *c = gfx_widget_achievement_popup_next_char(p);
+         fit           = c;
+         while (*c && *c != ' ' && *c != '\n')
+         {
+            c = gfx_widget_achievement_popup_next_char(c);
+            if (gfx_widget_achievement_popup_measure(font, p,
+                     (size_t)(c - p)) > max_width)
+               break;
+            fit = c;
+         }
+      }
+
+      rest = fit;
+      while (*rest == ' ' || *rest == '\n')
+         rest++;
+
+      /* The last line, with text left over: room for the ellipsis */
+      if (lines + 1 == max_lines && *rest)
+      {
+         truncated = true;
+         while (fit > p && gfx_widget_achievement_popup_measure(font, p,
+                  (size_t)(fit - p)) + ellipsis_w > max_width)
+         {
+            const char *prev = fit - 1;
+            while (prev > p && (*prev & 0xC0) == 0x80)
+               prev--;
+            fit = prev;
+         }
+         while (fit > p && fit[-1] == ' ')
+            fit--;
+      }
+
+      if (*dst_len)
+         *dst_len = gfx_widget_achievement_popup_append(dst, *dst_len,
+               dst_size, "\n", 1);
+      *dst_len = gfx_widget_achievement_popup_append(dst, *dst_len,
+            dst_size, p, (size_t)(fit - p));
+      if (truncated)
+         *dst_len = gfx_widget_achievement_popup_append(dst, *dst_len,
+               dst_size, CHEEVO_POPUP_ELLIPSIS,
+               STRLEN_CONST(CHEEVO_POPUP_ELLIPSIS));
+
+      width = gfx_widget_achievement_popup_measure(font, p,
+            (size_t)(fit - p)) + (truncated ? ellipsis_w : 0);
+      if (width > *widest)
+         *widest = width;
+      lines++;
+      p = rest;
+   }
+
+   return lines;
+}
+
+/* Lays the popup at the read index out for the screen it shows on:
+ * the text wraps to what the screen leaves beside the badge, and the
+ * popup grows a line height per text line. */
+static void gfx_widget_achievement_popup_layout(
+   gfx_widget_achievement_popup_state_t* state)
+{
+   const dispgfx_widget_t* p_dispwidget = (const dispgfx_widget_t*)
+      state->dispwidget_ptr;
+   cheevo_popup *popup  = &state->queue[state->queue_read_index];
+   void *font           = p_dispwidget->gfx_widget_fonts.regular.font;
+   float line_height    = p_dispwidget->gfx_widget_fonts.regular.line_height;
+   unsigned padding     = p_dispwidget->simple_widget_padding;
+   unsigned screen_w    = VIDEO_SCALE_W(p_dispwidget->last_video_dims);
+   unsigned widest      = 0;
+   unsigned lines       = 0;
+   unsigned screen_padding;
+   unsigned margin;
+   unsigned max_width;
+   size_t len           = 0;
+   size_t size;
+
+   state->badge_size    = line_height * 4.0f;
+
+   screen_padding       = state->padding_auto
+         ? p_dispwidget->msg_queue_rect_start_x
+         : (unsigned)(state->target_h * screen_w);
+   margin               = state->badge_size + 2 * screen_padding
+         + 2 * padding;
+   /* A screen too narrow even for the badge still gets some text */
+   max_width            = (screen_w > margin + screen_w / 4)
+         ? screen_w - margin
+         : screen_w / 4;
+
+   /* Each line adds at most a '\n' and an ellipsis to the source */
+   size                 = strlen(popup->title) + strlen(popup->subtitle)
+         + (popup->description ? strlen(popup->description) : 0)
+         + 3 * CHEEVO_POPUP_MAX_LINES
+            * (STRLEN_CONST(CHEEVO_POPUP_ELLIPSIS) + 1) + 1;
+
+   free(popup->lines);
+   popup->title_lines    = 0;
+   popup->subtitle_lines = 0;
+   popup->line_count     = 0;
+
+   if ((popup->lines = (char*)malloc(size)))
+   {
+      popup->lines[0]       = '\0';
+      popup->title_lines    = gfx_widget_achievement_popup_wrap(font,
+            popup->title, max_width, CHEEVO_POPUP_MAX_LINES,
+            popup->lines, &len, size, &widest);
+      popup->subtitle_lines = gfx_widget_achievement_popup_wrap(font,
+            popup->subtitle, max_width, CHEEVO_POPUP_MAX_LINES,
+            popup->lines, &len, size, &widest);
+      popup->line_count     = popup->title_lines + popup->subtitle_lines
+            + gfx_widget_achievement_popup_wrap(font,
+                  popup->description, max_width, CHEEVO_POPUP_MAX_LINES,
+                  popup->lines, &len, size, &widest);
+   }
+
+   /* One blank line above and below the text, as many lines as the
+    * text between them, never less than the four of the badge */
+   lines         = popup->line_count + 2;
+   if (lines < 4)
+      lines      = 4;
+   state->height = line_height * lines;
+   state->width  = widest + padding * 2;
+}
+
+/* Draws the popup's lines: the header faint, the achievement's title
+ * bright, its description faint */
+static void gfx_widget_achievement_popup_draw_lines(
+   const dispgfx_widget_t* p_dispwidget, const cheevo_popup *popup,
+   float x, float y, unsigned video_dims)
+{
+   gfx_widget_font_data_t *font = (gfx_widget_font_data_t*)
+      &p_dispwidget->gfx_widget_fonts.regular;
+   const char *p                = popup->lines;
+   unsigned i;
+
+   for (i = 0; p && *p && i < popup->line_count; i++)
+   {
+      char line[512];
+      const char *end = strchr(p, '\n');
+      size_t n        = end ? (size_t)(end - p) : strlen(p);
+      uint32_t color  = (i >= popup->title_lines
+            && i < popup->title_lines + popup->subtitle_lines)
+         ? TEXT_COLOR_INFO
+         : TEXT_COLOR_FAINT;
+
+      if (n >= sizeof(line))
+         n = sizeof(line) - 1;
+      memcpy(line, p, n);
+      line[n] = '\0';
+
+      gfx_widgets_draw_text(font, line, x,
+            y + font->line_height * (i + 1) + font->line_ascender,
+            video_dims, color, TEXT_ALIGN_LEFT, true);
+
+      p = end ? end + 1 : p + n;
+   }
 }
 
 static void gfx_widget_achievement_popup_frame(void* data, void* userdata)
@@ -205,11 +454,11 @@ static void gfx_widget_achievement_popup_frame(void* data, void* userdata)
             screen_pos_x = screen_padding_x;
             break;
          case ANCHOR_CENTER:
-            screen_pos_x = (video_width - state->height) * 0.5;
+            screen_pos_x = (video_width - state->badge_size) * 0.5;
             screen_pos_x -= (state->width / 2.0f) * state->slide_h;
             break;
          case ANCHOR_RIGHT:
-            screen_pos_x = video_width - state->height - screen_padding_x;
+            screen_pos_x = video_width - state->badge_size - screen_padding_x;
             screen_pos_x -= state->width * state->slide_h;
             break;
       }
@@ -248,7 +497,7 @@ static void gfx_widget_achievement_popup_frame(void* data, void* userdata)
             VIDEO_SCALE_PACK(video_width, video_height),
             screen_pos_x,
             screen_pos_y,
-            VIDEO_SCALE_PACK(state->height, state->height),
+            VIDEO_SCALE_PACK(state->badge_size, state->height),
             VIDEO_SCALE_PACK(video_width, video_height),
             p_dispwidget->backdrop_orig,
             NULL);
@@ -262,11 +511,11 @@ static void gfx_widget_achievement_popup_frame(void* data, void* userdata)
                video_info->userdata,
                p_disp,
                VIDEO_SCALE_PACK(video_width, video_height),
-               VIDEO_SCALE_PACK(state->height, state->height),
+               VIDEO_SCALE_PACK(state->badge_size, state->badge_size),
                GFX_SURFACE_HANDLE(p_dispwidget->gfx_widgets_icons_textures[
                   MENU_WIDGETS_ICON_ACHIEVEMENT]),
                screen_pos_x,
-               screen_pos_y,
+               screen_pos_y + (state->height - state->badge_size) / 2,
                0.0f, /* rad */
                1.0f, /* cos(rad)   = cos(0)  = 1.0f */
                0.0f, /* sine(rad)  = sine(0) = 0.0f */
@@ -285,7 +534,7 @@ static void gfx_widget_achievement_popup_frame(void* data, void* userdata)
             VIDEO_SCALE_PACK(video_width, video_height),
             screen_pos_x,
             screen_pos_y,
-            VIDEO_SCALE_PACK(state->height, state->height),
+            VIDEO_SCALE_PACK(state->badge_size, state->height),
             VIDEO_SCALE_PACK(video_width, video_height),
             p_dispwidget->backdrop_orig,
             NULL);
@@ -296,10 +545,10 @@ static void gfx_widget_achievement_popup_frame(void* data, void* userdata)
             video_info->userdata,
             p_disp,
             VIDEO_SCALE_PACK(video_width, video_height),
-            VIDEO_SCALE_PACK(state->height, state->height),
+            VIDEO_SCALE_PACK(state->badge_size, state->badge_size),
             GFX_SURFACE_HANDLE(state->queue[state->queue_read_index].badge),
             screen_pos_x,
-            screen_pos_y,
+            screen_pos_y + (state->height - state->badge_size) / 2,
             0.0f, /* rad */
             1.0f, /* cos(rad)   = cos(0)  = 1.0f */
             0.0f, /* sine(rad)  = sine(0) = 0.0f */
@@ -314,7 +563,7 @@ static void gfx_widget_achievement_popup_frame(void* data, void* userdata)
             p_disp,
             video_info->userdata,
             VIDEO_SCALE_PACK(video_width, video_height),
-            screen_pos_x + state->height,
+            screen_pos_x + state->badge_size,
             screen_pos_y,
             VIDEO_SCALE_PACK(
                   (unsigned)((float)(state->width) * state->unfold),
@@ -326,42 +575,20 @@ static void gfx_widget_achievement_popup_frame(void* data, void* userdata)
          p_disp,
          video_info->userdata,
          VIDEO_SCALE_PACK(video_width, video_height),
-         screen_pos_x + state->height,
+         screen_pos_x + state->badge_size,
          screen_pos_y,
          VIDEO_SCALE_PACK(state->width, state->height),
          VIDEO_SCALE_PACK(video_width, video_height),
          p_dispwidget->backdrop_orig,
          NULL);
 
-      /* Title */
-      gfx_widgets_draw_text(
-         &p_dispwidget->gfx_widget_fonts.regular,
-         state->queue[state->queue_read_index].title,
-         screen_pos_x + state->height - text_unfold_offset
+      /* Header, title and description, each wrapped to the screen */
+      gfx_widget_achievement_popup_draw_lines(p_dispwidget,
+         &state->queue[state->queue_read_index],
+         screen_pos_x + state->badge_size - text_unfold_offset
          + p_dispwidget->simple_widget_padding,
-         screen_pos_y
-         + p_dispwidget->gfx_widget_fonts.regular.line_height
-         + p_dispwidget->gfx_widget_fonts.regular.line_ascender,
-         VIDEO_SCALE_PACK(video_width, video_height),
-         TEXT_COLOR_FAINT,
-         TEXT_ALIGN_LEFT,
-         true);
-
-      /* Subtitle */
-
-      /* TODO: is a ticker necessary ? */
-      gfx_widgets_draw_text(
-         &p_dispwidget->gfx_widget_fonts.regular,
-         state->queue[state->queue_read_index].subtitle,
-         screen_pos_x + state->height - text_unfold_offset
-         + p_dispwidget->simple_widget_padding,
-         screen_pos_y + state->height
-         - p_dispwidget->gfx_widget_fonts.regular.line_height
-         - p_dispwidget->gfx_widget_fonts.regular.line_descender,
-         VIDEO_SCALE_PACK(video_width, video_height),
-         TEXT_COLOR_INFO,
-         TEXT_ALIGN_LEFT,
-         true);
+         screen_pos_y,
+         VIDEO_SCALE_PACK(video_width, video_height));
 
       if (is_folding)
       {
@@ -389,6 +616,18 @@ static void gfx_widget_achievement_popup_free_current(
    {
       free(state->queue[state->queue_read_index].subtitle);
       state->queue[state->queue_read_index].subtitle = NULL;
+   }
+
+   if (state->queue[state->queue_read_index].description)
+   {
+      free(state->queue[state->queue_read_index].description);
+      state->queue[state->queue_read_index].description = NULL;
+   }
+
+   if (state->queue[state->queue_read_index].lines)
+   {
+      free(state->queue[state->queue_read_index].lines);
+      state->queue[state->queue_read_index].lines = NULL;
    }
 
    if (state->queue[state->queue_read_index].badge_name)
@@ -558,24 +797,18 @@ static void gfx_widget_achievement_popup_start(
    const dispgfx_widget_t* p_dispwidget = (const dispgfx_widget_t*)
       state->dispwidget_ptr;
 
-   state->height = p_dispwidget->gfx_widget_fonts.regular.line_height * 4.0f;
-   state->width = MAX(
-      font_driver_get_message_width(
-         p_dispwidget->gfx_widget_fonts.regular.font,
-         state->queue[state->queue_read_index].title, strlen(state->queue[state->queue_read_index].title), 1.0f),
-      font_driver_get_message_width(
-         p_dispwidget->gfx_widget_fonts.regular.font,
-         state->queue[state->queue_read_index].subtitle, strlen(state->queue[state->queue_read_index].subtitle), 1.0f)
-   );
-   state->width += p_dispwidget->simple_widget_padding * 2;
+   /* Store settings to prevent lookup every _frame (the layout reads
+    * the padding) */
+   retro_atomic_store_relaxed_int(
+         &gfx_widget_achievement_appearance_dirty, 0);
+   gfx_widgets_update_cheevos_appearance_state();
+
+   gfx_widget_achievement_popup_layout(state);
+
    state->unfold = 0.0f;
    state->slide_h = 0.0f;
    state->slide_v = 0.0f;
 
-   /* Store settings to prevent lookup every _frame */
-   retro_atomic_store_relaxed_int(
-         &gfx_widget_achievement_appearance_dirty, 0);
-   gfx_widgets_update_cheevos_appearance_state();
 
    /* Slide vertical onto screen */
    anim_slide.cb = gfx_widget_achievement_popup_unfold;
@@ -589,7 +822,8 @@ static void gfx_widget_achievement_popup_start(
    gfx_animation_push_widget(&anim_slide);
 }
 
-static void gfx_widgets_push_achievement_state(const char* title, const char* subtitle, const char* badge)
+static void gfx_widgets_push_achievement_state(const char* title, const char* subtitle,
+      const char* description, const char* badge)
 {
    struct cheevo_popup_msg *node;
 
@@ -602,6 +836,7 @@ static void gfx_widgets_push_achievement_state(const char* title, const char* su
    }
    node->title      = strdup(title);
    node->subtitle   = strdup(subtitle);
+   node->description = (description && *description) ? strdup(description) : NULL;
    node->badge      = badge_s;
    node->badge_name = badge_s ? NULL : strdup(badge);
 
@@ -611,9 +846,10 @@ static void gfx_widgets_push_achievement_state(const char* title, const char* su
 /* No widget-state lock around the push: it touches only the popup's
  * own MPSC stack, and everything ring- or animation-shaped happens
  * at drain time in the iterate, on the draw thread. */
-void gfx_widgets_push_achievement(const char* title, const char* subtitle, const char* badge)
+void gfx_widgets_push_achievement(const char* title, const char* subtitle,
+      const char* description, const char* badge)
 {
-   gfx_widgets_push_achievement_state(title, subtitle, badge);
+   gfx_widgets_push_achievement_state(title, subtitle, description, badge);
 }
 
 /* Draw-thread drain: arrival order, ring append, and the slide-in
@@ -652,6 +888,7 @@ static void gfx_widget_achievement_popup_iterate(void *user_data,
             /* ring full: this popup is dropped whole */
             free(node->title);
             free(node->subtitle);
+            free(node->description);
             free(node->badge_name);
             gfx_surface_free(node->badge);
             free(node);
@@ -664,6 +901,8 @@ static void gfx_widget_achievement_popup_iterate(void *user_data,
       state->queue[state->queue_write_index].badge       = node->badge;
       state->queue[state->queue_write_index].title       = node->title;
       state->queue[state->queue_write_index].subtitle    = node->subtitle;
+      state->queue[state->queue_write_index].description = node->description;
+      state->queue[state->queue_write_index].lines       = NULL;
       state->queue[state->queue_write_index].badge_name  = node->badge_name;
       free(node);
 
