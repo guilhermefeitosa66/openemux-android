@@ -245,7 +245,7 @@ private fun SettingsList(picked: SettingsItem?, onRename: () -> Unit, onPick: (S
             )
         }
 
-        SectionHeader(stringResource(R.string.settings_section_achievements))
+        SectionHeader(stringResource(R.string.settings_section_accounts))
         Card(Modifier.padding(horizontal = 20.dp)) {
             val ra by a.app.achievements.state.collectAsState()
             ListRow(
@@ -261,7 +261,19 @@ private fun SettingsList(picked: SettingsItem?, onRename: () -> Unit, onPick: (S
                         Icon(Icons.Trophy, Oe.AccentText, 22.dp)
                     }
                 },
-                selected = picked == SettingsItem.Achievements, onClick = { onPick(SettingsItem.Achievements) },
+                selected = picked == SettingsItem.Accounts, onClick = { onPick(SettingsItem.Accounts) },
+            )
+            val ss by a.app.accounts.account.collectAsState()
+            ListRow(
+                "ScreenScraper",
+                subtitle = if (ss.user.isNotEmpty()) stringResource(R.string.ra_signed_in_as, ss.user) else stringResource(R.string.accounts_ss_not_signed_in),
+                minHeight = 60.dp, divider = true,
+                leading = {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp.themed)).background(Oe.AccentTint), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Image, Oe.AccentText, 22.dp)
+                    }
+                },
+                onClick = { onPick(SettingsItem.Accounts) },
             )
         }
 
@@ -314,6 +326,14 @@ private fun SettingsList(picked: SettingsItem?, onRename: () -> Unit, onPick: (S
                 onClick = { a.app.startSetup() }, enabled = setupState !is Setup.State.Running && setupState !is Setup.State.Done,
             )
             ListRow(
+                stringResource(R.string.captures_states), subtitle = stringResource(R.string.captures_states_desc), divider = true, minHeight = 60.dp,
+                selected = picked == SettingsItem.SaveStates, onClick = { onPick(SettingsItem.SaveStates) },
+            )
+            ListRow(
+                stringResource(R.string.captures_screenshots), subtitle = stringResource(R.string.captures_screenshots_desc), divider = true, minHeight = 60.dp,
+                selected = picked == SettingsItem.Screenshots, onClick = { onPick(SettingsItem.Screenshots) },
+            )
+            ListRow(
                 stringResource(R.string.settings_backup), subtitle = stringResource(R.string.settings_backup_desc), divider = true, minHeight = 60.dp,
                 selected = picked == SettingsItem.Backup, onClick = { onPick(SettingsItem.Backup) },
             )
@@ -347,9 +367,11 @@ private fun SettingsPane(picked: SettingsItem?, onPick: (SettingsItem) -> Unit) 
                     SettingsItem.Theme -> ThemePane()
                     SettingsItem.Language -> LanguagePane()
                     SettingsItem.Controllers -> ControllersScreen(embedded = true)
-                    SettingsItem.Achievements -> AchievementsScreen(embedded = true)
+                    SettingsItem.Accounts -> AccountsScreen(embedded = true)
                     SettingsItem.ArtworkProviders -> ArtworkProvidersScreen(embedded = true)
                     SettingsItem.Backup -> BackupScreen(embedded = true)
+                    SettingsItem.SaveStates -> CapturesScreen(screenshots = false, embedded = true)
+                    SettingsItem.Screenshots -> CapturesScreen(screenshots = true, embedded = true)
                     SettingsItem.About -> AboutScreen(embedded = true, onOpenLicense = { onPick(SettingsItem.License(it)) })
                     is SettingsItem.License -> LicenseTextScreen(picked.id, embedded = true, onBack = { onPick(SettingsItem.About) })
                 }
@@ -748,11 +770,15 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
     report?.let { r -> BiosImportSheet(r) { report = null; refocus(r.console) } }
 }
 
+/**
+ * Settings › Accounts (issue 1146, the desktop's issue 1113): every sign-in on one page, RetroAchievements with its
+ * settings and the ScreenScraper account that used to sit under Artwork providers.
+ */
 @Composable
-fun AchievementsScreen(embedded: Boolean = false) {
+fun AccountsScreen(embedded: Boolean = false) {
     if (!embedded) {
         GamepadButtons(hints = listOf("A" to stringResource(R.string.settings_hint_choose), "B" to stringResource(R.string.settings_hint_back)))
-        ReturnToSplit(LocalWindowLayout.current.splitSettings, Routes.SETTINGS, SettingsItem.Achievements.key)
+        ReturnToSplit(LocalWindowLayout.current.splitSettings, Routes.SETTINGS, SettingsItem.Accounts.key)
     }
     val a = LocalActions.current
     val store = a.app.achievements
@@ -761,9 +787,11 @@ fun AchievementsScreen(embedded: Boolean = false) {
     MarginFocusScroll(trailing = FocusMargin + hintBarInset) { Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()) {
         Column(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp)) {
             if (!embedded) BackLink(stringResource(R.string.settings_title)) { a.nav.popBackStack() }
-            FitText(stringResource(R.string.ra_title), Type.Display, Modifier.padding(top = 4.dp))
+            FitText(stringResource(R.string.accounts_title), Type.Display, Modifier.padding(top = 4.dp))
         }
+        SectionHeader(stringResource(R.string.ra_title))
         if (state.signedIn) AchievementsAccount(state) else AchievementsSignIn(state.lastUsername)
+        ScreenScraperAccountSection()
         Spacer(Modifier.height(28.dp))
         Spacer(Modifier.height(hintBarInset))
     } }

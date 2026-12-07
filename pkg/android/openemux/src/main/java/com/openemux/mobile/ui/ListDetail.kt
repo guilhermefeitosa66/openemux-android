@@ -14,8 +14,12 @@ sealed interface SettingsItem {
     data object Language : SettingsItem
     /** The physical-controller settings, one screen (issue 873). */
     data object Controllers : SettingsItem
-    data object Achievements : SettingsItem
+    /** RetroAchievements and the ScreenScraper account, every sign-in on one page (issue 1146, the desktop's 1113). */
+    data object Accounts : SettingsItem
     data object ArtworkProviders : SettingsItem
+    /** Every game's save states, and every screenshot (issue 1146, the desktop's 1133). */
+    data object SaveStates : SettingsItem
+    data object Screenshots : SettingsItem
     data object Backup : SettingsItem
     data object About : SettingsItem
     data class License(val id: String) : SettingsItem
@@ -28,8 +32,10 @@ sealed interface SettingsItem {
             Theme -> "theme"
             Language -> "language"
             Controllers -> "controllers"
-            Achievements -> "achievements"
+            Accounts -> "accounts"
             ArtworkProviders -> "artwork_providers"
+            SaveStates -> "save_states"
+            Screenshots -> "screenshots"
             Backup -> "backup"
             About -> "about"
             is License -> "license:$id"
@@ -40,8 +46,10 @@ sealed interface SettingsItem {
         get() = when (this) {
             is Console -> Routes.console(id)
             Bios -> Routes.BIOS
-            Achievements -> Routes.ACHIEVEMENTS
+            Accounts -> Routes.ACCOUNTS
             ArtworkProviders -> Routes.ARTWORK_PROVIDERS
+            SaveStates -> Routes.SAVE_STATES
+            Screenshots -> Routes.SCREENSHOTS
             Backup -> Routes.BACKUP
             Controllers -> Routes.CONTROLLERS
             About -> Routes.ABOUT
@@ -62,8 +70,11 @@ sealed interface SettingsItem {
                 "controllers" -> Controllers
                 // The two items the Controllers screen took in (issue 873), from a state saved before it.
                 "controller_layout", "button_labels" -> Controllers
-                "achievements" -> Achievements
+                // The RetroAchievements page became Accounts (issue 1146).
+                "accounts", "achievements" -> Accounts
                 "artwork_providers" -> ArtworkProviders
+                "save_states" -> SaveStates
+                "screenshots" -> Screenshots
                 "backup" -> Backup
                 "about" -> About
                 else -> null

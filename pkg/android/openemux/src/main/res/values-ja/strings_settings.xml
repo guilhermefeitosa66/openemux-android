@@ -148,7 +148,6 @@
     <string name="settings_setup_source">ファイルは libretro 公式の buildbot から取得します。</string>
 
     <!-- RetroAchievements -->
-    <string name="settings_section_achievements">実績</string>
     <string name="ra_not_signed_in">未ログイン</string>
     <string name="ra_signed_in_as">%1$s でログイン中</string>
     <string name="ra_signed_in_tracking_off">%1$s でログイン中 · 記録オフ</string>

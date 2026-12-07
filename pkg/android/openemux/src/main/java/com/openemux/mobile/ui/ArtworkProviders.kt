@@ -93,7 +93,16 @@ fun ArtworkProvidersScreen(embedded: Boolean = false) {
                     )
                 }
             }
-            AccountSection()
+            // The account moved to Settings › Accounts (issue 1146): a row leads there.
+            SectionHeader(stringResource(R.string.providers_account))
+            Card(Modifier.padding(horizontal = 20.dp)) {
+                val ss by a.app.accounts.account.collectAsState()
+                ListRow(
+                    stringResource(R.string.accounts_title),
+                    subtitle = if (ss.user.isNotEmpty()) stringResource(R.string.ra_signed_in_as, ss.user) else stringResource(R.string.accounts_ss_not_signed_in),
+                    onClick = { a.nav.navigate(Routes.ACCOUNTS) },
+                )
+            }
             Spacer(Modifier.height(28.dp))
             Spacer(Modifier.height(hintBarInset))
         }
@@ -172,8 +181,9 @@ private fun KindChip(label: String, on: Boolean, toggles: Boolean, enabled: Bool
 /** What the last check said, as the account card shows it. */
 private data class CheckMessage(val text: String, val ok: Boolean)
 
+/** The ScreenScraper account, on Settings › Accounts (issue 1146). */
 @Composable
-private fun AccountSection() {
+fun ScreenScraperAccountSection() {
     val a = LocalActions.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

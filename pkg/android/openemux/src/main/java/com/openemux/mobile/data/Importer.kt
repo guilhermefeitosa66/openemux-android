@@ -99,6 +99,8 @@ data class ImportResult(
     val duplicates: Int = 0,
     /** The consoles that received a game or already had it, in the order met: the library opens on the first. */
     val consoles: List<Console> = emptyList(),
+    /** The library keys of the games placed or already there, tracks left out: one opens its details (issue 1146). */
+    val games: List<String> = emptyList(),
 )
 
 /** One entry the user picked: a document with a display name. */
@@ -213,6 +215,7 @@ class Importer(private val context: Context, private val library: Library) {
         var skipped = 0
         var duplicates = 0
         val consoles = LinkedHashSet<Console>()
+        val games = LinkedHashSet<String>()
         val followers = cueTracks(files)
         val cueConsole = mutableMapOf<String, Console?>()
         // Sheets first, so their tracks know where to go.
@@ -228,7 +231,7 @@ class Importer(private val context: Context, private val library: Library) {
                     resolver.openInputStream(picked.uri)?.use { RomIntake.place(library.paths.roms(Console.ARCADE), picked.name, it) }
                 } else if (ext == "zip") {
                     console = key(picked)?.let { consoleFor(it, choices) }
-                    console?.let { c -> resolver.openInputStream(picked.uri)?.use { extractZip(it, c) } }
+                    console?.let { c -> resolver.openInputStream(picked.uri)?.use { extractZip(it, c, games) } }
                 } else {
                     console = followers[picked.name]?.let { cueConsole[it] } ?: consoleFor(ext, choices)
                     if (RomIntake.isSheet(picked.name)) cueConsole[picked.name] = console
@@ -236,6 +239,8 @@ class Importer(private val context: Context, private val library: Library) {
                 }
             }.getOrNull()
             if (placed != null) console?.let { consoles += it }
+            if (placed != null && ext != "zip" && picked.name !in followers) console?.let { games += "${it.id}/${picked.name}" }
+            if (placed != null && ext == "zip" && console == Console.ARCADE) games += "${Console.ARCADE.id}/${picked.name}"
             // A disc's track files are part of the game, not games of their own.
             when {
                 placed == null -> skipped++
@@ -244,11 +249,11 @@ class Importer(private val context: Context, private val library: Library) {
                 else -> duplicates++
             }
         }
-        return ImportResult(imported, skipped, duplicates = duplicates, consoles = consoles.toList())
+        return ImportResult(imported, skipped, duplicates = duplicates, consoles = consoles.toList(), games = games.toList())
     }
 
     /** COPIED when any entry was new, DUPLICATE when every one was already there, null when none fits [console]. */
-    private fun extractZip(input: InputStream, console: Console): RomIntake.Placed? {
+    private fun extractZip(input: InputStream, console: Console, games: MutableSet<String>): RomIntake.Placed? {
         var result: RomIntake.Placed? = null
         ZipInputStream(input).use { zip ->
             while (true) {
@@ -259,6 +264,7 @@ class Importer(private val context: Context, private val library: Library) {
                 // Disc tracks travel with their sheet even where .bin (or a .gdi's .raw) is not a game of its own.
                 if (ext !in console.extensions && !RomIntake.isTrackOf(ext, console.extensions)) continue
                 val placed = RomIntake.place(library.paths.roms(console), name, zip)
+                if (ext in console.extensions) games += "${console.id}/$name"
                 if (result != RomIntake.Placed.COPIED) result = placed
             }
         }

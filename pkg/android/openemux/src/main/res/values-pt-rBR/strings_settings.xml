@@ -157,7 +157,6 @@
     <string name="settings_setup_source">Os arquivos vêm do buildbot oficial do libretro.</string>
 
     <!-- RetroAchievements -->
-    <string name="settings_section_achievements">Conquistas</string>
     <string name="ra_not_signed_in">Não conectado</string>
     <string name="ra_signed_in_as">Conectado como %1$s</string>
     <string name="ra_signed_in_tracking_off">Conectado como %1$s · sem acompanhar</string>

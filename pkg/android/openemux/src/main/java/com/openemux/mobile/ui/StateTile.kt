@@ -45,7 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Behind the slot tag and the three dots: a grey that also shows on a black bar, where a plain scrim would vanish. */
-private val ChipBackground = Color(0xCC2A2A33)
+internal val ChipBackground = Color(0xCC2A2A33)
 
 /**
  * A saved state wherever states are listed: its whole picture in a 3:2 tile, the slot over it, the three-dots button,

@@ -148,7 +148,6 @@
     <string name="settings_setup_source">文件来自 libretro 官方 buildbot。</string>
 
     <!-- RetroAchievements -->
-    <string name="settings_section_achievements">成就</string>
     <string name="ra_not_signed_in">未登录</string>
     <string name="ra_signed_in_as">已登录为 %1$s</string>
     <string name="ra_signed_in_tracking_off">已登录为 %1$s · 未开启追踪</string>

@@ -157,7 +157,6 @@
     <string name="settings_setup_source">கோப்புகள் அதிகாரப்பூர்வ libretro buildbot இலிருந்து வருகின்றன.</string>
 
     <!-- RetroAchievements -->
-    <string name="settings_section_achievements">சாதனைகள்</string>
     <string name="ra_not_signed_in">உள்நுழையவில்லை</string>
     <string name="ra_signed_in_as">%1$s ஆக உள்நுழைந்துள்ளீர்கள்</string>
     <string name="ra_signed_in_tracking_off">%1$s ஆக உள்நுழைந்துள்ளீர்கள் · கண்காணிப்பு முடக்கம்</string>

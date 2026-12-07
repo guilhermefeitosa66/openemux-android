@@ -75,8 +75,8 @@
     <string name="artwork_saving">Speichere…</string>
     <string name="artwork_msg_offline">Keine Verbindung. Prüfe das Netzwerk und suche erneut.</string>
     <string name="artwork_msg_refused">ScreenScraper hat die Anfrage abgelehnt. Die Kontodaten sind möglicherweise falsch.</string>
-    <string name="artwork_msg_no_credentials">ScreenScraper braucht ein Konto, und dieser Build hat keins. Füge eines unter Einstellungen › Artwork-Anbieter hinzu.</string>
-    <string name="artwork_msg_quota">ScreenScraper hat das heutige Kontingent für diese App ausgeschöpft. Versuche es morgen erneut oder füge dein eigenes Konto unter Einstellungen › Artwork-Anbieter hinzu.</string>
+    <string name="artwork_msg_no_credentials">ScreenScraper braucht ein Konto, und dieser Build hat keins. Füge eines unter Einstellungen › Konten hinzu.</string>
+    <string name="artwork_msg_quota">ScreenScraper hat das heutige Kontingent für diese App ausgeschöpft. Versuche es morgen erneut oder füge dein eigenes Konto unter Einstellungen › Konten hinzu.</string>
     <string name="artwork_msg_ss_unreachable">ScreenScraper ist nicht erreichbar. Versuche es später noch einmal.</string>
     <string name="artwork_msg_save_failed">Das Bild konnte nicht gespeichert werden. Es wurde nichts geändert.</string>
     <string name="artwork_msg_not_image">Diese Datei ist kein PNG-, JPEG- oder WebP-Bild.</string>

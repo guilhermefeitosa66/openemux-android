@@ -79,8 +79,8 @@
     <string name="artwork_saving">Enregistrement…</string>
     <string name="artwork_msg_offline">Pas de connexion. Vérifiez le réseau et relancez la recherche.</string>
     <string name="artwork_msg_refused">ScreenScraper a refusé la requête. Les identifiants du compte sont peut-être incorrects.</string>
-    <string name="artwork_msg_no_credentials">ScreenScraper nécessite un compte, et cette version n\'en a pas. Ajoutez-en un dans Paramètres › Fournisseurs d\'illustrations.</string>
-    <string name="artwork_msg_quota">ScreenScraper a dépassé le quota du jour pour cette application. Réessayez demain ou ajoutez votre propre compte dans Paramètres › Fournisseurs d\'illustrations.</string>
+    <string name="artwork_msg_no_credentials">ScreenScraper nécessite un compte, et cette version n\'en a pas. Ajoutez-en un dans Paramètres › Comptes.</string>
+    <string name="artwork_msg_quota">ScreenScraper a dépassé le quota du jour pour cette application. Réessayez demain ou ajoutez votre propre compte dans Paramètres › Comptes.</string>
     <string name="artwork_msg_ss_unreachable">Impossible de joindre ScreenScraper. Réessayez plus tard.</string>
     <string name="artwork_msg_save_failed">Impossible d\'enregistrer l\'image. Rien n\'a été modifié.</string>
     <string name="artwork_msg_not_image">Ce fichier n\'est pas une image PNG, JPEG ou WebP.</string>

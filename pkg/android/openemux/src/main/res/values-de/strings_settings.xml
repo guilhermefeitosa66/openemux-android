@@ -157,7 +157,6 @@
     <string name="settings_setup_source">Die Dateien stammen vom offiziellen libretro-Buildbot.</string>
 
     <!-- RetroAchievements -->
-    <string name="settings_section_achievements">Erfolge</string>
     <string name="ra_not_signed_in">Nicht angemeldet</string>
     <string name="ra_signed_in_as">Angemeldet als %1$s</string>
     <string name="ra_signed_in_tracking_off">Angemeldet als %1$s · Erfassung aus</string>

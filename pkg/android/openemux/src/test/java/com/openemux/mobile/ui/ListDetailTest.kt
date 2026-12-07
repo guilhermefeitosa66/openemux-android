@@ -11,7 +11,8 @@ class ListDetailTest {
 
     private val items = listOf(
         SettingsItem.Console("GBA"), SettingsItem.Bios, SettingsItem.Theme, SettingsItem.Language, SettingsItem.Controllers,
-        SettingsItem.Achievements, SettingsItem.Backup, SettingsItem.About, SettingsItem.License("gpl"),
+        SettingsItem.Accounts, SettingsItem.SaveStates, SettingsItem.Screenshots, SettingsItem.Backup, SettingsItem.About,
+        SettingsItem.License("gpl"),
     )
 
     // The windows of the plan's table: phone portrait and landscape, 8" and 10" portrait, 10" and 7" landscape.
@@ -115,7 +116,9 @@ class ListDetailTest {
     fun itemsOpenTheirPhoneScreenOrASheet() {
         assertEquals("settings/GBA", SettingsItem.Console("GBA").route)
         assertEquals(Routes.BIOS, SettingsItem.Bios.route)
-        assertEquals(Routes.ACHIEVEMENTS, SettingsItem.Achievements.route)
+        assertEquals(Routes.ACCOUNTS, SettingsItem.Accounts.route)
+        // A state saved before the RetroAchievements page became Accounts (issue 1146) opens Accounts.
+        assertEquals(SettingsItem.Accounts, SettingsItem.of("achievements"))
         assertEquals(Routes.BACKUP, SettingsItem.Backup.route)
         assertEquals(Routes.ABOUT, SettingsItem.About.route)
         assertEquals("about/license/gpl", SettingsItem.License("gpl").route)
