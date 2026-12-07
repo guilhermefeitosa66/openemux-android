@@ -1,7 +1,7 @@
 package com.openemux.mobile.share
 
 import android.util.Log
-import com.openemux.mobile.data.CART_COLORS
+import com.openemux.mobile.data.CartColors
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.SHADERS
@@ -466,7 +466,7 @@ class IncomingTransfer(
                 val info = GameInfo.fromJson(metadata.optJSONObject("info"))
                 if (info.isNotEmpty()) library.updateRom(key) { it.copy(info = GameInfo.fillEmpty(it.info, info)) }
                 if (!game.romStatus.placed) continue
-                val color = (metadata.opt("cartridge_color") as? String)?.takeIf { c -> c != "default" && CART_COLORS.any { it.id == c } }
+                val color = CartColors.shareable((metadata.opt("cartridge_color") as? String)?.trim()?.lowercase())
                 val core = (metadata.opt("core") as? String)?.let { cores.findByName(console, it) }
                 val shader = (metadata.opt("shader") as? String)?.takeIf { s -> SHADERS.any { it.id == s } }
                 if (color != null || core != null || shader != null) {

@@ -75,7 +75,6 @@ import androidx.compose.ui.unit.sp
 import com.openemux.mobile.AppLocale
 import com.openemux.mobile.findActivity
 import com.openemux.mobile.data.AchievementsState
-import com.openemux.mobile.data.CART_COLORS
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.BiosImportReport
 import com.openemux.mobile.data.KNOWN_BIOS
@@ -597,9 +596,9 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
                 stringResource(R.string.settings_default_skin), value = "OpenEmux ${console.short}", divider = true,
             )
             if (console.frame != null) ListRow(
-                stringResource(R.string.settings_cart_color), value = stringResource(CART_COLORS.first { it.id == settings.color }.label), divider = true,
+                stringResource(R.string.settings_cart_color), value = cartColorName(settings.color), divider = true,
                 onClick = { colorSheet = true },
-                trailing = { Box(Modifier.size(18.dp).clip(RoundedCornerShape(9.dp.themed)).background(CART_COLORS.first { it.id == settings.color }.swatch)) },
+                trailing = { Box(Modifier.size(18.dp).clip(RoundedCornerShape(9.dp.themed)).background(cartColorSwatch(settings.color))) },
             )
             ConsoleOptionRows(console, settings, lib)
         }
@@ -622,18 +621,12 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
     } }
 
     if (colorSheet) {
-        OeSheet({ colorSheet = false }) {
-            SheetBarIcons()
-            Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-                Text(stringResource(R.string.settings_cart_color), style = Type.Title.copy(fontSize = 22.sp))
-                Text(stringResource(R.string.settings_cart_color_desc, console.short), style = Type.Small, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
-                if (sample != null) {
-                    Cartridge(console, labelFor(sample), sample.title, settings.color, Modifier.align(Alignment.CenterHorizontally).width(220.dp), cover = coverFor(sample))
-                    Spacer(Modifier.height(16.dp))
-                }
-                ColorSwatches(settings.color) { c -> lib.updateConsole(console) { it.copy(color = c) } }
-            }
-        }
+        // Any colour (issue 1146): the named shells, the palettes and a hex, as a game's own.
+        CartColorSheet(
+            console, settings.color, stringResource(R.string.settings_cart_color), stringResource(R.string.settings_cart_color_desc, console.short), sample,
+            onPick = { c -> lib.updateConsole(console) { it.copy(color = c) } },
+            onDefault = { lib.updateConsole(console) { it.copy(color = "default") }; colorSheet = false },
+        ) { colorSheet = false }
     }
     if (ownSheet) {
         OeSheet({ ownSheet = false }) {

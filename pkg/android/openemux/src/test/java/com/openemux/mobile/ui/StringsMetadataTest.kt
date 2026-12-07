@@ -22,7 +22,9 @@ class StringsMetadataTest {
     fun `every locale has every metadata string`() {
         val english = read("values", "string")
         // The same in every language: a number pair, a separator, and "ROM hack" where it stays in English.
-        val shared = setOf("metadata_notes_count", "library_field_line", "metadata_section_hack", "metadata_field_version", "metadata_field_genre")
+        val shared = setOf("metadata_notes_count", "library_field_line", "metadata_section_hack", "metadata_field_version", "metadata_field_genre",
+            // Names of palettes, the same everywhere (issue 1146).
+            "cart_palette_dracula", "cart_palette_nord", "cart_palette_gruvbox", "cart_palette_neon", "details_tab_info", "metadata_field_rom_hack")
         for (locale in listOf("de", "es", "fr", "ja", "pt-rBR", "ta", "zh-rCN")) {
             val strings = read("values-$locale", "string")
             assertEquals("keys in $locale", english.keys, strings.keys)
@@ -32,7 +34,6 @@ class StringsMetadataTest {
             for ((k, v) in english) {
                 assertEquals("placeholders of $k in $locale", placeholder.findAll(v).map { it.value }.toSet(), placeholder.findAll(strings.getValue(k)).map { it.value }.toSet())
             }
-            assertTrue("metadata_row_fields in $locale", read("values-$locale", "plurals").getValue("metadata_row_fields").contains("%d"))
         }
     }
 }

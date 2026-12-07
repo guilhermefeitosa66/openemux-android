@@ -24,22 +24,63 @@ class GameInfoTest {
     fun theFieldsAreTheDesktopsInItsOrder() {
         assertEquals(
             listOf(
-                "subtitle", "genre", "series", "players", "version", "region", "languages", "developer", "publisher",
-                "release_date", "product_code", "base_game", "hack_author", "hack_version", "base_rom_version", "notes",
+                "title", "subtitle", "genre", "series", "players", "developer", "publisher", "version", "region", "languages",
+                "release_date", "product_code", "rom_hack", "hack_author", "hack_version", "base_game", "base_rom_version", "rating", "notes",
             ),
             GameInfo.FIELDS,
         )
         assertFalse(GameInfo.NOTES in GameInfo.TABLE_FIELDS)
-        assertEquals(15, GameInfo.TABLE_FIELDS.size)
-        assertEquals(listOf("base_game", "hack_author", "hack_version", "base_rom_version"), GameInfo.fieldsOf(GameInfo.Group.HACK))
-        assertEquals(listOf("notes"), GameInfo.fieldsOf(GameInfo.Group.NOTES))
+        assertFalse(GameInfo.TITLE in GameInfo.TABLE_FIELDS)
+        assertEquals(16, GameInfo.TABLE_FIELDS.size)
+        assertEquals(GameInfo.RATING, GameInfo.TABLE_FIELDS.first())
+        assertEquals(listOf("rom_hack", "hack_author", "hack_version", "base_game", "base_rom_version"), GameInfo.fieldsOf(GameInfo.Group.HACK))
+        assertEquals(listOf("hack_author", "hack_version", "base_game", "base_rom_version"), GameInfo.HACK_FIELDS)
+        assertEquals(listOf("rating", "notes"), GameInfo.fieldsOf(GameInfo.Group.PERSONAL))
+        assertEquals(listOf("title", "subtitle"), GameInfo.fieldsOf(GameInfo.Group.TITLE))
+    }
+
+    @Test
+    fun ratingAndHackFlagAreCleanedLikeTheDesktop() {
+        assertEquals("4", GameInfo.cleanValue("rating", " 4 "))
+        assertEquals("", GameInfo.cleanValue("rating", "6"))
+        assertEquals("", GameInfo.cleanValue("rating", "four"))
+        for (yes in listOf("1", "true", "YES")) assertEquals("1", GameInfo.cleanValue("rom_hack", yes))
+        assertEquals("", GameInfo.cleanValue("rom_hack", "0"))
+        assertEquals("★★★★☆", GameInfo.stars("4"))
+        assertEquals("", GameInfo.stars("9"))
+        assertEquals("", GameInfo.stars(null))
+    }
+
+    @Test
+    fun aHackIsTheFlagOrAHackField() {
+        assertTrue(GameInfo.isRomHack(mapOf("rom_hack" to "1")))
+        assertTrue(GameInfo.isRomHack(mapOf("hack_author" to "Someone")))
+        assertFalse(GameInfo.isRomHack(mapOf("version" to "1.2")))
+    }
+
+    @Test
+    fun aHacksVersionGoesToHackVersion() {
+        assertEquals(mapOf("hack_version" to "1.2"), GameInfo.routeHackVersion(mapOf("version" to "1.2"), hack = true))
+        assertEquals(mapOf("rom_hack" to "1", "hack_version" to "1.2"), GameInfo.routeHackVersion(mapOf("rom_hack" to "1", "version" to "1.2"), hack = false))
+        // The game's revision stays, and a Hack version already there wins.
+        assertEquals(mapOf("version" to "Rev 1"), GameInfo.routeHackVersion(mapOf("version" to "Rev 1"), hack = true))
+        assertEquals(mapOf("hack_version" to "2.0"), GameInfo.routeHackVersion(mapOf("version" to "1.2", "hack_version" to "2.0"), hack = true))
+        // Not a hack, or no version: unchanged.
+        assertEquals(mapOf("version" to "1.2"), GameInfo.routeHackVersion(mapOf("version" to "1.2"), hack = false))
+        assertEquals(mapOf("region" to "USA"), GameInfo.routeHackVersion(mapOf("region" to "USA"), hack = true))
+    }
+
+    @Test
+    fun ratingAndHackFlagAreNotSearched() {
+        assertFalse(GameInfo.matches("Zelda", mapOf("rating" to "4", "rom_hack" to "1"), "4"))
+        assertFalse(GameInfo.matches("Zelda", mapOf("rom_hack" to "1"), "1"))
     }
 
     @Test
     fun valuesAreTrimmedCappedAndEmptyOnesLeftOut() {
         val long = "x".repeat(5000)
-        val clean = GameInfo.cleanFields(mapOf("developer" to "  Game Freak ", "region" to "   ", "genre" to null, "title" to "Kept out", "version" to long, "notes" to long))
-        assertEquals(listOf("version", "developer", "notes"), clean.keys.toList())
+        val clean = GameInfo.cleanFields(mapOf("developer" to "  Game Freak ", "region" to "   ", "genre" to null, "version" to long, "notes" to long))
+        assertEquals(listOf("developer", "version", "notes"), clean.keys.toList())
         assertEquals("Game Freak", clean["developer"])
         assertEquals(GameInfo.MAX_FIELD_LENGTH, clean.getValue("version").length)
         assertEquals(GameInfo.MAX_NOTES_LENGTH, clean.getValue("notes").length)
@@ -50,7 +91,8 @@ class GameInfoTest {
     fun jsonKeepsOnlyKnownTextFields() {
         val json = JSONObject().put("developer", "Nintendo").put("players", 2).put("region", JSONObject().put("a", 1))
             .put("genre", JSONArray().put("RPG")).put("_lookup", JSONObject().put("status", "found")).put("unknown", "x")
-        assertEquals(mapOf("developer" to "Nintendo"), GameInfo.fromJson(json))
+            .put("rating", "5").put("rom_hack", "1")
+        assertEquals(mapOf("developer" to "Nintendo", "rom_hack" to "1", "rating" to "5"), GameInfo.fromJson(json))
         assertEquals(emptyMap<String, String>(), GameInfo.fromJson(null))
         val out = GameInfo.toJson(mapOf("region" to " Europe ", "series" to ""))
         assertEquals("Europe", out.getString("region"))

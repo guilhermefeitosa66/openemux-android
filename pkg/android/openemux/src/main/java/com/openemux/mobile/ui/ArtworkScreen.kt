@@ -127,10 +127,13 @@ fun ArtworkScreen(key: String, startTab: String? = null) {
     val scope = rememberCoroutineScope()
     val kinds = remember(rom.console) { artwork.kinds(rom.console) }
     val tabs = ArtTab.entries
-    var tabId by rememberSaveable { mutableStateOf(ArtTab.of(startTab)?.id ?: ArtTab.CURRENT.id) }
+    // Game details' Artwork tab opens a tab on one kind: "edit:label" (issue 1146).
+    val startTabId = startTab?.substringBefore(':')
+    var tabId by rememberSaveable { mutableStateOf(ArtTab.of(startTabId)?.id ?: ArtTab.CURRENT.id) }
     val tab = ArtTab.of(tabId) ?: ArtTab.CURRENT
     // Each of Search, Edit and Import remembers which art kind it is on.
-    val startKind = if (startTab == ArtTab.TAB_LABEL && ArtKind.LABEL in kinds) ArtKind.LABEL else ArtKind.COVER
+    val wantsLabel = startTab == ArtTab.TAB_LABEL || startTab?.substringAfter(':', "") == ArtTab.TAB_LABEL
+    val startKind = if (wantsLabel && ArtKind.LABEL in kinds) ArtKind.LABEL else ArtKind.COVER
     var kindIds by rememberSaveable { mutableStateOf(ArtTab.entries.associate { it.id to startKind.name }) }
     fun kindOf(t: ArtTab) = ArtKind.entries.firstOrNull { it.name == kindIds[t.id] }?.takeIf { it in kinds } ?: ArtKind.COVER
     val kind = kindOf(tab)

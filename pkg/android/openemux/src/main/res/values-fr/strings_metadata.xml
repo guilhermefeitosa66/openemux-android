@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Game metadata and the library's Table view (issue 1028). -->
 <resources>
-    <string name="metadata_title">Métadonnées</string>
     <string name="metadata_section_game">Jeu</string>
     <string name="metadata_section_release">Sortie</string>
     <string name="metadata_section_hack">ROM hack</string>
-    <string name="metadata_section_notes">Notes</string>
     <string name="metadata_field_title">Titre</string>
     <string name="metadata_field_subtitle">Sous-titre</string>
     <string name="metadata_field_genre">Genre</string>
@@ -25,7 +23,6 @@
     <string name="metadata_field_notes">Notes</string>
     <string name="metadata_notes_count">%1$d / %2$d</string>
     <string name="metadata_save">Enregistrer</string>
-    <string name="metadata_row_empty">Vide</string>
     <string name="library_view_carts">Cartouches</string>
     <string name="library_view_covers">Jaquettes</string>
     <string name="library_view_table">Tableau</string>
@@ -34,9 +31,4 @@
     <string name="library_fields_heading">Afficher dans le tableau</string>
     <string name="library_fields_title">Le titre est toujours affiché</string>
     <string name="library_fields_limit">Deux au maximum</string>
-    <plurals name="metadata_row_fields">
-        <item quantity="one">%d champ</item>
-        <item quantity="many">%d champs</item>
-        <item quantity="other">%d champs</item>
-    </plurals>
 </resources>

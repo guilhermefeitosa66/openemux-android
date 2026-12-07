@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Game metadata and the library's Table view (issue 1028). -->
 <resources>
-    <string name="metadata_title">元数据</string>
     <string name="metadata_section_game">游戏</string>
     <string name="metadata_section_release">发行</string>
     <string name="metadata_section_hack">ROM 修改版</string>
-    <string name="metadata_section_notes">备注</string>
     <string name="metadata_field_title">标题</string>
     <string name="metadata_field_subtitle">副标题</string>
     <string name="metadata_field_genre">类型</string>
@@ -25,7 +23,6 @@
     <string name="metadata_field_notes">备注</string>
     <string name="metadata_notes_count">%1$d / %2$d</string>
     <string name="metadata_save">保存</string>
-    <string name="metadata_row_empty">空</string>
     <string name="library_view_carts">卡带</string>
     <string name="library_view_covers">封面</string>
     <string name="library_view_table">表格</string>
@@ -34,7 +31,4 @@
     <string name="library_fields_heading">在表格中显示</string>
     <string name="library_fields_title">标题始终显示</string>
     <string name="library_fields_limit">最多同时两个</string>
-    <plurals name="metadata_row_fields">
-        <item quantity="other">%d 个字段</item>
-    </plurals>
 </resources>
