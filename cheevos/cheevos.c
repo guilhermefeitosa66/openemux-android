@@ -304,7 +304,7 @@ static void rcheevos_show_completion_placard(const char* title, const char* badg
          /* badge image = "iBADGENAME" */
          badge[0] = 'i';
          strlcpy(&badge[1], badge_name, sizeof(badge) - 1);
-         gfx_widgets_push_achievement(title, msg, badge);
+         gfx_widgets_push_achievement(title, msg, NULL, badge);
       }
       else
 #endif
@@ -333,7 +333,7 @@ static void rcheevos_show_subset_completion_placard(const rc_client_subset_t* su
 
 static void rcheevos_show_achievement_popup(const rc_client_achievement_t* cheevo, float rarity)
 {
-   char title[128], subtitle[96];
+   char title[128], subtitle[160];
 
    if (rarity >= 10.0)
       snprintf(title, sizeof(title), "%s - %0.2f%%",
@@ -347,7 +347,8 @@ static void rcheevos_show_achievement_popup(const rc_client_achievement_t* cheev
 
    snprintf(subtitle, sizeof(subtitle), "%s (%lu)", cheevo->title, (unsigned long)cheevo->points);
 
-   gfx_widgets_push_achievement(title, subtitle, cheevo->badge_name);
+   gfx_widgets_push_achievement(title, subtitle, cheevo->description,
+         cheevo->badge_name);
 
    /* if all badges haven't been loaded, preload the next one assuming it will be the next needed */
    if (!rcheevos_locals.badges_loaded)
@@ -1484,7 +1485,7 @@ static void rcheevos_show_game_placard(void)
          char badge_name[32];
          badge_name[0] = 'i';
          strlcpy(&badge_name[1], game->badge_name, sizeof(badge_name) - 1);
-         gfx_widgets_push_achievement(game->title, msg, badge_name);
+         gfx_widgets_push_achievement(game->title, msg, NULL, badge_name);
       }
       else
 #endif
