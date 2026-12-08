@@ -586,4 +586,39 @@ class IncomingTransferTest {
         assertEquals(setOf("SFC/On.sfc"), lib.meta.keys)
         assertEquals("60", paths.playtime(Console.SFC, "On").readText())
     }
+
+    private fun transferWith(manifest: Manifest, choices: Map<String, SaveChoice>, sync: SyncStore? = null): IncomingTransfer {
+        val plan = planReceive(manifest, paths, CoreIdentities(paths), probe = FakeSpace(), sync = sync, peerId = "peer", peerName = "Desk", choices = choices)
+        return IncomingTransfer(
+            "offer1", plan, lib, CoreIdentities(paths), clock, FileOps(),
+            onProgress = { progress += it }, onDone = { results += it }, onAbort = { id, inUpload -> aborts += id to inUpload },
+            label = "Desk", sync = sync,
+        )
+    }
+
+    @Test
+    fun `keep mine leaves the save here and keeps the received one in save history (issue 1260)`() {
+        sfc(paths::saves, "Game.srm").put("mine", mtime = 1_600_000_000)
+        val transfer = transferWith(game(), mapOf("g1i2" to SaveChoice.KEEP_MINE))
+        putAll(transfer)
+        assertEquals(TransferStatus.DONE, results.single().status)
+        assertEquals("mine", sfc(paths::saves, "Game.srm").readText())
+        val copy = com.openemux.mobile.data.SaveHistory(paths).copies(Console.SFC, "Game").single()
+        assertEquals(com.openemux.mobile.data.SaveCopyReason.RECEIVED_UNUSED, copy.reason)
+        assertEquals("Desk", copy.label)
+        assertArrayEquals(saveBytes, File(copy.dir, "Game.srm").readBytes())
+        assertEquals(0, results.single().savesReplaced)
+        assertTrue(temps().isEmpty())
+    }
+
+    @Test
+    fun `a replaced save is in history under the sender's name, and the two devices agree on it afterwards`() {
+        sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
+        val sync = SyncStore(File(paths.internal, "share/sync.json"))
+        putAll(transferWith(game(base = "old"), emptyMap(), sync))
+        val copy = com.openemux.mobile.data.SaveHistory(paths).copies(Console.SFC, "Game").single()
+        assertEquals("Desk", copy.label)
+        val key = SaveSync.recordKey("SFC", "sha256:${sha256(romBytes)}", ".srm")
+        assertEquals(sha256(saveBytes), sync.base("peer", key))
+    }
 }

@@ -618,4 +618,58 @@ class PlacementTest {
         val plan = plan(manifest { game("g1", "SFC") { item("rom", "G.sfc", "rom".toByteArray()) } })
         assertEquals(RomStatus.KEPT_BOTH, plan.games.single().romStatus)
     }
+
+    /** The SFC game's saves alone, matched against a ROM here named [name] with [rom] as content. */
+    private fun savesOnly(name: String = "Game.sfc", rom: ByteArray = "rom".toByteArray()) = manifest {
+        game("g1", "SFC", "Game", match = RomMatch(name, rom.size.toLong(), sha256(rom)).toJson()) {
+            item("battery_save", "Game.srm", "save".toByteArray(), 1_700_000_100L)
+            item("state", "Game.state1", "state".toByteArray(), state = stateInfo("Snes9x", "1.62.3", 1))
+            item("cover", "Game.png", PNG)
+        }
+    }
+
+    @Test
+    fun `saves sent alone land beside this library's copy of the game, under its name (issue 1260)`() {
+        lib.installCore(snes9x, "Snes9x", "1.62.3")
+        File(sfcRoms, "My Game.sfc").put("rom")
+        val plan = plan(savesOnly())
+        val game = plan.games.single()
+        assertTrue(game.savesOnly)
+        assertFalse(game.romMismatch)
+        assertEquals(File(sfcSaves, "My Game.srm"), plan.of("g1i1").target)
+        assertEquals(File(sfcStates, "My Game.state1"), plan.of("g1i2").target)
+        // Only saves and states travel alone.
+        assertEquals(SkipReason.INVALID_ITEM, plan.of("g1i3").reason)
+    }
+
+    @Test
+    fun `saves for a game this library does not have are skipped`() {
+        val plan = plan(savesOnly())
+        assertEquals(listOf(SkipReason.MISSING_GAME), plan.decisions.filter { it.kind != Item.COVER }.map { it.reason }.distinct())
+    }
+
+    @Test
+    fun `saves for another version of the game are a decision, and its states stay out`() {
+        lib.installCore(snes9x, "Snes9x", "1.62.3")
+        File(sfcRoms, "Game.sfc").put("another dump")
+        val plan = plan(savesOnly())
+        assertTrue(plan.games.single().romMismatch)
+        assertEquals(REASON_UNDECIDED, plan.of("g1i1").reason)
+        assertTrue(plan.saveConflicts.single().romMismatch)
+        assertNull(plan.saveConflicts.single().local)
+        assertEquals(SkipReason.INCOMPATIBLE_STATE, plan.of("g1i2").reason)
+    }
+
+    @Test
+    fun `the local copy is found by content first, then by name`() {
+        val hash = { f: File -> sha256(f.readBytes()) }
+        File(sfcRoms, "A.sfc").put("other")
+        File(sfcRoms, "B.sfc").put("rom")
+        File(sfcRoms, ".hidden.sfc").put("rom")
+        File(sfcRoms, "notes.txt").put("rom")
+        val byContent = RomMatch("a.SFC", 3, sha256("rom".toByteArray()))
+        assertEquals(File(sfcRoms, "B.sfc") to true, findLocalRom(paths, Console.SFC, byContent, hash))
+        assertEquals(File(sfcRoms, "A.sfc") to false, findLocalRom(paths, Console.SFC, byContent.copy(sha256 = "0".repeat(64)), hash))
+        assertNull(findLocalRom(paths, Console.SFC, RomMatch("C.sfc", 1, "0".repeat(64)), hash))
+    }
 }

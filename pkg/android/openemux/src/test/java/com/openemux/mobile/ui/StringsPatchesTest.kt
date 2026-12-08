@@ -35,6 +35,7 @@ class StringsPatchesTest {
                 }
             }
         }
-        assertEquals(32, read("values", "strings_game.xml").size)
+        // Three save history labels for Share nearby (issue 1260).
+        assertEquals(35, read("values", "strings_game.xml").size)
     }
 }

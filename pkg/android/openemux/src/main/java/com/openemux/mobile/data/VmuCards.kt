@@ -120,9 +120,6 @@ class VmuCards(private val paths: Paths) {
     fun cards(stem: String): List<File> =
         listOf(cardName(stem), Dreamcast.stemCardName(stem)).filter { it.isNotEmpty() }.distinct().map { File(dir, it) }.filter { it.isFile }
 
-    /** The game whose stored card is [name], or null. */
-    fun owner(name: String): String? = synchronized(LOCK) { load().entries.firstOrNull { it.value.first == name }?.key }
-
     /** Remembers [name] as the game's card (a received one, a learned one). */
     fun link(stem: String, name: String) {
         if (!Dreamcast.isCardName(name)) return
@@ -136,12 +133,6 @@ class VmuCards(private val paths: Paths) {
         val entry = games.remove(oldStem) ?: return@synchronized
         games[newStem] = entry
         save(games)
-    }
-
-    /** Drops a deleted game's link. Its card stays: another disc may use it. */
-    fun forget(stem: String): Unit = synchronized(LOCK) {
-        val games = load()
-        if (games.remove(stem) != null) save(games)
     }
 
     /** Before a launch: notes the folder's cards, and copies the shared card in if this game is owed it. Never throws. */

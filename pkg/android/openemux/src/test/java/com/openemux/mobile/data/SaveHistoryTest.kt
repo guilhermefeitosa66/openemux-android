@@ -232,4 +232,27 @@ class SaveHistoryTest {
         assertEquals(SaveChange.FAILED, files.restore(mario))
         assertEquals("theirs", File(paths.saves(Console.SFC), "Mario.srm").readText())
     }
+
+    @Test fun aCopyNamesTheDeviceAndAReceivedSaveCanBeKeptAsIs() {
+        save("Mario.srm", "mine")
+        val before = history.snapshot(Console.SFC, "Mario", SaveCopyReason.BEFORE_RECEIVE, label = "Desk")!!
+        assertEquals("Desk", history.copies(Console.SFC, "Mario").single().label)
+        assertEquals(before.dir, history.newest(Console.SFC, "Mario")!!.dir)
+        // A received save kept for history only: in the copy instead of the one here, which is not touched.
+        val received = File(root, "incoming").apply { writeText("theirs") }
+        val kept = history.keepWith(Console.SFC, "Mario", SaveCopyReason.RECEIVED_UNUSED, mapOf("Mario.srm" to received), "Desk")!!
+        assertEquals(SaveCopyReason.RECEIVED_UNUSED, kept.reason)
+        assertEquals(mapOf("Mario.srm" to "theirs"), texts(kept))
+        assertEquals("mine", File(paths.saves(Console.SFC), "Mario.srm").readText())
+        assertNull(history.newest(Console.DC, "None"))
+    }
+
+    @Test fun aDreamcastGameKeepsItsMemoryCardInHistory() {
+        save("Sonic.A1.bin", "card", Console.DC)
+        save("Sonic.bin.srm", "not its own", Console.DC)
+        VmuCards(paths).link("Sonic", "HDR-1.A1.bin")
+        save("HDR-1.A1.bin", "linked", Console.DC)
+        val copy = history.snapshot(Console.DC, "Sonic", SaveCopyReason.AFTER_PLAY)!!
+        assertEquals(setOf("Sonic.A1.bin", "HDR-1.A1.bin"), copy.files.keys)
+    }
 }
