@@ -99,13 +99,18 @@ android {
     }
 
     // The JVM tests call android.util.Log; the stub answers instead of throwing.
-    // The lookbook captures (src/test/.../ui/lookbook, issue 1246) render Compose under Robolectric: they need the
-    // merged resources (fonts, strings) and write their PNGs and manifest.json under build/outputs/lookbook.
+    // The lookbook captures (src/lookbook, only with -Plookbook, issue 1246) render Compose under Robolectric: they
+    // need the merged resources (fonts, strings) and write their PNGs and manifest.json under build/outputs/lookbook,
+    // emptied when the test task starts so the manifest lists only what this run captured.
     testOptions {
         unitTests.isReturnDefaultValues = true
-        unitTests.isIncludeAndroidResources = true
-        unitTests.all {
-            it.systemProperty("lookbook.out", layout.buildDirectory.dir("outputs/lookbook").get().asFile.path)
+        if (lookbook) {
+            unitTests.isIncludeAndroidResources = true
+            val lookbookOut = layout.buildDirectory.dir("outputs/lookbook").get().asFile
+            unitTests.all {
+                it.systemProperty("lookbook.out", lookbookOut.path)
+                it.doFirst { lookbookOut.deleteRecursively() }
+            }
         }
     }
 

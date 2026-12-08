@@ -705,7 +705,7 @@ private fun ShelfIconTile(console: Console?, all: Boolean, ink: Color, box: Dp, 
 private fun themedShelf(look: Pair<Brush, Color>): Pair<Brush, Color> = Oe.ConsoleList?.let { SolidColor(it) to Oe.Text } ?: look
 
 /** A pinned shelf's colours, background and ink: blue for "ALL", purple for "FAV" (issue 655). */
-private fun pinnedLook(filter: String, dark: Boolean): Pair<Brush, Color> =
+internal fun pinnedLook(filter: String, dark: Boolean): Pair<Brush, Color> =
     if (filter == "ALL") {
         if (dark) Brush.linearGradient(listOf(Color(0xFF2F5D8A), Color(0xFF1E3A5A))) to Color.White
         else Brush.linearGradient(listOf(Color(0xFFD3E3F5), Color(0xFFBCD3EE))) to Color(0xFF12304F)

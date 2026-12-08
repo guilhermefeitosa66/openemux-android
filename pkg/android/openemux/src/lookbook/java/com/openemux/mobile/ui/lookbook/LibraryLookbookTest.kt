@@ -25,6 +25,7 @@ import com.openemux.mobile.ui.Oe
 import com.openemux.mobile.ui.SelectionBar
 import com.openemux.mobile.ui.ShelfCard
 import com.openemux.mobile.ui.StateTile
+import com.openemux.mobile.ui.pinnedLook
 import com.openemux.mobile.ui.shelfCardSpec
 import org.junit.Rule
 import org.junit.Test
@@ -139,10 +140,4 @@ private fun CompactPair() {
 
 /** The pinned shelves' colours, as `pinnedLook` in LibraryScreens.kt draws them. */
 @Composable
-private fun pinned(all: Boolean): Pair<Brush, Color> = if (all) {
-    if (Oe.dark) Brush.linearGradient(listOf(Color(0xFF2F5D8A), Color(0xFF1E3A5A))) to Color.White
-    else Brush.linearGradient(listOf(Color(0xFFD3E3F5), Color(0xFFBCD3EE))) to Color(0xFF12304F)
-} else {
-    if (Oe.dark) Brush.linearGradient(listOf(Color(0xFF5B3FA8), Color(0xFF3A2A6E))) to Color.White
-    else Brush.linearGradient(listOf(Color(0xFFDDD3F8), Color(0xFFC6B8F0))) to Color(0xFF2E1F66)
-}
+private fun pinned(all: Boolean): Pair<Brush, Color> = pinnedLook(if (all) "ALL" else "FAV", Oe.dark)

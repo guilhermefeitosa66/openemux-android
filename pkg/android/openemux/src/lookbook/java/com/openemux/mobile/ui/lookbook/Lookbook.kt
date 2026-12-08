@@ -49,7 +49,7 @@ import java.io.File
  * `build/outputs/lookbook/` with an entry in `manifest.json` that the OpenEmux side copies into `docs/design/img/`.
  *
  * Nothing is compared: these tests only record. Regenerate with
- * `./gradlew --no-daemon testDebugUnitTest --tests 'com.openemux.mobile.ui.lookbook.*'`.
+ * `./gradlew --no-daemon -Plookbook testDebugUnitTest --tests 'com.openemux.mobile.ui.lookbook.*'`.
  */
 
 /** The window a capture stands for: the width it is drawn at and the [WindowLayout] its composables read. */
@@ -135,6 +135,7 @@ class Lookbook(private val compose: ComposeContentTestRule) {
             for (shot in shots) for (theme in Theme.entries) {
                 compose.runOnIdle {
                     focusManager?.clearFocus(force = true)
+                    InputMode.focused = 0
                     Oe.systemDark = theme == Theme.DARK
                     InputMode.padConnected = shot.pad
                     InputMode.lastInputPad = shot.pad
@@ -143,13 +144,14 @@ class Lookbook(private val compose: ComposeContentTestRule) {
                 compose.waitForIdle()
                 compose.runOnIdle { current = shot }
                 compose.waitForIdle()
+                if (shot.focus != null) InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
                 shot.focus?.let { target ->
                     // Out of touch mode, as the app's PadRouter does on a pad press: a clickable takes focus only then.
                     compose.runOnIdle { view?.requestFocusFromTouch() }
                     compose.waitForIdle()
                     // Leaving touch mode puts the focus on the first item the pad reaches; another target is asked for.
                     if (target != FIRST) node(target).requestFocus()
-                    else if (InputMode.focused == 0) compose.runOnIdle { focusManager?.moveFocus(FocusDirection.Next) }
+                    else compose.runOnIdle { if (InputMode.focused == 0) focusManager?.moveFocus(FocusDirection.Next) }
                     compose.waitForIdle()
                     // The focus fill fades in over 120 ms.
                     compose.mainClock.advanceTimeBy(400)
@@ -158,7 +160,6 @@ class Lookbook(private val compose: ComposeContentTestRule) {
                 val file = shot.file(theme)
                 compose.onNodeWithTag(SPECIMEN).captureRoboImage(Manifest.path(file), options(shot.fill, shot.frame, shot.width))
                 Manifest.add(file, shot.slug, shot.component, shot.state, theme.id, shot.frame.id, shot.source)
-                if (shot.focus != null) InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
             }
         } finally {
             reset()
@@ -176,6 +177,7 @@ fun reset() {
     InputMode.padConnected = false
     InputMode.lastInputPad = false
     InputMode.focused = 0
+    InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
 }
 
 @OptIn(ExperimentalRoborazziApi::class)
@@ -208,7 +210,7 @@ const val PHONE_WINDOW = "w360dp-h740dp-xhdpi"
 
 /**
  * `manifest.json`: one entry per PNG. Each capture also leaves `entries/<file>.json`, and the manifest is rebuilt
- * from all of them, so test classes (and Gradle's test forks) never overwrite one another's entries.
+ * from all of them under a file lock, so test classes (and Gradle's test forks) never overwrite one another's entries.
  */
 object Manifest {
     private val out: File by lazy {
@@ -224,6 +226,12 @@ object Manifest {
             .put("file", file).put("slug", slug).put("component", component).put("state", state)
             .put("theme", theme).put("layout", layout).put("source", SOURCE_ROOT + source)
         File(entries, "$file.json").writeText(entry.toString())
+        java.io.RandomAccessFile(File(out, ".manifest.lock"), "rw").channel.use { channel ->
+            channel.lock().use { write(entries) }
+        }
+    }
+
+    private fun write(entries: File) {
         val all = entries.listFiles { f -> f.name.endsWith(".json") }.orEmpty().sortedBy { it.name }
             .map { JSONObject(it.readText()) }
             .filter { File(out, it.getString("file")).exists() }
