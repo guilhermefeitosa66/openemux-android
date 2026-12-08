@@ -330,13 +330,14 @@ Needs the Android SDK (platform 36), NDK 28 and JDK 17.
 tools/build.sh              # engine (arm64-v8a, x86_64) + APK
 ./gradlew testDebugUnitTest --no-daemon   # JVM unit tests (src/test)
 # Only the design lookbook's component captures (issue 1246): PNGs and manifest.json in build/outputs/lookbook
-./gradlew --no-daemon testDebugUnitTest --tests 'com.openemux.mobile.ui.lookbook.*'
+./gradlew --no-daemon -Plookbook testDebugUnitTest --tests 'com.openemux.mobile.ui.lookbook.*'
 ```
 
-The lookbook captures (`src/test/.../ui/lookbook`) render the documented Compose
+The lookbook captures (`src/lookbook/`, compiled into the unit tests only with
+`-Plookbook`, so the ordinary run and CI skip Robolectric's 165 MB native runtime) render the documented Compose
 components on the JVM with Robolectric (native graphics, Android 15) and
 Roborazzi, in every state, dark and light. They only record, never compare, so
-they run with the other unit tests and never fail on a pixel. The OpenEmux
+they never fail on a pixel. The OpenEmux
 repository's `docs/design/` takes its Android component images from their
 `manifest.json`.
 

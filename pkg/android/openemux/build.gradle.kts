@@ -9,6 +9,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.3.20"
 }
 
+/** `-Plookbook`: build and run the design lookbook's captures (src/lookbook, issue 1246). */
+val lookbook = providers.gradleProperty("lookbook").isPresent
+
 val retroarchAndroid = file("..")
 
 // ScreenScraper developer credential, from the untracked local.properties.
@@ -52,6 +55,15 @@ android {
     }
 
     sourceSets {
+        // The design lookbook's captures (issue 1246) build only with -Plookbook: Robolectric's native runtime is a
+        // 165 MB download the ordinary unit test run (and CI) does not need.
+        if (lookbook) {
+            getByName("test") {
+                java.directories += listOf("src/lookbook/java")
+                kotlin.directories += listOf("src/lookbook/java")
+                resources.directories += listOf("src/lookbook/resources")
+            }
+        }
         getByName("main") {
             java.directories += listOf(
                 "$retroarchAndroid/phoenix/src",
@@ -167,13 +179,16 @@ dependencies {
     // The design lookbook's component captures (issue 1246): Compose rendered on the JVM, no emulator. Test-only:
     // Robolectric (MIT), Roborazzi (Apache-2.0) used for recording only (no compare, no Gradle plugin), and the
     // Compose UI test rule (Apache-2.0).
-    testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.81.0")
-    testImplementation(composeBom)
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("androidx.test.ext:junit:1.2.1")
+    // Only with -Plookbook (see sourceSets).
+    if (lookbook) {
+        testImplementation("org.robolectric:robolectric:4.18.1")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.81.0")
+        testImplementation(composeBom)
+        testImplementation("androidx.compose.ui:ui-test-junit4")
+        testImplementation("androidx.test.ext:junit:1.2.1")
+    }
     // Share nearby: the instrumented discovery test reads the multicast lock on a device.
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
