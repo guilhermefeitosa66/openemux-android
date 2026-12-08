@@ -153,7 +153,7 @@ and turned into arguments by `content_load_init_wrap`
 `--bps`, `--ups` or `--xdelta` after its extension; `NO_PATCH` passes
 `--no-patch`, so a plain game never picks up a same-name patch beside it.
 A patch entry launches a link named after the patch to its base ROM
-(`launch/patched/` in the launch folder), so the battery save, the states
+(`launch/current/patched/`, cleared at each launch), so the battery save, the states
 and the screenshots are the hack's own; a core that loads the game from its
 file (`needs_fullpath`) gets the patched bytes instead (`data/RomPatches.kt`).
 

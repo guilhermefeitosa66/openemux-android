@@ -68,6 +68,19 @@ class SaveHistoryTest {
         assertEquals(3, history.dir(Console.SFC, "Mario").listFiles()!!.size)
     }
 
+    @Test fun restoringTheOldestOfAFullHistoryKeepsIt() {
+        repeat(3) {
+            save("Mario.srm", "v$it")
+            history.snapshot(Console.SFC, "Mario", SaveCopyReason.AFTER_PLAY)
+        }
+        val oldest = history.copies(Console.SFC, "Mario").last()
+        save("Mario.srm", "now")
+        history.restore(Console.SFC, "Mario", oldest)
+        assertEquals("v0", File(paths.saves(Console.SFC), "Mario.srm").readText())
+        // The copy kept before the restore takes the place of the next-oldest, not of the one being restored.
+        assertEquals(listOf("now", "v2", "v0"), history.copies(Console.SFC, "Mario").map { texts(it).getValue("Mario.srm") })
+    }
+
     @Test fun twoCopiesInTheSameMillisecondBothStay() {
         val still = SaveHistory(paths) { 42L }
         save("Mario.srm", "a")

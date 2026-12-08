@@ -604,6 +604,8 @@ class Library(
         _meta.update { it.withoutRoms(gone) }
         writeMeta()
         cheats.forget(gone)
+        // A patch whose base ROM just went dims at once, not at the next scan (issue 1175).
+        refreshMissingBases()
         return gone.size
     }
 
@@ -626,6 +628,8 @@ class Library(
         saveIndex(_roms.value)
         writeMeta()
         cheats.renamed(old.key, new.key)
+        // A renamed patch keeps its dimming under its new key (issue 1175).
+        refreshMissingBases()
     }
 
     /** ROM checksums by path, with the length and time they were read at, for pairing BPS/UPS patches (issue 1175). */

@@ -66,8 +66,11 @@ class SaveHistory(
      * Keeps a copy of the game's save, unless there is none or the newest copy already holds it. Returns the copy
      * kept, null when none was.
      */
-    @Synchronized
-    fun snapshot(console: Console, stem: String, reason: SaveCopyReason, sessionSeconds: Long? = null): SaveCopy? {
+    fun snapshot(console: Console, stem: String, reason: SaveCopyReason, sessionSeconds: Long? = null): SaveCopy? =
+        synchronized(LOCK) { keep(console, stem, reason, sessionSeconds, null) }
+
+    /** [snapshot], never pruning [protect]: the copy a restore is about to read. */
+    private fun keep(console: Console, stem: String, reason: SaveCopyReason, sessionSeconds: Long?, protect: File?): SaveCopy? {
         val files = saves(console, stem)
         if (files.isEmpty()) return null
         val hashes = files.associate { it.name to sha256(it) }
@@ -91,7 +94,7 @@ class SaveHistory(
         } finally {
             part.deleteRecursively()
         }
-        prune(console, stem)
+        prune(console, stem, protect)
         return copies(console, stem).firstOrNull { it.dir.name == name }
     }
 
@@ -99,9 +102,9 @@ class SaveHistory(
      * Puts [copy] back as the game's save: the current save is kept first, as a copy of its own, so this can be undone.
      * The current save's files the copy does not have go (they are in the copy just kept).
      */
-    @Synchronized
-    fun restore(console: Console, stem: String, copy: SaveCopy) {
-        snapshot(console, stem, SaveCopyReason.BEFORE_RESTORE)
+    fun restore(console: Console, stem: String, copy: SaveCopy): Unit = synchronized(LOCK) {
+        // The copy being put back is never the one the pruning takes, even as the oldest of a full history.
+        keep(console, stem, SaveCopyReason.BEFORE_RESTORE, null, copy.dir)
         val saves = paths.saves(console).apply { mkdirs() }
         for (name in copy.files.keys) {
             val tmp = File(saves, ".$name.restore")
@@ -116,8 +119,9 @@ class SaveHistory(
     }
 
     /** The game's history now belongs to [newStem]: a rename (RomRenamer). */
-    @Synchronized
-    fun renamed(console: Console, oldStem: String, newStem: String) {
+    fun renamed(console: Console, oldStem: String, newStem: String): Unit = synchronized(LOCK) { renamedLocked(console, oldStem, newStem) }
+
+    private fun renamedLocked(console: Console, oldStem: String, newStem: String) {
         val from = dir(console, oldStem)
         if (!from.isDirectory || oldStem == newStem) return
         val to = dir(console, newStem)
@@ -142,8 +146,11 @@ class SaveHistory(
         roms.forEach { rom -> runCatching { snapshot(rom.console, rom.baseName, reason) } }
     }
 
-    private fun prune(console: Console, stem: String) {
-        copies(console, stem).drop(limit).forEach { it.dir.deleteRecursively() }
+    private fun prune(console: Console, stem: String, protect: File?) {
+        val all = copies(console, stem)
+        val extra = all.size - limit
+        if (extra <= 0) return
+        all.asReversed().filter { it.dir != protect }.take(extra).forEach { it.dir.deleteRecursively() }
     }
 
     private fun read(dir: File): SaveCopy? = runCatching {
@@ -168,6 +175,12 @@ class SaveHistory(
         /** Copies kept per game. */
         const val LIMIT = 10
         const val FOLDER = "save-history"
+
+        /**
+         * Every instance shares it: each caller makes its own SaveHistory (the launcher, the shelf, Game files, a
+         * receive), and two snapshots of one game at once would both pass the "newest copy" check.
+         */
+        private val LOCK = Any()
         private const val ENTRY = "entry.json"
 
         private val STAMP = ThreadLocal.withInitial {
