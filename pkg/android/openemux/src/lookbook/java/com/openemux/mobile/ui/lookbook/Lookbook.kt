@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -151,7 +152,9 @@ class Lookbook(private val compose: ComposeContentTestRule) {
                     compose.waitForIdle()
                     // Leaving touch mode puts the focus on the first item the pad reaches; another target is asked for.
                     if (target != FIRST) node(target).requestFocus()
-                    else compose.runOnIdle { if (InputMode.focused == 0) focusManager?.moveFocus(FocusDirection.Next) }
+                    else if (compose.onAllNodes(isFocused()).fetchSemanticsNodes().isEmpty()) {
+                        compose.runOnIdle { focusManager?.moveFocus(FocusDirection.Next) }
+                    }
                     compose.waitForIdle()
                     // The focus fill fades in over 120 ms.
                     compose.mainClock.advanceTimeBy(400)
