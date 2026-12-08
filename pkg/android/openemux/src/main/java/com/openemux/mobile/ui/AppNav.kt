@@ -243,14 +243,21 @@ fun OpenEmuxRoot() {
         val since = launchedAt
         launching = null
         launchedAt = 0L
+        // The session ends now that the library is back, taken at once (issue 1260): a game launched again within
+        // the settle delay starts a session of its own, which the delayed work below must not take. This also ends
+        // a session the library lost track of (the activity rebuilt while the game ran).
+        val cards = app.launcher.endSession()
+        if (cards != null) scope.launch(Dispatchers.IO) {
+            delay(SAVE_SETTLE_MS)
+            // A Dreamcast game's card learned from the session (issue 1260), so its history copy holds it.
+            runCatching { VmuCards(app.library.paths).settle(cards) }
+        }
         // Back from a session: what it unlocked shows on the tile and the game's page (issue 1041).
         if (back != null && since > 0) app.refreshAchievementsAfter(back)
         // Back from a session: the save it changed is kept in the game's history (issue 1175), once the engine's
         // process has had a moment to finish writing it.
         if (back != null && since > 0) scope.launch(Dispatchers.IO) {
             delay(SAVE_SETTLE_MS)
-            // A Dreamcast game's card learned from the session first (issue 1260), so its history copy holds it.
-            runCatching { VmuCards(app.library.paths).settle(app.launcher.endSession()) }
             runCatching {
                 SaveHistory(app.library.paths).snapshot(back.console, back.baseName, SaveCopyReason.AFTER_PLAY, (System.currentTimeMillis() - since) / 1000)
             }.onSuccess { if (it != null) app.library.touch() }

@@ -135,4 +135,16 @@ class VmuCardsTest {
     @Test fun theOptionIsWrittenForFlycastOnly() {
         assertTrue(ConsoleOptions.lines(Console.DC, Dreamcast.CORE, emptyMap()).contains("${Dreamcast.OPTION} = \"${Dreamcast.VALUE}\""))
     }
+
+    @Test fun discsOfOneGameShareItsCard() {
+        assertEquals("shenmue", VmuCards.sameGame("Shenmue (Disc 2)"))
+        assertEquals("shenmue (usa)", VmuCards.sameGame("Shenmue (USA) [CD 1 of 3]"))
+        card("MK-1.A1.bin")
+        cards.link("Shenmue (Disc 1)", "MK-1.A1.bin")
+        val session = cards.prepare("Shenmue (Disc 2)")
+        card("MK-1.A1.bin", "disc 2 saved".toByteArray(), mtime = 1_700_000_300_000)
+        assertEquals("MK-1.A1.bin", cards.settle(session))
+        assertEquals("MK-1.A1.bin", cards.cardName("Shenmue (Disc 2)"))
+        assertEquals("MK-1.A1.bin", cards.cardName("Shenmue (Disc 1)"))
+    }
 }

@@ -277,7 +277,6 @@
     <string name="share_reason_missing_game">你没有这个游戏</string>
     <string name="share_reason_game_running">游戏正在运行</string>
     <string name="share_reason_peer_outdated">另一台设备需要更新 OpenEmux</string>
-    <string name="share_reason_no_save">没有可发送的存档</string>
     <string name="share_reason_sent_receiver_newer">%1$s 的存档更新</string>
     <string name="share_reason_sent_missing_game">%1$s 没有这个游戏</string>
     <string name="share_reason_sent_peer_outdated">请更新 %1$s 上的 OpenEmux 以发送存档</string>

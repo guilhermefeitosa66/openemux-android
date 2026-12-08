@@ -219,6 +219,7 @@ class GameLauncher(
     val playing: Rom? get() = session?.rom
 
     /** The session is over: the card store's note of it, which [VmuCards.settle] reads. */
+    @Synchronized
     fun endSession(): CardSession? = session?.cards.also { session = null }
 
     /** The first required BIOS [console] lacks, if any: asked before a launch (issue 923). Reads the disk. */
@@ -363,6 +364,8 @@ class GameLauncher(
         val fold = AppWindow.fold
         // What the Dreamcast card store saw before the launch (issue 1260): undone when the launch never starts.
         var cards: CardSession? = null
+        // A session nothing ended (the library never saw the game come back) is settled before this one starts.
+        endSession()?.let { stale -> withContext(Dispatchers.IO) { VmuCards(paths).settle(stale) } }
         try {
         val intent = withContext(Dispatchers.IO) {
             prepareEngine()

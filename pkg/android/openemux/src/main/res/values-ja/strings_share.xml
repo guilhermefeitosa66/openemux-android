@@ -277,7 +277,6 @@
     <string name="share_reason_missing_game">このゲームがありません</string>
     <string name="share_reason_game_running">ゲームのプレイ中でした</string>
     <string name="share_reason_peer_outdated">相手の端末に新しい OpenEmux が必要です</string>
-    <string name="share_reason_no_save">送るセーブがありません</string>
     <string name="share_reason_sent_receiver_newer">%1$s のセーブの方が新しい</string>
     <string name="share_reason_sent_missing_game">%1$s にこのゲームがありません</string>
     <string name="share_reason_sent_peer_outdated">セーブを送るには %1$s の OpenEmux を更新してください</string>

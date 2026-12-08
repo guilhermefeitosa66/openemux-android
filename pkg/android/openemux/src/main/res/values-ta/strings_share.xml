@@ -298,7 +298,6 @@
     <string name="share_reason_missing_game">இந்த விளையாட்டு உன்னிடம் இல்லை</string>
     <string name="share_reason_game_running">விளையாட்டு ஓடிக்கொண்டிருந்தது</string>
     <string name="share_reason_peer_outdated">மற்ற சாதனத்தில் புதிய OpenEmux தேவை</string>
-    <string name="share_reason_no_save">அனுப்ப சேமிப்புகள் இல்லை</string>
     <string name="share_reason_sent_receiver_newer">%1$s இன் சேமிப்பு புதியது</string>
     <string name="share_reason_sent_missing_game">%1$s இடம் இந்த விளையாட்டு இல்லை</string>
     <string name="share_reason_sent_peer_outdated">சேமிப்புகளை அனுப்ப %1$s இல் OpenEmux ஐப் புதுப்பி</string>

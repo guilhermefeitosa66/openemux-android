@@ -1,5 +1,8 @@
 package com.openemux.mobile.share
 
+/** A saves-only game's saves the other device already had, or had newer (issue 1260): the game is up to date. */
+private val UP_TO_DATE = setOf(SkipReason.IDENTICAL, SkipReason.RECEIVER_NEWER)
+
 /** A game that did not make it, as the result card lists it; [reason] is a [SkipReason], null when the peer gave none. */
 data class MissingGame(val title: String, val console: String, val reason: String?)
 
@@ -30,8 +33,11 @@ fun receiveReport(plan: ReceivePlan, result: ReceiveResult): DeliveryReport {
         bios += game.decisions.filter { it.kind == Item.BIOS && it.send && it.itemId !in notWritten }.map { it.target!!.name }
         if (game.userUnchecked) continue
         total++
-        val written = game.decisions.filter { it.send && it.itemId !in notWritten && it.kind != Item.BIOS }
-        if (written.any { it.kind == Item.ROM || it.kind == Item.SKIN } || game.romStatus == RomStatus.EXISTING && written.isNotEmpty()) {
+        // A save kept for save history only ("Keep Mine") reached no game.
+        val written = game.decisions.filter { it.send && !it.historyOnly && it.itemId !in notWritten && it.kind != Item.BIOS }
+        val upToDate = game.savesOnly && game.romStatus == RomStatus.EXISTING &&
+            game.decisions.filter { it.kind != Item.BIOS }.all { it.send && it.itemId !in notWritten || it.reason in UP_TO_DATE }
+        if (written.any { it.kind == Item.ROM || it.kind == Item.SKIN } || game.romStatus == RomStatus.EXISTING && written.isNotEmpty() || upToDate) {
             delivered++
             continue
         }
@@ -75,7 +81,9 @@ fun sendReport(built: BuiltManifest, excluded: List<ExcludedGame>, result: SendR
         val romsSent = romIds.isNotEmpty() && romIds.all { it in sent }
         // Also an entry with no ROM at all, a skin: it went when its one file did.
         val romsThere = romIds.all { skipped[it] == SkipReason.EXISTS_SKIP }
-        if (romsSent || romsThere && otherIds.any { it in sent }) {
+        // Saves alone the receiver already had, or had newer, leave the game up to date there (issue 1260).
+        val upToDate = game.has("match") && otherIds.isNotEmpty() && otherIds.all { it in sent || skipped[it] in UP_TO_DATE }
+        if (romsSent || romsThere && otherIds.any { it in sent } || upToDate) {
             delivered++
             continue
         }

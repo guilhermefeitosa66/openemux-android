@@ -621,4 +621,30 @@ class IncomingTransferTest {
         val key = SaveSync.recordKey("SFC", "sha256:${sha256(romBytes)}", ".srm")
         assertEquals(sha256(saveBytes), sync.base("peer", key))
     }
+
+    @Test
+    fun `an older history copy under the same name is not enough to replace a save`() {
+        // A Dreamcast card once linked to the game, kept in its history, then changed and no longer linked.
+        val dc = paths.saves(Console.DC)
+        File(paths.roms(Console.DC), "Game.cdi").put("disc")
+        File(dc, "MK-1.A1.bin").put("v1")
+        com.openemux.mobile.data.VmuCards(paths).link("Game", "MK-1.A1.bin")
+        com.openemux.mobile.data.SaveHistory(paths).snapshot(Console.DC, "Game", com.openemux.mobile.data.SaveCopyReason.AFTER_PLAY)
+        File(dc, "MK-1.A1.bin").put("v2")
+        paths.vmuCards.delete()
+        val offer = manifest {
+            game("g1", "DC", "Game") {
+                item("rom", "Game.cdi", "disc".toByteArray())
+                item("battery_save", "MK-1.A1.bin", "v3".toByteArray(), base = "v2".toByteArray())
+            }
+        }
+        val plan = planReceive(offer, paths, CoreIdentities(paths), probe = FakeSpace())
+        assertEquals(File(dc, "MK-1.A1.bin"), plan.decisions.single { it.kind == Item.BATTERY_SAVE }.replaces)
+        val transfer = IncomingTransfer(
+            "offer1", plan, lib, CoreIdentities(paths), clock, FileOps(),
+            onProgress = { progress += it }, onDone = { results += it }, onAbort = { id, inUpload -> aborts += id to inUpload },
+        )
+        assertEquals(ErrorCode.HISTORY_FAILED, assertThrows(ShareError::class.java) { transfer.put("g1i2", "v3".toByteArray()) }.code)
+        assertEquals("v2", File(dc, "MK-1.A1.bin").readText())
+    }
 }

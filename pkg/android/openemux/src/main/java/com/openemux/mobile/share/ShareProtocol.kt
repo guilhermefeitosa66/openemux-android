@@ -145,8 +145,6 @@ object SkipReason {
     const val GAME_RUNNING = "game_running"
     /** The receiver would replace saves by date (no `save_sync`): none is offered to it. Sender only. */
     const val PEER_OUTDATED = "peer_outdated"
-    /** A game to send as its saves alone that has neither save nor state. Sender only. */
-    const val NO_SAVE = "no_save"
 }
 
 /**

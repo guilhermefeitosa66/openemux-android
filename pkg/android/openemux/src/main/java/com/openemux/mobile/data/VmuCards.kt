@@ -176,7 +176,11 @@ class VmuCards(private val paths: Paths) {
         val seedName = session.seed?.name
         // A card another game is linked to is that game's, even when it changed during this session (one received
         // over Share nearby, one copied in by hand): taking it would put the other game's saves in this one's history.
-        val others = synchronized(LOCK) { load().filterKeys { it != session.stem }.values.map { it.first }.filter { it.isNotEmpty() }.toSet() }
+        // Another disc of the same game is not another game: every disc shares the product id, so the card is both's.
+        val game = sameGame(session.stem)
+        val others = synchronized(LOCK) {
+            load().filterKeys { it != session.stem && sameGame(it) != game }.values.map { it.first }.filter { it.isNotEmpty() }.toSet()
+        }
         val changed = after.filter { (name, seen) -> name != seedName && name !in others && session.before[name] != seen }
             .entries.sortedWith(compareByDescending<Map.Entry<String, Pair<Long, Long>>> { it.value.second }.thenByDescending { it.key })
             .map { it.key }
@@ -207,6 +211,11 @@ class VmuCards(private val paths: Paths) {
         const val VERSION = 1
         private const val TAG = "OpenEmuxVmu"
         private val LOCK = Any()
+
+        private val DISC_TAG = Regex("""\s*[(\[](?:disc|disk|cd)\s*\d+(?:\s*of\s*\d+)?[)\]]""", RegexOption.IGNORE_CASE)
+
+        /** A stem without its disc tag: `Shenmue (Disc 2)` and `Shenmue (Disc 1)` are one game. */
+        fun sameGame(stem: String): String = stem.replace(DISC_TAG, "").trim().lowercase()
 
         /** `{name: (size, mtime)}` of the A1 cards in [dir]. */
         fun cardsIn(dir: File): Map<String, Pair<Long, Long>> =

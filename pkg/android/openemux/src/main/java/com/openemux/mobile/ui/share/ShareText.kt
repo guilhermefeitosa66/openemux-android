@@ -132,7 +132,6 @@ fun skipText(reason: String): String = stringResource(
         SkipNote.MISSING_GAME -> R.string.share_reason_missing_game
         SkipNote.GAME_RUNNING -> R.string.share_reason_game_running
         SkipNote.PEER_OUTDATED -> R.string.share_reason_peer_outdated
-        SkipNote.NO_SAVE -> R.string.share_reason_no_save
         SkipNote.GENERIC -> R.string.share_reason_generic
     },
 )
@@ -146,8 +145,7 @@ fun sentSkipText(reason: String?, peer: String): String = when (ShareFormat.reas
     SkipNote.RECEIVER_NEWER -> stringResource(R.string.share_reason_sent_receiver_newer, peer)
     SkipNote.MISSING_GAME -> stringResource(R.string.share_reason_sent_missing_game, peer)
     SkipNote.PEER_OUTDATED -> stringResource(R.string.share_reason_sent_peer_outdated, peer)
-    SkipNote.UNIT_INCOMPLETE, SkipNote.TOO_MANY_ITEMS, SkipNote.NO_SPACE, SkipNote.PATCH_GAME, SkipNote.IDENTICAL, SkipNote.GAME_RUNNING,
-    SkipNote.NO_SAVE -> skipText(reason!!)
+    SkipNote.UNIT_INCOMPLETE, SkipNote.TOO_MANY_ITEMS, SkipNote.NO_SPACE, SkipNote.PATCH_GAME, SkipNote.IDENTICAL, SkipNote.GAME_RUNNING -> skipText(reason!!)
     SkipNote.USER_UNCHECKED, SkipNote.GENERIC -> stringResource(R.string.share_reason_sent_not_accepted, peer)
 }
 

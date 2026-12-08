@@ -434,7 +434,11 @@ class IncomingTransfer(
                 }
                 // A file the game's set does not count as its own is in no copy: replacing it would lose it.
                 replaced.forEach { d ->
-                    if (copy == null || d.replaces!!.name !in copy.files) throw HistoryFailed("${d.replaces!!.name} is not in the save history of ${game.finalStem}")
+                    // The copy must hold the file as it is now, not an older one under the same name.
+                    val here = SaveSync.hashOrNull(d.replaces!!)
+                    if (copy == null || here == null || copy.files[d.replaces.name] != here) {
+                        throw HistoryFailed("${d.replaces.name} is not in the save history of ${game.finalStem}")
+                    }
                 }
             }
             for (d in saves.filter { it.historyOnly }) {

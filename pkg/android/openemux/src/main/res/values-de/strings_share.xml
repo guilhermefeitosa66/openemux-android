@@ -298,7 +298,6 @@
     <string name="share_reason_missing_game">Du hast dieses Spiel nicht</string>
     <string name="share_reason_game_running">Das Spiel lief gerade</string>
     <string name="share_reason_peer_outdated">Braucht ein neueres OpenEmux auf dem anderen Gerät</string>
-    <string name="share_reason_no_save">Keine Spielstände zum Senden</string>
     <string name="share_reason_sent_receiver_newer">Der Spielstand auf %1$s ist neuer</string>
     <string name="share_reason_sent_missing_game">%1$s hat dieses Spiel nicht</string>
     <string name="share_reason_sent_peer_outdated">Aktualisiere OpenEmux auf %1$s, um Spielstände zu senden</string>
