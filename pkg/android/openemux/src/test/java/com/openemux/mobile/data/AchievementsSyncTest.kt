@@ -197,4 +197,84 @@ class AchievementsSyncTest {
         assertTrue(AchievementsState(username = "u", token = "t", webApiKey = "k").libraryEnabled)
         assertTrue(AchievementsSync.libraryEnabled(AchievementsState(username = "u", token = "t", webApiKey = "k")))
     }
+
+    private fun extras(): FakeHttp = http()
+        .on("API_GetGameHashes.php", FakeHttp.ok("""{"Results":[{"MD5":"aa","Name":"G (USA).gba","PatchUrl":null}]}"""))
+        .on("API_GetGameProgression.php", FakeHttp.ok("""{"MedianTimeToBeat":3600,"MedianTimeToMaster":36000}"""))
+
+    @Test
+    fun `a game's versions and times are fetched, and their failure reported`() = runBlocking {
+        val cache = AchievementsCache(File(dir, "x.json"))
+        assertNull(AchievementsSync.refreshVersions(cache, client(extras()), 42, now = { 5L }))
+        assertEquals(RaCachedVersions(5, listOf(RaGameVersion("aa", "G (USA).gba", emptyList(), null))), cache.versions(42))
+        assertNull(AchievementsSync.refreshTimes(cache, client(extras()), 42, now = { 6L }))
+        assertEquals(RaCachedTimes(6, RaGameTimes(3600, null, 36000)), cache.times(42))
+        assertTrue(File(dir, "x.json").isFile)
+        val broken = client(FakeHttp().on("API_", HttpReply(500, null)))
+        assertEquals(500, AchievementsSync.refreshVersions(cache, broken, 42)?.status)
+        assertEquals(500, AchievementsSync.refreshTimes(cache, broken, 42)?.status)
+        // A failure keeps the copy; an answer for an account that left is dropped.
+        assertEquals(5L, cache.versions(42)?.fetchedAt)
+        assertNull(AchievementsSync.refreshVersions(cache, client(extras()), 7, current = { false }))
+        assertNull(AchievementsSync.refreshTimes(cache, client(extras()), 7, current = { false }))
+        assertNull(cache.versions(7))
+        assertNull(cache.times(7))
+    }
+
+    @Test
+    fun `the library fetches versions and times only with a key, and again once a week`() = runBlocking {
+        val game = rom(Console.GBA, "game.gba", gba)
+        val other = rom(Console.GBA, "G (Europe).gba", byteArrayOf(7, 7))
+        var state = AchievementsState(username = "player", token = "t")
+        var clock = 1000L
+        val http = extras().on("API_GetGameList.php", FakeHttp.ok("""[{"ID":42,"Title":"G","NumAchievements":10,"Hashes":["$gbaHash"]}]"""))
+        val library = AchievementsLibrary(AchievementsCache(File(dir, "w.json")), { state }, http) { clock }
+        assertNull(library.refreshVersions(42))
+        assertNull(library.refreshTimes(game.file.path))
+        assertNull(library.unsupported(other.file.path, other.title))
+        assertTrue(http.asked.isEmpty())
+
+        state = state.copy(webApiKey = "KEY")
+        assertNull(library.refresh(listOf(game, other)))
+        assertEquals(RaUnsupported(42, "G"), library.unsupported(other.file.path, other.title))
+        assertNull(library.unsupported(game.file.path, game.title))
+        // No set for a game the lists do not know.
+        assertNull(library.refreshTimes("/elsewhere.gba"))
+
+        http.asked.clear()
+        assertNull(library.refreshVersions(42))
+        assertNull(library.refreshTimes(game.file.path))
+        assertEquals(2, http.asked.size)
+        assertNull(library.refreshVersions(42))
+        assertNull(library.refreshTimes(game.file.path))
+        assertEquals(2, http.asked.size)
+        clock += AchievementsSync.EXTRA_TTL_MS
+        assertNull(library.refreshVersions(42))
+        assertNull(library.refreshTimes(game.file.path))
+        assertEquals(4, http.asked.size)
+        assertNull(library.refreshVersions(42, force = true))
+        assertNull(library.refreshTimes(game.file.path, force = true))
+        assertEquals(6, http.asked.size)
+        // A copy from the future (a clock set back) is fetched again.
+        clock = 0L
+        assertNull(library.refreshVersions(42))
+        assertEquals(7, http.asked.size)
+
+        // Signed out: the public data stays.
+        library.signedOut()
+        assertNotNull(library.cache.versions(42))
+        assertNotNull(library.cache.times(42))
+    }
+
+    @Test
+    fun `a refused key on the new calls is reported too`() = runBlocking {
+        val game = rom(Console.GBA, "game.gba", gba)
+        val state = AchievementsState(username = "player", token = "t", webApiKey = "KEY")
+        val cache = AchievementsCache(File(dir, "k.json"))
+        AchievementsLibrary(cache, { state }, http()) { 1000L }.refresh(listOf(game))
+        val library = AchievementsLibrary(cache, { state }, FakeHttp().on("API_", HttpReply(401, null))) { 1000L }
+        assertEquals(401, library.refreshVersions(42)?.status)
+        assertTrue(library.keyRefused.value)
+        assertEquals(401, library.refreshTimes(game.file.path)?.status)
+    }
 }

@@ -28,6 +28,9 @@ object AchievementsSync {
     /** How long a game's list is trusted when its page opens. */
     const val DETAIL_TTL_MS = 15L * 60 * 1000
 
+    /** How long a game's supported versions and median times are trusted (issue 1178): they change rarely. */
+    const val EXTRA_TTL_MS = 7L * 24 * 3600 * 1000
+
     /** True when the library may show achievements: signed in, with a key. */
     fun libraryEnabled(state: AchievementsState): Boolean = state.libraryEnabled
 
@@ -111,6 +114,46 @@ object AchievementsSync {
         }
         if (!current()) return null
         cache.setDetails(gameId, detail, now())
+        cache.save()
+        return null
+    }
+
+    /** Fetches the versions RetroAchievements supports for a game into the cache (issue 1178); null when it went through. */
+    suspend fun refreshVersions(
+        cache: AchievementsCache,
+        client: RaWebApi,
+        gameId: Int,
+        now: () -> Long = System::currentTimeMillis,
+        current: () -> Boolean = { true },
+    ): RaWebError? {
+        val list = try {
+            client.gameHashes(gameId)
+        } catch (e: RaWebError) {
+            Log.i(TAG, "supported versions of a game not refreshed: ${e.message}")
+            return e
+        }
+        if (!current()) return null
+        cache.setVersions(gameId, list, now())
+        cache.save()
+        return null
+    }
+
+    /** Fetches a game's median times into the cache (issue 1178); null when it went through. */
+    suspend fun refreshTimes(
+        cache: AchievementsCache,
+        client: RaWebApi,
+        gameId: Int,
+        now: () -> Long = System::currentTimeMillis,
+        current: () -> Boolean = { true },
+    ): RaWebError? {
+        val times = try {
+            client.gameTimes(gameId)
+        } catch (e: RaWebError) {
+            Log.i(TAG, "times of a game not refreshed: ${e.message}")
+            return e
+        }
+        if (!current()) return null
+        cache.setTimes(gameId, times, now())
         cache.save()
         return null
     }
@@ -202,6 +245,36 @@ class AchievementsLibrary(
         if (!force && cached != null && now() - cached.fetchedAt in 0 until AchievementsSync.DETAIL_TTL_MS) return@withContext null
         mutex.withLock {
             noted(AchievementsSync.refreshGame(cache, clientFor(s), id, now) { account(state()) == account(s) && state().libraryEnabled })
+        }
+    }
+
+    /** The game the ROM at [path] looks like when its file is not one RetroAchievements supports; null when off. */
+    fun unsupported(path: String, romTitle: String): RaUnsupported? =
+        if (state().libraryEnabled) cache.unsupportedFor(path, romTitle) else null
+
+    private fun fresh(fetchedAt: Long?, force: Boolean): Boolean =
+        !force && fetchedAt != null && now() - fetchedAt in 0 until AchievementsSync.EXTRA_TTL_MS
+
+    /**
+     * Fetches the supported versions of [gameId] (issue 1178) when the copy is missing, older than
+     * [AchievementsSync.EXTRA_TTL_MS] or [force]d. Null when it went through, there was nothing to do or the feature is off.
+     */
+    suspend fun refreshVersions(gameId: Int, force: Boolean = false): RaWebError? = withContext(Dispatchers.IO) {
+        val s = state()
+        if (!s.libraryEnabled || fresh(cache.versions(gameId)?.fetchedAt, force)) return@withContext null
+        mutex.withLock {
+            noted(AchievementsSync.refreshVersions(cache, clientFor(s), gameId, now) { account(state()) == account(s) && state().libraryEnabled })
+        }
+    }
+
+    /** Fetches the median times of the game at [path] (issue 1178), on the same terms as [refreshVersions]. */
+    suspend fun refreshTimes(path: String, force: Boolean = false): RaWebError? = withContext(Dispatchers.IO) {
+        val s = state()
+        if (!s.libraryEnabled) return@withContext null
+        val id = cache.gameIdFor(path) ?: return@withContext null
+        if (fresh(cache.times(id)?.fetchedAt, force)) return@withContext null
+        mutex.withLock {
+            noted(AchievementsSync.refreshTimes(cache, clientFor(s), id, now) { account(state()) == account(s) && state().libraryEnabled })
         }
     }
 
