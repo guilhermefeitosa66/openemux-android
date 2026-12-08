@@ -18,7 +18,9 @@ enum class SaveCopyReason(val id: String) {
     BEFORE_IMPORT("before-import"),
     BEFORE_RECEIVE("before-receive"),
     BEFORE_BACKUP("before-backup"),
-    BEFORE_PREVIOUS("before-previous");
+    BEFORE_PREVIOUS("before-previous"),
+    /** A save received over Share nearby that the player did not take: kept here only (issue 1260). */
+    RECEIVED_UNUSED("received-unused");
 
     companion object {
         fun of(id: String?): SaveCopyReason? = entries.firstOrNull { it.id == id }
@@ -27,7 +29,8 @@ enum class SaveCopyReason(val id: String) {
 
 /**
  * One kept copy of a game's battery save: its files ([files], name to SHA-256), when and why it was kept, and how
- * long the session that wrote it was ([sessionSeconds], after a session only).
+ * long the session that wrote it was ([sessionSeconds], after a session only). [label] names the device a copy kept
+ * around a Share nearby receive came from (issue 1260).
  */
 data class SaveCopy(
     val dir: File,
@@ -36,6 +39,7 @@ data class SaveCopy(
     val sessionSeconds: Long?,
     val files: Map<String, String>,
     val size: Long,
+    val label: String? = null,
 )
 
 /**
@@ -55,7 +59,7 @@ class SaveHistory(
     fun dir(console: Console, stem: String) = File(paths.internal, "$FOLDER/${console.id}/$stem")
 
     /** The battery save files of the game whose save stem is [stem], as [GameFiles.saves] finds them. */
-    fun saves(console: Console, stem: String): List<File> = batterySaves(paths.saves(console), stem, console)
+    fun saves(console: Console, stem: String): List<File> = gameSaves(paths, console, stem)
 
     /** The kept copies, newest first. */
     fun copies(console: Console, stem: String): List<SaveCopy> =
@@ -66,26 +70,47 @@ class SaveHistory(
      * Keeps a copy of the game's save, unless there is none or the newest copy already holds it. Returns the copy
      * kept, null when none was.
      */
-    fun snapshot(console: Console, stem: String, reason: SaveCopyReason, sessionSeconds: Long? = null): SaveCopy? =
-        synchronized(LOCK) { keep(console, stem, reason, sessionSeconds, null) }
+    fun snapshot(console: Console, stem: String, reason: SaveCopyReason, sessionSeconds: Long? = null, label: String? = null): SaveCopy? =
+        synchronized(LOCK) { keep(console, stem, reason, sessionSeconds, null, label) }
+
+    /**
+     * A copy of the game's save with [replace] (file name to the file holding it) in place of, or beside, the files
+     * there: a received save the player did not take (issue 1260). Kept even when the newest copy holds the same.
+     */
+    fun keepWith(console: Console, stem: String, reason: SaveCopyReason, replace: Map<String, File>, label: String? = null): SaveCopy? =
+        synchronized(LOCK) { keep(console, stem, reason, null, null, label, replace, force = true) }
+
+    /** The newest copy, or null. */
+    fun newest(console: Console, stem: String): SaveCopy? = copies(console, stem).firstOrNull()
 
     /** [snapshot], never pruning [protect]: the copy a restore is about to read. */
-    private fun keep(console: Console, stem: String, reason: SaveCopyReason, sessionSeconds: Long?, protect: File?): SaveCopy? {
-        val files = saves(console, stem)
+    private fun keep(
+        console: Console,
+        stem: String,
+        reason: SaveCopyReason,
+        sessionSeconds: Long?,
+        protect: File?,
+        label: String? = null,
+        replace: Map<String, File> = emptyMap(),
+        force: Boolean = false,
+    ): SaveCopy? {
+        val sources = saves(console, stem).associateBy { it.name } + replace
+        val files = sources.entries.sortedBy { it.key }
         if (files.isEmpty()) return null
-        val hashes = files.associate { it.name to sha256(it) }
-        if (copies(console, stem).firstOrNull()?.files == hashes) return null
+        val hashes = files.associate { (name, file) -> name to sha256(file) }
+        if (!force && copies(console, stem).firstOrNull()?.files == hashes) return null
         val home = dir(console, stem).apply { mkdirs() }
         val time = now()
         val name = uniqueName(home, STAMP.get()!!.format(Date(time)))
         val part = File(home, ".$name.part").apply { deleteRecursively(); mkdirs() }
         try {
-            files.forEach { it.copyTo(File(part, it.name), overwrite = true) }
+            files.forEach { (name, file) -> file.copyTo(File(part, name), overwrite = true) }
             File(part, ENTRY).writeText(
                 JSONObject().apply {
                     put("time", time)
                     put("reason", reason.id)
                     sessionSeconds?.let { put("session", it) }
+                    label?.let { put("label", it) }
                     put("files", JSONArray().apply { hashes.forEach { (n, h) -> put(JSONObject().put("name", n).put("sha256", h)) } })
                 }.toString()
             )
@@ -161,6 +186,7 @@ class SaveHistory(
             dir, json.getLong("time"), SaveCopyReason.of(json.optString("reason")) ?: SaveCopyReason.AFTER_PLAY,
             if (json.has("session")) json.getLong("session") else null, files,
             files.keys.sumOf { File(dir, it).length() },
+            (json.opt("label") as? String)?.takeIf { it.isNotBlank() },
         )
     }.getOrNull()
 
@@ -200,6 +226,16 @@ class SaveHistory(
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
     }
+}
+
+/**
+ * Every save file of the game whose save stem is [stem]: its battery saves, and for a Dreamcast game its own memory
+ * card ([VmuCards], issue 1260). What save history, Game files and Share nearby treat as the game's save.
+ */
+fun gameSaves(paths: Paths, console: Console, stem: String): List<File> {
+    val saves = batterySaves(paths.saves(console), stem, console)
+    if (console != Console.DC) return saves
+    return (saves + VmuCards(paths).cards(stem)).distinctBy { it.name }.sortedBy { it.name }
 }
 
 /** The battery saves in [dir] of the game whose save stem is [stem]: `<stem>.<suffix>` only, so "Foo.Bros.srm" stays another game's. */

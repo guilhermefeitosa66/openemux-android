@@ -52,7 +52,16 @@ object ConsoleOptions {
     /** The options [console]'s settings show. */
     fun of(console: Console): List<ConsoleOption> = ALL.filter { it.console == console }
 
+    /**
+     * Options a feature needs, not a preference: written for every launch of the console on that core, whatever its
+     * settings say. One Dreamcast memory card per game (issue 1260, [VmuCards]).
+     */
+    val FIXED: Map<Pair<Console, String>, Map<String, String>> = mapOf(
+        (Console.DC to Dreamcast.CORE) to mapOf(Dreamcast.OPTION to Dreamcast.VALUE),
+    )
+
     /** The core options file's lines for a game of [console] played with [core], from the console's saved [values]. */
     fun lines(console: Console, core: String, values: Map<String, String>): String =
-        of(console).filter { it.core == core }.joinToString("") { "${it.key} = \"${it.valid(values[it.key])}\"\n" }
+        of(console).filter { it.core == core }.joinToString("") { "${it.key} = \"${it.valid(values[it.key])}\"\n" } +
+            FIXED[console to core].orEmpty().entries.joinToString("") { (key, value) -> "$key = \"$value\"\n" }
 }

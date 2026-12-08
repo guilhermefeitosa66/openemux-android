@@ -73,7 +73,7 @@ class GameFiles(
     }
 
     /** The game's battery saves, by name: `<stem>.<suffix>` only, so "Foo.Bros.srm" stays another game's. */
-    fun saves(rom: Rom): List<File> = batterySaves(paths.saves(rom.console), rom.baseName, rom.console)
+    fun saves(rom: Rom): List<File> = gameSaves(paths, rom.console, rom.baseName)
 
     /** The game's save history (issue 1175): a copy is kept before an import or a restore replaces the save. */
     private val history = SaveHistory(paths)

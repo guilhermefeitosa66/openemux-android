@@ -19,6 +19,33 @@ class Manifest(val games: List<Game>, val totalSize: Long, val fileCount: Long, 
 class Game(val id: String, val console: String, val title: String, val items: List<Item>, val metadata: JSONObject?, val json: JSONObject) {
     /** A controller skin, not a game ([SkinShare]): an entry with a skin item and no ROM. */
     val isSkin: Boolean get() = items.any { it.kind == Item.SKIN } && items.none { it.kind == Item.ROM }
+
+    /**
+     * A game sent as its saves alone (issue 1222): no ROM item, and a usable `match` naming the sender's main ROM
+     * file, which the receiver finds in its own library. Null for any other game: a `match` beside a ROM item, or
+     * without all three fields, is ignored.
+     */
+    val match: RomMatch? get() = if (items.any { it.kind == Item.ROM }) null else RomMatch.parse(json.opt("match"))
+}
+
+/** The sender's main ROM file of a saves-only game: what the receiver looks for, by content and then by name. */
+data class RomMatch(val name: String, val size: Long, val sha256: String) {
+    fun toJson(): JSONObject = JSONObject().put("name", name).put("size", size).put("sha256", sha256)
+
+    companion object {
+        fun parse(raw: Any?): RomMatch? {
+            val json = raw as? JSONObject ?: return null
+            val name = json.opt("name") as? String ?: return null
+            val size = when (val value = json.opt("size")) {
+                is Int -> value.toLong()
+                is Long -> value
+                else -> null
+            }?.takeIf { it >= 0 } ?: return null
+            val sha = json.opt("sha256") as? String ?: return null
+            if (!Units.isReceivableName(name) || !SaveSync.isSha(sha)) return null
+            return RomMatch(name, size, sha)
+        }
+    }
 }
 
 class Item(
@@ -38,6 +65,9 @@ class Item(
 
     /** The ROM a game is launched from: a single-file ROM, or a unit's cue, m3u or main file. */
     val isMainRom: Boolean get() = isMainRom(kind, json)
+
+    /** A battery save's `base_sha256`: the version the two devices last agreed on (issue 1222); null when unusable. */
+    val baseSha256: String? get() = (json.opt("base_sha256") as? String)?.takeIf { kind == BATTERY_SAVE && SaveSync.isSha(it) }
 
     companion object {
         const val ROM = "rom"

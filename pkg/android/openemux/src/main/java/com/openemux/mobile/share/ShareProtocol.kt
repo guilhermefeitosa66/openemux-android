@@ -1,5 +1,6 @@
 package com.openemux.mobile.share
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -48,6 +49,28 @@ object ShareProtocol {
 
     val PLATFORMS = listOf("desktop", "phone", "tablet")
     const val DEFAULT_PLATFORM = "desktop"
+
+    /**
+     * What a device understands beyond the base protocol, listed in its `/info` (added to v1 without a version
+     * bump, issue 1222): a game sent as its saves alone ([FEATURE_SAVES_ONLY]), and battery saves compared by
+     * content, never by date ([FEATURE_SAVE_SYNC]). A sender offers no battery save to a receiver without the
+     * latter, and no saves-only game to one without both.
+     */
+    const val FEATURE_SAVES_ONLY = "saves_only"
+    const val FEATURE_SAVE_SYNC = "save_sync"
+    val FEATURES = listOf(FEATURE_SAVES_ONLY, FEATURE_SAVE_SYNC)
+}
+
+/**
+ * What a `save_sync` receiver did with a battery save (issue 1222), told to the sender in the answer's `outcome`:
+ * placed (there was none), replaced (the one there is in its save history), kept its own, or the same bytes.
+ */
+object Outcome {
+    const val PLACED = "placed"
+    const val REPLACED = "replaced"
+    const val KEPT_LOCAL = "kept_local"
+    const val IDENTICAL = "identical"
+    val ALL = setOf(PLACED, REPLACED, KEPT_LOCAL, IDENTICAL)
 }
 
 /** Shared by every class of the package, so `logcat -s OpenEmuxShare` shows the whole feature. */
@@ -78,6 +101,8 @@ object ErrorCode {
     const val SOURCE_CHANGED = "source_changed"
     /** An accepted transfer went quiet for longer than [ShareProtocol.IDLE_TIMEOUT_MS]. */
     const val IDLE_TIMEOUT = "idle_timeout"
+    /** A save could not be copied into save history, so nothing of the offer was placed (issue 1222). */
+    const val HISTORY_FAILED = "history_failed"
 
     /** The HTTP status each wire error is answered with. */
     val HTTP_STATUS = mapOf(
@@ -110,6 +135,18 @@ object SkipReason {
     const val TOO_MANY_ITEMS = "too_many_items"
     /** A patch entry (issue 1175): it would need its base ROM along, which the protocol has no item for yet. Sender only. */
     const val PATCH_GAME = "patch_game"
+    /** The same bytes as the save or state here (issue 1222). */
+    const val IDENTICAL = "identical"
+    /** Played here since the two devices last agreed on it: the save here stays (issue 1222). */
+    const val RECEIVER_NEWER = "receiver_newer"
+    /** A saves-only game this library has no copy of (issue 1222). */
+    const val MISSING_GAME = "missing_game"
+    /** The game is being played here: its saves and states are left alone (issue 1222). */
+    const val GAME_RUNNING = "game_running"
+    /** The receiver would replace saves by date (no `save_sync`): none is offered to it. Sender only. */
+    const val PEER_OUTDATED = "peer_outdated"
+    /** A game to send as its saves alone that has neither save nor state. Sender only. */
+    const val NO_SAVE = "no_save"
 }
 
 /**
@@ -270,7 +307,14 @@ internal fun parseJsonObject(bytes: ByteArray): JSONObject? {
 }
 
 /** A `GET /info` answer, normalised; `bad_request` when unusable. */
-data class PeerInfo(val id: String, val name: String, val platform: String, val versions: VersionRange) {
+data class PeerInfo(
+    val id: String,
+    val name: String,
+    val platform: String,
+    val versions: VersionRange,
+    /** The [ShareProtocol.FEATURES] it announced; a missing or unreadable list is none, unknown names are dropped. */
+    val features: Set<String> = emptySet(),
+) {
     val compatible: Boolean get() = versions.compatible
 
     companion object {
@@ -281,7 +325,13 @@ data class PeerInfo(val id: String, val name: String, val platform: String, val 
             return PeerInfo(
                 id, displayName(payload.opt("name"), id), sanitizePlatform(payload.opt("pf")),
                 VersionRange.parse(payload.opt("v"), payload.opt("vmin")),
+                features(payload.opt("features")),
             )
+        }
+
+        private fun features(raw: Any?): Set<String> {
+            val list = raw as? JSONArray ?: return emptySet()
+            return (0 until list.length()).mapNotNull { list.opt(it) as? String }.filter { it in ShareProtocol.FEATURES }.toSet()
         }
     }
 }
