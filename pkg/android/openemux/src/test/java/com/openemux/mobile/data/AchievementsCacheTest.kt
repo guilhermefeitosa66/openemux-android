@@ -213,6 +213,9 @@ class AchievementsCacheTest {
         assertEquals(RaCachedTimes(7, RaGameTimes(60, null, null)), cache.times(3))
         assertNull(cache.times(1))
 
+    }
+
+    @Test
     fun `a game's highest award is known by its rom and survives a reload`() {
         val cache = AchievementsCache(file)
         cache.rememberHash("/r/a.nes", 7, 10, 1, "abc")

@@ -276,6 +276,7 @@ class AchievementsSyncTest {
         assertEquals(401, library.refreshVersions(42)?.status)
         assertTrue(library.keyRefused.value)
         assertEquals(401, library.refreshTimes(game.file.path)?.status)
+    }
 
     @Test
     fun `a refresh that went through hands its roms on, and the award reads only while enabled`() = runBlocking {
