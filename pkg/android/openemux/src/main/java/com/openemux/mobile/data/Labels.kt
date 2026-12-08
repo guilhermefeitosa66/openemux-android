@@ -149,6 +149,8 @@ class Labels(
      * [target] meanwhile (art the user chose while the sync ran) is kept, never written over.
      */
     private suspend fun fetch(rom: Rom, target: File, replace: Boolean): Result {
+        // A patch file identifies no game in ScreenScraper (issue 1175).
+        if (rom.isPatch) return Result.Skip
         val identity = runCatching { RomIdentity.of(rom.file, rom.console.extensions) }.getOrElse { return Result.Skip }
         val game = when (val reply = ss.game(rom.console.screenScraperId, rom.file.name, identity)) {
             is SsReply.Ok -> reply.game

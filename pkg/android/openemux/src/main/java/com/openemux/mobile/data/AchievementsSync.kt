@@ -45,6 +45,8 @@ object AchievementsSync {
             coroutineContext.ensureActive()
             val consoleId = CheevosHash.RA_CONSOLE_IDS[rom.console.id] ?: continue
             if (!CheevosHash.isSupported(rom.console.id)) continue
+            // A patch file is not the game: the engine hashes the patched game in play (issue 1175).
+            if (rom.isPatch) continue
             val file = rom.file
             if (!file.isFile) continue
             consoles += consoleId

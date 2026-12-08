@@ -209,4 +209,38 @@
     <string name="app_error_body">OpenEmux ran into an error and stopped what it was doing. The error was saved to the app\'s log.</string>
     <string name="app_error_crashed_body">OpenEmux closed because of an error last time. The error was saved to the app\'s log.</string>
     <string name="app_error_back">Back to the library</string>
+
+    <!-- ROM patches and the save history (issue 1175) -->
+    <string name="patch_section">Patch</string>
+    <string name="patch_format">%1$s patch</string>
+    <string name="patch_base">Base ROM</string>
+    <string name="patch_base_missing">Base ROM missing</string>
+    <string name="patch_base_missing_body">This patch plays on top of a game in your library. Choose the ROM it was made for.</string>
+    <string name="patch_base_expects">Expects a ROM with CRC32 %1$s</string>
+    <string name="patch_base_change">Change base ROM</string>
+    <string name="patch_base_choose">Choose base ROM</string>
+    <string name="patch_base_choose_title">Choose the base ROM</string>
+    <string name="patch_base_none">No %1$s games in the library yet. Import the ROM this patch was made for.</string>
+    <string name="patch_unplayable_title">Can\'t play this patch</string>
+    <string name="patch_unplayable_body">%1$s loads the game straight from its file, so this patch can\'t be applied. Pick another core for this console.</string>
+    <string name="save_history">Save history</string>
+    <string name="save_history_last">Last copy: %1$s</string>
+    <string name="save_history_none">No copies yet</string>
+    <string name="save_history_empty">A copy is kept after each session that changes the save.</string>
+    <string name="save_history_hint">The last 10 copies of this game\'s save. Tap one to restore it.</string>
+    <string name="save_history_after_play">After playing %1$s</string>
+    <string name="save_history_after_play_plain">After playing</string>
+    <string name="save_history_before_play">Before playing</string>
+    <string name="save_history_before_restore">Before restoring a copy</string>
+    <string name="save_history_before_import">Before importing a save</string>
+    <string name="save_history_before_receive">Before receiving a save</string>
+    <string name="save_history_before_backup">Before restoring a backup</string>
+    <string name="save_history_before_previous">Before restoring the previous save</string>
+    <string name="save_history_under_minute">under a minute</string>
+    <string name="save_history_minutes">%1$d min</string>
+    <string name="save_history_hours">%1$d h %2$d min</string>
+    <string name="save_history_restore_title">Restore this save?</string>
+    <string name="save_history_restore_text">The current save is kept in the history first.</string>
+    <string name="save_history_restore">Restore</string>
+    <string name="save_history_restored">Save restored</string>
 </resources>

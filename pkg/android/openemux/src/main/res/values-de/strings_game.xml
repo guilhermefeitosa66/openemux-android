@@ -208,4 +208,38 @@
     <string name="app_error_body">OpenEmux ist auf einen Fehler gestoßen und hat den Vorgang abgebrochen. Der Fehler wurde im Protokoll der App gespeichert.</string>
     <string name="app_error_crashed_body">OpenEmux wurde beim letzten Mal wegen eines Fehlers beendet. Der Fehler wurde im Protokoll der App gespeichert.</string>
     <string name="app_error_back">Zurück zur Bibliothek</string>
+
+    <!-- ROM patches and the save history (issue 1175) -->
+    <string name="patch_section">Patch</string>
+    <string name="patch_format">%1$s-Patch</string>
+    <string name="patch_base">Basis-ROM</string>
+    <string name="patch_base_missing">Basis-ROM fehlt</string>
+    <string name="patch_base_missing_body">Dieser Patch läuft auf einem Spiel aus deiner Bibliothek. Wähle die ROM, für die er gemacht wurde.</string>
+    <string name="patch_base_expects">Erwartet eine ROM mit CRC32 %1$s</string>
+    <string name="patch_base_change">Basis-ROM ändern</string>
+    <string name="patch_base_choose">Basis-ROM wählen</string>
+    <string name="patch_base_choose_title">Basis-ROM wählen</string>
+    <string name="patch_base_none">Noch keine %1$s-Spiele in der Bibliothek. Importiere die ROM, für die dieser Patch gemacht wurde.</string>
+    <string name="patch_unplayable_title">Dieser Patch kann nicht gespielt werden</string>
+    <string name="patch_unplayable_body">%1$s lädt das Spiel direkt aus seiner Datei, daher kann dieser Patch nicht angewendet werden. Wähle einen anderen Core für diese Konsole.</string>
+    <string name="save_history">Spielstand-Verlauf</string>
+    <string name="save_history_last">Letzte Kopie: %1$s</string>
+    <string name="save_history_none">Noch keine Kopien</string>
+    <string name="save_history_empty">Nach jeder Sitzung, die den Spielstand ändert, wird eine Kopie behalten.</string>
+    <string name="save_history_hint">Die letzten 10 Kopien des Spielstands dieses Spiels. Tippe auf eine, um sie wiederherzustellen.</string>
+    <string name="save_history_after_play">Nach %1$s Spielzeit</string>
+    <string name="save_history_after_play_plain">Nach dem Spielen</string>
+    <string name="save_history_before_play">Vor dem Spielen</string>
+    <string name="save_history_before_restore">Vor dem Wiederherstellen einer Kopie</string>
+    <string name="save_history_before_import">Vor dem Importieren eines Spielstands</string>
+    <string name="save_history_before_receive">Vor dem Empfangen eines Spielstands</string>
+    <string name="save_history_before_backup">Vor dem Wiederherstellen eines Backups</string>
+    <string name="save_history_before_previous">Vor dem Wiederherstellen des vorherigen Spielstands</string>
+    <string name="save_history_under_minute">unter einer Minute</string>
+    <string name="save_history_minutes">%1$d Min.</string>
+    <string name="save_history_hours">%1$d Std. %2$d Min.</string>
+    <string name="save_history_restore_title">Diesen Spielstand wiederherstellen?</string>
+    <string name="save_history_restore_text">Der aktuelle Spielstand wird zuerst im Verlauf behalten.</string>
+    <string name="save_history_restore">Wiederherstellen</string>
+    <string name="save_history_restored">Spielstand wiederhergestellt</string>
 </resources>

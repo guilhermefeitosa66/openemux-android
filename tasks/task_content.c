@@ -2019,6 +2019,34 @@ static void content_load_init_wrap(
    }
 #endif
 
+#ifdef HAVE_PATCH
+   if (args->patch_path && *args->patch_path)
+   {
+      const char *ext = path_get_extension(args->patch_path);
+      const char *opt = NULL;
+
+      if (string_is_equal_noncase(ext, "ips"))
+         opt = "--ips";
+      else if (string_is_equal_noncase(ext, "bps"))
+         opt = "--bps";
+      else if (string_is_equal_noncase(ext, "ups"))
+         opt = "--ups";
+#ifdef HAVE_XDELTA
+      else if (string_is_equal_noncase(ext, "xdelta"))
+         opt = "--xdelta";
+#endif
+
+      if (opt)
+      {
+         argv[(*argc)++] = strdup(opt);
+         argv[(*argc)++] = strdup(args->patch_path);
+      }
+   }
+
+   if (args->flags & RARCH_MAIN_WRAP_FLAG_NO_PATCH)
+      argv[(*argc)++] = strldup("--no-patch", sizeof("--no-patch"));
+#endif
+
    if (args->flags & RARCH_MAIN_WRAP_FLAG_VERBOSE)
       argv[(*argc)++] = strldup("-v", sizeof("-v"));
 }
@@ -2144,6 +2172,7 @@ static void content_load_job_fall_back(struct content_load_job *job)
    wrap_args->state_path    = NULL;
    wrap_args->config_path   = NULL;
    wrap_args->netplay_connect = NULL;
+   wrap_args->patch_path    = NULL;
    wrap_args->libretro_path = NULL;
    wrap_args->flags         = 0;
    wrap_args->argc          = 0;
@@ -2510,6 +2539,7 @@ static bool content_load(content_ctx_info_t *info,
    wrap_args->config_path    = NULL;
    wrap_args->libretro_path  = NULL;
    wrap_args->netplay_connect = NULL;
+   wrap_args->patch_path     = NULL;
    wrap_args->flags          = 0;
    wrap_args->argc           = 0;
 

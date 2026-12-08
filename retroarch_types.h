@@ -145,7 +145,10 @@ enum rarch_main_wrap_flags
 {
    RARCH_MAIN_WRAP_FLAG_VERBOSE    = (1 << 0),
    RARCH_MAIN_WRAP_FLAG_NO_CONTENT = (1 << 1),
-   RARCH_MAIN_WRAP_FLAG_TOUCHED    = (1 << 2)
+   RARCH_MAIN_WRAP_FLAG_TOUCHED    = (1 << 2),
+   /* Load the content as it is, never with a same-name patch beside
+    * it: --no-patch (the Android frontend's NO_PATCH extra). */
+   RARCH_MAIN_WRAP_FLAG_NO_PATCH   = (1 << 3)
 };
 
 enum content_state_flags
@@ -251,6 +254,10 @@ struct rarch_main_wrap
    /* A netplay host to join, as --connect takes it (the Android
     * frontend's NETPLAY_CONNECT extra); NULL: none. */
    const char *netplay_connect;
+   /* A patch file to soft-patch the content with, passed on as
+    * --ips/--bps/--ups/--xdelta after its extension (the Android
+    * frontend's PATCH extra); NULL: none. */
+   const char *patch_path;
    int argc;
    uint8_t flags;
 };

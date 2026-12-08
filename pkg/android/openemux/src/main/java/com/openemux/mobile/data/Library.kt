@@ -90,6 +90,8 @@ data class RomMeta(
     val statusAuto: Boolean = false,
     /** Whether the player cleared the status: an award no longer fills it in, only offers itself (issue 1177). */
     val statusCleared: Boolean = false,
+    /** A patch entry's base ROM as the player picked it (issue 1175): a library key; null pairs it on its own. */
+    val patchBase: String? = null,
 ) {
     /** The game's play status, or null for none. */
     val status: PlayStatus? get() = PlayStatus.parse(info[GameInfo.STATUS])
@@ -278,11 +280,12 @@ class Library(
             // A disc's track files belong to its .cue, as in the desktop scanner.
             val tracks = files.filter { it.extension.equals("cue", ignoreCase = true) }.flatMap(::cueTracksOf).toSet()
             files
-                .filter { it.extension.lowercase() in console.extensions && it.name !in tracks && isGame(console, it.name) }
+                .filter { takesFile(console, it.name) && it.name !in tracks && isGame(console, it.name) }
                 .map { Rom("${console.id}/${it.name}", console, it, romTitle(console, it.name)) }
         }
         _roms.value = titled(found)
         saveIndex(_roms.value)
+        refreshMissingBases()
         _revision.value++
         return true
     }
@@ -615,6 +618,8 @@ class Library(
         _meta.update { it.withoutRoms(gone) }
         writeMeta()
         cheats.forget(gone)
+        // A patch whose base ROM just went dims at once, not at the next scan (issue 1175).
+        refreshMissingBases()
         return gone.size
     }
 
@@ -624,13 +629,56 @@ class Library(
      */
     @Synchronized
     fun renamed(old: Rom, new: Rom) {
+        // The patches that play [old] go on playing it under its new name (issue 1175), however they found it.
+        val followers = if (old.isPatch) emptyList() else _roms.value.filter { it.isPatch && it.console == old.console && patchBase(it)?.key == old.key }
         // Both in memory before either write, so a write that throws leaves them consistent and the rename can be undone.
-        _meta.update { it.renamedRom(old.key, new.key) }
+        _meta.update { m ->
+            followers.fold(m.renamedRom(old.key, new.key)) { acc, patch ->
+                acc.copy(roms = acc.roms + (patch.key to (acc.roms[patch.key] ?: RomMeta()).copy(patchBase = new.key)))
+            }
+        }
         _roms.update { list -> titled(list.filterNot { it.key == old.key || it.key == new.key } + new) }
         _revision.value++
         saveIndex(_roms.value)
         writeMeta()
         cheats.renamed(old.key, new.key)
+        // A renamed patch keeps its dimming under its new key (issue 1175).
+        refreshMissingBases()
+    }
+
+    /** ROM checksums by path, with the length and time they were read at, for pairing BPS/UPS patches (issue 1175). */
+    private class Crc(val length: Long, val modified: Long, val crc: Long?)
+    private val crcs = HashMap<String, Crc>()
+
+    private fun crcOf(file: File): Long? {
+        val length = file.length()
+        val modified = file.lastModified()
+        synchronized(crcs) { crcs[file.path]?.takeIf { it.length == length && it.modified == modified }?.let { return it.crc } }
+        val crc = fileCrc32(file)
+        synchronized(crcs) { crcs[file.path] = Crc(length, modified, crc) }
+        return crc
+    }
+
+    /** The ROM patch entry [rom] plays (issue 1175), null when none is found; reads files, so off the main thread. */
+    fun patchBase(rom: Rom): Rom? {
+        if (!rom.isPatch) return null
+        return pairPatchBase(rom, _roms.value, romMeta(rom.key).patchBase, Patcher.source(rom.file), ::crcOf)
+    }
+
+    /** The ROM patch entry [rom] plays from now on, picked by the player. */
+    fun setPatchBase(rom: Rom, base: Rom) {
+        updateRom(rom.key) { it.copy(patchBase = base.key) }
+        _missingBases.update { it - rom.key }
+        _revision.value++
+    }
+
+    private val _missingBases = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The patch entries whose base ROM is not found (issue 1175), by key: the shelf dims them. */
+    val missingBases: StateFlow<Set<String>> = _missingBases.asStateFlow()
+
+    private fun refreshMissingBases() {
+        _missingBases.value = _roms.value.filter { it.isPatch && patchBase(it) == null }.mapTo(HashSet()) { it.key }
     }
 
     private fun loadIndex() {
@@ -688,6 +736,7 @@ class Library(
                         info = GameInfo.fromJson(r.optJSONObject("info")),
                         statusAuto = r.optBoolean("statusAuto"),
                         statusCleared = r.optBoolean("statusCleared"),
+                        patchBase = r.optString("patchBase").ifEmpty { null },
                     )
                 }
             }.orEmpty()
@@ -747,6 +796,7 @@ class Library(
                     if (r.info.isNotEmpty()) put("info", GameInfo.toJson(r.info))
                     if (r.statusAuto) put("statusAuto", true)
                     if (r.statusCleared) put("statusCleared", true)
+                    r.patchBase?.let { put("patchBase", it) }
                 })
             }
         })

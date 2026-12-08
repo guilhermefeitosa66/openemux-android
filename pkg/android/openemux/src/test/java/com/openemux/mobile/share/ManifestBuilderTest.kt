@@ -218,4 +218,13 @@ class ManifestBuilderTest {
         ManifestBuilder(lib, hashes = HashCache(store), onProgress = { d, t -> progress += d to t }).build(listOf(rom))
         assertEquals(listOf(3L to 3L), progress)
     }
+
+    @Test
+    fun `a patch entry stays home until its base ROM can travel with it (issue 1175)`() {
+        val hack = lib.rom(Console.SFC, "Hack.bps", "patch".toByteArray())
+        val game = lib.rom(Console.SFC, "Game.sfc", "rom".toByteArray())
+        val built = build(hack, game)
+        assertEquals(listOf(Excluded(hack.key, SkipReason.PATCH_GAME)), built.excluded)
+        assertEquals(1, built.json.getJSONArray("games").length())
+    }
 }

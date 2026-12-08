@@ -19,8 +19,8 @@ object RomIntake {
     /** How many dots a name may carry before its extension and still match: pathPattern does not backtrack. */
     const val PATH_DEPTH = 4
 
-    /** Every extension the import takes: each console's, plus .zip and a Dreamcast disc's `.raw` tracks. */
-    fun importableExtensions(): Set<String> = Console.entries.flatMap { it.extensions }.toSet() + "zip" + "raw"
+    /** Every extension the import takes: each console's, plus .zip, a Dreamcast disc's `.raw` tracks and patches (issue 1175). */
+    fun importableExtensions(): Set<String> = Console.entries.flatMap { it.extensions }.toSet() + "zip" + "raw" + PATCH_EXTENSIONS
 
     /** The extensions matched by name in the manifest, whatever MIME type the file manager sends. */
     fun pathFilterExtensions(): Set<String> = importableExtensions() - GENERIC

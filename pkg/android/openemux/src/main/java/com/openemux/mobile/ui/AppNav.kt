@@ -102,7 +102,12 @@ import com.openemux.mobile.ui.share.WhatToSendScreen
 import com.openemux.mobile.AppErrors
 import com.openemux.mobile.OpenEmuxApp
 import com.openemux.mobile.findActivity
+import com.openemux.mobile.data.PatchLaunch
 import com.openemux.mobile.data.Rom
+import com.openemux.mobile.data.SaveCopyReason
+import com.openemux.mobile.data.SaveHistory
+import com.openemux.mobile.data.isPatch
+import com.openemux.mobile.launch.PatchNotPlayable
 import com.openemux.mobile.data.Setup
 import com.retroarch.R
 import androidx.activity.compose.BackHandler
@@ -239,6 +244,14 @@ fun OpenEmuxRoot() {
         launchedAt = 0L
         // Back from a session: what it unlocked shows on the tile and the game's page (issue 1041).
         if (back != null && since > 0) app.refreshAchievementsAfter(back)
+        // Back from a session: the save it changed is kept in the game's history (issue 1175), once the engine's
+        // process has had a moment to finish writing it.
+        if (back != null && since > 0) scope.launch(Dispatchers.IO) {
+            delay(SAVE_SETTLE_MS)
+            runCatching {
+                SaveHistory(app.library.paths).snapshot(back.console, back.baseName, SaveCopyReason.AFTER_PLAY, (System.currentTimeMillis() - since) / 1000)
+            }.onSuccess { if (it != null) app.library.touch() }
+        }
         // Back from a game that ended on its own (issue 923): say so, with the engine's log, instead of the shelf alone.
         val last = lastLaunch
         if (back != null && since > 0 && last != null && stage == null) scope.launch {
@@ -270,8 +283,21 @@ fun OpenEmuxRoot() {
                 problem = LaunchProblem.MissingBios(rom, resume, slot, missing)
                 return@launch
             }
+            // A patch with no base ROM, or one its core can't take (issue 1175): say so instead of starting.
+            val patch = if (rom.isPatch) withContext(Dispatchers.IO) { app.launcher.patchPlan(rom) } else null
+            val stopped = patch?.let { patchProblem(rom, resume, slot, it, app.library.effectiveCore(rom).name) }
+            if (stopped != null) {
+                launching = null
+                launchedAt = 0L
+                problem = stopped
+                return@launch
+            }
             try {
                 app.launcher.launch(context.findActivity(), rom, resume, slot, netplay)
+            } catch (e: PatchNotPlayable) {
+                launching = null
+                launchedAt = 0L
+                problem = patchProblem(rom, resume, slot, e.plan, app.library.effectiveCore(rom).name) ?: LaunchProblem.Failed(rom, e)
             } catch (e: CancellationException) {
                 launching = null
                 launchedAt = 0L
@@ -452,6 +478,11 @@ fun OpenEmuxRoot() {
                         onPlayAnyway = { rom, resume, slot -> problem = null; start(rom, resume, slot, checkBios = false) },
                         onImportBios = { console -> problem = null; nav.navigate(Routes.bios(console.id)) },
                         onRetry = { rom, resume, slot -> problem = null; start(rom, resume, slot, checkBios = true) },
+                        onPickBase = { rom, base, resume, slot ->
+                            app.library.setPatchBase(rom, base)
+                            problem = null
+                            start(rom, resume, slot, checkBios = true)
+                        },
                     )
                 }
                 // An error nothing caught (hotfix 1.27.1): shown over the screen it happened on; closing it goes back to
@@ -663,7 +694,21 @@ sealed interface LaunchProblem {
     data class Ended(val rom: Rom, val resume: Boolean, val slot: Int?, val outcome: LaunchOutcome, val seconds: Int, val log: String) : LaunchProblem
     /** A game together is over (issue 1076): why, in the words of [netplayEndTitle] and [netplayEndBody]. */
     data class NetplayEnded(val reason: EndReason) : LaunchProblem
+    /** A patch whose base ROM is not found (issue 1175): the player picks it. */
+    data class PatchBaseMissing(val rom: Rom, val resume: Boolean, val slot: Int?) : LaunchProblem
+    /** A patch [core] loads from its file, which this patch can't be applied to (issue 1175). */
+    data class PatchUnplayable(val rom: Rom, val core: String) : LaunchProblem
 }
+
+/** What stops patch [rom] from starting with [plan], null when nothing does. */
+fun patchProblem(rom: Rom, resume: Boolean, slot: Int?, plan: PatchLaunch, core: String): LaunchProblem? = when (plan) {
+    PatchLaunch.MissingBase -> LaunchProblem.PatchBaseMissing(rom, resume, slot)
+    PatchLaunch.Unplayable -> LaunchProblem.PatchUnplayable(rom, core)
+    else -> null
+}
+
+/** How long the library waits, back from a game, before reading the save the engine wrote as it closed. */
+private const val SAVE_SETTLE_MS = 1500L
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -673,6 +718,7 @@ private fun LaunchProblemSheet(
     onPlayAnyway: (Rom, Boolean, Int?) -> Unit,
     onImportBios: (Console) -> Unit,
     onRetry: (Rom, Boolean, Int?) -> Unit,
+    onPickBase: (Rom, Rom, Boolean, Int?) -> Unit,
 ) {
     var details by rememberSaveable { mutableStateOf(false) }
     OeSheet(onClose) {
@@ -690,6 +736,17 @@ private fun LaunchProblemSheet(
                     Text(problemMessage(problem.error), style = Type.Small)
                     ProblemDetails(details, problem.error.stackTraceToString()) { details = it }
                     SecondaryButton(stringResource(R.string.launch_close), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
+                }
+                is LaunchProblem.PatchBaseMissing -> {
+                    Text(stringResource(R.string.patch_base_missing), style = Type.Title.copy(fontSize = 22.sp))
+                    Text(stringResource(R.string.patch_base_missing_body), style = Type.Small)
+                    PatchBaseList(problem.rom, null) { base -> onPickBase(problem.rom, base, problem.resume, problem.slot) }
+                    SecondaryButton(stringResource(R.string.launch_close), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
+                }
+                is LaunchProblem.PatchUnplayable -> {
+                    Text(stringResource(R.string.patch_unplayable_title), style = Type.Title.copy(fontSize = 22.sp))
+                    Text(stringResource(R.string.patch_unplayable_body, problem.core), style = Type.Small)
+                    SecondaryButton(stringResource(R.string.launch_close), onClose, Modifier.fillMaxWidth().padding(top = 8.dp).gamepadFocus(corner = 26.dp))
                 }
                 is LaunchProblem.NetplayEnded -> {
                     Text(stringResource(netplayEndTitle(problem.reason)), style = Type.Title.copy(fontSize = 22.sp))

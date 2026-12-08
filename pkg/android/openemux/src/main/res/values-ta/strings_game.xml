@@ -208,4 +208,38 @@
     <string name="app_error_body">OpenEmux ஒரு பிழையைச் சந்தித்ததால் செய்துகொண்டிருந்ததை நிறுத்தியது. பிழை செயலியின் பதிவில் சேமிக்கப்பட்டது.</string>
     <string name="app_error_crashed_body">கடந்த முறை ஒரு பிழையால் OpenEmux மூடப்பட்டது. பிழை செயலியின் பதிவில் சேமிக்கப்பட்டது.</string>
     <string name="app_error_back">நூலகத்திற்குத் திரும்பு</string>
+
+    <!-- ROM patches and the save history (issue 1175) -->
+    <string name="patch_section">பேட்ச்</string>
+    <string name="patch_format">%1$s பேட்ச்</string>
+    <string name="patch_base">அடிப்படை ROM</string>
+    <string name="patch_base_missing">அடிப்படை ROM இல்லை</string>
+    <string name="patch_base_missing_body">இந்தப் பேட்ச் உங்கள் நூலகத்தில் உள்ள ஒரு விளையாட்டின் மேல் இயங்கும். இது எந்த ROM-க்காக உருவாக்கப்பட்டதோ அதைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="patch_base_expects">CRC32 %1$s கொண்ட ROM தேவை</string>
+    <string name="patch_base_change">அடிப்படை ROM-ஐ மாற்று</string>
+    <string name="patch_base_choose">அடிப்படை ROM-ஐத் தேர்ந்தெடு</string>
+    <string name="patch_base_choose_title">அடிப்படை ROM-ஐத் தேர்ந்தெடுக்கவும்</string>
+    <string name="patch_base_none">நூலகத்தில் இன்னும் %1$s விளையாட்டுகள் இல்லை. இந்தப் பேட்ச் உருவாக்கப்பட்ட ROM-ஐ இறக்குமதி செய்யவும்.</string>
+    <string name="patch_unplayable_title">இந்தப் பேட்சை விளையாட முடியாது</string>
+    <string name="patch_unplayable_body">%1$s விளையாட்டை அதன் கோப்பிலிருந்து நேரடியாக ஏற்றுகிறது, அதனால் இந்தப் பேட்சைப் பயன்படுத்த முடியாது. இந்தக் கன்சோலுக்கு வேறு கோரைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="save_history">சேமிப்பு வரலாறு</string>
+    <string name="save_history_last">கடைசி நகல்: %1$s</string>
+    <string name="save_history_none">இன்னும் நகல்கள் இல்லை</string>
+    <string name="save_history_empty">சேமிப்பை மாற்றும் ஒவ்வொரு அமர்வுக்குப் பிறகும் ஒரு நகல் வைக்கப்படும்.</string>
+    <string name="save_history_hint">இந்த விளையாட்டின் சேமிப்பின் கடைசி 10 நகல்கள். மீட்டமைக்க ஒன்றைத் தொடவும்.</string>
+    <string name="save_history_after_play">%1$s விளையாடிய பிறகு</string>
+    <string name="save_history_after_play_plain">விளையாடிய பிறகு</string>
+    <string name="save_history_before_play">விளையாடும் முன்</string>
+    <string name="save_history_before_restore">ஒரு நகலை மீட்டமைக்கும் முன்</string>
+    <string name="save_history_before_import">சேமிப்பை இறக்குமதி செய்யும் முன்</string>
+    <string name="save_history_before_receive">சேமிப்பைப் பெறும் முன்</string>
+    <string name="save_history_before_backup">காப்புப்பிரதியை மீட்டமைக்கும் முன்</string>
+    <string name="save_history_before_previous">முந்தைய சேமிப்பை மீட்டமைக்கும் முன்</string>
+    <string name="save_history_under_minute">ஒரு நிமிடத்திற்கும் குறைவு</string>
+    <string name="save_history_minutes">%1$d நிமி</string>
+    <string name="save_history_hours">%1$d மணி %2$d நிமி</string>
+    <string name="save_history_restore_title">இந்தச் சேமிப்பை மீட்டமைக்கவா?</string>
+    <string name="save_history_restore_text">தற்போதைய சேமிப்பு முதலில் வரலாற்றில் வைக்கப்படும்.</string>
+    <string name="save_history_restore">மீட்டமை</string>
+    <string name="save_history_restored">சேமிப்பு மீட்டமைக்கப்பட்டது</string>
 </resources>

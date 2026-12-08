@@ -26,17 +26,25 @@ import com.openemux.mobile.data.AchievementsStore
 import com.openemux.mobile.data.BiosDef
 import com.openemux.mobile.data.Cheats
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.data.ConsoleOptions
 import com.openemux.mobile.data.Covers
 import com.openemux.mobile.data.Labels
 import com.openemux.mobile.data.Library
 import com.openemux.mobile.data.NdsLayouts
+import com.openemux.mobile.data.PatchLaunch
 import com.openemux.mobile.data.Rom
+import com.openemux.mobile.data.SaveCopyReason
+import com.openemux.mobile.data.SaveHistory
 import com.openemux.mobile.data.SaveSlots
 import com.openemux.mobile.data.Setup
 import com.openemux.mobile.data.SkinStore
 import com.openemux.mobile.data.SkinVariant
 import com.openemux.mobile.data.configKeys
+import com.openemux.mobile.data.isPatch
+import com.openemux.mobile.data.needsFullPath
+import com.openemux.mobile.data.patchLaunch
+import com.openemux.mobile.data.patchedContent
 import com.openemux.mobile.game.GameActivity
 import com.openemux.mobile.game.GameExtras
 import com.openemux.mobile.game.Gamepads
@@ -303,6 +311,16 @@ class GameLauncher(
         }
     }
 
+    /**
+     * How [rom] launches with [core] (issue 1175): plain, or a patch played on its base ROM; [PatchLaunch.MissingBase]
+     * and [PatchLaunch.Unplayable] stop the launch, and the library says why. Reads files: off the main thread.
+     */
+    fun patchPlan(rom: Rom, core: CoreDef = library.effectiveCore(rom)): PatchLaunch {
+        if (!rom.isPatch) return PatchLaunch.Unpatched
+        val info = runCatching { File(paths.info, "${core.id}_libretro.info").readText() }.getOrDefault("")
+        return patchLaunch(rom, library.patchBase(rom), needsFullPath(info))
+    }
+
     private suspend fun launchStaged(from: Activity, rom: Rom, resume: Boolean, slot: Int?, netplay: NetplayLaunch?) {
         val started = SystemClock.uptimeMillis()
         // Player 2 plays with the host's core, the one the pre-flight check found the same here.
@@ -431,10 +449,21 @@ class GameLauncher(
                 )
             }
 
+            // A save changed outside the app since its newest copy is kept first (issue 1175): whatever this session
+            // does to it, the version before it is in the game's history.
+            runCatching { SaveHistory(paths).snapshot(rom.console, rom.baseName, SaveCopyReason.BEFORE_PLAY) }
+                .onFailure { Log.w(TAG, "save of ${rom.key} not kept in its history", it) }
+            // A patch plays its base ROM under the patch's name (issue 1175); every other game never picks one up.
+            val plan = patchPlan(rom, core)
+            if (plan == PatchLaunch.MissingBase || plan == PatchLaunch.Unplayable) throw PatchNotPlayable(rom, plan)
+            val content = patchedContent(rom, plan, File(dir, "patched"))
+
             library.updateRom(rom.key) { it.copy(lastPlayed = System.currentTimeMillis()) }
 
             Intent(context, GameActivity::class.java).apply {
-                putExtra("ROM", rom.file.absolutePath)
+                putExtra("ROM", content.absolutePath)
+                // The fork's patch extras: --ips/--bps/--ups/--xdelta with the patch, or --no-patch.
+                if (plan is PatchLaunch.Soft) putExtra("PATCH", rom.file.absolutePath) else putExtra("NO_PATCH", "1")
                 putExtra("LIBRETRO", File(paths.cores, core.fileName).absolutePath)
                 putExtra("CONFIGFILE", config.absolutePath)
                 putExtra("IME", "com.android.inputmethod.latin/.LatinIME")
@@ -628,3 +657,6 @@ class GameLauncher(
         const val TAG = "OpenEmuxLaunch"
     }
 }
+
+/** A patch entry that can't start (issue 1175): no base ROM, or a core this patch can't be applied for. */
+class PatchNotPlayable(val rom: Rom, val plan: PatchLaunch) : Exception("${rom.file.name}: $plan")

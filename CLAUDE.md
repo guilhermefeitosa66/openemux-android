@@ -76,6 +76,11 @@ what to do with upstream's workflows after merging `upstream/master`.
   then `netplay_send_password()`) instead of opening the "Enter netplay server password"
   dialog; with none set the dialog opens as upstream. Keep it on upstream syncs: player 2
   of a game together cannot join without it.
+- **Patch extras** (`frontend/drivers/platform_unix.c`, `tasks/task_content.c`,
+  `retroarch_types.h`, issue 1175): the `PATCH` and `NO_PATCH` intent extras become
+  `--ips`/`--bps`/`--ups`/`--xdelta <file>` and `--no-patch`, the way `NETPLAY_CONNECT`
+  becomes `--connect`. Keep them on upstream syncs: ROM hacks play through them, and a
+  plain game relies on `--no-patch` to stay unpatched.
 - **Achievement popup** (`gfx/widgets/gfx_widget_achievement_popup.c`, `cheevos/cheevos.c`,
   issue 1107): the popup is laid out for the screen it shows on (each block word-wraps to
   two lines beside the badge, then "...") and shows the achievement's description, which

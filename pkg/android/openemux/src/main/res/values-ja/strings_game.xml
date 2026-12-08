@@ -206,4 +206,38 @@
     <string name="app_error_body">OpenEmux でエラーが発生したため、処理を中止しました。エラーはアプリのログに保存されました。</string>
     <string name="app_error_crashed_body">前回、OpenEmux はエラーのため終了しました。エラーはアプリのログに保存されました。</string>
     <string name="app_error_back">ライブラリに戻る</string>
+
+    <!-- ROM patches and the save history (issue 1175) -->
+    <string name="patch_section">パッチ</string>
+    <string name="patch_format">%1$s パッチ</string>
+    <string name="patch_base">元のROM</string>
+    <string name="patch_base_missing">元のROMが見つかりません</string>
+    <string name="patch_base_missing_body">このパッチはライブラリのゲームに当てて遊びます。パッチの対象のROMを選んでください。</string>
+    <string name="patch_base_expects">CRC32 %1$s のROMが必要です</string>
+    <string name="patch_base_change">元のROMを変更</string>
+    <string name="patch_base_choose">元のROMを選ぶ</string>
+    <string name="patch_base_choose_title">元のROMを選ぶ</string>
+    <string name="patch_base_none">ライブラリに %1$s のゲームがまだありません。このパッチの対象のROMを取り込んでください。</string>
+    <string name="patch_unplayable_title">このパッチは遊べません</string>
+    <string name="patch_unplayable_body">%1$s はゲームをファイルから直接読み込むため、このパッチを当てられません。このゲーム機の別のコアを選んでください。</string>
+    <string name="save_history">セーブの履歴</string>
+    <string name="save_history_last">最新のコピー: %1$s</string>
+    <string name="save_history_none">コピーはまだありません</string>
+    <string name="save_history_empty">セーブが変わったセッションのあとにコピーが残ります。</string>
+    <string name="save_history_hint">このゲームのセーブの最新10件のコピーです。タップすると戻せます。</string>
+    <string name="save_history_after_play">%1$s プレイしたあと</string>
+    <string name="save_history_after_play_plain">プレイしたあと</string>
+    <string name="save_history_before_play">プレイする前</string>
+    <string name="save_history_before_restore">コピーを戻す前</string>
+    <string name="save_history_before_import">セーブを取り込む前</string>
+    <string name="save_history_before_receive">セーブを受け取る前</string>
+    <string name="save_history_before_backup">バックアップを復元する前</string>
+    <string name="save_history_before_previous">前のセーブを戻す前</string>
+    <string name="save_history_under_minute">1分未満</string>
+    <string name="save_history_minutes">%1$d分</string>
+    <string name="save_history_hours">%1$d時間%2$d分</string>
+    <string name="save_history_restore_title">このセーブに戻しますか?</string>
+    <string name="save_history_restore_text">今のセーブは先に履歴に残ります。</string>
+    <string name="save_history_restore">戻す</string>
+    <string name="save_history_restored">セーブを戻しました</string>
 </resources>

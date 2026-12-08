@@ -108,6 +108,8 @@ object SkipReason {
     const val INVALID_ITEM = "invalid_item"
     const val UNIT_INCOMPLETE = "unit_incomplete"
     const val TOO_MANY_ITEMS = "too_many_items"
+    /** A patch entry (issue 1175): it would need its base ROM along, which the protocol has no item for yet. Sender only. */
+    const val PATCH_GAME = "patch_game"
 }
 
 /**
