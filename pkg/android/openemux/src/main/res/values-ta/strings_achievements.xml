@@ -32,6 +32,7 @@
     <string name="achievements_supported_versions">ஆதரிக்கப்படும் பதிப்புகள்:</string>
     <string name="achievements_versions_loading">ஆதரிக்கப்படும் பதிப்புகள் ஏற்றப்படுகின்றன…</string>
     <string name="achievements_versions_error">ஆதரிக்கப்படும் பதிப்புகளை ஏற்ற முடியவில்லை.</string>
+    <string name="achievements_versions_none">இந்த விளையாட்டுக்கு RetroAchievements எந்தப் பதிப்பையும் பட்டியலிடவில்லை.</string>
     <string name="achievements_patch">பேட்ச்</string>
     <string name="achievements_patch_description">%1$s, பேட்ச் உள்ளது</string>
     <string name="achievements_times">சராசரி நேரம்: %1$s</string>

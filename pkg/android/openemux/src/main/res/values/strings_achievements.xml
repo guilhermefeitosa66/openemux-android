@@ -32,6 +32,7 @@
     <string name="achievements_supported_versions">Supported versions:</string>
     <string name="achievements_versions_loading">Loading supported versions…</string>
     <string name="achievements_versions_error">The supported versions could not be loaded.</string>
+    <string name="achievements_versions_none">RetroAchievements lists no versions for this game.</string>
     <string name="achievements_patch">Patch</string>
     <string name="achievements_patch_description">%1$s, patch available</string>
     <string name="achievements_times">Median time: %1$s</string>

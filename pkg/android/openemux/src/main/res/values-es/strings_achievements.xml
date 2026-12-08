@@ -32,6 +32,7 @@
     <string name="achievements_supported_versions">Versiones compatibles:</string>
     <string name="achievements_versions_loading">Cargando las versiones compatibles…</string>
     <string name="achievements_versions_error">No se pudieron cargar las versiones compatibles.</string>
+    <string name="achievements_versions_none">RetroAchievements no indica ninguna versión de este juego.</string>
     <string name="achievements_patch">Parche</string>
     <string name="achievements_patch_description">%1$s, con parche</string>
     <string name="achievements_times">Tiempo medio: %1$s</string>

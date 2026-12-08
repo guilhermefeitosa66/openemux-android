@@ -141,11 +141,14 @@ internal fun formatUnlockDate(raw: String, locale: Locale = Locale.getDefault())
     }
 }
 
-/** A median time as the card writes it (issue 1178): whole hours from one hour up, minutes (at least 1) below. */
+/**
+ * A median time as the card writes it (issue 1178): whole hours from one hour up, minutes (at least 1) below; a time
+ * that rounds to 60 minutes reads "1 h".
+ */
 internal data class PlayTime(val hours: Boolean, val value: Long)
 
 internal fun playTime(seconds: Long): PlayTime =
-    if (seconds >= 3600) PlayTime(true, (seconds + 1800) / 3600) else PlayTime(false, maxOf(1L, (seconds + 30) / 60))
+    if ((seconds + 30) / 60 >= 60) PlayTime(true, (seconds + 1800) / 3600) else PlayTime(false, maxOf(1L, (seconds + 30) / 60))
 
 @Composable
 private fun playTimeText(seconds: Long): String {
@@ -203,7 +206,9 @@ internal fun AchievementsSection(rom: Rom, onSeeAll: () -> Unit, modifier: Modif
     val lookup = LocalAchievements.current
     val progress = lookup.of(rom)
     if (progress == null) {
-        lookup.unsupported(rom)?.let { UnsupportedVersionCard(it, modifier) }
+        // Matching walks the console's whole list: once per cache revision, not on every recomposition.
+        val unsupported = remember(lookup, rom) { lookup.unsupported(rom) }
+        unsupported?.let { UnsupportedVersionCard(it, modifier) }
         return
     }
     val detail = remember(lookup) { app.achievementsLibrary.cache.details(progress.gameId)?.detail }
@@ -216,8 +221,9 @@ internal fun AchievementsSection(rom: Rom, onSeeAll: () -> Unit, modifier: Modif
         scope.launch {
             failed = app.achievementsLibrary.refreshGame(rom.file.path, force) != null
             loading = false
-            // The times are extra: without them the line is simply not shown.
-            app.achievementsLibrary.refreshTimes(rom.file.path, force)
+            // The times are extra: without them the line is simply not shown. After a failure they wait for the
+            // retry, so a second call timing out cannot hold the lock the retry needs.
+            if (!failed) app.achievementsLibrary.refreshTimes(rom.file.path, force)
         }
     }
     LaunchedEffect(rom.key, lookup.enabled) { load(force = false) }
@@ -292,6 +298,7 @@ private fun UnsupportedVersionCard(game: RaUnsupported, modifier: Modifier = Mod
                     CircularProgressIndicator(Modifier.size(16.dp), color = Oe.AccentText, strokeWidth = 2.dp)
                     Text(stringResource(R.string.achievements_versions_loading), style = Type.Small, modifier = Modifier.padding(start = 10.dp))
                 }
+                versions != null -> Text(stringResource(R.string.achievements_versions_none), style = Type.Small, modifier = Modifier.padding(top = 12.dp))
                 failed -> Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.achievements_versions_error), style = Type.Small, modifier = Modifier.weight(1f))
                     SecondaryButton(stringResource(R.string.achievements_retry), { load(force = true) }, height = 40.dp, compact = true)
@@ -347,7 +354,7 @@ internal fun AchievementsSheet(rom: Rom, onClose: () -> Unit) {
                     scope.launch {
                         failed = app.achievementsLibrary.refreshGame(rom.file.path, force = true) != null
                         loading = false
-                        app.achievementsLibrary.refreshTimes(rom.file.path, force = true)
+                        if (!failed) app.achievementsLibrary.refreshTimes(rom.file.path, force = true)
                     }
                 })
             }

@@ -32,6 +32,7 @@
     <string name="achievements_supported_versions">Versões suportadas:</string>
     <string name="achievements_versions_loading">Carregando as versões suportadas…</string>
     <string name="achievements_versions_error">Não foi possível carregar as versões suportadas.</string>
+    <string name="achievements_versions_none">O RetroAchievements não lista nenhuma versão deste jogo.</string>
     <string name="achievements_patch">Patch</string>
     <string name="achievements_patch_description">%1$s, com patch</string>
     <string name="achievements_times">Tempo mediano: %1$s</string>

@@ -76,7 +76,8 @@ class AchievementsLibraryUiTest {
         assertEquals(PlayTime(true, 5), playTime(5 * 3600 + 1799))
         assertEquals(PlayTime(true, 6), playTime(5 * 3600 + 1800))
         assertEquals(PlayTime(false, 45), playTime(45 * 60))
-        assertEquals(PlayTime(false, 60), playTime(3599))
+        assertEquals(PlayTime(true, 1), playTime(3570))
+        assertEquals(PlayTime(false, 59), playTime(3569))
         assertEquals(PlayTime(false, 1), playTime(10))
     }
 

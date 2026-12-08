@@ -32,6 +32,7 @@
     <string name="achievements_supported_versions">対応バージョン:</string>
     <string name="achievements_versions_loading">対応バージョンを読み込み中…</string>
     <string name="achievements_versions_error">対応バージョンを読み込めませんでした。</string>
+    <string name="achievements_versions_none">RetroAchievements にはこのゲームのバージョンが登録されていません。</string>
     <string name="achievements_patch">パッチ</string>
     <string name="achievements_patch_description">%1$s、パッチあり</string>
     <string name="achievements_times">中央値: %1$s</string>

@@ -32,6 +32,7 @@
     <string name="achievements_supported_versions">支持的版本：</string>
     <string name="achievements_versions_loading">正在加载支持的版本…</string>
     <string name="achievements_versions_error">无法加载支持的版本。</string>
+    <string name="achievements_versions_none">RetroAchievements 没有列出此游戏的任何版本。</string>
     <string name="achievements_patch">补丁</string>
     <string name="achievements_patch_description">%1$s，有补丁</string>
     <string name="achievements_times">中位时长：%1$s</string>

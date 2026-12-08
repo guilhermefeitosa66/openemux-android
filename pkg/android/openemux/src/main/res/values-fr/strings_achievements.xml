@@ -32,6 +32,7 @@
     <string name="achievements_supported_versions">Versions prises en charge :</string>
     <string name="achievements_versions_loading">Chargement des versions prises en charge…</string>
     <string name="achievements_versions_error">Impossible de charger les versions prises en charge.</string>
+    <string name="achievements_versions_none">RetroAchievements n’indique aucune version de ce jeu.</string>
     <string name="achievements_patch">Correctif</string>
     <string name="achievements_patch_description">%1$s, correctif disponible</string>
     <string name="achievements_times">Temps médian : %1$s</string>
