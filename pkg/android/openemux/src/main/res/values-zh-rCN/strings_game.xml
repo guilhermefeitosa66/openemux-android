@@ -240,4 +240,33 @@
     <string name="save_history_restore_text">当前存档会先保留在历史中。</string>
     <string name="save_history_restore">恢复</string>
     <string name="save_history_restored">存档已恢复</string>
+    <!-- Starting points (issue 1261) -->
+    <string name="starting_points_title">起点</string>
+    <string name="starting_points_description">进入游戏的命名入口。玩起点绝不会改变你的存档。</string>
+    <string name="starting_point_make">设为起点…</string>
+    <string name="starting_point_make_short">设为起点</string>
+    <string name="starting_point_create_title">创建起点</string>
+    <string name="starting_point_create_body">用一个名字把这个即时存档固定在游戏下。玩它绝不会改变你自己的存档。</string>
+    <string name="starting_point_name">名称</string>
+    <string name="starting_point_create">创建</string>
+    <string name="starting_point_default_name">栏位 %1$d，%2$s</string>
+    <string name="starting_point_default_name_auto">自动存档，%1$s</string>
+    <string name="starting_point_play">开始游戏</string>
+    <string name="starting_point_rename">重命名…</string>
+    <string name="starting_point_rename_title">重命名起点</string>
+    <string name="starting_point_rename_save">重命名</string>
+    <string name="starting_point_delete">删除</string>
+    <string name="starting_point_delete_title">删除“%1$s”？</string>
+    <string name="starting_point_delete_body">将移除这个起点。创建它的即时存档不受影响。</string>
+    <string name="starting_point_cancel">取消</string>
+    <string name="starting_point_options">%1$s 的选项</string>
+    <string name="starting_point_hardcore_title">不使用硬核模式游玩？</string>
+    <string name="starting_point_hardcore_body">RetroAchievements 硬核模式不允许使用即时存档。本次游戏将以软核模式运行，仍可获得成就。</string>
+    <string name="starting_point_hardcore_play">以软核模式游玩</string>
+    <string name="starting_point_created">已创建起点“%1$s”</string>
+    <string name="starting_point_create_failed">无法创建起点</string>
+    <string name="starting_point_saved_in_game">已保存为“%1$s”。可在游戏详情中重命名。</string>
+    <string name="starting_point_progress_discarded">起点游玩期间在游戏内保存的进度不会保留。你自己的存档没有变化。</string>
+    <string name="starting_point_deleted">已删除起点</string>
+    <string name="starting_point_delete_failed">无法删除起点</string>
 </resources>

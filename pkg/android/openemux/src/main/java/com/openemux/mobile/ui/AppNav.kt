@@ -104,6 +104,7 @@ import com.openemux.mobile.OpenEmuxApp
 import com.openemux.mobile.findActivity
 import com.openemux.mobile.data.PatchLaunch
 import com.openemux.mobile.data.Rom
+import com.openemux.mobile.data.StartingPoint
 import com.openemux.mobile.data.SaveCopyReason
 import com.openemux.mobile.data.SaveHistory
 import com.openemux.mobile.data.isPatch
@@ -191,6 +192,8 @@ class AppActions(
     val play: (Rom, Boolean, Int?) -> Unit,
     /** Starts [Rom] to play together (issue 1076): hosting it, or joining the host the check approved. */
     val together: (Rom, NetplayLaunch) -> Unit = { _, _ -> },
+    /** Starts [Rom] from a starting point (issue 1261), in softcore when the Boolean says so. */
+    val playPoint: (Rom, StartingPoint, Boolean) -> Unit = { _, _, _ -> },
 ) {
     /** Play together: [rom] hosted with a new code, once the phone has an address on the local network. */
     fun host(rom: Rom) {
@@ -220,6 +223,8 @@ fun OpenEmuxRoot() {
     var launchJob by remember { mutableStateOf<Job?>(null) }
     var launchedAt by remember { mutableStateOf(0L) }
     var lastLaunch by remember { mutableStateOf<Triple<Rom, Boolean, Int?>?>(null) }
+    // The starting point the last launch played (issue 1261), and whether in softcore; null for a plain launch.
+    var lastPoint by remember { mutableStateOf<Pair<StartingPoint, Boolean>?>(null) }
     var problem by remember { mutableStateOf<LaunchProblem?>(null) }
     // Cancelling is offered a second in: a tap is never cancelled by the Back that was meant for the screen before.
     var cancellable by remember { mutableStateOf(false) }
@@ -245,13 +250,21 @@ fun OpenEmuxRoot() {
         scope.launch { app.library.scan() }
         val back = launching
         val since = launchedAt
+        val point = lastPoint
         launching = null
         launchedAt = 0L
         // Back from a session: what it unlocked shows on the tile and the game's page (issue 1041).
         if (back != null && since > 0) app.refreshAchievementsAfter(back)
         // Back from a session: the save it changed is kept in the game's history (issue 1175), once the engine's
         // process has had a moment to finish writing it.
-        if (back != null && since > 0) scope.launch(Dispatchers.IO) {
+        // A starting point never touched the save (issue 1261): nothing to keep, but progress made in it is lost, so say so.
+        if (back != null && since > 0 && point != null) scope.launch {
+            delay(SAVE_SETTLE_MS)
+            if (withContext(Dispatchers.IO) { app.launcher.pointProgressDiscarded() }) {
+                Toast.makeText(context, R.string.starting_point_progress_discarded, Toast.LENGTH_LONG).show()
+            }
+        }
+        if (back != null && since > 0 && point == null) scope.launch(Dispatchers.IO) {
             delay(SAVE_SETTLE_MS)
             runCatching {
                 SaveHistory(app.library.paths).snapshot(back.console, back.baseName, SaveCopyReason.AFTER_PLAY, (System.currentTimeMillis() - since) / 1000)
@@ -275,11 +288,15 @@ fun OpenEmuxRoot() {
     }
 
     // Starts [rom]; with [checkBios], a console whose required BIOS is missing asks first (issue 923).
-    fun start(rom: Rom, resume: Boolean, slot: Int?, checkBios: Boolean, netplay: NetplayLaunch? = null) {
+    fun start(
+        rom: Rom, resume: Boolean, slot: Int?, checkBios: Boolean, netplay: NetplayLaunch? = null,
+        point: StartingPoint? = null, softcore: Boolean = false,
+    ) {
         if (launching != null) return
         launching = rom
         launchedAt = System.currentTimeMillis()
         lastLaunch = Triple(rom, resume, slot)
+        lastPoint = point?.let { it to softcore }
         launchJob = scope.launch {
             val missing = if (checkBios) withContext(Dispatchers.IO) { app.launcher.missingBios(rom.console) } else null
             if (missing != null) {
@@ -298,7 +315,7 @@ fun OpenEmuxRoot() {
                 return@launch
             }
             try {
-                app.launcher.launch(context.findActivity(), rom, resume, slot, netplay)
+                app.launcher.launch(context.findActivity(), rom, resume, slot, netplay, point, softcore)
             } catch (e: PatchNotPlayable) {
                 launching = null
                 launchedAt = 0L
@@ -322,9 +339,10 @@ fun OpenEmuxRoot() {
     }
 
     val actions = remember(nav) {
-        AppActions(app, nav, { rom, resume, slot -> start(rom, resume, slot, checkBios = true) }) { rom, netplay ->
-            start(rom, false, null, checkBios = true, netplay = netplay)
-        }
+        AppActions(
+            app, nav, { rom, resume, slot -> start(rom, resume, slot, checkBios = true) },
+            { rom, netplay -> start(rom, false, null, checkBios = true, netplay = netplay) },
+        ) { rom, point, softcore -> start(rom, false, null, checkBios = true, point = point, softcore = softcore) }
     }
 
     OpenEmuxTheme {
@@ -480,9 +498,17 @@ fun OpenEmuxRoot() {
                     LaunchProblemSheet(
                         p,
                         onClose = { problem = null },
-                        onPlayAnyway = { rom, resume, slot -> problem = null; start(rom, resume, slot, checkBios = false) },
+                        onPlayAnyway = { rom, resume, slot ->
+                            problem = null
+                            val again = lastPoint?.takeIf { it.first.rom == rom.key }
+                            start(rom, resume, slot, checkBios = false, point = again?.first, softcore = again?.second == true)
+                        },
                         onImportBios = { console -> problem = null; nav.navigate(Routes.bios(console.id)) },
-                        onRetry = { rom, resume, slot -> problem = null; start(rom, resume, slot, checkBios = true) },
+                        onRetry = { rom, resume, slot ->
+                            problem = null
+                            val again = lastPoint?.takeIf { it.first.rom == rom.key }
+                            start(rom, resume, slot, checkBios = true, point = again?.first, softcore = again?.second == true)
+                        },
                         onPickBase = { rom, base, resume, slot ->
                             app.library.setPatchBase(rom, base)
                             problem = null

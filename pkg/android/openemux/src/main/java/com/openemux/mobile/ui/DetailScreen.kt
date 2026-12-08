@@ -162,6 +162,8 @@ fun RomDetail(
     // The state whose menu is open, and the one being confirmed.
     var stateMenu by remember { mutableStateOf<SaveState?>(null) }
     var deletingState by remember { mutableStateOf<SaveState?>(null) }
+    // Starting points (issue 1261): shown over the states, made from a state's options.
+    val points = rememberStartingPoints(rom)
     fun deleteState(st: SaveState) {
         Toast.makeText(context, if (lib.deleteState(st)) R.string.game_state_deleted else R.string.game_state_delete_failed, Toast.LENGTH_SHORT).show()
     }
@@ -275,6 +277,7 @@ fun RomDetail(
     }
     val statesSection: @Composable (Int) -> Unit = { count ->
         Column {
+            points.Section(count, hardcore, Modifier.padding(bottom = 18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.detail_save_states), style = Type.Section, modifier = Modifier.weight(1f))
                 if (states.isNotEmpty()) {
@@ -291,7 +294,7 @@ fun RomDetail(
                     states.take(count).forEach { st ->
                         StateTile(
                             st.slot, st.thumbnail, st.modified, Modifier.weight(1f), onClick = { playState(st) }, onOptions = { stateMenu = st },
-                            menu = { StateOptionsMenu(stateMenu == st, { stateMenu = null }) { deletingState = st } },
+                            menu = { StateOptionsMenu(stateMenu == st, { stateMenu = null }, onPin = { points.pinning = st }) { deletingState = st } },
                         )
                     }
                     repeat(count - states.size.coerceAtMost(count)) { Spacer(Modifier.weight(1f)) }
@@ -549,7 +552,7 @@ fun RomDetail(
             onJoin = { sheet = Sheet.None; a.nav.navigate(Routes.join(rom.key)) },
         ) { sheet = Sheet.None }
         Sheet.Shader -> ShaderSheet(rom) { sheet = Sheet.None }
-        Sheet.States -> StatesSheet(states, ::playState, ::deleteState) { sheet = Sheet.None }
+        Sheet.States -> StatesSheet(states, ::playState, ::deleteState, onPin = { points.pinning = it }) { sheet = Sheet.None }
         Sheet.Skin -> SkinSheet(lib, rom.console) { sheet = Sheet.None; skinRevision++ }
         Sheet.Achievements -> AchievementsSheet(rom) { sheet = Sheet.None }
         Sheet.Color -> CartColorSheet(
@@ -575,6 +578,7 @@ fun RomDetail(
         )
     }
     deletingState?.let { st -> DeleteStateDialog(st.slot, { deletingState = null }) { deleteState(st) } }
+    points.Dialogs()
 }
 
 /**
@@ -768,7 +772,7 @@ private fun ShaderSheet(rom: Rom, onClose: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StatesSheet(states: List<SaveState>, onPick: (SaveState) -> Unit, onDelete: (SaveState) -> Unit, onClose: () -> Unit) {
+private fun StatesSheet(states: List<SaveState>, onPick: (SaveState) -> Unit, onDelete: (SaveState) -> Unit, onPin: (SaveState) -> Unit, onClose: () -> Unit) {
     var menu by remember { mutableStateOf<SaveState?>(null) }
     var deleting by remember { mutableStateOf<SaveState?>(null) }
     // The last one deleted: nothing left to list.
@@ -787,7 +791,7 @@ private fun StatesSheet(states: List<SaveState>, onPick: (SaveState) -> Unit, on
                 items(states, key = { it.file.path }) { st ->
                     StateTile(
                         st.slot, st.thumbnail, st.modified, onClick = { onClose(); onPick(st) }, onOptions = { menu = st },
-                        menu = { StateOptionsMenu(menu == st, { menu = null }) { deleting = st } },
+                        menu = { StateOptionsMenu(menu == st, { menu = null }, onPin = { onClose(); onPin(st) }) { deleting = st } },
                     )
                 }
             } }

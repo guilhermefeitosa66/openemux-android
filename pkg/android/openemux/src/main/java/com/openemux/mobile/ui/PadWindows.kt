@@ -67,6 +67,8 @@ fun OeConfirmDialog(
     confirm: String,
     onConfirm: () -> Unit,
     dismiss: String,
+    /** The confirm button's colour: danger by default; an action that removes nothing gives the accent. */
+    confirmColor: Color = Oe.Danger,
 ) {
     val opener = LocalPadScope.current
     val scope = remember { PadScope() }
@@ -83,7 +85,7 @@ fun OeConfirmDialog(
             },
             text = { Text(text, style = Type.Small) },
             confirmButton = {
-                TextButton(onConfirm, Modifier.gamepadFocus(corner = 20.dp)) { Text(confirm, style = Type.Section.copy(color = Oe.Danger)) }
+                TextButton(onConfirm, Modifier.gamepadFocus(corner = 20.dp)) { Text(confirm, style = Type.Section.copy(color = confirmColor)) }
             },
             dismissButton = {
                 TextButton(onDismissRequest, Modifier.padTarget(safe).gamepadFocus(corner = 20.dp)) { Text(dismiss, style = Type.Section) }

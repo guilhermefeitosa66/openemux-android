@@ -99,12 +99,19 @@ fun StateTile(
 
 /** A state's options, as a popup the pad drives on its own: for a window that gets the pad's keys, unlike the pause sheet. */
 @Composable
-fun StateOptionsMenu(open: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
+fun StateOptionsMenu(open: Boolean, onDismiss: () -> Unit, onPin: (() -> Unit)? = null, onDelete: () -> Unit) {
     val opener = LocalPadScope.current
     // Not keyed on [open]: a new scope while the menu animates out would land focus in the closing popup.
     val menuScope = remember { PadScope() }
     CompositionLocalProvider(LocalPadScope provides menuScope) {
         DropdownMenu(open, onDismiss, Modifier.padPopup(menuScope, opener, onDismiss), containerColor = Oe.Surface2) {
+            // Pinned as a starting point (issue 1261): a named way into the game that never touches its saves.
+            if (onPin != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.starting_point_make), style = Type.Body) },
+                leadingIcon = { Icon(Icons.Star, Oe.Text, 20.dp) },
+                modifier = Modifier.gamepadFocus(corner = 0.dp),
+                onClick = { onDismiss(); onPin() },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.game_state_delete), style = Type.Body.copy(color = Oe.Danger)) },
                 leadingIcon = { Icon(Icons.Trash, Oe.Danger, 20.dp) },
