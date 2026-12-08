@@ -80,6 +80,8 @@ fun CapturesScreen(screenshots: Boolean, embedded: Boolean = false) {
     var stateSheet by remember { mutableStateOf<Pair<Captures.GameStates, SaveState>?>(null) }
     var shotSheet by remember { mutableStateOf<Captures.Shot?>(null) }
     var deleteState by remember { mutableStateOf<SaveState?>(null) }
+    // The state being pinned as a starting point (issue 1261), with its game.
+    var pinState by remember { mutableStateOf<Pair<com.openemux.mobile.data.Rom, SaveState>?>(null) }
     var deleteShot by remember { mutableStateOf<Captures.Shot?>(null) }
     val hardcore = a.app.achievements.state.collectAsState().value.hardcoreActive
 
@@ -118,11 +120,14 @@ fun CapturesScreen(screenshots: Boolean, embedded: Boolean = false) {
                         else a.play(game.rom, st.isAuto, st.slot.takeIf { !st.isAuto })
                     })
                     ListRow(stringResource(R.string.captures_game_details), divider = true, onClick = { stateSheet = null; a.nav.navigate(Routes.rom(game.rom.key)) })
+                    // A starting point (issue 1261): pinned under the game with a name.
+                    ListRow(stringResource(R.string.starting_point_make), divider = true, onClick = { stateSheet = null; pinState = game.rom to st })
                     ListRow(stringResource(R.string.game_state_delete), divider = true, onClick = { stateSheet = null; deleteState = st })
                 }
             }
         }
     }
+    pinState?.let { (rom, st) -> PinStateSheet(rom, st) { pinState = null } }
     shotSheet?.let { shot ->
         OeSheet({ shotSheet = null }) {
             SheetBarIcons()

@@ -242,4 +242,33 @@
     <string name="save_history_restore_text">தற்போதைய சேமிப்பு முதலில் வரலாற்றில் வைக்கப்படும்.</string>
     <string name="save_history_restore">மீட்டமை</string>
     <string name="save_history_restored">சேமிப்பு மீட்டமைக்கப்பட்டது</string>
+    <!-- Starting points (issue 1261) -->
+    <string name="starting_points_title">தொடக்கப் புள்ளிகள்</string>
+    <string name="starting_points_description">விளையாட்டுக்குள் பெயரிட்ட நுழைவுகள். ஒன்றை விளையாடுவது உங்கள் சேமிப்புகளை ஒருபோதும் மாற்றாது.</string>
+    <string name="starting_point_make">தொடக்கப் புள்ளியாக்கு…</string>
+    <string name="starting_point_make_short">தொடக்கப் புள்ளியாக்கு</string>
+    <string name="starting_point_create_title">தொடக்கப் புள்ளியை உருவாக்கு</string>
+    <string name="starting_point_create_body">இந்த சேமித்த நிலையை ஒரு பெயருடன் அதன் விளையாட்டின் கீழ் பொருத்துங்கள். அதை விளையாடுவது உங்கள் சொந்த சேமிப்புகளை ஒருபோதும் மாற்றாது.</string>
+    <string name="starting_point_name">பெயர்</string>
+    <string name="starting_point_create">உருவாக்கு</string>
+    <string name="starting_point_default_name">இடம் %1$d, %2$s</string>
+    <string name="starting_point_default_name_auto">தானியங்கு சேமிப்பு, %1$s</string>
+    <string name="starting_point_play">விளையாடு</string>
+    <string name="starting_point_rename">பெயர் மாற்று…</string>
+    <string name="starting_point_rename_title">தொடக்கப் புள்ளியின் பெயரை மாற்று</string>
+    <string name="starting_point_rename_save">பெயர் மாற்று</string>
+    <string name="starting_point_delete">நீக்கு</string>
+    <string name="starting_point_delete_title">“%1$s” ஐ நீக்கவா?</string>
+    <string name="starting_point_delete_body">தொடக்கப் புள்ளி நீக்கப்படும். அது உருவான சேமித்த நிலை தொடப்படாது.</string>
+    <string name="starting_point_cancel">ரத்துசெய்</string>
+    <string name="starting_point_options">%1$s க்கான விருப்பங்கள்</string>
+    <string name="starting_point_hardcore_title">ஹார்ட்கோர் இல்லாமல் விளையாடவா?</string>
+    <string name="starting_point_hardcore_body">RetroAchievements ஹார்ட்கோர் சேமித்த நிலைகளை அனுமதிக்காது. இம்முறை விளையாட்டு சாஃப்ட்கோரில் இயங்கும், அங்கும் சாதனைகளைப் பெறலாம்.</string>
+    <string name="starting_point_hardcore_play">சாஃப்ட்கோரில் விளையாடு</string>
+    <string name="starting_point_created">தொடக்கப் புள்ளி “%1$s” உருவாக்கப்பட்டது</string>
+    <string name="starting_point_create_failed">தொடக்கப் புள்ளியை உருவாக்க முடியவில்லை</string>
+    <string name="starting_point_saved_in_game">“%1$s” ஆகச் சேமிக்கப்பட்டது. விளையாட்டின் விவரங்களில் பெயரை மாற்றலாம்.</string>
+    <string name="starting_point_progress_discarded">தொடக்கப் புள்ளியின்போது விளையாட்டில் சேமித்த முன்னேற்றம் வைக்கப்படாது. உங்கள் சொந்த சேமிப்பு மாறவில்லை.</string>
+    <string name="starting_point_deleted">தொடக்கப் புள்ளி நீக்கப்பட்டது</string>
+    <string name="starting_point_delete_failed">தொடக்கப் புள்ளியை நீக்க முடியவில்லை</string>
 </resources>

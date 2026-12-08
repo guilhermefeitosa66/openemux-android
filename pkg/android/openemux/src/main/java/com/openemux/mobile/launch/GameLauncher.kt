@@ -33,6 +33,7 @@ import com.openemux.mobile.data.Labels
 import com.openemux.mobile.data.Library
 import com.openemux.mobile.data.NdsLayouts
 import com.openemux.mobile.data.PatchLaunch
+import com.openemux.mobile.data.PointSandbox
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.SaveCopyReason
 import com.openemux.mobile.data.SaveHistory
@@ -40,6 +41,8 @@ import com.openemux.mobile.data.SaveSlots
 import com.openemux.mobile.data.Setup
 import com.openemux.mobile.data.SkinStore
 import com.openemux.mobile.data.SkinVariant
+import com.openemux.mobile.data.StartingPoint
+import com.openemux.mobile.data.batterySaves
 import com.openemux.mobile.data.configKeys
 import com.openemux.mobile.data.isPatch
 import com.openemux.mobile.data.needsFullPath
@@ -300,12 +303,17 @@ class GameLauncher(
     /** Starts the game from [from], in the library's own task, so it opens inside the app. */
     /**
      * Starts [rom]: resumed from its auto state when [resume], a numbered state [slot] loaded; with [netplay], to play
-     * together (issue 1076): fresh, with no state, cheats or achievements, and the session's private settings.
+     * together (issue 1076): fresh, with no state, cheats or achievements, and the session's private settings. With
+     * [point] (issue 1261), from that starting point in a sandbox that keeps the game's own saves as they are; with
+     * [softcore], hardcore off for this launch only.
      */
-    suspend fun launch(from: Activity, rom: Rom, resume: Boolean, slot: Int? = null, netplay: NetplayLaunch? = null) {
+    suspend fun launch(
+        from: Activity, rom: Rom, resume: Boolean, slot: Int? = null, netplay: NetplayLaunch? = null,
+        point: StartingPoint? = null, softcore: Boolean = false,
+    ) {
         _stage.value = LaunchStage.Controls
         try {
-            if (netplay == null) launchStaged(from, rom, resume, slot, null) else launchStaged(from, rom, false, null, netplay)
+            if (netplay == null) launchStaged(from, rom, resume, slot, null, point, softcore) else launchStaged(from, rom, false, null, netplay)
         } finally {
             _stage.value = null
         }
@@ -321,7 +329,16 @@ class GameLauncher(
         return patchLaunch(rom, library.patchBase(rom), needsFullPath(info))
     }
 
-    private suspend fun launchStaged(from: Activity, rom: Rom, resume: Boolean, slot: Int?, netplay: NetplayLaunch?) {
+    /** Where the last starting point played (issue 1261); the next launch wipes it. */
+    private val pointSandbox get() = PointSandbox(File(File(paths.launch, "current"), "point"))
+
+    /** Whether the starting point that just played saved in game: progress the sandbox kept and nobody will see. */
+    fun pointProgressDiscarded(): Boolean = runCatching { pointSandbox.changed() }.getOrDefault(false)
+
+    private suspend fun launchStaged(
+        from: Activity, rom: Rom, resume: Boolean, slot: Int?, netplay: NetplayLaunch?,
+        point: StartingPoint? = null, softcore: Boolean = false,
+    ) {
         val started = SystemClock.uptimeMillis()
         // Player 2 plays with the host's core, the one the pre-flight check found the same here.
         val core = (netplay as? NetplayLaunch.Join)?.core ?: library.effectiveCore(rom)
@@ -341,7 +358,7 @@ class GameLauncher(
         val cheevos = achievements.state.value
         // Hardcore refuses loading a state: start fresh rather than have the engine refuse it.
         // Never in a game together, which turns RetroAchievements off (NetplayConfig).
-        val hardcore = cheevos.hardcoreActive && netplay == null
+        val hardcore = cheevos.hardcoreActive && netplay == null && !softcore
         // The skin of a game together leaves the speed keys out, as hardcore's does: netplay cannot keep them in step.
         val skinHardcore = hardcore || netplay != null
         // The fold as the library's window saw it last: the skin draws the tabletop shape for it. Read, never waited
@@ -427,7 +444,9 @@ class GameLauncher(
                 .forEach { it.mkdirs() }
             // A numbered state opened from the game's screen is its current slot from now on; the auto state leaves it (issue 857).
             // Not in hardcore, where the engine is not asked to load it (LOAD_SLOT below).
-            if (slot != null && !hardcore) SaveSlots.setCurrent(paths.states(rom.console), rom.baseName, slot)
+            if (slot != null && !hardcore && point == null) SaveSlots.setCurrent(paths.states(rom.console), rom.baseName, slot)
+            // A starting point (issue 1261) plays in a sandbox: copies of the battery saves and the pinned state.
+            val sandbox = point?.let { pointSandbox.also { box -> box.prepare(it, rom.baseName, batterySaves(paths.saves(rom.console), rom.baseName, rom.console)) } }
             // The controller combination that opens the pause sheet (issue 924).
             val pauseCombo = PauseComboPref.read(context)
             // The game's enabled cheats (issue 1043), filed where RetroArch looks for them on load; none in hardcore.
@@ -439,7 +458,7 @@ class GameLauncher(
             val config = File(dir, "retroarch.cfg")
             val port = (netplay as? NetplayLaunch.Join)?.address?.port ?: Netplay.PORT
             val session = netplay?.configKeys(port, DeviceInfo.read(context).name).orEmpty()
-            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session))
+            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session, pointKeys(sandbox, softcore)))
             // The host's answer to the other phone: the game by its file, the core by its .info (issue 1076).
             val hostInfo = (netplay as? NetplayLaunch.Host)?.let {
                 val identity = CoreIdentities(paths).identityOf(core)
@@ -451,7 +470,8 @@ class GameLauncher(
 
             // A save changed outside the app since its newest copy is kept first (issue 1175): whatever this session
             // does to it, the version before it is in the game's history.
-            runCatching { SaveHistory(paths).snapshot(rom.console, rom.baseName, SaveCopyReason.BEFORE_PLAY) }
+            // Not for a starting point, which never touches the save.
+            if (point == null) runCatching { SaveHistory(paths).snapshot(rom.console, rom.baseName, SaveCopyReason.BEFORE_PLAY) }
                 .onFailure { Log.w(TAG, "save of ${rom.key} not kept in its history", it) }
             // A patch plays its base ROM under the patch's name (issue 1175); every other game never picks one up.
             val plan = patchPlan(rom, core)
@@ -470,7 +490,8 @@ class GameLauncher(
                 putExtra(GameExtras.TITLE, rom.title)
                 putExtra(GameExtras.CONSOLE, rom.console.id)
                 putExtra(GameExtras.CART, cartFile.absolutePath)
-                putExtra(GameExtras.STATES_DIR, paths.states(rom.console).absolutePath)
+                putExtra(GameExtras.STATES_DIR, (sandbox?.states ?: paths.states(rom.console)).absolutePath)
+                putExtra(GameExtras.POINTS_DIR, paths.startingPoints.absolutePath)
                 putExtra(GameExtras.ROM_BASE, rom.baseName)
                 putExtra(GameExtras.PLAYTIME, library.playtimeFile(rom).absolutePath)
                 putExtra(GameExtras.SHADERS_DIR, paths.shaders.absolutePath)
@@ -491,6 +512,7 @@ class GameLauncher(
                 putExtra(GameExtras.SKIN_VARIANT, skinVariant.id)
                 putExtra(GameExtras.SKIN_CUSTOM, customSkin)
                 if (slot != null && !hardcore) putExtra(GameExtras.LOAD_SLOT, slot)
+                if (sandbox != null && !hardcore) putExtra(GameExtras.LOAD_SLOT, 0)
                 if (netplay != null) {
                     putExtra(GameExtras.NETPLAY_ROLE, netplay.role.id)
                     putExtra(GameExtras.NETPLAY_CODE, netplay.code)
@@ -521,6 +543,7 @@ class GameLauncher(
     private fun buildConfig(
         rom: Rom, coreId: String, resume: Boolean, dir: File, skin: File, cheevos: Map<String, String>, hardcore: Boolean, anchor: Boolean,
         pauseCombo: String, cheats: Map<String, String>, netplay: Map<String, String> = emptyMap(),
+        point: Map<String, String> = emptyMap(),
     ): String {
         val settings = linkedMapOf(
             "video_driver" to "gl",
@@ -638,6 +661,8 @@ class GameLauncher(
         settings.putAll(cheats)
         // A game together (issue 1076) overrides what it must: never announced, one player, no rewind or achievements.
         settings.putAll(netplay)
+        // A starting point (issue 1261) plays in its sandbox, and softcore when the player chose it for this launch.
+        settings.putAll(point)
         // RetroArch still fast-forwards in hardcore; the skin and the pause sheet leave it out, and so do the keys.
         // It refuses slow motion there already: its keys go too, so no binding even reaches it.
         if (hardcore) HARDCORE_UNBOUND_KEYS.forEach { settings[it] = "nul" }
@@ -657,6 +682,13 @@ class GameLauncher(
         const val TAG = "OpenEmuxLaunch"
     }
 }
+
+/**
+ * The config keys a launch from a starting point adds (issue 1261): the engine pointed at [sandbox], and, with
+ * [softcore], hardcore off for this launch (the setting itself is untouched). Empty for a plain launch.
+ */
+internal fun pointKeys(sandbox: PointSandbox?, softcore: Boolean): Map<String, String> =
+    sandbox?.configKeys().orEmpty() + (if (softcore) mapOf("cheevos_hardcore_mode_enable" to "false") else emptyMap())
 
 /** A patch entry that can't start (issue 1175): no base ROM, or a core this patch can't be applied for. */
 class PatchNotPlayable(val rom: Rom, val plan: PatchLaunch) : Exception("${rom.file.name}: $plan")

@@ -242,4 +242,33 @@
     <string name="save_history_restore_text">Der aktuelle Spielstand wird zuerst im Verlauf behalten.</string>
     <string name="save_history_restore">Wiederherstellen</string>
     <string name="save_history_restored">Spielstand wiederhergestellt</string>
+    <!-- Starting points (issue 1261) -->
+    <string name="starting_points_title">Startpunkte</string>
+    <string name="starting_points_description">Benannte Einstiege ins Spiel. Wer einen spielt, verändert nie seine Spielstände.</string>
+    <string name="starting_point_make">Als Startpunkt festlegen…</string>
+    <string name="starting_point_make_short">Als Startpunkt festlegen</string>
+    <string name="starting_point_create_title">Startpunkt festlegen</string>
+    <string name="starting_point_create_body">Diesen Speicherstand mit einem Namen unter dem Spiel anheften. Ihn zu spielen verändert nie deine eigenen Spielstände.</string>
+    <string name="starting_point_name">Name</string>
+    <string name="starting_point_create">Festlegen</string>
+    <string name="starting_point_default_name">Slot %1$d, %2$s</string>
+    <string name="starting_point_default_name_auto">Automatische Sicherung, %1$s</string>
+    <string name="starting_point_play">Spielen</string>
+    <string name="starting_point_rename">Umbenennen…</string>
+    <string name="starting_point_rename_title">Startpunkt umbenennen</string>
+    <string name="starting_point_rename_save">Umbenennen</string>
+    <string name="starting_point_delete">Löschen</string>
+    <string name="starting_point_delete_title">„%1$s“ löschen?</string>
+    <string name="starting_point_delete_body">Der Startpunkt wird entfernt. Der Speicherstand, aus dem er erstellt wurde, bleibt unberührt.</string>
+    <string name="starting_point_cancel">Abbrechen</string>
+    <string name="starting_point_options">Optionen für %1$s</string>
+    <string name="starting_point_hardcore_title">Ohne Hardcore spielen?</string>
+    <string name="starting_point_hardcore_body">Der RetroAchievements-Hardcore-Modus erlaubt keine Speicherstände. Das Spiel läuft diesmal im Softcore-Modus, in dem Erfolge weiterhin freigeschaltet werden können.</string>
+    <string name="starting_point_hardcore_play">Im Softcore-Modus spielen</string>
+    <string name="starting_point_created">Startpunkt „%1$s“ festgelegt</string>
+    <string name="starting_point_create_failed">Der Startpunkt konnte nicht festgelegt werden</string>
+    <string name="starting_point_saved_in_game">Gespeichert als „%1$s“. Umbenennen kannst du ihn in den Details des Spiels.</string>
+    <string name="starting_point_progress_discarded">Fortschritt, der während eines Startpunkts im Spiel gespeichert wird, bleibt nicht erhalten. Dein eigener Spielstand ist unverändert.</string>
+    <string name="starting_point_deleted">Startpunkt gelöscht</string>
+    <string name="starting_point_delete_failed">Der Startpunkt konnte nicht gelöscht werden</string>
 </resources>

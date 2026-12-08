@@ -32,6 +32,8 @@ class Paths(val base: File, val internal: File) {
     val system = File(base, "system")
     val screenshots = File(base, "screenshots")
     val playtime = File(base, "playtime")
+    /** Save states pinned as named ways into their games (issue 1261), one folder per console. */
+    val startingPoints = File(base, "starting-points")
     val cores = File(internal, "cores")
     val info = File(internal, "info")
     val shaders = File(internal, "shaders")
@@ -618,6 +620,8 @@ class Library(
         _meta.update { it.withoutRoms(gone) }
         writeMeta()
         cheats.forget(gone)
+        // Its starting points go with it (issue 1261).
+        runCatching { StartingPoints(paths.startingPoints).forget(gone) }
         // A patch whose base ROM just went dims at once, not at the next scan (issue 1175).
         refreshMissingBases()
         return gone.size
@@ -642,6 +646,8 @@ class Library(
         saveIndex(_roms.value)
         writeMeta()
         cheats.renamed(old.key, new.key)
+        // Its starting points follow it (issue 1261).
+        runCatching { StartingPoints(paths.startingPoints).repath(old.key, new.key) }
         // A renamed patch keeps its dimming under its new key (issue 1175).
         refreshMissingBases()
     }
