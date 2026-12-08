@@ -146,6 +146,17 @@ in `network/netplay/netplay_frontend.c`) instead of opening RetroArch's
 there on both phones (issue 1103). With no password set, the dialog opens as
 upstream.
 
+ROM hacks (issue 1175): two more intent extras reach RetroArch's own patch
+options, read in `frontend_unix_get_env` (`frontend/drivers/platform_unix.c`)
+and turned into arguments by `content_load_init_wrap`
+(`tasks/task_content.c`). `PATCH` names a patch file, passed on as `--ips`,
+`--bps`, `--ups` or `--xdelta` after its extension; `NO_PATCH` passes
+`--no-patch`, so a plain game never picks up a same-name patch beside it.
+A patch entry launches a link named after the patch to its base ROM
+(`launch/patched/` in the launch folder), so the battery save, the states
+and the screenshots are the hack's own; a core that loads the game from its
+file (`needs_fullpath`) gets the patched bytes instead (`data/RomPatches.kt`).
+
 ### Frontend → engine
 
 The pause sheet talks to the running engine over RetroArch's network
