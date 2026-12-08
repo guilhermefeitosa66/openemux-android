@@ -458,7 +458,7 @@ class ShareSkinTest {
         val bytes = skinZipBytes()
         val offer = IncomingOffer("offer1", OfferSender("c".repeat(32), "Phone", "phone", "d".repeat(64)), offer(bytes), "482913")
         lib.ownSkin("night")
-        val model = OfferModel.build(offer, { planReceive(offer.manifest, paths, CoreIdentities(paths), overrides = it, probe = FakeSpace()) }, emptyMap(), 0)
+        val model = OfferModel.build(offer, { o, c -> planReceive(offer.manifest, paths, CoreIdentities(paths), overrides = o, probe = FakeSpace(), choices = c) }, emptyMap(), 0)
         assertTrue(model.skinOnly)
         val game = model.games.single()
         assertTrue(game.skin)

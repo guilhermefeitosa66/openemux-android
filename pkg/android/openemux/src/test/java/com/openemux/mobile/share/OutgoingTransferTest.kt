@@ -33,9 +33,14 @@ class OutgoingTransferTest {
         val cancels = mutableListOf<String>()
         var offers = 0
         var cancelError: ShareError? = null
+        var features: Set<String> = ShareProtocol.FEATURES.toSet()
+        val offered = mutableListOf<JSONObject>()
+
+        override fun features(): Set<String> = features
 
         override fun offer(sender: OfferSender, manifest: JSONObject): OutgoingOffer {
             offers++
+            offered += manifest
             ManifestParser.parse(manifest)
             return OutgoingOffer("offer1", "123456")
         }

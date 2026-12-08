@@ -251,7 +251,7 @@ class IncomingTransfer(
         }
         if (committing) {
             afterCommit()
-            if (_status.value == TransferStatus.FAILED) throw ShareError(ErrorCode.INTERNAL, "commit failed")
+            if (_status.value == TransferStatus.FAILED) throw ShareError(result?.error ?: ErrorCode.INTERNAL, "commit failed")
         }
     }
 

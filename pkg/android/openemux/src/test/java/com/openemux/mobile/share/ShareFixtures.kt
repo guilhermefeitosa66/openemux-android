@@ -153,10 +153,13 @@ class ManifestDsl {
     private var total = 0L
     private var count = 0
 
-    fun game(id: String, console: String, title: String = id, metadata: JSONObject? = null, items: GameDsl.() -> Unit) {
+    fun game(
+        id: String, console: String, title: String = id, metadata: JSONObject? = null, match: JSONObject? = null, items: GameDsl.() -> Unit,
+    ) {
         val dsl = GameDsl(id).apply(items)
         val game = JSONObject().put("id", id).put("console", console).put("title", title).put("items", dsl.items)
         metadata?.let { game.put("metadata", it) }
+        match?.let { game.put("match", it) }
         games.put(game)
         total += dsl.total
         count += dsl.items.length()
@@ -180,9 +183,12 @@ class GameDsl(private val gameId: String) {
         role: String? = null,
         state: JSONObject? = null,
         id: String = "${gameId}i${++n}",
+        /** The content both devices last agreed on, as a saves sender writes `base_sha256` (issue 1260). */
+        base: ByteArray? = null,
     ): String {
         val item = JSONObject().put("id", id).put("kind", kind).put("name", name).put("size", bytes.size).put("mtime", mtime)
         if (hash) item.put("sha256", sha256(bytes))
+        base?.let { item.put("base_sha256", sha256(it)) }
         role?.let { item.put("part", JSONObject().put("unit", gameId).put("role", it)) }
         state?.let { item.put("state", it) }
         items.put(item)

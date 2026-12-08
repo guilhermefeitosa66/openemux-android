@@ -128,7 +128,7 @@ class ShareBiosTest {
         File(system, "scph5501.bin").put("bios")
         val manifest = psGame()
         assertEquals(SkipReason.EXISTS_SKIP, plan(manifest).of("g1i2").reason)
-        val model = OfferModel.build(IncomingOffer("o", OfferSender("a".repeat(32), "Desk", "desktop", "b".repeat(64)), manifest, "1"), { plan(manifest, it) }, emptyMap(), 0)
+        val model = OfferModel.build(IncomingOffer("o", OfferSender("a".repeat(32), "Desk", "desktop", "b".repeat(64)), manifest, "1"), { o, _ -> plan(manifest, o) }, emptyMap(), 0)
         assertTrue(model.conflicts().isEmpty())
     }
 
@@ -140,7 +140,7 @@ class ShareBiosTest {
         val replaced = plan(manifest, overrides = mapOf("g1i2" to Policy.REPLACE)).of("g1i2")
         assertTrue(replaced.send)
         assertEquals(local, replaced.replaces)
-        val model = OfferModel.build(IncomingOffer("o", OfferSender("a".repeat(32), "Desk", "desktop", "b".repeat(64)), manifest, "1"), { plan(manifest, it) }, emptyMap(), 0)
+        val model = OfferModel.build(IncomingOffer("o", OfferSender("a".repeat(32), "Desk", "desktop", "b".repeat(64)), manifest, "1"), { o, _ -> plan(manifest, o) }, emptyMap(), 0)
         val conflict = model.conflicts().single()
         assertEquals(Item.BIOS, conflict.kind)
         assertEquals("scph5501.bin", conflict.name)
@@ -198,7 +198,7 @@ class ShareBiosTest {
     @Test
     fun `the offer sheet lists a game's BIOS by name, and skipped rows carry the name`() {
         val manifest = psGame(name = "gba_bios.bin")
-        val model = OfferModel.build(IncomingOffer("o", OfferSender("a".repeat(32), "Desk", "desktop", "b".repeat(64)), manifest, "1"), { plan(manifest, it) }, emptyMap(), 0)
+        val model = OfferModel.build(IncomingOffer("o", OfferSender("a".repeat(32), "Desk", "desktop", "b".repeat(64)), manifest, "1"), { o, _ -> plan(manifest, o) }, emptyMap(), 0)
         assertEquals(listOf("gba_bios.bin"), model.games.single().bios)
         val skipped = model.skipped.single()
         assertEquals(Item.BIOS, skipped.kind)

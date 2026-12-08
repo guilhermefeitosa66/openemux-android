@@ -24,8 +24,10 @@ class OfferModelTest {
         }
     }
 
-    private fun model(manifest: Manifest, space: SpaceProbe = FakeSpace(), receivedAt: Long = 0): Pair<OfferModel, (Map<String, Policy>) -> ReceivePlan> {
-        val planner = { overrides: Map<String, Policy> -> planReceive(manifest, paths, CoreIdentities(paths), overrides = overrides, probe = space) }
+    private fun model(manifest: Manifest, space: SpaceProbe = FakeSpace(), receivedAt: Long = 0): Pair<OfferModel, OfferPlanner> {
+        val planner: OfferPlanner = { overrides, choices ->
+            planReceive(manifest, paths, CoreIdentities(paths), overrides = overrides, probe = space, choices = choices)
+        }
         return OfferModel.build(IncomingOffer("offer1", sender, manifest, "482913"), planner, emptyMap(), receivedAt) to planner
     }
 
@@ -51,34 +53,42 @@ class OfferModelTest {
         File(paths.covers(Console.SFC), "Game.jpg").put(JPEG, mtime = 1_600_000_000)
         val (m, _) = model(sfcGame())
         val conflicts = m.conflicts().associateBy { it.kind }
-        assertEquals(setOf(Item.BATTERY_SAVE, Item.COVER), conflicts.keys)
-        val save = conflicts.getValue(Item.BATTERY_SAVE)
+        // A save is never a policy row (issue 1260): it is a save conflict, decided on its own.
+        assertEquals(setOf(Item.COVER), conflicts.keys)
+        val save = m.saveConflicts.single()
         assertEquals("Game", save.title)
-        assertEquals(1_700_000_200_000L, save.yours)
-        assertEquals(1_700_000_100_000L, save.incoming)
-        assertTrue(save.yoursNewer)
-        assertFalse(save.incomingNewer)
-        assertEquals(Policy.NEWEST, save.policy)
-        assertEquals(OfferModel.ALL_POLICIES, save.allowed)
+        assertEquals(1_700_000_200_000L, save.localMtime)
+        assertEquals(1_700_000_100_000L, save.incomingMtime)
+        assertEquals(1, m.undecided)
+        assertFalse(m.canAccept)
         val cover = conflicts.getValue(Item.COVER)
         assertTrue(cover.incomingNewer)
         assertEquals(Policy.SKIP, cover.policy)
         assertEquals(OfferModel.ART_POLICIES, cover.allowed)
-        // Keep Newest keeps the newer local save; the conflicts are not listed again as skipped.
+        // Undecided, nothing goes; neither conflict is listed again as skipped.
         assertFalse(m.plan.decisions.single { it.itemId == save.itemId }.send)
         assertTrue(m.skipped.isEmpty())
     }
 
     @Test
-    fun `a choice replans, so replace sends the save and the probe stays`() {
+    fun `a choice replans, so taking theirs sends the save and the probe stays`() {
         lib.installCore(Console.SFC.core("snes9x"), "Snes9x", "1.62.3")
         File(paths.saves(Console.SFC), "Game.srm").put("mine", mtime = 1_700_000_200)
+        File(paths.covers(Console.SFC), "Game.png").put(JPEG, mtime = 1_600_000_000)
         val (m, planner) = model(sfcGame(), receivedAt = 5)
-        val save = m.conflicts().single()
-        val next = m.replan(planner, mapOf(save.itemId to Policy.REPLACE))
+        val save = m.saveConflicts.single()
+        val next = m.replan(planner, m.overrides, mapOf(save.itemId to SaveChoice.TAKE_THEIRS))
         assertTrue(next.plan.decisions.single { it.itemId == save.itemId }.send)
-        assertEquals(Policy.REPLACE, next.conflicts().single().policy)
+        assertEquals(SaveChoice.TAKE_THEIRS, next.choices[save.itemId])
+        assertEquals(0, next.undecided)
+        assertEquals(1, next.savesReplaced)
+        assertTrue(next.canAccept)
         assertEquals(5L, next.receivedAt)
+        // A cover choice keeps the save's answer.
+        val cover = next.conflicts().single()
+        val both = next.replan(planner, mapOf(cover.itemId to Policy.REPLACE))
+        assertEquals(SaveChoice.TAKE_THEIRS, both.choices[save.itemId])
+        assertEquals(both.choices, both.withError(ShareMessage.GENERIC).choices)
     }
 
     private fun discGame() = manifest {
@@ -138,10 +148,10 @@ class OfferModelTest {
         File(paths.roms(Console.PS), "Disc.cue").put("my sheet")
         val (m, planner) = model(discGame())
         // A Replace the plan then cannot carry out is not hidden behind the conflict row.
-        val invalid = planner(mapOf("g1i1" to Policy.REPLACE)).also { p ->
+        val invalid = planner(mapOf("g1i1" to Policy.REPLACE), emptyMap()).also { p ->
             p.games.single().decisions.replaceAll { it.copy(send = false, reason = SkipReason.INVALID_ITEM, replaces = null) }
         }
-        val replaced = OfferModel(m.offer, invalid, planner(m.offer.manifest.items.associate { it.id to Policy.REPLACE }), mapOf("g1i1" to Policy.REPLACE), 0)
+        val replaced = OfferModel(m.offer, invalid, planner(m.offer.manifest.items.associate { it.id to Policy.REPLACE }, emptyMap()), mapOf("g1i1" to Policy.REPLACE), 0)
         assertTrue(replaced.conflicts().single().unit)
         // The sheet file is the row itself; its two tracks are listed with the reason.
         assertEquals(setOf("g1i2", "g1i3"), replaced.skipped.filter { it.reason == SkipReason.INVALID_ITEM }.map { it.itemId }.toSet())

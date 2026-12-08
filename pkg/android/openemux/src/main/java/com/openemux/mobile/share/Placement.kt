@@ -608,9 +608,10 @@ private class Planner(
         if (!stateCompatible(item, console, cores)) return skip(plan, item, SkipReason.INCOMPATIBLE_STATE)
         val dir = paths.states(console)
         val target = File(dir, Units.stateFileName(plan.finalStem, slotOf(item)!!))
-        if (!target.exists() && !isTaken(target)) return send(plan, item, target, dir)
+        // The same state in any slot is already here (issue 1260), wherever the sender kept it.
         val here = (Units.STATE_SLOTS + Units.AUTO_SLOT).map { File(dir, Units.stateFileName(plan.finalStem, it)) }.filter { it.isFile }
         if (item.sha256 != null && here.any { SaveSync.hashOrNull(it) == item.sha256 }) return skip(plan, item, SkipReason.IDENTICAL)
+        if (!target.exists() && !isTaken(target)) return send(plan, item, target, dir)
         val free = Units.STATE_SLOTS.drop(1).map { File(dir, Units.stateFileName(plan.finalStem, it)) }.firstOrNull { !it.exists() && !isTaken(it) }
             ?: return skip(plan, item, SkipReason.EXISTS_SKIP)
         send(plan, item, free, dir, Policy.KEEP_BOTH)
