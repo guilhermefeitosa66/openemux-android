@@ -131,4 +131,18 @@
     <string name="theme_background_picture">Background picture</string>
     <string name="theme_background_picture_desc">The theme\'s picture behind the library</string>
     <string name="theme_background_strength">Strength</string>
+
+    <!-- The person's own picture behind the library, on any theme (issue 1261). -->
+    <string name="theme_wallpaper">Wallpaper</string>
+    <string name="theme_wallpaper_for">For %1$s</string>
+    <string name="theme_wallpaper_for_light">For %1$s (light mode)</string>
+    <string name="theme_wallpaper_for_dark">For %1$s (dark mode)</string>
+    <string name="theme_wallpaper_choose">Choose…</string>
+    <string name="theme_wallpaper_reset">Use the theme\'s picture</string>
+    <string name="theme_wallpaper_remove">Remove picture</string>
+    <string name="theme_wallpaper_refused">This picture can\'t be used as a wallpaper</string>
+    <string name="theme_wallpaper_thumbnail">Current wallpaper</string>
+    <string name="theme_wallpaper_transparency">Transparency</string>
+    <string name="theme_wallpaper_transparency_desc">How much of the library\'s color lies over your picture</string>
+    <string name="theme_wallpaper_transparency_warning">Text may be hard to read over this picture</string>
 </resources>

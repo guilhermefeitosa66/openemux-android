@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.theme.ReadyThemes
 import com.openemux.mobile.data.theme.ResolvedTheme
 import com.openemux.mobile.data.theme.ThemeBase
+import com.openemux.mobile.data.theme.ThemeFit
+import com.openemux.mobile.data.theme.Wallpapers
 import com.openemux.mobile.data.theme.UserTheme
 import com.openemux.mobile.ui.ActiveTheme
 import com.openemux.mobile.ui.BackgroundPref
@@ -221,7 +223,16 @@ fun ReadyThemeList(background: Color) {
                 scope.launch {
                     val store = ActiveTheme.store(context)
                     val copy = withContext(Dispatchers.IO) {
-                        runCatching { store.createFrom(theme, store.freeName(theme.name), ReadyThemes.images(root, theme)) }.getOrNull()
+                        runCatching {
+                            val made = store.createFrom(theme, store.freeName(theme.name), ReadyThemes.images(root, theme))
+                            // The person's wallpaper on the ready-made theme becomes the copy's own picture (issue 1261).
+                            val wallpaper = ActiveTheme.wallpapers(context).get(theme.id)
+                            if (wallpaper == null) made
+                            else Wallpapers.intoTheme(
+                                store, made, wallpaper.file, File(context.cacheDir, "wallpaper-copy").apply { deleteRecursively() },
+                                { null }, dim = wallpaper.dim, fit = ThemeFit.COVER,
+                            ) ?: made
+                        }.getOrNull()
                     }
                     if (copy != null) ThemePref.set(context, copy.id) else saveFailed(context)
                 }
@@ -405,8 +416,8 @@ private data class SlotChoice(val id: String, val name: String)
 
 /**
  * System mode's light and dark themes (issue 1146, the desktop's issue 1117): two rows, shown while the choice is
- * System, each opening a list of the themes of its base. Then the "Background picture" switch and its strength
- * (the desktop's issue 1127), which apply over every theme.
+ * System, each opening a list of the themes of its base. Then the person's wallpaper on the theme on screen (issue
+ * 1261), and the "Background picture" switch and its strength (the desktop's issue 1127), which apply over every theme.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -439,9 +450,11 @@ fun ThemeModeExtras(background: Color) {
         }
         Text(stringResource(R.string.theme_background_section).uppercase(), style = Type.SectionCaps, modifier = Modifier.padding(top = 10.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp.themed)).background(background)) {
+            // The person's own picture on the theme on screen (issue 1261), above the switch that applies to every picture.
+            if (Wallpapers.usable(ActiveTheme.shownId)) WallpaperRows()
             com.openemux.mobile.ui.SwitchRow(
                 stringResource(R.string.theme_background_picture), stringResource(R.string.theme_background_picture_desc),
-                BackgroundPref.shown, { BackgroundPref.setShown(context, it) },
+                BackgroundPref.shown, { BackgroundPref.setShown(context, it) }, divider = Wallpapers.usable(ActiveTheme.shownId),
             )
             if (BackgroundPref.shown) {
                 val label = stringResource(R.string.theme_background_strength)

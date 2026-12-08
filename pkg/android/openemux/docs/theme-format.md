@@ -116,6 +116,24 @@ is created (`midnight`, `midnight-2`; `^[a-z0-9][a-z0-9-]{0,47}$`, never
 preference, which also holds `system`, `light` or `dark`; a theme that is gone
 paints as System. The backup includes the themes folder (format version 3).
 
+### The person's wallpaper
+
+Theme settings ▸ Background ▸ Wallpaper (issue 1261, the desktop's issue 1235) puts a picture of the
+person's behind the library of the theme on screen, in System mode the slot's theme the phone's mode
+shows. Where it goes depends on the theme, never on the file:
+
+- **The person's own theme** takes it in like the editor does: `library_image` names the re-encoded
+  copy and `library_image_dim` its transparency, so the file shares it.
+- **Built-in Light and Dark and the ready-made themes** are never changed. Their picture is a copy in
+  `files/wallpapers/<id>.jpg` (the id is checked first: only `light`, `dark` and the ready-made ids
+  become file names) with its transparency in `files/wallpapers/dims` (`<id>=<percent>`, one line
+  each), drawn with a cover fit over the theme's own picture. Duplicate carries it into the copy as
+  the copy's `library_image`. It is not part of a theme file and stays on the phone.
+
+The transparency is the `library_image_dim` range, 0–90 % in 5 % steps; a new picture starts at the
+lowest value at which `text_primary` reads at WCAG AA (4.5:1) over the picture's average color
+dimmed toward the library's.
+
 ## Ready-made themes
 
 Five themes ship with the app, read-only like System, Light and Dark, with **the same ids and colors on

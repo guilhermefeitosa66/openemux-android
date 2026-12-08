@@ -131,4 +131,18 @@
     <string name="theme_background_picture">背景图片</string>
     <string name="theme_background_picture_desc">游戏库后方的主题图片</string>
     <string name="theme_background_strength">强度</string>
+
+    <!-- The person's own picture behind the library, on any theme (issue 1261). -->
+    <string name="theme_wallpaper">壁纸</string>
+    <string name="theme_wallpaper_for">用于 %1$s</string>
+    <string name="theme_wallpaper_for_light">用于 %1$s（浅色模式）</string>
+    <string name="theme_wallpaper_for_dark">用于 %1$s（深色模式）</string>
+    <string name="theme_wallpaper_choose">选择…</string>
+    <string name="theme_wallpaper_reset">使用主题自带图片</string>
+    <string name="theme_wallpaper_remove">移除图片</string>
+    <string name="theme_wallpaper_refused">此图片无法用作壁纸</string>
+    <string name="theme_wallpaper_thumbnail">当前壁纸</string>
+    <string name="theme_wallpaper_transparency">透明度</string>
+    <string name="theme_wallpaper_transparency_desc">图片上覆盖多少资料库颜色</string>
+    <string name="theme_wallpaper_transparency_warning">此图片上的文字可能难以阅读</string>
 </resources>

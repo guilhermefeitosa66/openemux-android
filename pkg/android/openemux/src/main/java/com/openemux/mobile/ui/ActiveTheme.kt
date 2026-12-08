@@ -15,9 +15,13 @@ import androidx.compose.ui.unit.dp
 import com.openemux.mobile.data.theme.OeToken
 import com.openemux.mobile.data.theme.ReadyThemes
 import com.openemux.mobile.data.theme.ResolvedTheme
+import com.openemux.mobile.data.theme.ThemeFit
+import com.openemux.mobile.data.theme.ThemeImage
 import com.openemux.mobile.data.theme.ThemeSlots
 import com.openemux.mobile.data.theme.ThemeStore
 import com.openemux.mobile.data.theme.UserTheme
+import com.openemux.mobile.data.theme.WallpaperStore
+import com.openemux.mobile.data.theme.Wallpapers
 import com.openemux.mobile.ui.theme.AndroidThemeCodec
 import java.io.File
 
@@ -32,6 +36,30 @@ object ActiveTheme {
     /** The pictures' folder of the active theme, for the backgrounds. */
     var folder: File? = null
         private set
+
+    /**
+     * The id of the theme on screen: a user or ready-made theme's, or `light` / `dark` for the built-in look (System
+     * mode's slot included). The wallpaper settings act on it (issue 1261).
+     */
+    var shownId: String by mutableStateOf(ThemeSlots.DARK)
+        private set
+
+    /**
+     * The person's wallpaper over a built-in or ready-made theme (issue 1261), drawn behind the library in place of
+     * the theme's own picture; null without one (a user theme keeps its picture in the theme itself).
+     */
+    var wallpaper: ThemeImage? by mutableStateOf(null)
+        private set
+
+    /** The wallpapers' folder, for [wallpaper]'s path. */
+    var wallpaperFolder: File? = null
+        private set
+
+    /** When [wallpaper]'s picture was written: a new one under the same name is drawn again. */
+    var wallpaperStamp: Long by mutableStateOf(0L)
+        private set
+
+    fun wallpapers(context: Context): WallpaperStore = WallpaperStore(File(context.filesDir, "wallpapers"), AndroidThemeCodec)
 
     fun store(context: Context): ThemeStore =
         ThemeStore(File(context.filesDir, "themes"), AndroidThemeCodec) { Log.i("OpenEmuxTheme", it) }
@@ -66,10 +94,21 @@ object ActiveTheme {
         if (ReadyThemes.isReadyId(id)) {
             val theme = ThemeSlots.resolve(readyThemes(context).firstOrNull { it.id == id }, base) { it.base }
             apply(theme, theme?.let { File(readyRoot(context), it.id) })
-            return
+        } else {
+            val theme = ThemeSlots.resolve(if (UserTheme.isCustomId(id)) store(context).get(id) else null, base) { it.base }
+            apply(theme, theme?.let { File(File(context.filesDir, "themes"), it.id) })
         }
-        val theme = ThemeSlots.resolve(if (UserTheme.isCustomId(id)) store(context).get(id) else null, base) { it.base }
-        apply(theme, theme?.let { File(File(context.filesDir, "themes"), it.id) })
+        loadWallpaper(context, shownOf(id, resolved?.id, base, Oe.systemDark))
+    }
+
+    /** Reads the wallpaper of the theme [id] shows, if it keeps one apart (issue 1261). */
+    private fun loadWallpaper(context: Context, id: String) {
+        shownId = id
+        val store = wallpapers(context)
+        val found = runCatching { store.get(id) }.getOrNull()
+        wallpaperFolder = store.root
+        wallpaperStamp = found?.stamp ?: 0L
+        wallpaper = found?.let { ThemeImage(it.file.name, ThemeFit.COVER, it.dim / 100f, 0f) }
     }
 
     fun apply(theme: UserTheme?, folder: File?) {
@@ -78,6 +117,19 @@ object ActiveTheme {
     }
 
     fun color(token: OeToken): Color? = resolved?.color(token)?.let { Color(it) }
+
+    /**
+     * The theme on screen for the choice [id]: [painted] (the theme that was read) when there is one, else the
+     * built-in look painted instead: [id] itself for Light and Dark, the slot's [base] for a theme of the wrong one, and
+     * the phone's mode for a theme that is gone.
+     */
+    fun shownOf(id: String, painted: String?, base: String?, systemDark: Boolean): String = when {
+        painted != null -> painted
+        id == ThemeSlots.LIGHT || id == ThemeSlots.DARK -> id
+        base != null -> base
+        systemDark -> ThemeSlots.DARK
+        else -> ThemeSlots.LIGHT
+    }
 }
 
 /** [this] corner (or any size drawn in proportion to a card's) as the theme's corner radius scales it. */
