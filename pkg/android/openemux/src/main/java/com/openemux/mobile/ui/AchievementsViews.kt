@@ -265,6 +265,24 @@ internal fun AchievementsSection(rom: Rom, onSeeAll: () -> Unit, modifier: Modif
 }
 
 /**
+ * Signed in but without a Web API key (issue 1261): the library can't read progress, and the person may not know it
+ * could. One line, and "Set Up…" opening the account's settings, where the key goes. Signed out shows nothing.
+ */
+@Composable
+internal fun AchievementsSetupCard(onSetUp: () -> Unit, modifier: Modifier = Modifier) {
+    Card(modifier) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Trophy, Oe.AccentText, 18.dp)
+                Text(stringResource(R.string.achievements_title), style = Type.Section, modifier = Modifier.padding(start = 8.dp).weight(1f))
+            }
+            Text(stringResource(R.string.achievements_setup_key), style = Type.Small, modifier = Modifier.padding(top = 8.dp))
+            SecondaryButton(stringResource(R.string.achievements_setup_open), onSetUp, Modifier.padding(top = 12.dp), height = 40.dp, compact = true)
+        }
+    }
+}
+
+/**
  * The card for a file RetroAchievements does not recognize while its title is a game with a set (issue 1178): this
  * version isn't supported, and the versions that are, each with its patch link when RetroAchievements has one.
  */

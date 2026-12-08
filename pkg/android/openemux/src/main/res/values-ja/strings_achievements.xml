@@ -47,4 +47,7 @@
     <plurals name="achievements_points">
         <item quantity="other">%1$d ポイント</item>
     </plurals>
+    <!-- Signed in without a Web API key (issue 1261): the hint on a game's page. -->
+    <string name="achievements_setup_key">ここに実績を表示するには、RetroAchievements の Web API キーを入力してください。</string>
+    <string name="achievements_setup_open">設定…</string>
 </resources>

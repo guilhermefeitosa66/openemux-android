@@ -268,7 +268,9 @@ fun RomDetail(
     // RetroAchievements (issue 1041): after Play, before the save states; nothing without a set or the feature.
     // A patch entry's base ROM (issue 1175) follows, with the same spacing.
     val achievements: @Composable (Modifier) -> Unit = { modifier ->
-        AchievementsSection(rom, { sheet = Sheet.Achievements }, modifier)
+        // Signed in without a Web API key (issue 1261): say the library could show progress, with the way to the key.
+        if (cheevos.needsWebApiKey) AchievementsSetupCard({ a.nav.navigate(Routes.ACCOUNTS) }, modifier)
+        else AchievementsSection(rom, { sheet = Sheet.Achievements }, modifier)
         if (rom.isPatch) PatchCard(rom, modifier)
     }
     val statesSection: @Composable (Int) -> Unit = { count ->

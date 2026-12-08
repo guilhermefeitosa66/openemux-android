@@ -31,6 +31,9 @@ data class AchievementsState(
 
     /** The library shows achievements only with an account and a Web API key. */
     val libraryEnabled: Boolean get() = signedIn && webApiKey.isNotEmpty()
+
+    /** Signed in without a Web API key (issue 1261): the game's page says the library could show progress. */
+    val needsWebApiKey: Boolean get() = signedIn && webApiKey.isEmpty()
     val tracking: Boolean get() = enabled && signedIn
     val hardcoreActive: Boolean get() = tracking && hardcore
 }
@@ -45,6 +48,14 @@ sealed interface LoginResult {
 
 /** A Web API key as pasted: trimmed; null when it is not the plain letters and digits RetroAchievements issues. */
 fun cleanWebApiKey(raw: String): String? = raw.trim().takeIf { it.isNotEmpty() && it.length <= 64 && it.all { c -> c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' } }
+
+/**
+ * The key typed into Settings to keep when the field is left without "Save" (issue 1261): focus moving away, or the
+ * screen closing. Null when there is nothing to keep: an empty draft, a key already saved, or no account any more
+ * (Sign out drops the key, and must not be followed by saving the half-typed one).
+ */
+fun webApiKeyToKeep(draft: String, state: AchievementsState): String? =
+    draft.takeIf { it.isNotBlank() && state.signedIn && state.webApiKey.isEmpty() }
 
 /** One line of retroarch.cfg holds the value between quotes: nothing may break out of it. */
 fun isSafeConfigValue(value: String): Boolean = value.none { it == '"' || it == '\n' || it == '\r' }

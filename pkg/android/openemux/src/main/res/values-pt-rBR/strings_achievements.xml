@@ -51,4 +51,7 @@
         <item quantity="many">%1$d pontos</item>
         <item quantity="other">%1$d pontos</item>
     </plurals>
+    <!-- Signed in without a Web API key (issue 1261): the hint on a game's page. -->
+    <string name="achievements_setup_key">Informe sua chave da Web API do RetroAchievements para ver suas conquistas aqui.</string>
+    <string name="achievements_setup_open">Configurar…</string>
 </resources>

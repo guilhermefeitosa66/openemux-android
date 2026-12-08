@@ -47,4 +47,7 @@
     <plurals name="achievements_points">
         <item quantity="other">%1$d 点</item>
     </plurals>
+    <!-- Signed in without a Web API key (issue 1261): the hint on a game's page. -->
+    <string name="achievements_setup_key">输入你的 RetroAchievements Web API 密钥，即可在此显示你的成就。</string>
+    <string name="achievements_setup_open">设置…</string>
 </resources>
