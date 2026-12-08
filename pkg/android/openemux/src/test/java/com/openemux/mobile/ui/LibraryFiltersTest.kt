@@ -2,6 +2,7 @@ package com.openemux.mobile.ui
 
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.Paths
+import com.openemux.mobile.data.PlayStatus
 import com.openemux.mobile.data.Rom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,7 +43,7 @@ class LibraryFiltersTest {
         assertEquals(listOf("Beta", "Delta"), flagged(LibraryFlag.Unplayed))
         assertEquals(emptyList<String>(), flagged(LibraryFlag.MissingArt, LibraryFlag.Saved))
         val counts = flagCounts(games, { it.fav }, { it.saved }, { it.noArt }, { it.played })
-        assertEquals(mapOf(LibraryFlag.Favorite to 2, LibraryFlag.Saved to 2, LibraryFlag.MissingArt to 1, LibraryFlag.Unplayed to 2, LibraryFlag.Achievements to 0), counts)
+        assertEquals(mapOf(LibraryFlag.Favorite to 2, LibraryFlag.Saved to 2, LibraryFlag.MissingArt to 1, LibraryFlag.Unplayed to 2, LibraryFlag.Playing to 0, LibraryFlag.Achievements to 0), counts)
     }
 
     @Test fun storedIdsRoundTripAndUnknownOnesAreDropped() {
@@ -76,5 +77,21 @@ class LibraryFiltersTest {
         assertFalse(artMissing(Console.FC, File("label.png"), null))
         assertTrue(artMissing(Console.PS, File("label.png"), null))
         assertFalse(artMissing(Console.PS, null, "cover"))
+    }
+
+    @Test fun theStatusOrderAndThePlayingChipReadThePlayStatus() {
+        val status = mapOf("Alpha" to PlayStatus.DROPPED, "Beta" to PlayStatus.PLAYING, "Delta" to PlayStatus.BEATEN)
+        val byStatus = sortGames(games, SortMode.Status, { it.played }, { it.added }, { it.time }, status = { status[it.title] })
+        assertEquals(listOf("Beta", "Gamma", "Delta", "Alpha"), byStatus.map { it.title })
+        // Without the lambda every game has none: the A to Z order stays.
+        assertEquals(games.map { it.title }, sorted(SortMode.Status))
+        assertEquals(SortMode.Status, SortMode.parse("status"))
+        assertTrue(SortMode.Status in SortMode.visible(false))
+
+        val playing = flaggedGames(games, setOf(LibraryFlag.Playing), { it.fav }, { it.saved }, { it.noArt }, { it.played }, status = { status[it.title] })
+        assertEquals(listOf("Beta"), playing.map { it.title })
+        assertEquals(1, flagCounts(games, { it.fav }, { it.saved }, { it.noArt }, { it.played }, status = { status[it.title] })[LibraryFlag.Playing])
+        assertEquals(setOf(LibraryFlag.Playing, LibraryFlag.Favorite), LibraryFlag.parse("playing,fav"))
+        assertTrue(LibraryFlag.Playing in LibraryFlag.visible(false))
     }
 }

@@ -93,4 +93,20 @@
         <item quantity="one">%d விளையாட்டுக்கான கார்ட்ரிட்ஜ் நிறம்</item>
         <item quantity="other">%d விளையாட்டுகளுக்கான கார்ட்ரிட்ஜ் நிறம்</item>
     </plurals>
+    <!-- Play status (issue 1177) -->
+    <string name="metadata_field_status">நிலை</string>
+    <string name="status_none">நிலை இல்லை</string>
+    <string name="status_want_to_play">விளையாட விருப்பம்</string>
+    <string name="status_playing">விளையாடுகிறேன்</string>
+    <string name="status_beaten">முடித்தது</string>
+    <string name="status_completed">முழுமையாக முடித்தது</string>
+    <string name="status_mastered">தேர்ச்சி பெற்றது</string>
+    <string name="status_dropped">கைவிட்டது</string>
+    <string name="status_award_offer">RetroAchievements இன்படி: %1$s.</string>
+    <string name="status_award_use">பயன்படுத்து</string>
+    <string name="status_set_selected">நிலையை அமை</string>
+    <plurals name="status_selection_title">
+        <item quantity="one">%d விளையாட்டு</item>
+        <item quantity="other">%d விளையாட்டுகள்</item>
+    </plurals>
 </resources>

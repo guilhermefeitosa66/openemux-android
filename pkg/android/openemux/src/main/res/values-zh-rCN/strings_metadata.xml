@@ -91,4 +91,19 @@
     <plurals name="cart_color_selection_title">
         <item quantity="other">%d 个游戏的卡带颜色</item>
     </plurals>
+    <!-- Play status (issue 1177) -->
+    <string name="metadata_field_status">游玩状态</string>
+    <string name="status_none">无状态</string>
+    <string name="status_want_to_play">想玩</string>
+    <string name="status_playing">在玩</string>
+    <string name="status_beaten">已通关</string>
+    <string name="status_completed">已完成</string>
+    <string name="status_mastered">已精通</string>
+    <string name="status_dropped">已放弃</string>
+    <string name="status_award_offer">RetroAchievements 显示：%1$s。</string>
+    <string name="status_award_use">使用</string>
+    <string name="status_set_selected">设置状态</string>
+    <plurals name="status_selection_title">
+        <item quantity="other">%d 个游戏</item>
+    </plurals>
 </resources>

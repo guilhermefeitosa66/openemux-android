@@ -151,4 +151,8 @@
     <string name="library_flags_clear">清除筛选</string>
     <string name="library_no_match">没有符合这些筛选条件的游戏。</string>
     <string name="rename_error_keeps_name">街机游戏保留文件名：模拟器靠这个名称找到它。请改为修改标题。</string>
+    <!-- Play status (issue 1177) -->
+    <string name="library_sort_status">游玩状态</string>
+    <string name="library_section_status">按游玩状态</string>
+    <string name="library_flag_playing">在玩</string>
 </resources>

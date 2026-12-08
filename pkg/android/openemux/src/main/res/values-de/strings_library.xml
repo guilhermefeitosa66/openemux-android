@@ -157,4 +157,8 @@
     <string name="library_flags_clear">Filter löschen</string>
     <string name="library_no_match">Kein Spiel passt zu diesen Filtern.</string>
     <string name="rename_error_keeps_name">Ein Arcade-Spiel behält seinen Dateinamen: Der Emulator findet es über diesen Namen. Ändere stattdessen den Titel.</string>
+    <!-- Play status (issue 1177) -->
+    <string name="library_sort_status">Spielstatus</string>
+    <string name="library_section_status">Nach Spielstatus</string>
+    <string name="library_flag_playing">Spiele ich</string>
 </resources>

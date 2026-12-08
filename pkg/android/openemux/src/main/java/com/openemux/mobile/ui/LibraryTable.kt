@@ -90,6 +90,7 @@ internal fun toggleTableField(current: List<String>, field: String): List<String
 internal fun gameInfoLabel(field: String): Int = when (field) {
     GameInfo.TITLE -> R.string.metadata_field_title
     GameInfo.RATING -> R.string.metadata_field_rating
+    GameInfo.STATUS -> R.string.metadata_field_status
     GameInfo.ROM_HACK -> R.string.metadata_field_rom_hack
     "subtitle" -> R.string.metadata_field_subtitle
     "genre" -> R.string.metadata_field_genre

@@ -21,6 +21,9 @@ object GameInfo {
     const val ROM_HACK = "rom_hack"
     const val NOTES = "notes"
 
+    /** Where the player is with the game ([PlayStatus.id], issue 1177): set by hand or by a RetroAchievements award. */
+    const val STATUS = "status"
+
     /** Every field, in the order the details show them, with its section. */
     val FIELD_GROUPS: List<Pair<String, Group>> = listOf(
         TITLE to Group.TITLE,
@@ -41,6 +44,7 @@ object GameInfo {
         "hack_version" to Group.HACK,
         "base_game" to Group.HACK,
         "base_rom_version" to Group.HACK,
+        STATUS to Group.PERSONAL,
         RATING to Group.PERSONAL,
         NOTES to Group.PERSONAL,
     )
@@ -65,8 +69,11 @@ object GameInfo {
     /** The ratings a game can have, lowest first; empty is unrated. */
     val RATINGS = listOf("1", "2", "3", "4", "5")
 
-    /** Left out of the search: a rating of "4" would match every game with a 4 in its name. */
-    private val UNSEARCHED = setOf(RATING, ROM_HACK)
+    /**
+     * Left out of the search: a rating of "4" would match every game with a 4 in its name, and a status is stored as
+     * an id ("want_to_play"), not the name the player reads.
+     */
+    private val UNSEARCHED = setOf(RATING, ROM_HACK, STATUS)
 
     /** A field is a line of text; the notes may be a few paragraphs. The caps keep meta.json and a manifest small. */
     const val MAX_FIELD_LENGTH = 512
@@ -76,12 +83,16 @@ object GameInfo {
 
     fun maxLength(field: String): Int = if (field == NOTES) MAX_NOTES_LENGTH else MAX_FIELD_LENGTH
 
-    /** [value] as it may be stored for [field]: trimmed and capped, a rating 1 to 5, the hack flag "1"; "" means none. */
+    /**
+     * [value] as it may be stored for [field]: trimmed and capped, a rating 1 to 5, the hack flag "1", a known
+     * [PlayStatus] id; "" means none.
+     */
     fun cleanValue(field: String, value: String?): String {
         val text = value.orEmpty().trim()
         return when (field) {
             RATING -> text.takeIf { it in RATINGS }.orEmpty()
             ROM_HACK -> if (text.lowercase() in setOf("1", "true", "yes")) "1" else ""
+            STATUS -> PlayStatus.parse(text)?.id.orEmpty()
             else -> text.take(maxLength(field))
         }
     }

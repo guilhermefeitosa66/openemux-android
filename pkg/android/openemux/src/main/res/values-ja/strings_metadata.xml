@@ -91,4 +91,19 @@
     <plurals name="cart_color_selection_title">
         <item quantity="other">%d 本のカートリッジの色</item>
     </plurals>
+    <!-- Play status (issue 1177) -->
+    <string name="metadata_field_status">プレイ状況</string>
+    <string name="status_none">状況なし</string>
+    <string name="status_want_to_play">プレイしたい</string>
+    <string name="status_playing">プレイ中</string>
+    <string name="status_beaten">クリア</string>
+    <string name="status_completed">コンプリート</string>
+    <string name="status_mastered">マスター</string>
+    <string name="status_dropped">中断</string>
+    <string name="status_award_offer">RetroAchievements では「%1$s」です。</string>
+    <string name="status_award_use">使う</string>
+    <string name="status_set_selected">状況を設定</string>
+    <plurals name="status_selection_title">
+        <item quantity="other">%d 本のゲーム</item>
+    </plurals>
 </resources>

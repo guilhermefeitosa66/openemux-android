@@ -176,6 +176,8 @@ class OpenEmuxApp : Application() {
             AchievementsCache(File(filesDir, "achievements/cache.json")),
             { achievements.state.value },
             UrlHttp("OpenEmuxCheevos"),
+            // RetroAchievements awards fill in the games' play status (issue 1177), never over the player's own.
+            onRefreshed = { roms -> library.suggestStatuses(roms) { achievementsLibrary.award(it.file.path) } },
         )
         appScope.launch(Dispatchers.IO) {
             // The library's achievements (issue 1041): the cache first, then a refresh whenever the ROMs or the

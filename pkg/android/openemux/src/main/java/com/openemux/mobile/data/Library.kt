@@ -81,7 +81,17 @@ data class RomMeta(
     val lastPlayed: Long = 0L,
     /** What the player knows about the game (issue 1028): [GameInfo] fields, the empty ones left out. */
     val info: Map<String, String> = emptyMap(),
-)
+    /**
+     * Whether the game's [GameInfo.STATUS] came from a RetroAchievements award (issue 1177) rather than the player:
+     * only such a status, or none, may be moved forward by a later award.
+     */
+    val statusAuto: Boolean = false,
+    /** Whether the player cleared the status: an award no longer fills it in, only offers itself (issue 1177). */
+    val statusCleared: Boolean = false,
+) {
+    /** The game's play status, or null for none. */
+    val status: PlayStatus? get() = PlayStatus.parse(info[GameInfo.STATUS])
+}
 
 data class ConsoleSettings(
     val core: String,
@@ -383,6 +393,39 @@ class Library(
     }
 
     /**
+     * The player sets [status] (null clears it) on every game of [keys] (issue 1177): theirs, never moved or filled
+     * in again by an award.
+     */
+    @Synchronized
+    fun setStatus(keys: Collection<String>, status: PlayStatus?) {
+        if (keys.isEmpty()) return
+        _meta.update { m ->
+            m.copy(roms = m.roms + keys.associateWith { key ->
+                val r = m.roms[key] ?: RomMeta()
+                r.copy(info = GameInfo.cleanFields(r.info + (GameInfo.STATUS to status?.id.orEmpty())), statusAuto = false, statusCleared = status == null)
+            })
+        }
+        saveMeta()
+    }
+
+    /**
+     * Fills in the status of [roms] from their RetroAchievements awards ([awardFor] gives a game's `HighestAwardKind`,
+     * null for none), by [PlayStatus.suggest]: an empty or automatic status only, and only forward. Writes once.
+     */
+    @Synchronized
+    fun suggestStatuses(roms: List<Rom>, awardFor: (Rom) -> String?) {
+        val changes = roms.mapNotNull { rom ->
+            val r = _meta.value.roms[rom.key] ?: RomMeta()
+            PlayStatus.suggest(r.status, r.statusAuto, awardFor(rom), r.statusCleared)?.let { next ->
+                rom.key to r.copy(info = GameInfo.cleanFields(r.info + (GameInfo.STATUS to next.id)), statusAuto = true)
+            }
+        }.toMap()
+        if (changes.isEmpty()) return
+        _meta.update { it.copy(roms = it.roms + changes) }
+        saveMeta()
+    }
+
+    /**
      * [list] with each game's display title (issue 1146, the desktop's issue 1082): the one the player gave it, else
      * the name of its file. The file is never renamed for it. In the library's order.
      */
@@ -629,6 +672,8 @@ class Library(
                         shader = r.optString("shader").ifEmpty { null },
                         lastPlayed = r.optLong("lastPlayed"),
                         info = GameInfo.fromJson(r.optJSONObject("info")),
+                        statusAuto = r.optBoolean("statusAuto"),
+                        statusCleared = r.optBoolean("statusCleared"),
                     )
                 }
             }.orEmpty()
@@ -686,6 +731,8 @@ class Library(
                     r.shader?.let { put("shader", it) }
                     put("lastPlayed", r.lastPlayed)
                     if (r.info.isNotEmpty()) put("info", GameInfo.toJson(r.info))
+                    if (r.statusAuto) put("statusAuto", true)
+                    if (r.statusCleared) put("statusCleared", true)
                 })
             }
         })

@@ -159,4 +159,8 @@
     <string name="library_flags_clear">Effacer les filtres</string>
     <string name="library_no_match">Aucun jeu ne correspond à ces filtres.</string>
     <string name="rename_error_keeps_name">Un jeu d\'arcade garde son nom de fichier : l\'émulateur le trouve par ce nom. Changez plutôt son titre.</string>
+    <!-- Play status (issue 1177) -->
+    <string name="library_sort_status">Statut de jeu</string>
+    <string name="library_section_status">Par statut de jeu</string>
+    <string name="library_flag_playing">En cours</string>
 </resources>

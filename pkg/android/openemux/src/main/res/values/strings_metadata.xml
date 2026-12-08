@@ -93,4 +93,20 @@
         <item quantity="one">Cartridge color for %d game</item>
         <item quantity="other">Cartridge color for %d games</item>
     </plurals>
+    <!-- Play status (issue 1177) -->
+    <string name="metadata_field_status">Status</string>
+    <string name="status_none">No status</string>
+    <string name="status_want_to_play">Want to play</string>
+    <string name="status_playing">Playing</string>
+    <string name="status_beaten">Beaten</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_mastered">Mastered</string>
+    <string name="status_dropped">Dropped</string>
+    <string name="status_award_offer">RetroAchievements says %1$s.</string>
+    <string name="status_award_use">Use it</string>
+    <string name="status_set_selected">Set status</string>
+    <plurals name="status_selection_title">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
 </resources>

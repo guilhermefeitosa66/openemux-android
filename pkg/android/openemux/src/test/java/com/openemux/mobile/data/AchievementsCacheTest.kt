@@ -212,5 +212,23 @@ class AchievementsCacheTest {
         assertEquals(RaCachedVersions(6, emptyList()), cache.versions(4))
         assertEquals(RaCachedTimes(7, RaGameTimes(60, null, null)), cache.times(3))
         assertNull(cache.times(1))
+
+    }
+
+    @Test
+    fun `a game's highest award is known by its rom and survives a reload`() {
+        val cache = AchievementsCache(file)
+        cache.rememberHash("/r/a.nes", 7, 10, 1, "abc")
+        cache.rememberHash("/r/b.nes", 7, 10, 1, "def")
+        assertNull(cache.awardFor("/r/a.nes"))
+        cache.setIndex(7, RaGameList(mapOf("abc" to 42, "def" to 43), mapOf(42 to 4, 43 to 4)), 1)
+        cache.setProgress(mapOf(42 to RaGameProgress("G", 4, 4, 4, "mastered"), 43 to RaGameProgress("H", 4, 1, 0)), 1)
+        assertEquals("mastered", cache.awardFor("/r/a.nes"))
+        assertNull(cache.awardFor("/r/b.nes"))
+        assertNull(cache.awardFor("/r/none.nes"))
+        cache.save()
+        val again = AchievementsCache(file).apply { load() }
+        assertEquals("mastered", again.awardFor("/r/a.nes"))
+        assertNull(again.awardFor("/r/b.nes"))
     }
 }

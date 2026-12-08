@@ -83,6 +83,9 @@ internal data class AchievementLookup(val enabled: Boolean, val revision: Int, p
     /** RetroAchievements' median times for a game, when cached and any is known (issue 1178). */
     fun times(gameId: Int): RaGameTimes? = if (enabled) library?.cache?.times(gameId)?.times?.takeUnless { it.isEmpty } else null
 
+    /** The highest award the user holds for [rom]'s game (issue 1177), or null. */
+    fun award(rom: Rom): String? = if (enabled) library?.cache?.awardFor(rom.file.path) else null
+
     companion object {
         val Off = AchievementLookup(false, 0, null)
     }
