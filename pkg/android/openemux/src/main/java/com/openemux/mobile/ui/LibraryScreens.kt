@@ -487,7 +487,7 @@ private fun Modifier.reorderGestures(onStart: () -> Unit, onDrag: (Offset) -> Un
 
 /** A console's shelf ([console] null: All when [all], else Favorites): its icon, large and straight on the card's colour, then tag, name and count. */
 @Composable
-private fun ShelfCard(
+internal fun ShelfCard(
     console: Console?, all: Boolean, short: String, name: String, count: String, background: Brush, ink: Color, card: ShelfCardSpec,
     height: Dp, spacing: Dp, corner: Dp, focus: Modifier, onClick: () -> Unit,
 ) {
@@ -705,7 +705,7 @@ private fun ShelfIconTile(console: Console?, all: Boolean, ink: Color, box: Dp, 
 private fun themedShelf(look: Pair<Brush, Color>): Pair<Brush, Color> = Oe.ConsoleList?.let { SolidColor(it) to Oe.Text } ?: look
 
 /** A pinned shelf's colours, background and ink: blue for "ALL", purple for "FAV" (issue 655). */
-private fun pinnedLook(filter: String, dark: Boolean): Pair<Brush, Color> =
+internal fun pinnedLook(filter: String, dark: Boolean): Pair<Brush, Color> =
     if (filter == "ALL") {
         if (dark) Brush.linearGradient(listOf(Color(0xFF2F5D8A), Color(0xFF1E3A5A))) to Color.White
         else Brush.linearGradient(listOf(Color(0xFFD3E3F5), Color(0xFFBCD3EE))) to Color(0xFF12304F)
@@ -719,7 +719,7 @@ private fun pinnedLook(filter: String, dark: Boolean): Pair<Brush, Color> =
  * at the bottom. At least [height] tall; a large font scale grows it instead of clipping.
  */
 @Composable
-private fun CompactShelfCard(
+internal fun CompactShelfCard(
     icon: String, iconColor: Color, short: String, name: String, count: String, background: Brush, ink: Color,
     height: Dp, modifier: Modifier, focus: Modifier, onClick: () -> Unit,
 ) {
@@ -1527,7 +1527,7 @@ private fun CheckCircle(picked: Boolean, outline: Color, modifier: Modifier = Mo
 
 /** The contextual bar over the top of the library while selecting. */
 @Composable
-private fun SelectionBar(
+internal fun SelectionBar(
     count: Int, allSelected: Boolean, onClose: () -> Unit, onSelectAll: () -> Unit, onShare: () -> Unit, onRemove: () -> Unit,
     onColor: (() -> Unit)? = null,
     onStatus: () -> Unit = {},
@@ -2215,7 +2215,7 @@ private fun FieldsButton(fields: List<String>, onToggle: (String) -> Unit) {
 
 /** The facets (issue 927): a chip per flag with its count, lit while on, any of them together, and Clear when any is. */
 @Composable
-private fun FlagChips(flags: Set<LibraryFlag>, counts: Map<LibraryFlag, Int>, modifier: Modifier, onToggle: (LibraryFlag) -> Unit, onClear: () -> Unit) {
+internal fun FlagChips(flags: Set<LibraryFlag>, counts: Map<LibraryFlag, Int>, modifier: Modifier, onToggle: (LibraryFlag) -> Unit, onClear: () -> Unit) {
     val numbers = rememberCountFormat()
     FocusRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         LibraryFlag.visible(LocalAchievements.current.enabled).forEach { flag ->
@@ -2305,7 +2305,7 @@ private fun ShoulderPill(button: String) {
 }
 
 @Composable
-private fun SearchField(
+internal fun SearchField(
     value: String,
     autoFocus: Boolean,
     placeholder: String = stringResource(R.string.library_search_hint),
@@ -2339,7 +2339,7 @@ private fun FavBadge(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ViewToggle(mode: ViewMode, onChange: (ViewMode) -> Unit) {
+internal fun ViewToggle(mode: ViewMode, onChange: (ViewMode) -> Unit) {
     // A shaped background, not a clip: a clip would cut the focused button's ring.
     Row(Modifier.background(Oe.Surface, RoundedCornerShape(12.dp.themed)).padding(TogglePillInset), horizontalArrangement = Arrangement.spacedBy(ToggleSpacing)) {
         listOf(

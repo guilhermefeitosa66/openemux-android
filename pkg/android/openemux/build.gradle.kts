@@ -9,6 +9,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.3.20"
 }
 
+/** `-Plookbook`: build and run the design lookbook's captures (src/lookbook, issue 1246). */
+val lookbook = providers.gradleProperty("lookbook").isPresent
+
 val retroarchAndroid = file("..")
 
 // ScreenScraper developer credential, from the untracked local.properties.
@@ -52,6 +55,15 @@ android {
     }
 
     sourceSets {
+        // The design lookbook's captures (issue 1246) build only with -Plookbook: Robolectric's native runtime is a
+        // 165 MB download the ordinary unit test run (and CI) does not need.
+        if (lookbook) {
+            getByName("test") {
+                java.directories += listOf("src/lookbook/java")
+                kotlin.directories += listOf("src/lookbook/java")
+                resources.directories += listOf("src/lookbook/resources")
+            }
+        }
         getByName("main") {
             java.directories += listOf(
                 "$retroarchAndroid/phoenix/src",
@@ -87,8 +99,19 @@ android {
     }
 
     // The JVM tests call android.util.Log; the stub answers instead of throwing.
+    // The lookbook captures (src/lookbook, only with -Plookbook, issue 1246) render Compose under Robolectric: they
+    // need the merged resources (fonts, strings) and write their PNGs and manifest.json under build/outputs/lookbook,
+    // emptied when the test task starts so the manifest lists only what this run captured.
     testOptions {
         unitTests.isReturnDefaultValues = true
+        if (lookbook) {
+            unitTests.isIncludeAndroidResources = true
+            val lookbookOut = layout.buildDirectory.dir("outputs/lookbook").get().asFile
+            unitTests.all {
+                it.systemProperty("lookbook.out", lookbookOut.path)
+                it.doFirst { lookbookOut.deleteRecursively() }
+            }
+        }
     }
 
     compileOptions {
@@ -158,6 +181,19 @@ dependencies {
     testImplementation("org.json:json:20240303")
     // Share nearby: P-256 test certificates for the loopback TLS tests (test-only, MIT).
     testImplementation("org.bouncycastle:bcpkix-jdk18on:1.79")
+    // The design lookbook's component captures (issue 1246): Compose rendered on the JVM, no emulator. Test-only:
+    // Robolectric (MIT), Roborazzi (Apache-2.0) used for recording only (no compare, no Gradle plugin), and the
+    // Compose UI test rule (Apache-2.0).
+    // Only with -Plookbook (see sourceSets).
+    if (lookbook) {
+        testImplementation("org.robolectric:robolectric:4.18.1")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
+        testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.81.0")
+        testImplementation(composeBom)
+        testImplementation("androidx.compose.ui:ui-test-junit4")
+        testImplementation("androidx.test.ext:junit:1.2.1")
+    }
     // Share nearby: the instrumented discovery test reads the multicast lock on a device.
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
