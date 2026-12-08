@@ -109,6 +109,8 @@ class RomRenamer(
             GameFiles(paths, move).renamed(rom.console, rom.baseName, stem)
             // So does its save history (issue 1175).
             SaveHistory(paths).renamed(rom.console, rom.baseName, stem)
+            // And a Dreamcast game's link to its card (issue 1260).
+            if (rom.console == Console.DC) VmuCards(paths).renamed(rom.baseName, stem)
             if (keepCover) keepMirrorCover(renamed, shown!!)
         }.onFailure { Log.w(TAG, "art records of ${renamed.key} not carried", it) }
         covers.forgetMatch(rom)
@@ -146,7 +148,9 @@ class RomRenamer(
         val states = named(paths.states(c)) { n -> rest(n)?.let { STATE_SUFFIX.matches(it) } == true }
         // "<stem>.<suffix>" only: another game's "<stem>.Bros.srm" has a longer stem of its own.
         val saves = named(paths.saves(c)) { n ->
-            rest(n)?.let { r -> r.startsWith('.') && r.count { it == '.' } == 1 && Units.isBatterySave(stem + r, stem, c) } == true
+            rest(n)?.let { r -> r.startsWith('.') && r.count { it == '.' } == 1 && Units.isBatterySave(stem + r, stem, c) } == true ||
+                // A Dreamcast game's card under its own name (issue 1260); one named after the disc keeps its name.
+                c == Console.DC && rest(n)?.equals(Dreamcast.CARD_SUFFIX, ignoreCase) == true
         }
         val playtime = named(paths.playtime) { it.equals(paths.playtime(c, stem).name, ignoreCase) }
         val art = named(paths.covers(c)) { n -> Covers.COVER_SUFFIXES.any { n.equals("$stem.$it", ignoreCase) } } +

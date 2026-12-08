@@ -282,4 +282,36 @@
 
     <!-- A patch entry stays home (issue 1175) -->
     <string name="share_reason_patch">Les jeux patchés ne peuvent pas encore être partagés</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="share_offer_saves_only">Sauvegardes seules</string>
+    <string name="share_offer_decide_first">Décidez d’abord quoi faire de chaque sauvegarde.</string>
+    <string name="share_save_conflicts_title">Sauvegardes jouées sur les deux appareils</string>
+    <string name="share_save_conflicts_hint">Les deux appareils ont joué depuis leur dernier partage de ces sauvegardes. Choisissez laquelle garder ; l’autre va dans l’historique des sauvegardes.</string>
+    <string name="share_save_incoming">De %1$s : %2$s</string>
+    <string name="share_save_rom_mismatch">Votre copie du jeu est une autre version : cette sauvegarde risque de ne pas se charger.</string>
+    <string name="share_choice_keep_mine">Garder la mienne</string>
+    <string name="share_choice_take_theirs">Prendre la reçue</string>
+    <string name="share_choice_keep_both">Garder les deux</string>
+    <string name="share_choice_keep_both_hint">La plus récente est utilisée ; l’autre va dans l’historique.</string>
+    <string name="share_reason_identical">Déjà à jour</string>
+    <string name="share_reason_receiver_newer">Votre sauvegarde est plus récente</string>
+    <string name="share_reason_missing_game">Vous n’avez pas ce jeu</string>
+    <string name="share_reason_game_running">Le jeu était lancé</string>
+    <string name="share_reason_peer_outdated">Nécessite un OpenEmux plus récent sur l’autre appareil</string>
+    <string name="share_reason_sent_receiver_newer">La sauvegarde de %1$s est plus récente</string>
+    <string name="share_reason_sent_missing_game">%1$s n’a pas ce jeu</string>
+    <string name="share_reason_sent_peer_outdated">Mettez à jour OpenEmux sur %1$s pour lui envoyer des sauvegardes</string>
+    <string name="share_error_history_failed">Une sauvegarde n’a pas pu être copiée dans l’historique, rien n’a donc été reçu.</string>
+    <plurals name="share_offer_note_replaced">
+        <item quantity="one">%1$d sauvegarde remplacera la vôtre. La vôtre va dans l’historique.</item>
+        <item quantity="other">%1$d sauvegardes remplaceront les vôtres. Les vôtres vont dans l’historique.</item>
+    </plurals>
+    <plurals name="share_offer_save_conflicts">
+        <item quantity="one">%1$d sauvegarde attend votre choix</item>
+        <item quantity="other">%1$d sauvegardes attendent votre choix</item>
+    </plurals>
+    <plurals name="share_result_saves_replaced">
+        <item quantity="one">%1$d sauvegarde remplacée. L’ancienne est dans l’historique.</item>
+        <item quantity="other">%1$d sauvegardes remplacées. Les anciennes sont dans l’historique.</item>
+    </plurals>
 </resources>

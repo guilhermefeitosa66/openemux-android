@@ -69,11 +69,22 @@ data class SendSelection(
     }
 
     /**
-     * What actually goes with [game]: its own checked parts, and the BIOS of its
-     * console when it is the game that takes them ([biosCarriers]).
+     * A game going as its saves alone (issue 1260): its ROM unticked, a save or a state still ticked. Its cover,
+     * label, details and BIOS stay here: the receiver only takes saves and states for a game it already has.
+     */
+    fun isSavesOnly(gameId: String): Boolean {
+        val game = games.firstOrNull { it.id == gameId } ?: return false
+        return game.parts.any { it.part == SendPart.GAME } && !isChecked(gameId, SendPart.GAME) &&
+            game.parts.any { (it.part == SendPart.SAVE || it.part == SendPart.STATES) && it.count > 0 && isChecked(gameId, it.part) }
+    }
+
+    /**
+     * What actually goes with [game]: its own checked parts (only the saves and states of a saves-only one), and the
+     * BIOS of its console when it is the game that takes them ([biosCarriers]).
      */
     private fun checkedParts(game: SendGame): List<SendPartInfo> {
-        val own = ownParts(game).filter { isChecked(game.id, it.part) }
+        val savesOnly = isSavesOnly(game.id)
+        val own = ownParts(game).filter { isChecked(game.id, it.part) && (!savesOnly || it.part in SAVES_ONLY_PARTS) }
         val bios = if (biosCarriers[game.console] == game.id) biosOf[game.console]?.let { listOf(it) }.orEmpty() else emptyList()
         return own + bios
     }
@@ -106,9 +117,12 @@ data class SendSelection(
     /** Nothing to send: no file is checked. */
     val isEmpty: Boolean get() = fileCount == 0
 
-    /** The item ids the user left out (the receiver would answer them `user_unchecked`). */
+    /** The item ids the user left out (the receiver would answer them `user_unchecked`), and what a saves-only game leaves. */
     fun unchecked(): Set<String> {
-        val own = games.flatMap { g -> ownParts(g).filter { !isChecked(g.id, it.part) }.flatMap { it.itemIds } }
+        val own = games.flatMap { g ->
+            val savesOnly = isSavesOnly(g.id)
+            ownParts(g).filter { !isChecked(g.id, it.part) || savesOnly && it.part !in SAVES_ONLY_PARTS }.flatMap { it.itemIds }
+        }
         val bios = biosOf.filterKeys { it !in biosCarriers }.values.flatMap { it.itemIds }
         return (own + bios).toSet()
     }
@@ -117,7 +131,9 @@ data class SendSelection(
      * [built] without what the user left out: the unchecked items, the
      * metadata when Library Details is off, and the games left with no file;
      * the totals recomputed. A console's BIOS move to the game that takes them.
-     * The receiver never hears of the rest.
+     * The receiver never hears of the rest. A saves-only game carries a `match`
+     * naming its main ROM instead of the ROM (issue 1260); its hash is filled in
+     * before the offer when the ROM was too big to hash here ([OutgoingTransfer]).
      */
     fun filter(built: BuiltManifest): BuiltManifest {
         val drop = unchecked()
@@ -143,10 +159,18 @@ data class SendSelection(
             if (items.length() == 0) continue
             val copy = JSONObject(game.toString()).put("items", items)
             if (!isChecked(id, SendPart.DETAILS)) copy.remove("metadata")
+            if (isSavesOnly(id)) {
+                copy.remove("metadata")
+                itemsOf(game).firstOrNull { Item.isMainRom(it.getString("kind"), it) }?.let { main ->
+                    val match = JSONObject().put("name", main.getString("name")).put("size", main.getLong("size"))
+                    (main.opt("sha256") as? String)?.let { match.put("sha256", it) }
+                    copy.put("match", match)
+                }
+            }
             games.put(copy)
         }
         val json = JSONObject().put("games", games).put("total_size", total).put("file_count", count)
-        return BuiltManifest(json, built.sources.filterKeys { it !in drop }, built.excluded)
+        return BuiltManifest(json, built.sources.filterKeys { it !in drop }, built.excluded, built.mains, built.saves.filterKeys { it !in drop })
     }
 
     companion object {
@@ -155,6 +179,9 @@ data class SendSelection(
             Item.COVER to SendPart.COVER, Item.LABEL to SendPart.LABEL, Item.BIOS to SendPart.BIOS,
             Item.SKIN to SendPart.SKIN,
         )
+
+        /** What a saves-only game sends. */
+        private val SAVES_ONLY_PARTS = setOf(SendPart.SAVE, SendPart.STATES)
 
         /** The [unchecked] key of a console's BIOS check. */
         fun biosKey(console: String) = "bios:$console"

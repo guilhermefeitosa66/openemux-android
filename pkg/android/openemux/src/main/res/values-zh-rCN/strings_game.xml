@@ -269,4 +269,8 @@
     <string name="starting_point_progress_discarded">起点游玩期间在游戏内保存的进度不会保留。你自己的存档没有变化。</string>
     <string name="starting_point_deleted">已删除起点</string>
     <string name="starting_point_delete_failed">无法删除起点</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">从 %1$s 接收之前</string>
+    <string name="save_history_received_unused">从 %1$s 收到，未使用</string>
+    <string name="save_history_received_unused_plain">已收到，未使用</string>
 </resources>

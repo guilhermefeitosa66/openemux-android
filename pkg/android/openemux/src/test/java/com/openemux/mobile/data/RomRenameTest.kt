@@ -454,4 +454,18 @@ class RomRenameTest {
         RomRenamer(paths, lib, covers, labels).rename(game(lib, "Mario (USA) (Hack).ips"), "Mario Hack")
         assertEquals(renamed.key, lib.romMeta("SFC/Mario Hack.ips").patchBase)
     }
+
+    @Test
+    fun `a Dreamcast game's own memory card and its link follow the rename (issue 1260)`() {
+        put(paths.roms(Console.DC), "Crazy.chd")
+        put(paths.saves(Console.DC), "Crazy.A1.bin")
+        put(paths.saves(Console.DC), "MK-1.A1.bin")
+        VmuCards(paths).link("Crazy", "MK-1.A1.bin")
+        val lib = library()
+        val renamed = RomRenamer(paths, lib, covers, labels).rename(game(lib, "Crazy.chd", Console.DC), "Crazy Taxi")
+        assertTrue(renamed is RenameResult.Done)
+        assertEquals(listOf("Crazy Taxi.A1.bin", "MK-1.A1.bin"), names(paths.saves(Console.DC)))
+        assertEquals("MK-1.A1.bin", VmuCards(paths).cardName("Crazy Taxi"))
+        assertEquals(2, gameSaves(paths, Console.DC, "Crazy Taxi").size)
+    }
 }

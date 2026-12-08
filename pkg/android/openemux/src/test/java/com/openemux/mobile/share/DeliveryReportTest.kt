@@ -1,5 +1,7 @@
 package com.openemux.mobile.share
 
+import org.json.JSONObject
+
 import com.openemux.mobile.data.Console
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -148,5 +150,29 @@ class DeliveryReportTest {
     @Test
     fun `an empty manifest is an empty, complete report`() {
         assertEquals(DeliveryReport(0, 0, emptyList()), sendReport(built { }, emptyList(), SendResult(SendResult.DONE)))
+    }
+
+    @Test
+    fun `saves sent alone that were already here leave the game up to date, and so does a kept-mine save (issue 1260)`() {
+        val rom = "rom".toByteArray()
+        File(paths.roms(Console.SFC), "Game.sfc").put(rom)
+        File(paths.saves(Console.SFC), "Game.srm").put("save")
+        val offer = manifest {
+            game("g1", "SFC", "Game", match = RomMatch("Game.sfc", 3, sha256(rom)).toJson()) {
+                item("battery_save", "Game.srm", "save".toByteArray())
+            }
+        }
+        val same = plan(offer)
+        assertEquals(DeliveryReport(1, 1, emptyList()), receiveReport(same, done(same)))
+        File(paths.saves(Console.SFC), "Game.srm").put("mine")
+        val mine = planReceive(offer, paths, CoreIdentities(paths), probe = FakeSpace(), choices = mapOf("g1i1" to SaveChoice.KEEP_MINE))
+        // Keep Mine: nothing new placed, and nothing missing either: the user kept the save here.
+        assertEquals(DeliveryReport(1, 1, emptyList()), receiveReport(mine, done(mine)))
+
+        val built = BuiltManifest(JSONObject(offer.json.toString()), emptyMap(), emptyList())
+        val sent = sendReport(built, emptyList(), SendResult(SendResult.DONE, emptyList(), listOf("g1i1" to SkipReason.IDENTICAL)))
+        assertEquals(1, sent.delivered)
+        val missing = sendReport(built, emptyList(), SendResult(SendResult.DONE, emptyList(), listOf("g1i1" to SkipReason.MISSING_GAME)))
+        assertEquals(listOf(SkipReason.MISSING_GAME), missing.missing.map { it.reason })
     }
 }

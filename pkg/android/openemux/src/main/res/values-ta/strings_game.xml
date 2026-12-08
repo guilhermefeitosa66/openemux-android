@@ -271,4 +271,8 @@
     <string name="starting_point_progress_discarded">தொடக்கப் புள்ளியின்போது விளையாட்டில் சேமித்த முன்னேற்றம் வைக்கப்படாது. உங்கள் சொந்த சேமிப்பு மாறவில்லை.</string>
     <string name="starting_point_deleted">தொடக்கப் புள்ளி நீக்கப்பட்டது</string>
     <string name="starting_point_delete_failed">தொடக்கப் புள்ளியை நீக்க முடியவில்லை</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">%1$s இலிருந்து பெறும் முன்</string>
+    <string name="save_history_received_unused">%1$s இலிருந்து பெறப்பட்டது, பயன்படுத்தவில்லை</string>
+    <string name="save_history_received_unused_plain">பெறப்பட்டது, பயன்படுத்தவில்லை</string>
 </resources>

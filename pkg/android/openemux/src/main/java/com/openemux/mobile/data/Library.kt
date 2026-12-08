@@ -49,6 +49,8 @@ class Paths(val base: File, val internal: File) {
     val cheatPicks = File(internal, "cheat_picks.json")
     /** libretro's cheat database, downloaded when asked for and read in place (issue 1261). */
     val cheatDatabase = File(internal, "cheats.zip")
+    /** Which memory card is each Dreamcast game's (issue 1260, [VmuCards]). */
+    val vmuCards = File(internal, "vmu-cards.json")
     val index = File(internal, "library.index")
     /** What the last "Bring over what you had" changed, for its undo (issue 1179). */
     val carryOverUndo = File(internal, "carryover-undo.json")

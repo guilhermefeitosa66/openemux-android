@@ -3,6 +3,7 @@ package com.openemux.mobile.share
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Log
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -30,6 +31,7 @@ class DeviceIdentity(
     fun info(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("pf", platform)
         .put("v", ShareProtocol.VERSION).put("vmin", ShareProtocol.MIN_VERSION)
+        .put("features", JSONArray(ShareProtocol.FEATURES))
 
     fun announcement(port: Int) =
         Announcement(id, name, platform, VersionRange.OWN, port, fingerprint)

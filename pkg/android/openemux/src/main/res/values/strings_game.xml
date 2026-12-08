@@ -272,4 +272,8 @@
     <string name="starting_point_progress_discarded">Progress saved in game during a starting point isn\'t kept. Your own save is unchanged.</string>
     <string name="starting_point_deleted">Starting point deleted</string>
     <string name="starting_point_delete_failed">Couldn\'t delete the starting point</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Before receiving from %1$s</string>
+    <string name="save_history_received_unused">Received from %1$s, not used</string>
+    <string name="save_history_received_unused_plain">Received, not used</string>
 </resources>

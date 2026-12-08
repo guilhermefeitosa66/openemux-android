@@ -125,7 +125,7 @@ class OpenEmuxApp : Application() {
     val shareCoordinator: ShareCoordinator
         get() = coordinator ?: synchronized(this) {
             coordinator ?: ShareCoordinator(
-                ServiceShareLayer(this, share, LibraryShareAdapter(library, covers)),
+                ServiceShareLayer(this, share, LibraryShareAdapter(library, covers) { launcher.playing }),
                 HandlerScheduler(),
                 shareNotifications,
                 { ContextCompat.startForegroundService(this, Intent(this, TransferService::class.java)) },

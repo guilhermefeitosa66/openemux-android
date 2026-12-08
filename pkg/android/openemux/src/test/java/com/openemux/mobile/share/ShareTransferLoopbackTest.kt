@@ -141,11 +141,12 @@ class ShareTransferLoopbackTest {
         assertEquals(RomMeta(core = "bsnes"), receiverLib.meta["SFC/Other.sfc"])
         assertEquals(listOf(run.received.placed), receiverLib.received)
 
-        // Again: the ROMs are there, the save is the same age; then a newer save replaces it.
+        // Again: the ROMs and the art are there, the save and the state are the same (issue 1260);
+        // then a save played only on the sender replaces the one both agreed on.
         val again = transfer(sender.buildManifest(senderLib, listOf(rom)))
         assertEquals(TransferStatus.DONE, again.received.status)
         assertTrue(again.sent.sent.isEmpty())
-        assertTrue(again.sent.skipped.all { it.second == "exists_skip" })
+        assertEquals(setOf(SkipReason.EXISTS_SKIP, SkipReason.IDENTICAL), again.sent.skipped.map { it.second }.toSet())
         save.put("save v2", mtime = 1_700_000_900)
         val newer = transfer(sender.buildManifest(senderLib, listOf(rom)))
         assertEquals(listOf(File(r.saves(Console.SFC), "Game (USA).srm")), newer.received.replaced)

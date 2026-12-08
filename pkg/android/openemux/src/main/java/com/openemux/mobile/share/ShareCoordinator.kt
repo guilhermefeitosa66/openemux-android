@@ -33,7 +33,7 @@ data class ShareResult(
     val peer: String,
     /** The games that arrived (#615): not the ones offered. */
     val games: Int = 0,
-    /** Saves and states kept because the local one was newer. */
+    /** Saves kept because the one here was played since the two devices last agreed on it (issue 1260). */
     val keptNewer: Int = 0,
     val error: ShareMessage? = null,
     /** The console of the first game received, for "Show in Library"; of the skin, when one was. */
@@ -45,6 +45,8 @@ data class ShareResult(
     val bios: List<String> = emptyList(),
     /** The transfer was of a controller skin ([SkinShare]), not of games: the card and the notification say so. */
     val skin: Boolean = false,
+    /** Saves received over one here, each kept in save history first (issue 1260). */
+    val savesReplaced: Int = 0,
 )
 
 /** The one transfer this device runs at a time. */
@@ -358,7 +360,7 @@ class ShareCoordinator(
         if (!foreground) notifier.offer(offer.sender.name, offer.code, offer.manifest.skinOnly)
         scope.launch(io) {
             try {
-                val model = OfferModel.build(offer, { layer.plan(offer, it) }, emptyMap(), receivedAt)
+                val model = OfferModel.build(offer, { o, c -> layer.plan(offer, o, c) }, emptyMap(), receivedAt)
                 if (offer.offerId !in answered) _pendingOffer.value = model
             } catch (e: Exception) {
                 // An offer this side cannot even plan is not shown half-built.
@@ -385,13 +387,19 @@ class ShareCoordinator(
     }
 
     /** The user's choice for one conflicting item; the plan and the space check follow it. */
-    fun setOverride(itemId: String, policy: Policy) {
+    fun setOverride(itemId: String, policy: Policy) = replan { it.overrides + (itemId to policy) to it.choices }
+
+    /** The user's answer to one save conflict (issue 1260); the plan and the space check follow it. */
+    fun setSaveChoice(itemId: String, choice: SaveChoice) = replan { it.overrides to it.choices + (itemId to choice) }
+
+    private fun replan(change: (OfferModel) -> Pair<Map<String, Policy>, Map<String, SaveChoice>>) {
         val offerId = _pendingOffer.value?.offer?.offerId ?: return
         scope.launch(io) {
             // The latest model, read in turn: two quick choices both count.
             val model = _pendingOffer.value?.takeIf { it.offer.offerId == offerId } ?: return@launch
             val next = try {
-                model.replan({ layer.plan(model.offer, it) }, model.overrides + (itemId to policy))
+                val (overrides, choices) = change(model)
+                model.replan({ o, c -> layer.plan(model.offer, o, c) }, overrides, choices)
             } catch (e: Exception) {
                 return@launch
             }
@@ -401,14 +409,14 @@ class ShareCoordinator(
 
     fun accept() {
         val model = _pendingOffer.value ?: return
-        if (_transfer.value.busy || !model.spaceOk) return
+        if (_transfer.value.busy || !model.canAccept) return
         val offerId = model.offer.offerId
         begin(TransferState.Running(false, model.sender, model.plan.games.count { g -> g.decisions.any { it.send } }, null, model.skinOnly))
         scope.launch(io) {
             // A choice made just before Accept replans on [io] first: accept what it planned.
             val model = _pendingOffer.value?.takeIf { it.offer.offerId == offerId } ?: model
             val games = model.plan.games.count { g -> g.decisions.any { it.send } }
-            if (!model.spaceOk) {
+            if (!model.canAccept) {
                 _transfer.value = TransferState.Idle
                 discoverability.transferEnded()
                 return@launch
@@ -441,13 +449,8 @@ class ShareCoordinator(
             TransferStatus.CANCELLED -> ResultKind.CANCELLED
             else -> failure(result.error)
         }
-        val kinds = model.plan.decisions.associate { it.itemId to it.kind }
-        // Kept because the local one was newer: Keep Newest only, not a Skip the user chose.
-        val keptNewer = result.skipped.count { (id, reason) ->
-            val kind = kinds[id]
-            reason == SkipReason.EXISTS_SKIP && kind in setOf(Item.BATTERY_SAVE, Item.STATE) &&
-                (model.overrides[id] ?: DEFAULT_POLICIES[kind]) == Policy.NEWEST
-        }
+        // Kept because the save here was played since the two devices last agreed on it (issue 1260).
+        val keptNewer = result.skipped.count { (_, reason) -> reason == SkipReason.RECEIVER_NEWER }
         val skin = model.skinOnly
         val first = model.plan.games.firstOrNull {
             it.romStatus.placed || it.romStatus == RomStatus.REPLACED || skin && it.decisions.any { d -> d.send }
@@ -456,7 +459,10 @@ class ShareCoordinator(
             return ShareResult(kind, false, model.sender, keptNewer = keptNewer, error = errorOf(kind, result.error), firstConsole = first, skin = skin)
         }
         val report = receiveReport(model.plan, result)
-        return ShareResult(kind, false, model.sender, report.delivered, keptNewer, null, first, report.total, report.missing, report.bios, skin)
+        return ShareResult(
+            kind, false, model.sender, report.delivered, keptNewer, null, first, report.total, report.missing, report.bios, skin,
+            result.savesReplaced,
+        )
     }
 
     fun decline() {

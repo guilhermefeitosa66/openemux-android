@@ -273,4 +273,8 @@
     <string name="starting_point_progress_discarded">El progreso guardado en el juego durante un punto de partida no se conserva. Tu propia partida no ha cambiado.</string>
     <string name="starting_point_deleted">Punto de partida eliminado</string>
     <string name="starting_point_delete_failed">No se pudo eliminar el punto de partida</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Antes de recibir de %1$s</string>
+    <string name="save_history_received_unused">Recibida de %1$s, sin usar</string>
+    <string name="save_history_received_unused_plain">Recibida, sin usar</string>
 </resources>

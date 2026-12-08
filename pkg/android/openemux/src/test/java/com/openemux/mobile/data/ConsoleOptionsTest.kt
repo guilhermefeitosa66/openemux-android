@@ -13,7 +13,11 @@ class ConsoleOptionsTest {
 
     @Test fun theDefaultsAreWrittenUntilThePlayerChanges() {
         assertEquals("gambatte_gb_colorization = \"disabled\"\n", ConsoleOptions.lines(Console.GB, "gambatte", emptyMap()))
-        assertEquals("reicast_threaded_rendering = \"enabled\"\n", ConsoleOptions.lines(Console.DC, "flycast", emptyMap()))
+        // One memory card per game (issue 1260): written whatever the console's settings say.
+        assertEquals(
+            "reicast_threaded_rendering = \"enabled\"\nreicast_per_content_vmus = \"VMU A1\"\n",
+            ConsoleOptions.lines(Console.DC, "flycast", emptyMap()),
+        )
         assertEquals(
             "gambatte_gb_colorization = \"SGB\"\n",
             ConsoleOptions.lines(Console.GB, "gambatte", mapOf("gambatte_gb_colorization" to "SGB")),

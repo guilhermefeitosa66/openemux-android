@@ -269,4 +269,8 @@
     <string name="starting_point_progress_discarded">スタート地点のプレイ中にゲーム内で保存した進行状況は残りません。自分のセーブデータは変わっていません。</string>
     <string name="starting_point_deleted">スタート地点を削除しました</string>
     <string name="starting_point_delete_failed">スタート地点を削除できませんでした</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">%1$s から受け取る前</string>
+    <string name="save_history_received_unused">%1$s から受け取り、未使用</string>
+    <string name="save_history_received_unused_plain">受け取り、未使用</string>
 </resources>

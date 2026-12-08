@@ -273,4 +273,8 @@
     <string name="starting_point_progress_discarded">La progression sauvegardée en jeu pendant un point de départ n’est pas conservée. Votre propre sauvegarde est inchangée.</string>
     <string name="starting_point_deleted">Point de départ supprimé</string>
     <string name="starting_point_delete_failed">Impossible de supprimer le point de départ</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Avant la réception de %1$s</string>
+    <string name="save_history_received_unused">Reçue de %1$s, non utilisée</string>
+    <string name="save_history_received_unused_plain">Reçue, non utilisée</string>
 </resources>

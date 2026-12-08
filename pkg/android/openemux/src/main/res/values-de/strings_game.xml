@@ -271,4 +271,8 @@
     <string name="starting_point_progress_discarded">Fortschritt, der während eines Startpunkts im Spiel gespeichert wird, bleibt nicht erhalten. Dein eigener Spielstand ist unverändert.</string>
     <string name="starting_point_deleted">Startpunkt gelöscht</string>
     <string name="starting_point_delete_failed">Der Startpunkt konnte nicht gelöscht werden</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Vor dem Empfang von %1$s</string>
+    <string name="save_history_received_unused">Von %1$s empfangen, nicht benutzt</string>
+    <string name="save_history_received_unused_plain">Empfangen, nicht benutzt</string>
 </resources>
