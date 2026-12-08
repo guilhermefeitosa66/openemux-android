@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings → Bring over what you had (issue 1179): RetroArch and ES-DE are product names, left as they are. -->
+    <string name="carryover_title">迁移原有数据</string>
+    <string name="carryover_row_desc">来自 RetroArch 或 ES-DE 的游戏时长、收藏和评分</string>
+    <string name="carryover_intro">为你资料库中已有的游戏迁移 RetroArch 或 ES-DE 的游戏时长、收藏、评分和游戏信息。在你确认之前不会有任何改动。</string>
+    <string name="carryover_choose">选择文件夹</string>
+    <string name="carryover_choose_other">选择其他文件夹</string>
+    <string name="carryover_hint_esde">ES-DE：选择 ES-DE 文件夹，或其中的 gamelists 文件夹。</string>
+    <string name="carryover_hint_retroarch">RetroArch：选择 RetroArch 文件夹，或在 RetroArch 目录设置中设为 Playlists 和 Runtime Logs 的文件夹。</string>
+    <string name="carryover_hint_android_data">Android 不允许其他应用打开 RetroArch 默认存放的 Android/data。请先在 RetroArch 中更改位置，或从电脑复制过来。</string>
+    <string name="carryover_reading">正在读取文件夹…</string>
+    <string name="carryover_applying">正在迁移…</string>
+    <string name="carryover_nothing">此文件夹中没有 RetroArch 播放列表或 ES-DE 游戏列表。</string>
+    <string name="carryover_failed">无法读取此文件夹。</string>
+    <string name="carryover_no_match">这些游戏都不在你的资料库中。请先添加游戏，再迁移这些数据。</string>
+    <string name="carryover_nothing_new">你的资料库已包含这些内容，无需更改。</string>
+    <string name="carryover_section_preview">将要更改的内容</string>
+    <string name="carryover_play_time">游戏时长</string>
+    <string name="carryover_last_played">上次游玩</string>
+    <string name="carryover_favorites">收藏</string>
+    <string name="carryover_ratings">评分</string>
+    <string name="carryover_details">游戏信息</string>
+    <string name="carryover_kept_title">保持不变</string>
+    <string name="carryover_unmatched_title">不在资料库中</string>
+    <string name="carryover_apply">迁移</string>
+    <string name="carryover_cancel">取消</string>
+    <string name="carryover_undone">已恢复原样。</string>
+    <string name="carryover_section_undo">撤销</string>
+    <string name="carryover_undo_last">撤销上次迁移</string>
+    <string name="carryover_undo_note">撤销会恢复迁移所改动的内容。之后你编辑过的字段会保留你的修改。</string>
+    <string name="carryover_import_link">从 RetroArch 或 ES-DE 迁移过来？</string>
+    <string name="carryover_import_link_desc">迁移你的游戏时长、收藏和评分</string>
+    <plurals name="carryover_found">
+        <item quantity="other">%1$s · %3$d 个游戏中有 %2$d 个在你的资料库中</item>
+    </plurals>
+    <plurals name="carryover_games">
+        <item quantity="other">%d 个游戏</item>
+    </plurals>
+    <plurals name="carryover_kept">
+        <item quantity="other">你已填写的 %d 个字段保持不变</item>
+    </plurals>
+    <plurals name="carryover_more">
+        <item quantity="other">还有 %d 个</item>
+    </plurals>
+    <plurals name="carryover_unreadable">
+        <item quantity="other">有 %d 个文件无法读取</item>
+    </plurals>
+    <plurals name="carryover_done">
+        <item quantity="other">已迁移到 %d 个游戏。</item>
+    </plurals>
+    <plurals name="carryover_undo_desc">
+        <item quantity="other">%1$s · %2$d 个游戏</item>
+    </plurals>
+</resources>

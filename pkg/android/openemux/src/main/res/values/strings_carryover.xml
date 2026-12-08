@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings → Bring over what you had (issue 1179): RetroArch and ES-DE are product names, left as they are. -->
+    <string name="carryover_title">Bring over what you had</string>
+    <string name="carryover_row_desc">Play time, favorites and ratings from RetroArch or ES-DE</string>
+    <string name="carryover_intro">Bring over play time, favorites, ratings and game details from RetroArch or ES-DE, for the games already in your library. Nothing changes until you confirm.</string>
+    <string name="carryover_choose">Choose a folder</string>
+    <string name="carryover_choose_other">Choose another folder</string>
+    <string name="carryover_hint_esde">ES-DE: pick the ES-DE folder, or its gamelists folder.</string>
+    <string name="carryover_hint_retroarch">RetroArch: pick the RetroArch folder, or the folders set as Playlists and Runtime Logs in RetroArch\'s Directory settings.</string>
+    <string name="carryover_hint_android_data">Android doesn\'t let other apps open Android/data, where RetroArch keeps them by default. Move them there in RetroArch first, or copy them from a computer.</string>
+    <string name="carryover_reading">Reading the folder…</string>
+    <string name="carryover_applying">Bringing it over…</string>
+    <string name="carryover_nothing">No RetroArch playlists or ES-DE game lists in this folder.</string>
+    <string name="carryover_failed">Couldn\'t read this folder.</string>
+    <string name="carryover_no_match">None of these games are in your library. Add your games first, then bring this over.</string>
+    <string name="carryover_nothing_new">Your library already has all of this. Nothing to change.</string>
+    <string name="carryover_section_preview">What changes</string>
+    <string name="carryover_play_time">Play time</string>
+    <string name="carryover_last_played">Last played</string>
+    <string name="carryover_favorites">Favorites</string>
+    <string name="carryover_ratings">Ratings</string>
+    <string name="carryover_details">Game details</string>
+    <string name="carryover_kept_title">Kept as they are</string>
+    <string name="carryover_unmatched_title">Not in your library</string>
+    <string name="carryover_apply">Bring over</string>
+    <string name="carryover_cancel">Cancel</string>
+    <string name="carryover_undone">Put back as it was.</string>
+    <string name="carryover_section_undo">Undo</string>
+    <string name="carryover_undo_last">Undo last import</string>
+    <string name="carryover_undo_note">Undo puts back what the import changed. A field you edited afterwards keeps your edit.</string>
+    <string name="carryover_import_link">Coming from RetroArch or ES-DE?</string>
+    <string name="carryover_import_link_desc">Bring over your play time, favorites and ratings</string>
+    <plurals name="carryover_found">
+        <item quantity="one">%1$s · %2$d of %3$d game is in your library</item>
+        <item quantity="other">%1$s · %2$d of %3$d games are in your library</item>
+    </plurals>
+    <plurals name="carryover_games">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
+    <plurals name="carryover_kept">
+        <item quantity="one">%d field you already filled stays as it is</item>
+        <item quantity="other">%d fields you already filled stay as they are</item>
+    </plurals>
+    <plurals name="carryover_more">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+    <plurals name="carryover_unreadable">
+        <item quantity="one">%d file couldn\'t be read</item>
+        <item quantity="other">%d files couldn\'t be read</item>
+    </plurals>
+    <plurals name="carryover_done">
+        <item quantity="one">Brought over to %d game.</item>
+        <item quantity="other">Brought over to %d games.</item>
+    </plurals>
+    <plurals name="carryover_undo_desc">
+        <item quantity="one">%1$s · %2$d game</item>
+        <item quantity="other">%1$s · %2$d games</item>
+    </plurals>
+</resources>

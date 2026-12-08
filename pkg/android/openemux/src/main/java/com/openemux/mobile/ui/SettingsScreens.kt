@@ -336,6 +336,10 @@ private fun SettingsList(picked: SettingsItem?, onRename: () -> Unit, onPick: (S
                 stringResource(R.string.settings_backup), subtitle = stringResource(R.string.settings_backup_desc), divider = true, minHeight = 60.dp,
                 selected = picked == SettingsItem.Backup, onClick = { onPick(SettingsItem.Backup) },
             )
+            ListRow(
+                stringResource(R.string.carryover_title), subtitle = stringResource(R.string.carryover_row_desc), divider = true, minHeight = 60.dp,
+                selected = picked == SettingsItem.CarryOver, onClick = { onPick(SettingsItem.CarryOver) },
+            )
             val updates = a.app.updates
             val checkUpdates by updates.enabled.collectAsState()
             SwitchRow(stringResource(R.string.settings_update_check), stringResource(R.string.settings_update_check_desc), checkUpdates, { updates.setEnabled(it) }, divider = true)
@@ -369,6 +373,7 @@ private fun SettingsPane(picked: SettingsItem?, onPick: (SettingsItem) -> Unit) 
                     SettingsItem.Accounts -> AccountsScreen(embedded = true)
                     SettingsItem.ArtworkProviders -> ArtworkProvidersScreen(embedded = true)
                     SettingsItem.Backup -> BackupScreen(embedded = true)
+                    SettingsItem.CarryOver -> CarryOverScreen(embedded = true)
                     SettingsItem.SaveStates -> CapturesScreen(screenshots = false, embedded = true)
                     SettingsItem.Screenshots -> CapturesScreen(screenshots = true, embedded = true)
                     SettingsItem.About -> AboutScreen(embedded = true, onOpenLicense = { onPick(SettingsItem.License(it)) })
@@ -1019,6 +1024,17 @@ fun ImportScreen() {
                 if (ok) Text(
                     stringResource(R.string.settings_import_view), style = Type.Section.copy(color = Oe.OkText),
                     modifier = Modifier.gamepadFocus(corner = 8.dp.themed).clip(RoundedCornerShape(8.dp.themed)).clickable { a.nav.navigate(Routes.SHELF) { popUpTo(Routes.SHELF) { inclusive = true } } }.linkTarget().padding(6.dp),
+                )
+            }
+        }
+
+        // Coming from another frontend (issue 1179): once the games are in, what was known of them can follow.
+        val libraryRoms by a.app.library.roms.collectAsState()
+        if (libraryRoms.isNotEmpty()) {
+            Card(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
+                ListRow(
+                    stringResource(R.string.carryover_import_link), subtitle = stringResource(R.string.carryover_import_link_desc), minHeight = 60.dp,
+                    onClick = { a.nav.navigate(Routes.CARRY_OVER) { launchSingleTop = true } },
                 )
             }
         }

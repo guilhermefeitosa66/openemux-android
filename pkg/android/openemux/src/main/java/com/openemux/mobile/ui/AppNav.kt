@@ -144,6 +144,7 @@ object Routes {
     const val BIOS = "bios"
     const val ACCOUNTS = "accounts"
     const val BACKUP = "backup"
+    const val CARRY_OVER = "carry_over"
     const val SAVE_STATES = "captures/states"
     const val SCREENSHOTS = "captures/screenshots"
     const val CONTROLLERS = "controllers"
@@ -401,6 +402,7 @@ fun OpenEmuxRoot() {
                         }
                         composable(Routes.ACCOUNTS) { RememberRowFocus { AccountsScreen() } }
                         composable(Routes.BACKUP) { RememberRowFocus { BackupScreen() } }
+                        composable(Routes.CARRY_OVER) { RememberRowFocus { CarryOverScreen() } }
                         composable(Routes.SAVE_STATES) { RememberRowFocus { CapturesScreen(screenshots = false) } }
                         composable(Routes.SCREENSHOTS) { RememberRowFocus { CapturesScreen(screenshots = true) } }
                         composable(Routes.CONTROLLERS) { RememberRowFocus { ControllersScreen() } }

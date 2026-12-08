@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings → Bring over what you had (issue 1179): RetroArch and ES-DE are product names, left as they are. -->
+    <string name="carryover_title">உங்களிடம் இருந்ததைக் கொண்டு வாருங்கள்</string>
+    <string name="carryover_row_desc">RetroArch அல்லது ES-DE இலிருந்து விளையாடிய நேரம், பிடித்தவை, மதிப்பீடுகள்</string>
+    <string name="carryover_intro">உங்கள் நூலகத்தில் ஏற்கனவே உள்ள விளையாட்டுகளுக்கு, RetroArch அல்லது ES-DE இலிருந்து விளையாடிய நேரம், பிடித்தவை, மதிப்பீடுகள், விவரங்களைக் கொண்டு வாருங்கள். நீங்கள் உறுதிசெய்யும் வரை எதுவும் மாறாது.</string>
+    <string name="carryover_choose">கோப்புறையைத் தேர்வுசெய்க</string>
+    <string name="carryover_choose_other">வேறு கோப்புறையைத் தேர்வுசெய்க</string>
+    <string name="carryover_hint_esde">ES-DE: ES-DE கோப்புறையை அல்லது அதன் gamelists கோப்புறையைத் தேர்வுசெய்க.</string>
+    <string name="carryover_hint_retroarch">RetroArch: RetroArch கோப்புறையை, அல்லது RetroArch இன் Directory அமைப்புகளில் Playlists, Runtime Logs ஆக அமைத்த கோப்புறைகளைத் தேர்வுசெய்க.</string>
+    <string name="carryover_hint_android_data">RetroArch இயல்பாக வைக்கும் Android/data ஐ மற்ற பயன்பாடுகள் திறக்க Android அனுமதிக்காது. முதலில் RetroArch இல் அவற்றை இடம் மாற்றுங்கள், அல்லது கணினியிலிருந்து நகலெடுங்கள்.</string>
+    <string name="carryover_reading">கோப்புறை படிக்கப்படுகிறது…</string>
+    <string name="carryover_applying">கொண்டு வரப்படுகிறது…</string>
+    <string name="carryover_nothing">இந்தக் கோப்புறையில் RetroArch பிளேலிஸ்ட்களோ ES-DE விளையாட்டுப் பட்டியல்களோ இல்லை.</string>
+    <string name="carryover_failed">இந்தக் கோப்புறையைப் படிக்க முடியவில்லை.</string>
+    <string name="carryover_no_match">இந்த விளையாட்டுகள் எதுவும் உங்கள் நூலகத்தில் இல்லை. முதலில் விளையாட்டுகளைச் சேர்த்து, பிறகு இதைக் கொண்டு வாருங்கள்.</string>
+    <string name="carryover_nothing_new">உங்கள் நூலகத்தில் இவை அனைத்தும் ஏற்கனவே உள்ளன. மாற்ற எதுவும் இல்லை.</string>
+    <string name="carryover_section_preview">என்ன மாறும்</string>
+    <string name="carryover_play_time">விளையாடிய நேரம்</string>
+    <string name="carryover_last_played">கடைசியாக விளையாடியது</string>
+    <string name="carryover_favorites">பிடித்தவை</string>
+    <string name="carryover_ratings">மதிப்பீடுகள்</string>
+    <string name="carryover_details">விளையாட்டு விவரங்கள்</string>
+    <string name="carryover_kept_title">அப்படியே வைக்கப்படுபவை</string>
+    <string name="carryover_unmatched_title">உங்கள் நூலகத்தில் இல்லாதவை</string>
+    <string name="carryover_apply">கொண்டு வா</string>
+    <string name="carryover_cancel">ரத்துசெய்</string>
+    <string name="carryover_undone">முன்பு இருந்தபடி திரும்ப வைக்கப்பட்டது.</string>
+    <string name="carryover_section_undo">செயல்தவிர்</string>
+    <string name="carryover_undo_last">கடைசி இறக்குமதியைச் செயல்தவிர்</string>
+    <string name="carryover_undo_note">செயல்தவிர்ப்பு, இறக்குமதி மாற்றியதைத் திரும்ப வைக்கும். பிறகு நீங்கள் திருத்திய புலம் உங்கள் திருத்தத்தையே வைத்திருக்கும்.</string>
+    <string name="carryover_import_link">RetroArch அல்லது ES-DE இலிருந்து வருகிறீர்களா?</string>
+    <string name="carryover_import_link_desc">உங்கள் விளையாடிய நேரம், பிடித்தவை, மதிப்பீடுகளைக் கொண்டு வாருங்கள்</string>
+    <plurals name="carryover_found">
+        <item quantity="one">%1$s · %3$d இல் %2$d விளையாட்டு உங்கள் நூலகத்தில் உள்ளது</item>
+        <item quantity="other">%1$s · %3$d இல் %2$d விளையாட்டுகள் உங்கள் நூலகத்தில் உள்ளன</item>
+    </plurals>
+    <plurals name="carryover_games">
+        <item quantity="one">%d விளையாட்டு</item>
+        <item quantity="other">%d விளையாட்டுகள்</item>
+    </plurals>
+    <plurals name="carryover_kept">
+        <item quantity="one">நீங்கள் ஏற்கனவே நிரப்பிய %d புலம் அப்படியே இருக்கும்</item>
+        <item quantity="other">நீங்கள் ஏற்கனவே நிரப்பிய %d புலங்கள் அப்படியே இருக்கும்</item>
+    </plurals>
+    <plurals name="carryover_more">
+        <item quantity="one">மேலும் %d</item>
+        <item quantity="other">மேலும் %d</item>
+    </plurals>
+    <plurals name="carryover_unreadable">
+        <item quantity="one">%d கோப்பைப் படிக்க முடியவில்லை</item>
+        <item quantity="other">%d கோப்புகளைப் படிக்க முடியவில்லை</item>
+    </plurals>
+    <plurals name="carryover_done">
+        <item quantity="one">%d விளையாட்டுக்குக் கொண்டு வரப்பட்டது.</item>
+        <item quantity="other">%d விளையாட்டுகளுக்குக் கொண்டு வரப்பட்டது.</item>
+    </plurals>
+    <plurals name="carryover_undo_desc">
+        <item quantity="one">%1$s · %2$d விளையாட்டு</item>
+        <item quantity="other">%1$s · %2$d விளையாட்டுகள்</item>
+    </plurals>
+</resources>

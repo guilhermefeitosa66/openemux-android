@@ -44,6 +44,8 @@ class Paths(val base: File, val internal: File) {
     /** Every game's cheats (issue 1043). */
     val cheats = File(internal, "cheats.json")
     val index = File(internal, "library.index")
+    /** What the last "Bring over what you had" changed, for its undo (issue 1179). */
+    val carryOverUndo = File(internal, "carryover-undo.json")
     val carts = File(internal, "carts")
     val labels = File(internal, "labels")
     /** Shaders picked in game, waiting for the library to fold them in (ShaderPicks). */
@@ -422,6 +424,18 @@ class Library(
         }.toMap()
         if (changes.isEmpty()) return
         _meta.update { it.copy(roms = it.roms + changes) }
+        saveMeta()
+    }
+
+    /**
+     * Several games changed at once, one metadata save for all (issue 1179: an import touches hundreds). A game the
+     * map names that has no metadata yet starts from the defaults, as in [updateRom].
+     */
+    @Synchronized
+    fun updateRoms(changes: Map<String, (RomMeta) -> RomMeta>) {
+        if (changes.isEmpty()) return
+        _meta.update { m -> m.copy(roms = m.roms + changes.map { (key, change) -> key to change(m.roms[key] ?: RomMeta()) }) }
+        _roms.update { titled(it) }
         saveMeta()
     }
 

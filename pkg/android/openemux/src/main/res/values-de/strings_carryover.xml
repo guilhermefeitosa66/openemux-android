@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings → Bring over what you had (issue 1179): RetroArch and ES-DE are product names, left as they are. -->
+    <string name="carryover_title">Übernehmen, was du hattest</string>
+    <string name="carryover_row_desc">Spielzeit, Favoriten und Bewertungen aus RetroArch oder ES-DE</string>
+    <string name="carryover_intro">Übernimm Spielzeit, Favoriten, Bewertungen und Spieldetails aus RetroArch oder ES-DE für die Spiele, die schon in deiner Bibliothek sind. Bis du bestätigst, ändert sich nichts.</string>
+    <string name="carryover_choose">Ordner wählen</string>
+    <string name="carryover_choose_other">Anderen Ordner wählen</string>
+    <string name="carryover_hint_esde">ES-DE: Wähle den ES-DE-Ordner oder seinen Ordner gamelists.</string>
+    <string name="carryover_hint_retroarch">RetroArch: Wähle den RetroArch-Ordner oder die Ordner, die in RetroArchs Verzeichnis-Einstellungen als Playlists und Runtime Logs eingestellt sind.</string>
+    <string name="carryover_hint_android_data">Android lässt andere Apps nicht in Android/data, wo RetroArch sie standardmäßig ablegt. Verschiebe sie zuerst in RetroArch oder kopiere sie von einem Computer.</string>
+    <string name="carryover_reading">Ordner wird gelesen…</string>
+    <string name="carryover_applying">Wird übernommen…</string>
+    <string name="carryover_nothing">In diesem Ordner gibt es keine RetroArch-Playlists oder ES-DE-Spielelisten.</string>
+    <string name="carryover_failed">Dieser Ordner konnte nicht gelesen werden.</string>
+    <string name="carryover_no_match">Keines dieser Spiele ist in deiner Bibliothek. Füge zuerst deine Spiele hinzu und übernimm das dann.</string>
+    <string name="carryover_nothing_new">Deine Bibliothek hat das alles schon. Es gibt nichts zu ändern.</string>
+    <string name="carryover_section_preview">Was sich ändert</string>
+    <string name="carryover_play_time">Spielzeit</string>
+    <string name="carryover_last_played">Zuletzt gespielt</string>
+    <string name="carryover_favorites">Favoriten</string>
+    <string name="carryover_ratings">Bewertungen</string>
+    <string name="carryover_details">Spieldetails</string>
+    <string name="carryover_kept_title">Bleiben, wie sie sind</string>
+    <string name="carryover_unmatched_title">Nicht in deiner Bibliothek</string>
+    <string name="carryover_apply">Übernehmen</string>
+    <string name="carryover_cancel">Abbrechen</string>
+    <string name="carryover_undone">Wieder wie vorher.</string>
+    <string name="carryover_section_undo">Rückgängig</string>
+    <string name="carryover_undo_last">Letzten Import rückgängig machen</string>
+    <string name="carryover_undo_note">Rückgängig stellt wieder her, was der Import geändert hat. Ein Feld, das du danach bearbeitet hast, behält deine Änderung.</string>
+    <string name="carryover_import_link">Kommst du von RetroArch oder ES-DE?</string>
+    <string name="carryover_import_link_desc">Übernimm deine Spielzeit, Favoriten und Bewertungen</string>
+    <plurals name="carryover_found">
+        <item quantity="one">%1$s · %2$d von %3$d Spiel ist in deiner Bibliothek</item>
+        <item quantity="other">%1$s · %2$d von %3$d Spielen sind in deiner Bibliothek</item>
+    </plurals>
+    <plurals name="carryover_games">
+        <item quantity="one">%d Spiel</item>
+        <item quantity="other">%d Spiele</item>
+    </plurals>
+    <plurals name="carryover_kept">
+        <item quantity="one">%d Feld, das du schon ausgefüllt hast, bleibt, wie es ist</item>
+        <item quantity="other">%d Felder, die du schon ausgefüllt hast, bleiben, wie sie sind</item>
+    </plurals>
+    <plurals name="carryover_more">
+        <item quantity="one">und %d weiteres</item>
+        <item quantity="other">und %d weitere</item>
+    </plurals>
+    <plurals name="carryover_unreadable">
+        <item quantity="one">%d Datei konnte nicht gelesen werden</item>
+        <item quantity="other">%d Dateien konnten nicht gelesen werden</item>
+    </plurals>
+    <plurals name="carryover_done">
+        <item quantity="one">Für %d Spiel übernommen.</item>
+        <item quantity="other">Für %d Spiele übernommen.</item>
+    </plurals>
+    <plurals name="carryover_undo_desc">
+        <item quantity="one">%1$s · %2$d Spiel</item>
+        <item quantity="other">%1$s · %2$d Spiele</item>
+    </plurals>
+</resources>
