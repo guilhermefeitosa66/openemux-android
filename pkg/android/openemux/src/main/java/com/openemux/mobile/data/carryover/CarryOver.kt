@@ -35,6 +35,8 @@ data class Preview(
     val kept: Int,
     val unmatched: List<Unmatched>,
     val unreadable: Int,
+    /** The folder was too big to read to the end. */
+    val truncated: Boolean = false,
 ) {
     val playTime: Int get() = changes.count { it.playSeconds != null }
     val lastPlayed: Int get() = changes.count { it.lastPlayed != null }
@@ -88,8 +90,9 @@ object CarryOver {
                 info = filled,
             )
         }.filterNot { it.isEmpty }
-        val unmatchedDistinct = unmatched.distinctBy { (it.console to it.name.lowercase()) }
-        return Preview(read.sources, matched.size + unmatchedDistinct.size, matched.size, changes, kept, unmatchedDistinct, read.unreadable)
+        // One game read from a playlist and from its log is one entry, under the console the one that knows it gives.
+        val unmatchedDistinct = unmatched.groupBy { it.name.lowercase() }.values.map { same -> same.firstOrNull { it.console != null } ?: same.first() }
+        return Preview(read.sources, matched.size + unmatchedDistinct.size, matched.size, changes, kept, unmatchedDistinct, read.unreadable, read.truncated)
     }
 
     /** [meta] with [change] written in: favorite on, the dates and fields it fills. */

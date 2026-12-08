@@ -92,6 +92,24 @@ class CarryOverStoreTest {
     }
 
     @Test
+    fun `an old preview is checked again against the game as it is now`() {
+        val first = CarryOverStore.apply(library, preview(GameChange(zelda.key, info = mapOf("genre" to "RPG"))), now = 1)
+        // Since the preview: Mario played longer, favored and given a developer by the player.
+        library.playtimeFile(mario).apply { parentFile!!.mkdirs() }.writeText("9000")
+        library.updateRom(mario.key) { it.copy(favorite = true, lastPlayed = 9_000, info = mapOf("developer" to "Me")) }
+        val stale = preview(GameChange(mario.key, favorite = true, lastPlayed = 5_000, playSeconds = 3_600, info = mapOf("developer" to "Nintendo")))
+        val record = CarryOverStore.apply(library, stale, now = 2)
+        assertEquals(emptyList<UndoGame>(), record.games)
+        assertEquals(9_000, library.playtimeSeconds(mario))
+        assertEquals(mapOf("developer" to "Me"), library.romMeta(mario.key).info)
+        // Nothing written: the first import can still be undone, and undoing it leaves Mario a favorite.
+        assertEquals(first, CarryOverStore.lastImport(library))
+        assertEquals(1, CarryOverStore.undo(library))
+        assertTrue(library.romMeta(mario.key).favorite)
+        assertTrue(library.romMeta(zelda.key).info.isEmpty())
+    }
+
+    @Test
     fun `a broken or missing record is no record`() {
         paths.carryOverUndo.apply { parentFile!!.mkdirs() }.writeText("{")
         assertNull(CarryOverStore.lastImport(library))

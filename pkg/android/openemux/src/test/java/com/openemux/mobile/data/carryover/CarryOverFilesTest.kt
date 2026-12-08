@@ -50,6 +50,8 @@ class CarryOverFilesTest {
         assertEquals(listOf("A.gb", "B.gb"), r.games.map { it.label })
         assertEquals(1, r.unreadable)
         assertEquals(emptySet<Source>(), CarryOverFiles.read(listOf(file("x/readme.txt", "hi"))).sources)
+        assertFalse(r.truncated)
+        assertTrue(CarryOverFiles.read(emptyList(), truncated = true).truncated)
     }
 
     @Test

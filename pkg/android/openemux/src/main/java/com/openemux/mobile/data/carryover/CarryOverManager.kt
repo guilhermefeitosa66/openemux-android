@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 sealed interface CarryOverState {
     data object Idle : CarryOverState
@@ -23,8 +24,8 @@ sealed interface CarryOverState {
     data object Applying : CarryOverState
     data class Done(val games: Int) : CarryOverState
     data class Undone(val games: Int) : CarryOverState
-    /** The folder could not be listed at all. */
-    data object Failed : CarryOverState
+    /** The folder could not be listed ([reading]), or the changes could not be saved or taken back. */
+    data class Failed(val reading: Boolean) : CarryOverState
 }
 
 /** The Android side of "Bring over what you had" (issue 1179): the folder picked, one job at a time, off the main thread. */
@@ -40,41 +41,52 @@ class CarryOverManager(private val resolver: ContentResolver, private val librar
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val busy = AtomicBoolean(false)
 
-    private fun exclusive(block: suspend () -> Unit) {
+    /** Bumped by every import and undo: a [refresh] read before one of them must not bring its old record back. */
+    private val generation = AtomicInteger()
+
+    private fun exclusive(reading: Boolean, block: suspend () -> Unit) {
         if (!busy.compareAndSet(false, true)) return
         scope.launch {
             try { block() } catch (e: Exception) {
                 Log.w(TAG, "bring over failed", e)
-                _state.value = CarryOverState.Failed
+                _state.value = CarryOverState.Failed(reading)
             } finally { busy.set(false) }
         }
     }
 
     /** Reads the undo record again: the screen opens. */
-    fun refresh() = scope.launch { _lastImport.value = CarryOverStore.lastImport(library) }
+    fun refresh() = scope.launch {
+        val seen = generation.get()
+        val record = CarryOverStore.lastImport(library)
+        if (generation.get() == seen && !busy.get()) _lastImport.value = record
+    }
 
     fun dismiss() {
         if (!busy.get()) _state.value = CarryOverState.Idle
     }
 
-    fun read(tree: Uri) = exclusive {
+    fun read(tree: Uri) = exclusive(reading = true) {
         _state.value = CarryOverState.Reading
-        val read = CarryOverFiles.read(TreeFiles.list(resolver, tree))
+        val listing = TreeFiles.list(resolver, tree)
+        val read = CarryOverFiles.read(listing.files, listing.truncated)
         _state.value = if (read.sources.isEmpty()) CarryOverState.NothingFound(read.unreadable)
         else CarryOverState.Ready(CarryOver.preview(read, library.roms.value, library::romMeta, library::playtimeSeconds))
     }
 
     fun apply() {
         val preview = (_state.value as? CarryOverState.Ready)?.preview ?: return
-        exclusive {
+        exclusive(reading = false) {
             _state.value = CarryOverState.Applying
+            generation.incrementAndGet()
             val record = CarryOverStore.apply(library, preview)
-            _lastImport.value = record
+            // An import that found nothing left to change keeps the previous one's undo.
+            if (record.games.isNotEmpty()) _lastImport.value = record
             _state.value = CarryOverState.Done(record.games.size)
         }
     }
 
-    fun undo() = exclusive {
+    fun undo() = exclusive(reading = false) {
+        generation.incrementAndGet()
         val games = CarryOverStore.undo(library)
         _lastImport.value = null
         _state.value = CarryOverState.Undone(games)
@@ -90,7 +102,10 @@ internal object TreeFiles {
     /** Enough for a RetroArch folder with a log per core and game; the walk stops there either way. */
     private const val MAX_ENTRIES = 20_000
 
-    fun list(resolver: ContentResolver, tree: Uri): List<SourceFile> {
+    /** The files found, and whether the walk stopped before the end. */
+    class Listing(val files: List<SourceFile>, val truncated: Boolean)
+
+    fun list(resolver: ContentResolver, tree: Uri): Listing {
         val out = mutableListOf<SourceFile>()
         val rootId = DocumentsContract.getTreeDocumentId(tree)
         val pending = ArrayDeque(listOf(rootId to ""))
@@ -122,6 +137,6 @@ internal object TreeFiles {
                 }
             }
         }
-        return out
+        return Listing(out, pending.isNotEmpty())
     }
 }

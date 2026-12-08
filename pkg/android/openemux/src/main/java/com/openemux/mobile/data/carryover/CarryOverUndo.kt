@@ -66,14 +66,27 @@ object CarryOverStore {
      */
     fun apply(library: Library, preview: Preview, now: Long = System.currentTimeMillis()): UndoRecord {
         val roms = library.roms.value.associateBy { it.key }
-        val changes = preview.changes.filter { it.key in roms }
+        // The preview may be a while old: each change is checked again against the game as it is now, so a game played,
+        // favored or filled in meanwhile keeps what it has, and the undo records only what this write does.
+        val changes = preview.changes.filter { it.key in roms }.map { c ->
+            val meta = library.romMeta(c.key)
+            val played = library.playtimeSeconds(roms.getValue(c.key))
+            GameChange(
+                c.key,
+                favorite = c.favorite && !meta.favorite,
+                lastPlayed = c.lastPlayed?.takeIf { it > meta.lastPlayed },
+                playSeconds = c.playSeconds?.takeIf { it > played },
+                info = c.info.filterKeys { meta.info[it].isNullOrEmpty() },
+            )
+        }.filterNot { it.isEmpty }
+        // Nothing left to write: the last import keeps its undo.
+        if (changes.isEmpty()) return UndoRecord(now, emptyList())
         val games = changes.map { c ->
             val meta = library.romMeta(c.key)
-            val after = CarryOver.applied(meta, c)
             UndoGame(
                 c.key,
                 favorite = c.favorite,
-                lastPlayed = (meta.lastPlayed to after.lastPlayed).takeIf { c.lastPlayed != null },
+                lastPlayed = c.lastPlayed?.let { meta.lastPlayed to it },
                 playSeconds = c.playSeconds?.let { library.playtimeSeconds(roms.getValue(c.key)) to it },
                 info = c.info,
             )

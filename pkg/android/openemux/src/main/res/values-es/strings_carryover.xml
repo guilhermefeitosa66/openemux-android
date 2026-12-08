@@ -31,6 +31,8 @@
     <string name="carryover_undo_note">Deshacer devuelve lo que cambió la importación. Un campo que editaste después conserva tu cambio.</string>
     <string name="carryover_import_link">¿Vienes de RetroArch o ES-DE?</string>
     <string name="carryover_import_link_desc">Trae tu tiempo de juego, favoritos y valoraciones</string>
+    <string name="carryover_failed_save">No se pudieron guardar los cambios. No se perdió nada.</string>
+    <string name="carryover_truncated">Esta carpeta es muy grande y solo se leyó una parte. Elige directamente la carpeta playlists o gamelists para leerla entera.</string>
     <plurals name="carryover_found">
         <item quantity="one">%1$s · %2$d de %3$d juego está en tu biblioteca</item>
         <item quantity="many">%1$s · %2$d de %3$d juegos están en tu biblioteca</item>

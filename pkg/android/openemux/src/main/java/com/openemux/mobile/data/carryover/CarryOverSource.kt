@@ -39,8 +39,8 @@ data class ImportedGame(
     val label: String get() = names.firstOrNull().orEmpty()
 }
 
-/** Everything read from a folder. */
-data class ReadResult(val games: List<ImportedGame>, val sources: Set<Source>, val unreadable: Int)
+/** Everything read from a folder; [truncated] when the folder was too big to walk to the end. */
+data class ReadResult(val games: List<ImportedGame>, val sources: Set<Source>, val unreadable: Int, val truncated: Boolean = false)
 
 object CarryOverFiles {
     /** A file bigger than this is not read: no game list or log comes near it, and it would only fill the memory. */
@@ -62,7 +62,7 @@ object CarryOverFiles {
     }
 
     /** Reads every file this feature knows in [files]; a file that cannot be read is counted, never thrown. */
-    fun read(files: List<SourceFile>): ReadResult {
+    fun read(files: List<SourceFile>, truncated: Boolean = false): ReadResult {
         var unreadable = 0
         val texts = files.filter { wanted(it.name) }.mapNotNull { f ->
             val text = readText(f)
@@ -75,7 +75,7 @@ object CarryOverFiles {
             if (retroArch.found) add(Source.RETROARCH)
             if (esDe.found) add(Source.ESDE)
         }
-        return ReadResult(retroArch.games + esDe.games, sources, unreadable + retroArch.unreadable + esDe.unreadable)
+        return ReadResult(retroArch.games + esDe.games, sources, unreadable + retroArch.unreadable + esDe.unreadable, truncated)
     }
 
     /** The whole file as text; null when it is too big or cannot be opened. */

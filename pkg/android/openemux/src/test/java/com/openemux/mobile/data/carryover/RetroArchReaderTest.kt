@@ -82,7 +82,7 @@ class RetroArchReaderTest {
         )
         val game = r.games.single()
         assertEquals(Console.GB, game.console)
-        assertEquals(listOf("Tetris (World)"), game.names)
+        assertEquals(listOf("Tetris (World)", "Tetris (World).gb"), game.names)
         assertEquals(5400L, game.playSeconds)
         assertEquals(RetroArchReader.lastPlayed("2023-02-01 10:00:00", UTC), game.lastPlayed)
     }
@@ -96,6 +96,27 @@ class RetroArchReaderTest {
         )
         assertEquals(7200L, r.games.single().playSeconds)
         assertNull(r.games.single().console)
+    }
+
+    @Test
+    fun `the Runtime Logs folder picked itself has the aggregate logs at its top`() {
+        val r = read(
+            file("Doom.lrtl", log("2:00:00")),
+            file("PrBoom/Doom.lrtl", log("1:00:00")),
+            file("Other/Doom.lrtl", log("1:00:00")),
+        )
+        assertEquals(7200L, r.games.single().playSeconds)
+    }
+
+    @Test
+    fun `a log of an archive's member also carries the archive's name`() {
+        val r = read(
+            file("playlists/snes.lpl", playlist("/roms/smw.zip#Super Mario World (USA).sfc" to "Nintendo - Super Nintendo Entertainment System.lpl")),
+            file("playlists/logs/Snes9x/Super Mario World (USA).lrtl", log("1:00:00")),
+        )
+        val game = r.games.single()
+        assertEquals(listOf("Super Mario World (USA)", "smw.zip", "Super Mario World (USA).sfc"), game.names)
+        assertEquals(Console.SFC, game.console)
     }
 
     @Test

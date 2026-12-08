@@ -79,7 +79,10 @@ internal object RetroArchReader {
     private fun log(file: SourceFile, text: String, zone: TimeZone): Log {
         val json = JSONObject(text)
         val seconds = runtimeSeconds(json.optString("runtime")) ?: throw IllegalArgumentException("no runtime")
-        return Log(file.name.dropLast(".lrtl".length), file.parent.equals("logs", ignoreCase = true), seconds, lastPlayed(json.optString("last_played"), zone))
+        // The aggregate log sits right in `logs/`, or at the top when that folder itself was picked; a per-core one is a
+        // folder further down.
+        val aggregate = file.parent.equals("logs", ignoreCase = true) || '/' !in file.path
+        return Log(file.name.dropLast(".lrtl".length), aggregate, seconds, lastPlayed(json.optString("last_played"), zone))
     }
 
     fun read(files: List<Pair<SourceFile, String>>, zone: TimeZone = TimeZone.getDefault()): ReaderResult {
@@ -91,10 +94,13 @@ internal object RetroArchReader {
             file to runCatching { playlist(file, text) }.getOrElse { unreadable++; emptyList() }
         }
         val favorites = entries.filterKeys { it.name.equals(FAVORITES, ignoreCase = true) }.values.flatten()
-        // The console of each stem, when the playlists agree on one: a runtime log does not say it.
-        val consoleByStem = entries.filterKeys { !it.name.equals(FAVORITES, ignoreCase = true) }.values.flatten()
-            .flatMap { e -> e.names.map { stem(it) to e.console } }
-            .groupBy({ it.first }, { it.second }).mapValues { (_, cs) -> cs.distinct().singleOrNull() }
+        // What the playlists say of each stem a runtime log may name: its console, when they agree on one (a log does
+        // not say it), and the files it comes in (a log names an archive's member, the library holds the archive).
+        val byStem = entries.filterKeys { !it.name.equals(FAVORITES, ignoreCase = true) }.values.flatten()
+            .flatMap { e -> e.names.map { stem(it) to e } }
+            .groupBy({ it.first }, { it.second })
+        val consoleByStem = byStem.mapValues { (_, es) -> es.map { it.console }.distinct().singleOrNull() }
+        val namesByStem = byStem.mapValues { (_, es) -> es.flatMap { it.names } }
 
         val logs = logFiles.mapNotNull { (file, text) -> runCatching { log(file, text, zone) }.getOrElse { unreadable++; null } }
         // One game, one total: the aggregate log when there is one, else the per-core logs added up.
@@ -103,7 +109,7 @@ internal object RetroArchReader {
             val counted = aggregate.ifEmpty { group }
             val name = group.first().name
             ImportedGame(
-                Source.RETROARCH, consoleByStem[name.lowercase()], listOf(name),
+                Source.RETROARCH, consoleByStem[name.lowercase()], (listOf(name) + namesByStem[name.lowercase()].orEmpty()).distinct(),
                 playSeconds = if (aggregate.isNotEmpty()) aggregate.maxOf { it.seconds } else counted.sumOf { it.seconds },
                 lastPlayed = group.maxOf { it.lastPlayed },
             )

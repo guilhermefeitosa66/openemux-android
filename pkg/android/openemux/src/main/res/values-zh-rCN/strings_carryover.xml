@@ -31,6 +31,8 @@
     <string name="carryover_undo_note">撤销会恢复迁移所改动的内容。之后你编辑过的字段会保留你的修改。</string>
     <string name="carryover_import_link">从 RetroArch 或 ES-DE 迁移过来？</string>
     <string name="carryover_import_link_desc">迁移你的游戏时长、收藏和评分</string>
+    <string name="carryover_failed_save">无法保存更改。没有丢失任何内容。</string>
+    <string name="carryover_truncated">此文件夹非常大，只读取了一部分。请直接选择 playlists 或 gamelists 文件夹以读取全部内容。</string>
     <plurals name="carryover_found">
         <item quantity="other">%1$s · %3$d 个游戏中有 %2$d 个在你的资料库中</item>
     </plurals>

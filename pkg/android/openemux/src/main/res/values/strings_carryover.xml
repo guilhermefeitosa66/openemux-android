@@ -31,6 +31,8 @@
     <string name="carryover_undo_note">Undo puts back what the import changed. A field you edited afterwards keeps your edit.</string>
     <string name="carryover_import_link">Coming from RetroArch or ES-DE?</string>
     <string name="carryover_import_link_desc">Bring over your play time, favorites and ratings</string>
+    <string name="carryover_failed_save">Couldn\'t save the changes. Nothing was lost.</string>
+    <string name="carryover_truncated">This folder is very large, and only part of it was read. Pick the playlists or gamelists folder itself to read all of it.</string>
     <plurals name="carryover_found">
         <item quantity="one">%1$s · %2$d of %3$d game is in your library</item>
         <item quantity="other">%1$s · %2$d of %3$d games are in your library</item>

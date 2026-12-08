@@ -31,6 +31,8 @@
     <string name="carryover_undo_note">Desfazer volta o que a importação mudou. Um campo que você editou depois mantém a sua edição.</string>
     <string name="carryover_import_link">Vindo do RetroArch ou do ES-DE?</string>
     <string name="carryover_import_link_desc">Traga seu tempo de jogo, favoritos e notas</string>
+    <string name="carryover_failed_save">Não foi possível salvar as mudanças. Nada foi perdido.</string>
+    <string name="carryover_truncated">Esta pasta é muito grande e só uma parte foi lida. Escolha a própria pasta playlists ou gamelists para ler tudo.</string>
     <plurals name="carryover_found">
         <item quantity="one">%1$s · %2$d de %3$d jogo está na sua biblioteca</item>
         <item quantity="many">%1$s · %2$d de %3$d jogos estão na sua biblioteca</item>

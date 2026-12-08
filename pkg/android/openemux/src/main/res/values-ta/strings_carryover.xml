@@ -31,6 +31,8 @@
     <string name="carryover_undo_note">செயல்தவிர்ப்பு, இறக்குமதி மாற்றியதைத் திரும்ப வைக்கும். பிறகு நீங்கள் திருத்திய புலம் உங்கள் திருத்தத்தையே வைத்திருக்கும்.</string>
     <string name="carryover_import_link">RetroArch அல்லது ES-DE இலிருந்து வருகிறீர்களா?</string>
     <string name="carryover_import_link_desc">உங்கள் விளையாடிய நேரம், பிடித்தவை, மதிப்பீடுகளைக் கொண்டு வாருங்கள்</string>
+    <string name="carryover_failed_save">மாற்றங்களைச் சேமிக்க முடியவில்லை. எதுவும் இழக்கப்படவில்லை.</string>
+    <string name="carryover_truncated">இந்தக் கோப்புறை மிகப் பெரியது, அதன் ஒரு பகுதி மட்டுமே படிக்கப்பட்டது. முழுவதும் படிக்க playlists அல்லது gamelists கோப்புறையையே தேர்வுசெய்க.</string>
     <plurals name="carryover_found">
         <item quantity="one">%1$s · %3$d இல் %2$d விளையாட்டு உங்கள் நூலகத்தில் உள்ளது</item>
         <item quantity="other">%1$s · %3$d இல் %2$d விளையாட்டுகள் உங்கள் நூலகத்தில் உள்ளன</item>

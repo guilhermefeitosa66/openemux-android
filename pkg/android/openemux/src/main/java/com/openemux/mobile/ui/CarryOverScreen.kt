@@ -90,7 +90,7 @@ fun CarryOverScreen(embedded: Boolean = false) {
             else -> {
                 when (s) {
                     is CarryOverState.NothingFound -> Notice(stringResource(R.string.carryover_nothing), NoticeKind.WARN)
-                    CarryOverState.Failed -> Notice(stringResource(R.string.carryover_failed), NoticeKind.DANGER)
+                    is CarryOverState.Failed -> Notice(stringResource(if (s.reading) R.string.carryover_failed else R.string.carryover_failed_save), NoticeKind.DANGER)
                     is CarryOverState.Done -> Notice(countString(R.plurals.carryover_done, s.games, s.games), NoticeKind.OK)
                     is CarryOverState.Undone -> Notice(stringResource(R.string.carryover_undone), NoticeKind.OK)
                     else -> Unit
@@ -130,6 +130,7 @@ private fun PreviewSection(p: Preview, showUnmatched: Boolean, toggleUnmatched: 
         countString(R.plurals.carryover_found, p.found, sources, p.matched, p.found),
         style = Type.Body, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp),
     )
+    if (p.truncated) Notice(stringResource(R.string.carryover_truncated), NoticeKind.WARN)
     if (p.unreadable > 0) Notice(countString(R.plurals.carryover_unreadable, p.unreadable, p.unreadable), NoticeKind.WARN)
     when {
         p.matched == 0 -> Notice(stringResource(R.string.carryover_no_match), NoticeKind.WARN)

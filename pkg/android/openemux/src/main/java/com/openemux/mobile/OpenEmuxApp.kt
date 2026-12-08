@@ -94,6 +94,7 @@ class OpenEmuxApp : Application() {
     lateinit var updates: UpdateStore
         private set
     lateinit var backup: BackupManager
+        private set
     /** Settings → Bring over what you had (issue 1179). */
     lateinit var carryOver: CarryOverManager
         private set

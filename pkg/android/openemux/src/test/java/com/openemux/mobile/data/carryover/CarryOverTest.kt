@@ -54,6 +54,7 @@ class CarryOverTest {
                 game(Console.FC, "Mario.zip", play = 50, info = mapOf("genre" to "Platform")),
                 game(Console.GBA, "Unknown.gba", fav = true),
                 game(Console.GBA, "unknown.GBA", fav = true),
+                game(null, "Unknown.gba", play = 60),
                 game(null, "Tetris", play = 10),
             ),
             setOf(Source.ESDE, Source.RETROARCH), unreadable = 2,
@@ -81,8 +82,9 @@ class CarryOverTest {
 
     @Test
     fun `a rating fills an unrated game`() {
-        val read = ReadResult(listOf(game(Console.SFC, "Zelda (USA).sfc", info = mapOf(GameInfo.RATING to "5"))), setOf(Source.ESDE), 0)
+        val read = ReadResult(listOf(game(Console.SFC, "Zelda (USA).sfc", info = mapOf(GameInfo.RATING to "5"))), setOf(Source.ESDE), 0, truncated = true)
         val p = CarryOver.preview(read, roms, { RomMeta() }, { 0L })
+        assertTrue(p.truncated)
         assertEquals(1, p.ratings)
         assertEquals(0, p.details)
         assertTrue(GameChange("x").isEmpty)

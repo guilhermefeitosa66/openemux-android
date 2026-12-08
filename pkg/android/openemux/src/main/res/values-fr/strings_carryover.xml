@@ -31,6 +31,8 @@
     <string name="carryover_undo_note">Annuler remet ce que l\'import a changé. Un champ que vous avez modifié ensuite garde votre modification.</string>
     <string name="carryover_import_link">Vous venez de RetroArch ou d\'ES-DE ?</string>
     <string name="carryover_import_link_desc">Récupérez votre temps de jeu, vos favoris et vos notes</string>
+    <string name="carryover_failed_save">Impossible d\'enregistrer les modifications. Rien n\'a été perdu.</string>
+    <string name="carryover_truncated">Ce dossier est très volumineux, et seule une partie a été lue. Choisissez directement le dossier playlists ou gamelists pour tout lire.</string>
     <plurals name="carryover_found">
         <item quantity="one">%1$s · %2$d jeu sur %3$d est dans votre bibliothèque</item>
         <item quantity="many">%1$s · %2$d jeux sur %3$d sont dans votre bibliothèque</item>

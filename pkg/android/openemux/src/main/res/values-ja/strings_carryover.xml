@@ -31,6 +31,8 @@
     <string name="carryover_undo_note">元に戻すと、引き継ぎで変わった部分が戻ります。その後に編集した項目はあなたの編集が残ります。</string>
     <string name="carryover_import_link">RetroArch や ES-DE から移ってきましたか？</string>
     <string name="carryover_import_link_desc">プレイ時間・お気に入り・評価を引き継ぐ</string>
+    <string name="carryover_failed_save">変更を保存できませんでした。失われたものはありません。</string>
+    <string name="carryover_truncated">このフォルダは非常に大きいため、一部しか読み込めませんでした。すべて読み込むには playlists または gamelists フォルダを直接選んでください。</string>
     <plurals name="carryover_found">
         <item quantity="other">%1$s · %3$d 本中 %2$d 本がライブラリにあります</item>
     </plurals>
