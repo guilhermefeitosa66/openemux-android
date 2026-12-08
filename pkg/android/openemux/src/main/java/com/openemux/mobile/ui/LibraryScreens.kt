@@ -1541,23 +1541,8 @@ private fun SelectionBar(
             .gamepadFence(closed = true)
             .statusBarsPadding().displayCutoutPadding(),
     ) {
-        Row(
-            Modifier.fillMaxWidth().height(if (short) 52.dp else 56.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            RoundIconButton(Icons.Close, stringResource(R.string.library_selection_close), onClose, background = Color.Transparent)
-            Text(
-                countString(R.plurals.library_selected_count, count, count), style = Type.Section.copy(fontSize = 17.sp),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-            )
-            Box(
-                Modifier.height(40.dp).alpha(if (allSelected) 0.4f else 1f)
-                    .clip(RoundedCornerShape(20.dp.themed)).background(Oe.Control)
-                    .clickable(enabled = !allSelected, role = Role.Button, onClick = onSelectAll)
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(stringResource(R.string.library_select_all), style = Type.Section.copy(fontSize = 14.sp, color = Oe.AccentText), maxLines = 1) }
+        val barHeight = if (short) 52.dp else 56.dp
+        val actions: @Composable () -> Unit = {
             RoundIconButton(
                 Icons.Share, countString(R.plurals.library_share_selection, count, count), onShare,
                 tint = Oe.AccentOnSoft, background = Oe.AccentSoft,
@@ -1568,9 +1553,42 @@ private fun SelectionBar(
             RoundIconButton(Icons.Trophy, stringResource(R.string.status_set_selected), onStatus)
             RoundIconButton(Icons.Trash, stringResource(R.string.library_remove_selected), onRemove, tint = Oe.Danger, background = Oe.DangerBg)
         }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // A phone held upright has no room for the count beside every action (issue 1177): they go under it.
+            val wide = maxWidth >= SELECTION_BAR_ONE_ROW
+            Column {
+                Row(
+                    Modifier.fillMaxWidth().height(barHeight).padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    RoundIconButton(Icons.Close, stringResource(R.string.library_selection_close), onClose, background = Color.Transparent)
+                    Text(
+                        countString(R.plurals.library_selected_count, count, count), style = Type.Section.copy(fontSize = 17.sp),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        Modifier.height(40.dp).alpha(if (allSelected) 0.4f else 1f)
+                            .clip(RoundedCornerShape(20.dp.themed)).background(Oe.Control)
+                            .clickable(enabled = !allSelected, role = Role.Button, onClick = onSelectAll)
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(stringResource(R.string.library_select_all), style = Type.Section.copy(fontSize = 14.sp, color = Oe.AccentText), maxLines = 1) }
+                    if (wide) actions()
+                }
+                if (!wide) Row(
+                    Modifier.fillMaxWidth().height(barHeight).padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) { actions() }
+            }
+        }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Oe.Border))
     }
 }
+
+/** From this width the selection bar keeps the count and every action on one row. */
+private val SELECTION_BAR_ONE_ROW = 460.dp
 
 /**
  * One row of a console's group on a mixed page: [columns] lanes of one width in whole pixels (the grid's own), so
