@@ -244,4 +244,8 @@
     <string name="save_history_restore_text">La partida actual se guarda primero en el historial.</string>
     <string name="save_history_restore">Restaurar</string>
     <string name="save_history_restored">Partida restaurada</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Antes de recibir de %1$s</string>
+    <string name="save_history_received_unused">Recibida de %1$s, sin usar</string>
+    <string name="save_history_received_unused_plain">Recibida, sin usar</string>
 </resources>

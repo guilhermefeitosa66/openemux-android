@@ -8,6 +8,7 @@ import com.openemux.mobile.data.Console
 import com.openemux.mobile.share.Item
 import com.openemux.mobile.share.PeerPath
 import com.openemux.mobile.share.Policy
+import com.openemux.mobile.share.SaveChoice
 import com.openemux.mobile.share.SendPart
 import com.openemux.mobile.share.ShareFormat
 import com.openemux.mobile.share.ShareMessage
@@ -96,6 +97,15 @@ fun itemName(kind: String, name: String): String =
     if (kind == Item.BIOS && name.isNotEmpty()) stringResource(R.string.share_kind_bios_file, name) else kindName(kind)
 
 @Composable
+fun saveChoiceName(choice: SaveChoice): String = stringResource(
+    when (choice) {
+        SaveChoice.KEEP_MINE -> R.string.share_choice_keep_mine
+        SaveChoice.TAKE_THEIRS -> R.string.share_choice_take_theirs
+        SaveChoice.KEEP_BOTH -> R.string.share_choice_keep_both
+    },
+)
+
+@Composable
 fun policyName(policy: Policy): String = stringResource(
     when (policy) {
         Policy.NEWEST -> R.string.share_policy_newest
@@ -117,6 +127,12 @@ fun skipText(reason: String): String = stringResource(
         SkipNote.UNIT_INCOMPLETE -> R.string.share_reason_unit_incomplete
         SkipNote.TOO_MANY_ITEMS -> R.string.share_reason_too_many
         SkipNote.PATCH_GAME -> R.string.share_reason_patch
+        SkipNote.IDENTICAL -> R.string.share_reason_identical
+        SkipNote.RECEIVER_NEWER -> R.string.share_reason_receiver_newer
+        SkipNote.MISSING_GAME -> R.string.share_reason_missing_game
+        SkipNote.GAME_RUNNING -> R.string.share_reason_game_running
+        SkipNote.PEER_OUTDATED -> R.string.share_reason_peer_outdated
+        SkipNote.NO_SAVE -> R.string.share_reason_no_save
         SkipNote.GENERIC -> R.string.share_reason_generic
     },
 )
@@ -127,7 +143,11 @@ fun sentSkipText(reason: String?, peer: String): String = when (ShareFormat.reas
     SkipNote.EXISTS_SKIP -> stringResource(R.string.share_reason_sent_exists, peer)
     SkipNote.INVALID_ITEM, SkipNote.INCOMPATIBLE_STATE -> stringResource(R.string.share_reason_sent_cant_place, peer)
     SkipNote.UNSUPPORTED_CONSOLE -> stringResource(R.string.share_reason_sent_unsupported, peer)
-    SkipNote.UNIT_INCOMPLETE, SkipNote.TOO_MANY_ITEMS, SkipNote.NO_SPACE, SkipNote.PATCH_GAME -> skipText(reason!!)
+    SkipNote.RECEIVER_NEWER -> stringResource(R.string.share_reason_sent_receiver_newer, peer)
+    SkipNote.MISSING_GAME -> stringResource(R.string.share_reason_sent_missing_game, peer)
+    SkipNote.PEER_OUTDATED -> stringResource(R.string.share_reason_sent_peer_outdated, peer)
+    SkipNote.UNIT_INCOMPLETE, SkipNote.TOO_MANY_ITEMS, SkipNote.NO_SPACE, SkipNote.PATCH_GAME, SkipNote.IDENTICAL, SkipNote.GAME_RUNNING,
+    SkipNote.NO_SAVE -> skipText(reason!!)
     SkipNote.USER_UNCHECKED, SkipNote.GENERIC -> stringResource(R.string.share_reason_sent_not_accepted, peer)
 }
 
@@ -149,6 +169,7 @@ fun messageText(message: ShareMessage, peer: String = "", peerVersion: Int? = nu
     ShareMessage.TLS13 -> stringResource(R.string.share_unavailable_tls13)
     ShareMessage.KEYSTORE -> stringResource(R.string.share_unavailable_keystore)
     ShareMessage.MULTICAST_LOCK_REFUSED -> stringResource(R.string.share_warning_multicast)
+    ShareMessage.HISTORY_FAILED -> stringResource(R.string.share_error_history_failed)
     ShareMessage.GENERIC -> stringResource(R.string.share_error_generic)
 }
 

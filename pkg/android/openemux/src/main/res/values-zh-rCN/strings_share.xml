@@ -261,4 +261,34 @@
 
     <!-- A patch entry stays home (issue 1175) -->
     <string name="share_reason_patch">打过补丁的游戏暂时无法分享</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="share_offer_saves_only">仅存档</string>
+    <string name="share_offer_decide_first">请先决定每个存档如何处理。</string>
+    <string name="share_save_conflicts_title">两台设备都玩过的存档</string>
+    <string name="share_save_conflicts_hint">上次共享这些存档后两台设备都玩过。请选择保留哪一个，另一个会放入存档历史。</string>
+    <string name="share_save_incoming">%1$s 的：%2$s</string>
+    <string name="share_save_rom_mismatch">你的游戏副本是另一个版本：此存档可能无法加载。</string>
+    <string name="share_choice_keep_mine">保留我的</string>
+    <string name="share_choice_take_theirs">使用收到的</string>
+    <string name="share_choice_keep_both">都保留</string>
+    <string name="share_choice_keep_both_hint">使用最后保存的那个，另一个放入历史。</string>
+    <string name="share_reason_identical">已是最新</string>
+    <string name="share_reason_receiver_newer">你的存档更新</string>
+    <string name="share_reason_missing_game">你没有这个游戏</string>
+    <string name="share_reason_game_running">游戏正在运行</string>
+    <string name="share_reason_peer_outdated">另一台设备需要更新 OpenEmux</string>
+    <string name="share_reason_no_save">没有可发送的存档</string>
+    <string name="share_reason_sent_receiver_newer">%1$s 的存档更新</string>
+    <string name="share_reason_sent_missing_game">%1$s 没有这个游戏</string>
+    <string name="share_reason_sent_peer_outdated">请更新 %1$s 上的 OpenEmux 以发送存档</string>
+    <string name="share_error_history_failed">有存档无法复制到存档历史，因此没有接收任何内容。</string>
+    <plurals name="share_offer_note_replaced">
+        <item quantity="other">%1$d 个存档将替换你的存档，你的存档会放入历史。</item>
+    </plurals>
+    <plurals name="share_offer_save_conflicts">
+        <item quantity="other">%1$d 个存档需要你决定</item>
+    </plurals>
+    <plurals name="share_result_saves_replaced">
+        <item quantity="other">已替换 %1$d 个存档，旧存档在存档历史中。</item>
+    </plurals>
 </resources>

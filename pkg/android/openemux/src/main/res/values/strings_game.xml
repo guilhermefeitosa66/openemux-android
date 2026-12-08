@@ -243,4 +243,8 @@
     <string name="save_history_restore_text">The current save is kept in the history first.</string>
     <string name="save_history_restore">Restore</string>
     <string name="save_history_restored">Save restored</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Before receiving from %1$s</string>
+    <string name="save_history_received_unused">Received from %1$s, not used</string>
+    <string name="save_history_received_unused_plain">Received, not used</string>
 </resources>

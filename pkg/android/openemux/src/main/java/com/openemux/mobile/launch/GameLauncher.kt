@@ -36,6 +36,9 @@ import com.openemux.mobile.data.PatchLaunch
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.SaveCopyReason
 import com.openemux.mobile.data.SaveHistory
+import com.openemux.mobile.data.CardSession
+import com.openemux.mobile.data.Dreamcast
+import com.openemux.mobile.data.VmuCards
 import com.openemux.mobile.data.SaveSlots
 import com.openemux.mobile.data.Setup
 import com.openemux.mobile.data.SkinStore
@@ -207,6 +210,17 @@ class GameLauncher(
     /** What the launch under way is doing, for the overlay (issue 923); null between launches. */
     val stage: StateFlow<LaunchStage?> = _stage.asStateFlow()
 
+    /** A session under way: the game it plays, and what its Dreamcast card store saw before it (issue 1260). */
+    private class Session(val rom: Rom, val cards: CardSession?)
+
+    @Volatile private var session: Session? = null
+
+    /** The game being played, from its launch until the library is back from it: a receive leaves its saves alone. */
+    val playing: Rom? get() = session?.rom
+
+    /** The session is over: the card store's note of it, which [VmuCards.settle] reads. */
+    fun endSession(): CardSession? = session?.cards.also { session = null }
+
     /** The first required BIOS [console] lacks, if any: asked before a launch (issue 923). Reads the disk. */
     fun missingBios(console: Console): BiosDef? = missingBios(console, paths.system)
 
@@ -347,6 +361,9 @@ class GameLauncher(
         // The fold as the library's window saw it last: the skin draws the tabletop shape for it. Read, never waited
         // for (issue 917); a fold the window reports later redraws the skin in game.
         val fold = AppWindow.fold
+        // What the Dreamcast card store saw before the launch (issue 1260): undone when the launch never starts.
+        var cards: CardSession? = null
+        try {
         val intent = withContext(Dispatchers.IO) {
             prepareEngine()
             val dir = File(paths.launch, "current").apply { deleteRecursively(); mkdirs() }
@@ -453,6 +470,8 @@ class GameLauncher(
             // does to it, the version before it is in the game's history.
             runCatching { SaveHistory(paths).snapshot(rom.console, rom.baseName, SaveCopyReason.BEFORE_PLAY) }
                 .onFailure { Log.w(TAG, "save of ${rom.key} not kept in its history", it) }
+            // A memory card of the game's own (issue 1260), the shared card's saves copied in before its first time.
+            if (rom.console == Console.DC && core.id == Dreamcast.CORE) cards = VmuCards(paths).prepare(rom.baseName)
             // A patch plays its base ROM under the patch's name (issue 1175); every other game never picks one up.
             val plan = patchPlan(rom, core)
             if (plan == PatchLaunch.MissingBase || plan == PatchLaunch.Unplayable) throw PatchNotPlayable(rom, plan)
@@ -516,6 +535,11 @@ class GameLauncher(
         currentCoroutineContext().ensureActive()
         _stage.value = LaunchStage.Core(core.name)
         from.startActivity(intent, ActivityOptions.makeCustomAnimation(from, R.anim.game_enter, R.anim.hold).toBundle())
+        session = Session(rom, cards)
+        } catch (e: Throwable) {
+            VmuCards(paths).abandon(cards)
+            throw e
+        }
     }
 
     private fun buildConfig(

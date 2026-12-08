@@ -240,4 +240,8 @@
     <string name="save_history_restore_text">今のセーブは先に履歴に残ります。</string>
     <string name="save_history_restore">戻す</string>
     <string name="save_history_restored">セーブを戻しました</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">%1$s から受け取る前</string>
+    <string name="save_history_received_unused">%1$s から受け取り、未使用</string>
+    <string name="save_history_received_unused_plain">受け取り、未使用</string>
 </resources>

@@ -106,6 +106,7 @@ import com.openemux.mobile.data.PatchLaunch
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.SaveCopyReason
 import com.openemux.mobile.data.SaveHistory
+import com.openemux.mobile.data.VmuCards
 import com.openemux.mobile.data.isPatch
 import com.openemux.mobile.launch.PatchNotPlayable
 import com.openemux.mobile.data.Setup
@@ -248,6 +249,8 @@ fun OpenEmuxRoot() {
         // process has had a moment to finish writing it.
         if (back != null && since > 0) scope.launch(Dispatchers.IO) {
             delay(SAVE_SETTLE_MS)
+            // A Dreamcast game's card learned from the session first (issue 1260), so its history copy holds it.
+            runCatching { VmuCards(app.library.paths).settle(app.launcher.endSession()) }
             runCatching {
                 SaveHistory(app.library.paths).snapshot(back.console, back.baseName, SaveCopyReason.AFTER_PLAY, (System.currentTimeMillis() - since) / 1000)
             }.onSuccess { if (it != null) app.library.touch() }

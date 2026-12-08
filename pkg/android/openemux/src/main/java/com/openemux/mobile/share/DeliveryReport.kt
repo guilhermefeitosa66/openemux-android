@@ -38,6 +38,8 @@ fun receiveReport(plan: ReceivePlan, result: ReceiveResult): DeliveryReport {
         val left = game.decisions.filter { (!it.send || it.itemId in notWritten) && it.kind != Item.BIOS }
         val first = left.firstOrNull { it.kind == Item.ROM } ?: left.firstOrNull()
         val reason = when {
+            // A saves-only game (issue 1260): why its saves stayed out, not that the game is here.
+            game.savesOnly && first != null && !first.send -> first.reason
             game.romStatus == RomStatus.EXISTING -> SkipReason.EXISTS_SKIP
             first == null -> game.absentReason
             first.send -> notWritten[first.itemId]

@@ -2,19 +2,17 @@ package com.openemux.mobile.share
 
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.Covers
+import com.openemux.mobile.data.Dreamcast
 import com.openemux.mobile.data.Paths
 import com.openemux.mobile.data.SkinImport
 import com.openemux.mobile.data.SkinStore
 import com.openemux.mobile.data.biosNamesFor
+import com.openemux.mobile.netplay.RomHashes
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.security.MessageDigest
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 /** What to do when an incoming file meets one the library already has. */
 enum class Policy {
@@ -26,9 +24,10 @@ enum class Policy {
 }
 
 /**
- * The defaults, the desktop app's (#588): a ROM with other content is kept
- * beside the local one, saves and states keep the newest, and the user's own
- * art and BIOS win.
+ * The defaults, the desktop app's (#588): a ROM with other content is kept beside the local one, and the user's own
+ * art and BIOS win. Battery saves and states follow their own rules instead (issue 1260, the desktop's issue 1222):
+ * a save is compared by content with the version the two devices last agreed on ([SaveSync]), and a state never
+ * replaces one here. Theirs are listed for the callers that still look a kind's policy up.
  */
 val DEFAULT_POLICIES = mapOf(
     Item.ROM to Policy.KEEP_BOTH,
@@ -37,6 +36,32 @@ val DEFAULT_POLICIES = mapOf(
     Item.COVER to Policy.SKIP,
     Item.LABEL to Policy.SKIP,
     Item.BIOS to Policy.SKIP,
+)
+
+/** What the user answers a save conflict with (issue 1260). */
+enum class SaveChoice {
+    KEEP_MINE,
+    TAKE_THEIRS,
+    /** The save made last is the one the game loads; the other goes into save history. Either way nothing is lost. */
+    KEEP_BOTH,
+}
+
+/** A save conflict nobody answered yet: never on the wire, the offer cannot be accepted while one is left. */
+const val REASON_UNDECIDED = "undecided"
+
+/** A received save the user has to decide about (issue 1260). */
+data class SaveConflict(
+    val itemId: String,
+    val gameId: String,
+    val title: String,
+    val name: String,
+    /** The save here, or null (a game whose copy here matched by name only). */
+    val local: File?,
+    /** Both saves' dates, in milliseconds. */
+    val localMtime: Long,
+    val incomingMtime: Long,
+    /** The copy of the game here matched the sender's by name only: the save may not load. */
+    val romMismatch: Boolean = false,
 )
 
 /** The order a commit places things in: a game's files after its ROM, the skins (imported, not moved) last. */
@@ -56,8 +81,14 @@ data class Decision(
     val sha256: String? = null,
     val name: String = "",
     val gameId: String = "",
+    /** A battery save's [Outcome], told to the sender (issue 1260). */
+    val outcome: String? = null,
+    /** Uploaded into save history only: the user kept the save here. */
+    val historyOnly: Boolean = false,
+    /** The save's sync record key, recorded once the transfer succeeds. */
+    val syncKey: String? = null,
 ) {
-    fun answer(): ItemAnswer = if (send) ItemAnswer.send(itemId) else ItemAnswer.skip(itemId, reason!!)
+    fun answer(): ItemAnswer = ItemAnswer(itemId, if (send) ItemAnswer.SEND else ItemAnswer.SKIP, if (send) null else reason!!, outcome)
 }
 
 enum class RomStatus {
@@ -86,7 +117,14 @@ class GamePlan(val gameId: String, val console: Console?, val title: String, val
     var userUnchecked = false
     /** A controller skin, not a game ([Game.isSkin]): it has no ROM, and counts as arrived when its skin is imported. */
     var skin = false
+    /** Sent as its saves alone (issue 1260): its saves go beside this library's copy of the game. */
+    var savesOnly = false
+    /** A saves-only game whose copy here matched by name, not content: another version, its saves are conflicts. */
+    var romMismatch = false
+    /** The sync record's name for the game's ROM ([SaveSync.romIdentity]), once known. */
+    var identity: String? = null
     val decisions = mutableListOf<Decision>()
+    val conflicts = mutableListOf<SaveConflict>()
 }
 
 /** One filesystem the transfer writes to: [needed] bytes against [free], the reserve kept. */
@@ -110,11 +148,31 @@ class DeviceSpaceProbe(private val device: (File) -> Long) : SpaceProbe {
     override fun store(dir: File): Pair<Any, Long> = device(dir) to dir.usableSpace
 }
 
-class ReceivePlan(val games: List<GamePlan>, private val probe: SpaceProbe = NioSpaceProbe, private val reserve: Long = SPACE_RESERVE) {
+class ReceivePlan(
+    val games: List<GamePlan>,
+    private val probe: SpaceProbe = NioSpaceProbe,
+    private val reserve: Long = SPACE_RESERVE,
+    /** The sender's device id: whose sync record the agreed saves go to. */
+    val peerId: String? = null,
+    /** The sender's name, which save history labels its copies with. */
+    val peerName: String? = null,
+) {
     val decisions: List<Decision> get() = games.flatMap { it.decisions }
+
+    /** Every save the user has to decide about, answered or not. */
+    val saveConflicts: List<SaveConflict> get() = games.flatMap { it.conflicts }
+
+    /** The save conflicts still without an answer; Accept waits for them. */
+    fun undecided(): List<Decision> = decisions.filter { it.reason == REASON_UNDECIDED }
+
+    /** The battery saves the commit puts over one here, each copied into save history first. */
+    fun savesReplaced(): List<Decision> = decisions.filter { it.send && it.kind == Item.BATTERY_SAVE && it.replaces != null }
 
     /** The `send` decisions in commit order: ROM parts, saves, states, art. */
     fun toSend(): List<Decision> = decisions.filter { it.send }.sortedBy { COMMIT_ORDER.indexOf(it.kind) }
+
+    /** What lands in the library: [toSend] without the saves that only go into save history. */
+    fun toPlace(): List<Decision> = toSend().filter { !it.historyOnly }
 
     /** What [ShareServer.accept] takes. */
     fun answerItems(): List<ItemAnswer> = decisions.map { it.answer() }
@@ -153,6 +211,10 @@ class ReceivePlan(val games: List<GamePlan>, private val probe: SpaceProbe = Nio
  * what the library has under the policy for its kind. [policies] replaces the
  * default of a kind, [overrides] one item's; [unchecked] holds the game and
  * item ids the user deselected. Nothing here writes.
+ *
+ * Battery saves and states follow their own rules (issue 1260): [sync] and [peerId] say which save each one was
+ * last agreed on, [running] holds the ROM files being played here (their saves are left alone), [choices] answers
+ * the save conflicts, and [findRom] finds this library's copy of a saves-only game (`(file, by content)`).
  */
 fun planReceive(
     manifest: Manifest,
@@ -163,9 +225,28 @@ fun planReceive(
     unchecked: Set<String> = emptySet(),
     probe: SpaceProbe = NioSpaceProbe,
     reserve: Long = ReceivePlan.SPACE_RESERVE,
+    sync: SyncStore? = null,
+    peerId: String? = null,
+    peerName: String? = null,
+    running: Set<File> = emptySet(),
+    choices: Map<String, SaveChoice> = emptyMap(),
+    hash: (File) -> String? = RomHashes(HashCache.of(paths))::sha256,
+    findRom: (Console, RomMatch) -> Pair<File, Boolean>? = { console, match -> findLocalRom(paths, console, match, hash) },
 ): ReceivePlan {
-    val planner = Planner(paths, cores, DEFAULT_POLICIES + policies, overrides, unchecked)
-    return ReceivePlan(manifest.games.map(planner::plan), probe, reserve)
+    val planner = Planner(paths, cores, DEFAULT_POLICIES + policies, overrides, unchecked, sync, peerId, running, choices, hash, findRom)
+    return ReceivePlan(manifest.games.map(planner::plan), probe, reserve, peerId, peerName)
+}
+
+/**
+ * This library's copy of a saves-only game, or null: by content first (same size and SHA-256, whatever the file is
+ * called), then by name alone (`false`: another version, the save may not load).
+ */
+fun findLocalRom(paths: Paths, console: Console, match: RomMatch, hash: (File) -> String?): Pair<File, Boolean>? {
+    val files = paths.roms(console).listFiles().orEmpty()
+        .filter { it.isFile && !it.name.startsWith(".") && it.extension.lowercase() in console.extensions }
+        .sortedBy { it.name }
+    files.firstOrNull { it.length() == match.size && hash(it) == match.sha256 }?.let { return it to true }
+    return files.firstOrNull { it.name.equals(match.name, ignoreCase = true) }?.let { it to false }
 }
 
 /** A state loads only in the installed core that made it: name and version, both known. */
@@ -183,7 +264,14 @@ private class Planner(
     private val policies: Map<String, Policy>,
     private val overrides: Map<String, Policy>,
     unchecked: Set<String>,
+    private val sync: SyncStore?,
+    private val peerId: String?,
+    running: Set<File>,
+    private val choices: Map<String, SaveChoice>,
+    private val hash: (File) -> String?,
+    private val findRom: (Console, RomMatch) -> Pair<File, Boolean>?,
 ) {
+    private val running = running.map { it.absoluteFile }.toSet()
     private val unchecked = unchecked.toMutableSet()
     /** Targets chosen earlier in this plan, so two incoming games never pick the same name. */
     private val taken = mutableSetOf<File>()
@@ -192,18 +280,32 @@ private class Planner(
 
     private fun policy(item: Item) = overrides[item.id] ?: policies.getValue(item.kind)
 
-    private fun skip(plan: GamePlan, item: Item, reason: String) {
-        plan.decisions += Decision(item.id, item.kind, false, reason, name = item.name, gameId = plan.gameId)
+    private fun skip(plan: GamePlan, item: Item, reason: String, outcome: String? = null, syncKey: String? = null) {
+        plan.decisions += Decision(
+            item.id, item.kind, false, reason, name = item.name, gameId = plan.gameId, sha256 = item.sha256, outcome = outcome, syncKey = syncKey,
+        )
     }
 
-    private fun send(plan: GamePlan, item: Item, target: File, base: File, policy: Policy? = null, replaces: File? = null) {
+    private fun send(
+        plan: GamePlan,
+        item: Item,
+        target: File,
+        base: File,
+        policy: Policy? = null,
+        replaces: File? = null,
+        outcome: String? = null,
+        historyOnly: Boolean = false,
+        syncKey: String? = null,
+    ) {
         if (!fits(target.name) || !inside(target, base)) return skip(plan, item, SkipReason.INVALID_ITEM)
         // Another item of this offer already goes there (a REPLACE or NEWEST over
         // the same file): a second placement would fail the whole commit.
         if (isTaken(target)) return skip(plan, item, SkipReason.EXISTS_SKIP)
-        taken += target.absoluteFile
+        // A save that only goes into save history lands nowhere: the file here stays where it is.
+        if (!historyOnly) taken += target.absoluteFile
         plan.decisions += Decision(
             item.id, item.kind, true, null, target, policy, replaces, item.size, item.mtime, item.sha256, item.name, plan.gameId,
+            outcome, historyOnly, syncKey,
         )
     }
 
@@ -213,7 +315,8 @@ private class Planner(
         val console = Console.byId(game.console)
         val plan = GamePlan(game.id, console, game.title, game.metadata, game.console)
         if (game.isSkin) return plan.also { planSkin(it, console, game) }
-        val (items, rejected) = validate(game.items)
+        val match = game.match
+        val (items, rejected) = if (match != null) validateSavesOnly(game.items) else validate(game.items)
         rejected.forEach { skip(plan, it, SkipReason.INVALID_ITEM) }
         if (console == null) {
             items.forEach { skip(plan, it, SkipReason.UNSUPPORTED_CONSOLE) }
@@ -221,14 +324,23 @@ private class Planner(
         }
         if (items.isEmpty()) return plan
         if (game.id in unchecked) unchecked += items.map { it.id }
-        val roms = items.filter { it.kind == Item.ROM }
-        val main = roms.single(::isMain)
-        if (!validUnit(console, main, roms)) {
-            items.forEach { skip(plan, it, SkipReason.INVALID_ITEM) }
-            return plan
+        val stem = if (match != null) {
+            plan.savesOnly = true
+            planMatch(plan, console, match)
+            match.name.substringBeforeLast('.')
+        } else {
+            val roms = items.filter { it.kind == Item.ROM }
+            val main = roms.single(::isMain)
+            if (!validUnit(console, main, roms)) {
+                items.forEach { skip(plan, it, SkipReason.INVALID_ITEM) }
+                return plan
+            }
+            main.name.substringBeforeLast('.').also {
+                planRom(plan, console, main, roms, it)
+                plan.identity = identity(plan, main)
+            }
         }
-        val stem = main.name.substringBeforeLast('.')
-        planRom(plan, console, main, roms, stem)
+        val playing = plan.romFile?.absoluteFile in running
         for (item in items) {
             when {
                 item.kind == Item.ROM -> Unit
@@ -236,7 +348,10 @@ private class Planner(
                 // A console's BIOS is no part of the game: it goes whatever became of the ROM.
                 item.kind == Item.BIOS -> planBios(plan, console, item)
                 plan.romStatus == RomStatus.ABSENT -> skip(plan, item, plan.absentReason)
+                playing && (item.kind == Item.BATTERY_SAVE || item.kind == Item.STATE) -> skip(plan, item, SkipReason.GAME_RUNNING)
                 item.kind == Item.BATTERY_SAVE -> planSave(plan, console, item, stem)
+                // Another version of the game here: its states would not load.
+                item.kind == Item.STATE && plan.romMismatch -> skip(plan, item, SkipReason.INCOMPATIBLE_STATE)
                 item.kind == Item.STATE -> planState(plan, console, item)
                 else -> planArt(plan, console, item)
             }
@@ -244,7 +359,36 @@ private class Planner(
         return plan
     }
 
+    /** A saves-only game: this library's copy of it, or none (every item then `missing_game`). */
+    private fun planMatch(plan: GamePlan, console: Console, match: RomMatch) {
+        val (local, exact) = findRom(console, match) ?: run {
+            plan.absentReason = SkipReason.MISSING_GAME
+            plan.finalStem = match.name.substringBeforeLast('.')
+            return
+        }
+        plan.romStatus = RomStatus.EXISTING
+        plan.romFile = local
+        plan.finalStem = local.name.substringBeforeLast('.')
+        plan.romMismatch = !exact
+        if (exact) plan.identity = SaveSync.romIdentity(local, match.size, match.sha256, hash)
+    }
+
+    /** The sync record's name for the game's ROM, as it is here once received; null when it cannot be known. */
+    private fun identity(plan: GamePlan, main: Item): String? {
+        val rom = plan.romFile ?: return null
+        if (plan.romStatus.placed || plan.romStatus == RomStatus.REPLACED) {
+            // The file here will be the incoming one.
+            if (main.size > SaveSync.IDENTITY_HASH_LIMIT || main.sha256 != null) return SaveSync.romIdentity(File(main.name), main.size, main.sha256, hash)
+            return null
+        }
+        return SaveSync.romIdentity(rom, rom.length(), null, hash)
+    }
+
     // -- the receiver's look at each item ----------------------------------
+
+    /** A saves-only game's usable items: only its battery saves and states are taken. */
+    private fun validateSavesOnly(items: List<Item>): Pair<List<Item>, List<Item>> =
+        items.partition { problemFree(it) && (it.kind == Item.BATTERY_SAVE || it.kind == Item.STATE) }
 
     /** The usable items, and the others; a game without exactly one main ROM has no usable item. */
     private fun validate(items: List<Item>): Pair<List<Item>, List<Item>> {
@@ -413,27 +557,63 @@ private class Planner(
         }
     }
 
+    /**
+     * A battery save, never placed by its date (issue 1260): compared by content with the save here and with the
+     * version the two devices last agreed on ([SaveSync]). A Dreamcast card named after the disc keeps that name,
+     * which is what Flycast looks for.
+     */
     private fun planSave(plan: GamePlan, console: Console, item: Item, stem: String) {
-        if (!Units.isBatterySave(item.name, stem, console)) return skip(plan, item, SkipReason.INVALID_ITEM)
+        val name = item.name
+        val card = console == Console.DC && Dreamcast.isCardName(name)
+        if (!card && !Units.isBatterySave(name, stem, console)) return skip(plan, item, SkipReason.INVALID_ITEM)
         val dir = paths.saves(console)
-        val target = File(dir, plan.finalStem + item.name.substring(stem.length))
-        resolve(plan, item, target, dir, target.takeIf { it.exists() }) {
-            // RetroArch only loads <stem>.srm: the incoming copy is kept beside
-            // it for a manual restore, and the save the game loads stays.
-            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT)
-                .apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date((item.mtime * 1000).toLong()))
-            File(dir, freeStem("${target.name}.shared-$stamp") { listOf(File(dir, it)) })
+        val suffix = if (name.startsWith("$stem.")) name.substring(stem.length) else name
+        val target = File(dir, if (suffix == name) name else plan.finalStem + suffix)
+        if (isTaken(target)) return skip(plan, item, SkipReason.EXISTS_SKIP)
+        val existing = target.takeIf { it.isFile }
+        val key = plan.identity?.takeIf { !plan.romMismatch }?.let { SaveSync.recordKey(console.id, it, suffix) }
+        val local = existing?.let { SaveSync.hashOrNull(it) ?: return skip(plan, item, SkipReason.INVALID_ITEM) }
+        val agreed = sync?.base(peerId, key) ?: item.baseSha256
+        var case = SaveSync.classify(local, item.sha256, agreed)
+        if (plan.romMismatch && case != SaveSync.Case.IDENTICAL) case = SaveSync.Case.CONFLICT
+        when (case) {
+            SaveSync.Case.IDENTICAL -> return skip(plan, item, SkipReason.IDENTICAL, Outcome.IDENTICAL, key)
+            SaveSync.Case.NEW -> return send(plan, item, target, dir, outcome = Outcome.PLACED, syncKey = key)
+            SaveSync.Case.RECEIVER_UNCHANGED -> return send(plan, item, target, dir, replaces = existing, outcome = Outcome.REPLACED, syncKey = key)
+            SaveSync.Case.SENDER_UNCHANGED -> return skip(plan, item, SkipReason.RECEIVER_NEWER, Outcome.KEPT_LOCAL)
+            SaveSync.Case.CONFLICT -> Unit
+        }
+        val localMtime = existing?.lastModified() ?: 0L
+        val incomingMtime = (item.mtime * 1000).toLong()
+        plan.conflicts += SaveConflict(item.id, plan.gameId, plan.title, target.name, existing, localMtime, incomingMtime, plan.romMismatch)
+        val choice = when (choices[item.id]) {
+            SaveChoice.KEEP_BOTH -> if (existing == null || incomingMtime > localMtime) SaveChoice.TAKE_THEIRS else SaveChoice.KEEP_MINE
+            else -> choices[item.id]
+        }
+        when (choice) {
+            SaveChoice.TAKE_THEIRS -> send(
+                plan, item, target, dir, replaces = existing, outcome = if (existing != null) Outcome.REPLACED else Outcome.PLACED, syncKey = key,
+            )
+            SaveChoice.KEEP_MINE -> send(plan, item, target, dir, outcome = Outcome.KEPT_LOCAL, historyOnly = true, syncKey = key)
+            else -> skip(plan, item, REASON_UNDECIDED)
         }
     }
 
+    /**
+     * A state never replaces one here (issue 1260): save history keeps in-game saves only, so a replaced state could
+     * not come back. The same state in any slot here (an earlier send put it in a free one) is skipped too, or every
+     * send would fill another slot; a different one goes to the first free slot from 1 to 9.
+     */
     private fun planState(plan: GamePlan, console: Console, item: Item) {
         if (!stateCompatible(item, console, cores)) return skip(plan, item, SkipReason.INCOMPATIBLE_STATE)
         val dir = paths.states(console)
         val target = File(dir, Units.stateFileName(plan.finalStem, slotOf(item)!!))
-        resolve(plan, item, target, dir, target.takeIf { it.exists() }) {
-            Units.STATE_SLOTS.drop(1).map { File(dir, Units.stateFileName(plan.finalStem, it)) }
-                .firstOrNull { !it.exists() && !isTaken(it) }
-        }
+        if (!target.exists() && !isTaken(target)) return send(plan, item, target, dir)
+        val here = (Units.STATE_SLOTS + Units.AUTO_SLOT).map { File(dir, Units.stateFileName(plan.finalStem, it)) }.filter { it.isFile }
+        if (item.sha256 != null && here.any { SaveSync.hashOrNull(it) == item.sha256 }) return skip(plan, item, SkipReason.IDENTICAL)
+        val free = Units.STATE_SLOTS.drop(1).map { File(dir, Units.stateFileName(plan.finalStem, it)) }.firstOrNull { !it.exists() && !isTaken(it) }
+            ?: return skip(plan, item, SkipReason.EXISTS_SKIP)
+        send(plan, item, free, dir, Policy.KEEP_BOTH)
     }
 
     private fun planArt(plan: GamePlan, console: Console, item: Item) {

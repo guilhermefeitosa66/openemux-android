@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.share.Conflict
+import com.openemux.mobile.share.SaveChoice
+import com.openemux.mobile.share.SaveConflict
 import com.openemux.mobile.share.OfferGame
 import com.openemux.mobile.share.OfferModel
 import com.openemux.mobile.share.ShareCoordinator
@@ -185,7 +187,11 @@ private fun OfferPage(model: OfferModel, share: ShareCoordinator, onConflicts: (
         val states = model.incompatibleStates
         if (states > 0) NoteLine(Icons.Warn, Oe.Warn, countString(R.plurals.share_offer_note_states, states, states))
         model.unsupported.forEach { NoteLine(Icons.Info, Oe.Muted, stringResource(R.string.share_offer_note_unsupported, it.title, consoleShort(it.console))) }
-        val conflicts = model.conflicts().size
+        // Saves a received one replaces with no question: the ones here go to save history first (issue 1260).
+        val replaced = model.savesReplaced
+        if (replaced > 0) NoteLine(Icons.Info, Oe.Muted, countString(R.plurals.share_offer_note_replaced, replaced, replaced))
+        val conflicts = model.conflicts().size + model.saveConflicts.size
+        val undecided = model.undecided
         if (conflicts > 0) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).gamepadFocus(corner = 14.dp, background = Oe.WarnBg).clip(RoundedCornerShape(14.dp))
@@ -193,11 +199,16 @@ private fun OfferPage(model: OfferModel, share: ShareCoordinator, onConflicts: (
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(Icons.Warn, Oe.WarnText, 18.dp)
-                Text(countString(R.plurals.share_offer_conflicts, conflicts, conflicts), style = Type.BodyMedium.copy(color = Oe.WarnText), modifier = Modifier.weight(1f))
+                Text(
+                    if (undecided > 0) countString(R.plurals.share_offer_save_conflicts, undecided, undecided)
+                    else countString(R.plurals.share_offer_conflicts, conflicts, conflicts),
+                    style = Type.BodyMedium.copy(color = Oe.WarnText), modifier = Modifier.weight(1f),
+                )
                 Icon(Icons.Chevron, Oe.WarnText, 16.dp)
             }
         }
         SpaceError(model)
+        if (undecided > 0) Text(stringResource(R.string.share_offer_decide_first), style = Type.Small.copy(color = Oe.WarnText))
         model.error?.let { Text(messageText(it, model.sender), style = Type.Small.copy(color = Oe.Danger)) }
         val left = model.secondsLeft(now)
         Text(
@@ -209,7 +220,7 @@ private fun OfferPage(model: OfferModel, share: ShareCoordinator, onConflicts: (
                 stringResource(R.string.share_offer_decline), { share.decline() },
                 Modifier.weight(1f).restorableFocus("decline", focus, initial = true),
             )
-            PrimaryButton(stringResource(R.string.share_offer_accept), { share.accept() }, Modifier.weight(1f), enabled = model.spaceOk)
+            PrimaryButton(stringResource(R.string.share_offer_accept), { share.accept() }, Modifier.weight(1f), enabled = model.canAccept)
         }
     }
 }
@@ -218,6 +229,7 @@ private fun OfferPage(model: OfferModel, share: ShareCoordinator, onConflicts: (
 private fun gameSummary(game: OfferGame): String {
     val parts = listOfNotNull(
         if (game.hasRom) stringResource(R.string.share_offer_part_game) else null,
+        if (game.savesOnly) stringResource(R.string.share_offer_saves_only) else null,
         if (game.saves > 0) countString(R.plurals.share_offer_part_saves, game.saves, game.saves) else null,
         if (game.states > 0) countString(R.plurals.share_offer_part_states, game.states, game.states) else null,
         if (game.cover) stringResource(R.string.share_offer_part_cover) else null,
@@ -264,8 +276,18 @@ private fun ConflictsPage(model: OfferModel, share: ShareCoordinator, onBack: ()
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BackLink(stringResource(R.string.share_offer_title), onBack)
-        Text(stringResource(R.string.share_conflicts_title), style = Type.Title)
-        Text(stringResource(R.string.share_conflicts_hint), style = Type.Small)
+        // Saves played on both devices first (issue 1260): Accept waits for each of them.
+        if (model.saveConflicts.isNotEmpty()) {
+            Text(stringResource(R.string.share_save_conflicts_title), style = Type.Title)
+            Text(stringResource(R.string.share_save_conflicts_hint), style = Type.Small)
+            model.saveConflicts.forEachIndexed { index, c ->
+                SaveConflictCard(c, model.choices[c.itemId], model.sender, format, focus, index == 0) { share.setSaveChoice(c.itemId, it) }
+            }
+        }
+        if (model.conflicts().isNotEmpty()) {
+            Text(stringResource(R.string.share_conflicts_title), style = Type.Title)
+            Text(stringResource(R.string.share_conflicts_hint), style = Type.Small)
+        }
         model.conflicts().forEachIndexed { index, c ->
             Card {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -277,7 +299,7 @@ private fun ConflictsPage(model: OfferModel, share: ShareCoordinator, onBack: ()
                         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         c.allowed.forEachIndexed { i, policy ->
-                            PolicyChip(c, policy, Modifier.restorableFocus("c-${c.itemId}-$policy", focus, initial = index == 0 && i == 0)) {
+                            PolicyChip(c, policy, Modifier.restorableFocus("c-${c.itemId}-$policy", focus, initial = model.saveConflicts.isEmpty() && index == 0 && i == 0)) {
                                 share.setOverride(c.itemId, policy)
                             }
                         }
@@ -300,6 +322,41 @@ private fun ConflictsPage(model: OfferModel, share: ShareCoordinator, onBack: ()
     }
 }
 
+/** A save played on both devices: both dates, no "newer" badge (the date decides nothing), and the three answers. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SaveConflictCard(
+    c: SaveConflict,
+    chosen: SaveChoice?,
+    sender: String,
+    format: DateFormat,
+    focus: androidx.compose.runtime.MutableState<String?>,
+    first: Boolean,
+    onChoose: (SaveChoice) -> Unit,
+) {
+    Card {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("${c.title} · ${c.name}", style = Type.BodyMedium)
+            if (c.local != null) DateLine(R.string.share_conflicts_yours, format.format(Date(c.localMtime)), false)
+            Text(stringResource(R.string.share_save_incoming, sender, format.format(Date(c.incomingMtime))), style = Type.Small)
+            FlowRow(
+                Modifier.padding(top = 8.dp).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SaveChoice.entries.forEachIndexed { i, choice ->
+                    ChoiceChip(saveChoiceName(choice), chosen == choice, Modifier.restorableFocus("s-${c.itemId}-$choice", focus, initial = first && i == 0)) {
+                        onChoose(choice)
+                    }
+                }
+            }
+            if (chosen == SaveChoice.KEEP_BOTH) Text(stringResource(R.string.share_choice_keep_both_hint), style = Type.Small)
+            if (c.romMismatch) {
+                Box(Modifier.padding(top = 6.dp)) { NoteLine(Icons.Warn, Oe.Warn, stringResource(R.string.share_save_rom_mismatch)) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DateLine(label: Int, date: String, newer: Boolean) {
     Text(
@@ -315,8 +372,11 @@ private fun DateLine(label: Int, date: String, newer: Boolean) {
 }
 
 @Composable
-private fun PolicyChip(conflict: Conflict, policy: com.openemux.mobile.share.Policy, modifier: Modifier, onClick: () -> Unit) {
-    val selected = conflict.policy == policy
+private fun PolicyChip(conflict: Conflict, policy: com.openemux.mobile.share.Policy, modifier: Modifier, onClick: () -> Unit) =
+    ChoiceChip(policyName(policy), conflict.policy == policy, modifier, onClick)
+
+@Composable
+private fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.height(padSize(PillHeight, PillHeightPad)).gamepadFocus(corner = 18.dp, background = if (selected) Oe.AccentSoft else Oe.Surface2).clip(RoundedCornerShape(18.dp))
             .let { if (selected) it else it.border(1.dp, Oe.Border, RoundedCornerShape(18.dp)) }
@@ -324,6 +384,6 @@ private fun PolicyChip(conflict: Conflict, policy: com.openemux.mobile.share.Pol
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(policyName(policy), style = Type.Section.copy(fontSize = 14.sp, color = if (selected) Oe.AccentOnSoft else Oe.Text), maxLines = 1)
+        Text(text, style = Type.Section.copy(fontSize = 14.sp, color = if (selected) Oe.AccentOnSoft else Oe.Text), maxLines = 1)
     }
 }

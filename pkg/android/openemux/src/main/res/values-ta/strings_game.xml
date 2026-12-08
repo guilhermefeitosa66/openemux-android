@@ -242,4 +242,8 @@
     <string name="save_history_restore_text">தற்போதைய சேமிப்பு முதலில் வரலாற்றில் வைக்கப்படும்.</string>
     <string name="save_history_restore">மீட்டமை</string>
     <string name="save_history_restored">சேமிப்பு மீட்டமைக்கப்பட்டது</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">%1$s இலிருந்து பெறும் முன்</string>
+    <string name="save_history_received_unused">%1$s இலிருந்து பெறப்பட்டது, பயன்படுத்தவில்லை</string>
+    <string name="save_history_received_unused_plain">பெறப்பட்டது, பயன்படுத்தவில்லை</string>
 </resources>

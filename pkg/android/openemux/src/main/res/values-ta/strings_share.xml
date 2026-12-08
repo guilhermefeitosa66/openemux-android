@@ -282,4 +282,37 @@
 
     <!-- A patch entry stays home (issue 1175) -->
     <string name="share_reason_patch">பேட்ச் செய்த விளையாட்டுகளை இன்னும் பகிர முடியாது</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="share_offer_saves_only">சேமிப்புகள் மட்டும்</string>
+    <string name="share_offer_decide_first">முதலில் ஒவ்வொரு சேமிப்பையும் என்ன செய்வது என்று முடிவு செய்.</string>
+    <string name="share_save_conflicts_title">இரு சாதனங்களிலும் விளையாடிய சேமிப்புகள்</string>
+    <string name="share_save_conflicts_hint">இந்தச் சேமிப்புகளைக் கடைசியாகப் பகிர்ந்த பிறகு இரு சாதனங்களிலும் விளையாடப்பட்டது. எதை வைப்பது என்று தேர்ந்தெடு; மற்றது சேமிப்பு வரலாற்றுக்குச் செல்லும்.</string>
+    <string name="share_save_incoming">%1$s உடையது: %2$s</string>
+    <string name="share_save_rom_mismatch">உன்னிடம் உள்ள விளையாட்டு வேறு பதிப்பு: இந்தச் சேமிப்பு ஏறாமல் போகலாம்.</string>
+    <string name="share_choice_keep_mine">என்னுடையதை வை</string>
+    <string name="share_choice_take_theirs">பெற்றதை எடு</string>
+    <string name="share_choice_keep_both">இரண்டையும் வை</string>
+    <string name="share_choice_keep_both_hint">கடைசியாகச் சேமித்தது பயன்படும்; மற்றது வரலாற்றுக்குச் செல்லும்.</string>
+    <string name="share_reason_identical">ஏற்கனவே புதியது</string>
+    <string name="share_reason_receiver_newer">உன் சேமிப்பு புதியது</string>
+    <string name="share_reason_missing_game">இந்த விளையாட்டு உன்னிடம் இல்லை</string>
+    <string name="share_reason_game_running">விளையாட்டு ஓடிக்கொண்டிருந்தது</string>
+    <string name="share_reason_peer_outdated">மற்ற சாதனத்தில் புதிய OpenEmux தேவை</string>
+    <string name="share_reason_no_save">அனுப்ப சேமிப்புகள் இல்லை</string>
+    <string name="share_reason_sent_receiver_newer">%1$s இன் சேமிப்பு புதியது</string>
+    <string name="share_reason_sent_missing_game">%1$s இடம் இந்த விளையாட்டு இல்லை</string>
+    <string name="share_reason_sent_peer_outdated">சேமிப்புகளை அனுப்ப %1$s இல் OpenEmux ஐப் புதுப்பி</string>
+    <string name="share_error_history_failed">ஒரு சேமிப்பை வரலாற்றுக்கு நகலெடுக்க முடியவில்லை, எனவே எதுவும் பெறப்படவில்லை.</string>
+    <plurals name="share_offer_note_replaced">
+        <item quantity="one">%1$d சேமிப்பு உன்னுடையதை மாற்றும். உன்னுடையது வரலாற்றுக்குச் செல்லும்.</item>
+        <item quantity="other">%1$d சேமிப்புகள் உன்னுடையவற்றை மாற்றும். உன்னுடையவை வரலாற்றுக்குச் செல்லும்.</item>
+    </plurals>
+    <plurals name="share_offer_save_conflicts">
+        <item quantity="one">%1$d சேமிப்புக்கு உன் முடிவு தேவை</item>
+        <item quantity="other">%1$d சேமிப்புகளுக்கு உன் முடிவு தேவை</item>
+    </plurals>
+    <plurals name="share_result_saves_replaced">
+        <item quantity="one">%1$d சேமிப்பு மாற்றப்பட்டது. பழையது வரலாற்றில் உள்ளது.</item>
+        <item quantity="other">%1$d சேமிப்புகள் மாற்றப்பட்டன. பழையவை வரலாற்றில் உள்ளன.</item>
+    </plurals>
 </resources>

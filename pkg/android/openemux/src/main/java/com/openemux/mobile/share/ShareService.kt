@@ -7,6 +7,7 @@ import android.os.Build
 import android.system.Os
 import android.util.Log
 import com.openemux.mobile.data.Rom
+import com.openemux.mobile.netplay.RomHashes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -138,7 +139,11 @@ class ShareService(
         policies: Map<String, Policy> = emptyMap(),
         overrides: Map<String, Policy> = emptyMap(),
         unchecked: Set<String> = emptySet(),
-    ): ReceivePlan = planReceive(offer.manifest, library.paths, CoreIdentities(library.paths), policies, overrides, unchecked, spaceProbe)
+        choices: Map<String, SaveChoice> = emptyMap(),
+    ): ReceivePlan = planReceive(
+        offer.manifest, library.paths, CoreIdentities(library.paths), policies, overrides, unchecked, spaceProbe,
+        sync = SyncStore.of(library.paths), peerId = offer.sender.id, peerName = offer.sender.name, running = library.playing(), choices = choices,
+    )
 
     /**
      * Accepts [offerId] with [plan] and starts receiving into [library]. When a
@@ -161,7 +166,9 @@ class ShareService(
             })
             throw ShareError(ErrorCode.TOO_LARGE, "not enough free space", mapOf("stores" to stores))
         }
-        val transfer = IncomingTransfer(offerId, plan, library, onProgress = onProgress)
+        val transfer = IncomingTransfer(
+            offerId, plan, library, onProgress = onProgress, label = plan.peerName.orEmpty(), sync = SyncStore.of(library.paths),
+        )
         transfer.onAbort = { id, inUpload ->
             synchronized(transfers) { transfers.remove(id) }
             server.cancel(id, closeUploads = !inUpload)
@@ -198,10 +205,14 @@ class ShareService(
         onCode: (String) -> Unit = {},
         onProgress: (TransferProgress) -> Unit = {},
         onDone: (SendResult) -> Unit = {},
+        peerId: String? = null,
+        library: ShareLibrary? = null,
     ): OutgoingTransfer {
         val identity = availableIdentity()
         val sender = OfferSender(identity.id, identity.name, identity.platform, identity.fingerprint)
-        return OutgoingTransfer(client, sender, built, onCode, onProgress, onDone).also { it.start() }
+        val sync = library?.let { SyncStore.of(it.paths) }
+        val hash: (File) -> String? = library?.let { RomHashes(HashCache.of(it.paths))::sha256 } ?: SaveSync::hashOrNull
+        return OutgoingTransfer(client, sender, built, onCode, onProgress, onDone, sync = sync, peerId = peerId, hash = hash).also { it.start() }
     }
 
     /** The transfer receiving [offerId], while it runs. */

@@ -200,6 +200,9 @@ fun ResultView(result: ShareResult, onClose: () -> Unit, onShow: (() -> Unit)?) 
         ) { Icon(icon, tint, 28.dp, stroke = 2.4f) }
         Text(title, style = Type.Title.copy(fontSize = 22.sp), textAlign = TextAlign.Center)
         Text(body, style = Type.Small.copy(fontSize = 14.sp), textAlign = TextAlign.Center)
+        if (result.kind == ResultKind.RECEIVED && result.savesReplaced > 0) {
+            Text(countString(R.plurals.share_result_saves_replaced, result.savesReplaced, result.savesReplaced), style = Type.Small, textAlign = TextAlign.Center)
+        }
         if (result.kind == ResultKind.RECEIVED && result.keptNewer > 0) {
             Text(countString(R.plurals.share_result_kept, result.keptNewer, result.keptNewer), style = Type.Small, textAlign = TextAlign.Center)
         }

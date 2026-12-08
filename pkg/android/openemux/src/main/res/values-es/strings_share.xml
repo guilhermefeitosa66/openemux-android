@@ -282,4 +282,37 @@
 
     <!-- A patch entry stays home (issue 1175) -->
     <string name="share_reason_patch">Los juegos con parche aún no se pueden compartir</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="share_offer_saves_only">Solo partidas</string>
+    <string name="share_offer_decide_first">Primero decide qué hacer con cada partida.</string>
+    <string name="share_save_conflicts_title">Partidas jugadas en ambos dispositivos</string>
+    <string name="share_save_conflicts_hint">Los dos dispositivos jugaron desde la última vez que compartieron estas partidas. Elige cuál conservar; la otra va al historial de partidas.</string>
+    <string name="share_save_incoming">De %1$s: %2$s</string>
+    <string name="share_save_rom_mismatch">Tu copia del juego es otra versión: puede que esta partida no cargue.</string>
+    <string name="share_choice_keep_mine">Conservar la mía</string>
+    <string name="share_choice_take_theirs">Usar la recibida</string>
+    <string name="share_choice_keep_both">Conservar ambas</string>
+    <string name="share_choice_keep_both_hint">Se usa la guardada más tarde; la otra va al historial.</string>
+    <string name="share_reason_identical">Ya está al día</string>
+    <string name="share_reason_receiver_newer">Tu partida es más reciente</string>
+    <string name="share_reason_missing_game">No tienes este juego</string>
+    <string name="share_reason_game_running">El juego estaba abierto</string>
+    <string name="share_reason_peer_outdated">Necesita un OpenEmux más nuevo en el otro dispositivo</string>
+    <string name="share_reason_no_save">No hay partidas para enviar</string>
+    <string name="share_reason_sent_receiver_newer">La partida de %1$s es más reciente</string>
+    <string name="share_reason_sent_missing_game">%1$s no tiene este juego</string>
+    <string name="share_reason_sent_peer_outdated">Actualiza OpenEmux en %1$s para enviarle partidas</string>
+    <string name="share_error_history_failed">No se pudo copiar una partida al historial, así que no se recibió nada.</string>
+    <plurals name="share_offer_note_replaced">
+        <item quantity="one">%1$d partida reemplazará la tuya. La tuya va al historial.</item>
+        <item quantity="other">%1$d partidas reemplazarán las tuyas. Las tuyas van al historial.</item>
+    </plurals>
+    <plurals name="share_offer_save_conflicts">
+        <item quantity="one">%1$d partida necesita tu decisión</item>
+        <item quantity="other">%1$d partidas necesitan tu decisión</item>
+    </plurals>
+    <plurals name="share_result_saves_replaced">
+        <item quantity="one">%1$d partida reemplazada. La anterior está en el historial.</item>
+        <item quantity="other">%1$d partidas reemplazadas. Las anteriores están en el historial.</item>
+    </plurals>
 </resources>

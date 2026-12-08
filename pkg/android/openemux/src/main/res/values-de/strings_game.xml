@@ -242,4 +242,8 @@
     <string name="save_history_restore_text">Der aktuelle Spielstand wird zuerst im Verlauf behalten.</string>
     <string name="save_history_restore">Wiederherstellen</string>
     <string name="save_history_restored">Spielstand wiederhergestellt</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Vor dem Empfang von %1$s</string>
+    <string name="save_history_received_unused">Von %1$s empfangen, nicht benutzt</string>
+    <string name="save_history_received_unused_plain">Empfangen, nicht benutzt</string>
 </resources>
