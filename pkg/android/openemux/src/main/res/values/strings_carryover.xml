@@ -8,7 +8,7 @@
     <string name="carryover_choose_other">Choose another folder</string>
     <string name="carryover_hint_esde">ES-DE: pick the ES-DE folder, or its gamelists folder.</string>
     <string name="carryover_hint_retroarch">RetroArch: pick the RetroArch folder, or the folders set as Playlists and Runtime Logs in RetroArch\'s Directory settings.</string>
-    <string name="carryover_hint_android_data">Android doesn\'t let other apps open Android/data, where RetroArch keeps them by default. Move them there in RetroArch first, or copy them from a computer.</string>
+    <string name="carryover_hint_android_data">Android doesn\'t let other apps open Android/data, where RetroArch keeps them by default. Change those folders in RetroArch first, or copy them from a computer.</string>
     <string name="carryover_reading">Reading the folder…</string>
     <string name="carryover_applying">Bringing it over…</string>
     <string name="carryover_nothing">No RetroArch playlists or ES-DE game lists in this folder.</string>

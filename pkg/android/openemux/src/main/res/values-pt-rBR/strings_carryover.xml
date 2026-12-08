@@ -33,30 +33,37 @@
     <string name="carryover_import_link_desc">Traga seu tempo de jogo, favoritos e notas</string>
     <plurals name="carryover_found">
         <item quantity="one">%1$s · %2$d de %3$d jogo está na sua biblioteca</item>
+        <item quantity="many">%1$s · %2$d de %3$d jogos estão na sua biblioteca</item>
         <item quantity="other">%1$s · %2$d de %3$d jogos estão na sua biblioteca</item>
     </plurals>
     <plurals name="carryover_games">
         <item quantity="one">%d jogo</item>
+        <item quantity="many">%d jogos</item>
         <item quantity="other">%d jogos</item>
     </plurals>
     <plurals name="carryover_kept">
         <item quantity="one">%d campo que você já preencheu fica como está</item>
+        <item quantity="many">%d campos que você já preencheu ficam como estão</item>
         <item quantity="other">%d campos que você já preencheu ficam como estão</item>
     </plurals>
     <plurals name="carryover_more">
         <item quantity="one">e mais %d</item>
+        <item quantity="many">e mais %d</item>
         <item quantity="other">e mais %d</item>
     </plurals>
     <plurals name="carryover_unreadable">
         <item quantity="one">%d arquivo não pôde ser lido</item>
+        <item quantity="many">%d arquivos não puderam ser lidos</item>
         <item quantity="other">%d arquivos não puderam ser lidos</item>
     </plurals>
     <plurals name="carryover_done">
         <item quantity="one">Dados trazidos para %d jogo.</item>
+        <item quantity="many">Dados trazidos para %d jogos.</item>
         <item quantity="other">Dados trazidos para %d jogos.</item>
     </plurals>
     <plurals name="carryover_undo_desc">
         <item quantity="one">%1$s · %2$d jogo</item>
+        <item quantity="many">%1$s · %2$d jogos</item>
         <item quantity="other">%1$s · %2$d jogos</item>
     </plurals>
 </resources>

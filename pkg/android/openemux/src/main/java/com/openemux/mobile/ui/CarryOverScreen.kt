@@ -156,7 +156,7 @@ private fun PreviewSection(p: Preview, showUnmatched: Boolean, toggleUnmatched: 
     }
     if (p.unmatched.isNotEmpty()) {
         Card(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
-            ListRow(stringResource(R.string.carryover_unmatched_title), value = "${p.unmatched.size} ${if (showUnmatched) "▴" else "▾"}", onClick = toggleUnmatched)
+            ListRow(stringResource(R.string.carryover_unmatched_title), value = "${p.unmatched.size}", onClick = toggleUnmatched)
             if (showUnmatched) {
                 p.unmatched.take(UNMATCHED_SHOWN).forEach { u ->
                     ListRow(u.name, subtitle = u.console?.fullName, divider = true)
