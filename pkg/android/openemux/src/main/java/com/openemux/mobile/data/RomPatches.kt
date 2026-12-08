@@ -213,7 +213,7 @@ object Patcher {
     private fun le32(bytes: ByteArray, at: Int): Long =
         (0 until 4).fold(0L) { acc, i -> acc or ((bytes[at + i].toLong() and 0xFF) shl (8 * i)) }
 
-    /** Reads a patch from [start] up to [end]. */
+    /** Reads a patch from [pos] up to [end]. */
     private class Reader(val bytes: ByteArray, var pos: Int = 0, val end: Int = bytes.size) {
         val remaining: Int get() = end - pos
 
@@ -252,9 +252,9 @@ object Patcher {
                 val x = byte().toInt() and 0xFF
                 data += (x and 0x7F) * shift
                 if (x and 0x80 != 0) return data
+                if (shift >= (1L shl 56)) throw PatchException("number too large")
                 shift = shift shl 7
                 data += shift
-                if (shift > (1L shl 56)) throw PatchException("number too large")
             }
         }
     }

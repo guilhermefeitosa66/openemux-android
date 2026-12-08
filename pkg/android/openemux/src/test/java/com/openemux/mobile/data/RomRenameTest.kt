@@ -424,4 +424,34 @@ class RomRenameTest {
         java.util.zip.GZIPOutputStream(out).use { it.write(text.toByteArray()) }
         return java.io.ByteArrayInputStream(out.toByteArray())
     }
+
+    @Test
+    fun `a rename takes the save history along (issue 1175)`() {
+        val lib = seed()
+        SaveHistory(paths).snapshot(Console.SFC, "Mario (USA)", SaveCopyReason.AFTER_PLAY)
+        val mario = game(lib, "Mario (USA).sfc")
+        RomRenamer(paths, lib, covers, labels).rename(mario, "Super Mario") as RenameResult.Done
+        assertTrue(SaveHistory(paths).copies(Console.SFC, "Mario (USA)").isEmpty())
+        assertEquals(setOf("Super Mario.srm", "Super Mario.rtc"), SaveHistory(paths).copies(Console.SFC, "Super Mario").single().files.keys)
+    }
+
+    @Test
+    fun `a renamed ROM stays the base of the patches that played it (issue 1175)`() {
+        val lib = seed()
+        put(paths.roms(Console.SFC), "Mario (USA) (Hack).ips")
+        put(paths.roms(Console.SFC), "Zelda Redux.ips")
+        runBlocking { lib.scan() }
+        val hack = game(lib, "Mario (USA) (Hack).ips")
+        val redux = game(lib, "Zelda Redux.ips")
+        val mario = game(lib, "Mario (USA).sfc")
+        assertEquals(mario.key, lib.patchBase(hack)!!.key)
+        val renamed = (RomRenamer(paths, lib, covers, labels).rename(mario, "Super Mario") as RenameResult.Done).rom
+        assertEquals(renamed.key, lib.patchBase(hack)!!.key)
+        assertEquals(renamed.key, lib.romMeta(hack.key).patchBase)
+        // A patch of another game is left as it was.
+        assertNull(lib.romMeta(redux.key).patchBase)
+        // Renaming a patch moves nothing of the others.
+        RomRenamer(paths, lib, covers, labels).rename(game(lib, "Mario (USA) (Hack).ips"), "Mario Hack")
+        assertEquals(renamed.key, lib.romMeta("SFC/Mario Hack.ips").patchBase)
+    }
 }

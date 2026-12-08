@@ -15,8 +15,8 @@ class RomIntakeTest {
     @get:Rule val tmp = TemporaryFolder()
 
     @Test fun importableIsEveryConsoleExtensionPlusZip() {
-        // Plus a Dreamcast .gdi's .raw tracks (issue 1146).
-        val expected = Console.entries.flatMap { it.extensions }.toSet() + "zip" + "raw"
+        // Plus a Dreamcast .gdi's .raw tracks (issue 1146) and patch files (issue 1175).
+        val expected = Console.entries.flatMap { it.extensions }.toSet() + "zip" + "raw" + setOf("ips", "bps", "ups", "xdelta")
         assertEquals(expected, RomIntake.importableExtensions())
         assertTrue("nes" in expected && "cue" in expected && "chd" in expected)
     }
@@ -24,7 +24,7 @@ class RomIntakeTest {
     @Test fun nameFilterLeavesOutGenericExtensions() {
         val path = RomIntake.pathFilterExtensions()
         RomIntake.GENERIC.forEach { assertFalse(it, it in path) }
-        assertTrue("gba" in path && "sfc" in path && "cue" in path)
+        assertTrue("gba" in path && "sfc" in path && "cue" in path && "bps" in path)
         assertEquals(RomIntake.importableExtensions() - RomIntake.GENERIC, path)
         // Markdown is a document; the Mega Drive's .md only comes in by MIME type or the in-app import.
         assertFalse("md" in path)

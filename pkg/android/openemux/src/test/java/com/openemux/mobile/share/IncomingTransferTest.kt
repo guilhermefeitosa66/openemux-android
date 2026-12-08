@@ -383,6 +383,25 @@ class IncomingTransferTest {
     }
 
     @Test
+    fun `a received save keeps the one it replaces in the game's history (issue 1175)`() {
+        sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
+        putAll(transfer())
+        val copy = com.openemux.mobile.data.SaveHistory(paths).copies(Console.SFC, "Game").single()
+        assertEquals(com.openemux.mobile.data.SaveCopyReason.BEFORE_RECEIVE, copy.reason)
+        assertEquals("old", File(copy.dir, "Game.srm").readText())
+        assertArrayEquals(saveBytes, sfc(paths::saves, "Game.srm").readBytes())
+    }
+
+    @Test
+    fun `a history that cannot keep the save never stops the receive (issue 1175)`() {
+        sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
+        File(paths.internal, com.openemux.mobile.data.SaveHistory.FOLDER).apply { parentFile!!.mkdirs(); writeText("not a folder") }
+        putAll(transfer())
+        assertEquals(TransferStatus.DONE, results.single().status)
+        assertArrayEquals(saveBytes, sfc(paths::saves, "Game.srm").readBytes())
+    }
+
+    @Test
     fun `a target that appeared since the plan aborts the commit`() {
         val transfer = transfer()
         putAll(transfer, listOf("g1i1", "g1i2", "g1i3", "g1i4"))

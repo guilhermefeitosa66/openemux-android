@@ -55,6 +55,7 @@ class ShareFormatTest {
             SkipReason.UNSUPPORTED_CONSOLE to SkipNote.UNSUPPORTED_CONSOLE, SkipReason.USER_UNCHECKED to SkipNote.USER_UNCHECKED,
             SkipReason.INVALID_ITEM to SkipNote.INVALID_ITEM, ErrorCode.NO_SPACE to SkipNote.NO_SPACE,
             SkipReason.UNIT_INCOMPLETE to SkipNote.UNIT_INCOMPLETE, SkipReason.TOO_MANY_ITEMS to SkipNote.TOO_MANY_ITEMS,
+            SkipReason.PATCH_GAME to SkipNote.PATCH_GAME,
             "whatever" to SkipNote.GENERIC,
         )
         expected.forEach { (reason, note) -> assertEquals(reason, note, ShareFormat.reasonKey(reason)) }
