@@ -148,6 +148,8 @@ import com.openemux.mobile.ui.holdGamepadFocus
 import com.openemux.mobile.ui.forbiddenBand
 import com.openemux.mobile.ui.formatAgo
 import com.openemux.mobile.ui.gamepadFocus
+import com.openemux.mobile.ui.pinFromGame
+import com.openemux.mobile.ui.startingPointDefaultName
 import com.openemux.mobile.ui.restorableFocus
 import com.openemux.mobile.ui.tabletop
 import com.retroarch.R
@@ -179,7 +181,14 @@ data class PauseSession(
     val muted: Boolean = false,
     /** A game together (issue 1076): which side this phone is; null for a game played alone. */
     val netplay: NetplayRole? = null,
+    /** Where a state is pinned as a starting point (issue 1261), the game's console and its core; null: not offered. */
+    val pointsDir: File? = null,
+    val consoleId: String = "",
+    val coreId: String = "",
 ) {
+    /** Whether a state can be pinned as a starting point here: not in hardcore or a game together, which play none. */
+    val canPin: Boolean get() = pointsDir != null && romKey.isNotEmpty() && !hardcore && netplay == null
+
     /**
      * Whether a state may be loaded: not in hardcore, which refuses it, nor on player 2 of a game together, whom the
      * host drops for it (issue 1076).
@@ -227,6 +236,9 @@ data class PauseSession(
             hardcore = intent.getBooleanExtra(GameExtras.HARDCORE, false),
             speed = speed,
             muted = muted,
+            pointsDir = intent.getStringExtra(GameExtras.POINTS_DIR)?.let(::File),
+            consoleId = intent.getStringExtra(GameExtras.CONSOLE) ?: "",
+            coreId = intent.getStringExtra(GameExtras.CORE_ID) ?: "",
         )
     }
 }
@@ -639,7 +651,21 @@ fun PauseSheet(
                             onQuit = onQuit,
                         )
                         Page.States -> StatesPage(states, statesFocus, statesGrid, ::load, ::options)
-                        Page.StateOptions -> StateOptionsPage { page = Page.StateDelete }
+                        Page.StateOptions -> StateOptionsPage(
+                            onPin = chosen?.takeIf { session.canPin }?.let { st ->
+                                {
+                                    val name = startingPointDefaultName(context, st.slot, st.modified)
+                                    scope.launch {
+                                        val made = withContext(Dispatchers.IO) {
+                                            pinFromGame(session.pointsDir!!, session.consoleId, session.romKey, st.file, st.thumb, name, session.coreId)
+                                        }
+                                        toast = if (made != null) context.getString(R.string.starting_point_saved_in_game, made.name)
+                                        else context.getString(R.string.starting_point_create_failed)
+                                        page = Page.States
+                                    }
+                                }
+                            },
+                        ) { page = Page.StateDelete }
                         Page.StateDelete -> chosen?.let { st ->
                             StateDeletePage(st, onCancel = { page = Page.States }) {
                                 scope.launch {
@@ -1182,9 +1208,15 @@ private fun StatesPage(states: List<PauseSession.State>, focused: MutableState<S
  * GameActivity.onExternalMenuInput), so the pad's keys reach only this view and a window over it would never get them.
  */
 @Composable
-private fun StateOptionsPage(onDelete: () -> Unit) {
+private fun StateOptionsPage(onPin: (() -> Unit)? = null, onDelete: () -> Unit) {
     val focused = remember { mutableStateOf<String?>(null) }
-    SheetButton(stringResource(R.string.game_state_delete), Oe.DangerBg, Oe.Danger, Modifier.padding(top = 16.dp).restorableFocus("delete", focused, initial = true), onDelete)
+    Column {
+        // Pinned under its default name (issue 1261): this window takes no keyboard, so it is renamed in the game's details.
+        if (onPin != null) {
+            SheetButton(stringResource(R.string.starting_point_make_short), Oe.Raised, Oe.Text, Modifier.padding(top = 16.dp).restorableFocus("pin", focused, initial = true), onPin)
+        }
+        SheetButton(stringResource(R.string.game_state_delete), Oe.DangerBg, Oe.Danger, Modifier.padding(top = if (onPin != null) 10.dp else 16.dp).restorableFocus("delete", focused, initial = onPin == null), onDelete)
+    }
 }
 
 /** Asks before deleting [st], in the sheet for the same reason as [StateOptionsPage]; focus starts on Cancel. */

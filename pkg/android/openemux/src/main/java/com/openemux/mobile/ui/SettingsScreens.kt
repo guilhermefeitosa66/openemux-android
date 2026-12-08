@@ -59,6 +59,11 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import android.widget.Toast
+import com.openemux.mobile.data.webApiKeyToKeep
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -937,6 +942,18 @@ private fun WebApiKeySection(state: AchievementsState) {
         invalid = !store.setWebApiKey(draft)
         if (!invalid) draft = ""
     }
+    // A key typed or pasted and then left (issue 1261) is kept, not only one confirmed with Save: when the field loses
+    // focus, and when the screen goes. Not when the app goes to the background, and never after Sign out, which
+    // drops the key (webApiKeyToKeep reads the account as it is then).
+    val context = LocalContext.current
+    val latest by rememberUpdatedState(draft)
+    DisposableEffect(Unit) {
+        onDispose {
+            val keep = webApiKeyToKeep(latest, store.state.value) ?: return@onDispose
+            if (!store.setWebApiKey(keep)) Toast.makeText(context, R.string.ra_web_api_key_invalid, Toast.LENGTH_SHORT).show()
+        }
+    }
+    var focused by remember { mutableStateOf(false) }
 
     SectionHeader(stringResource(R.string.ra_library_section))
     Card(Modifier.padding(horizontal = 20.dp)) {
@@ -952,6 +969,10 @@ private fun WebApiKeySection(state: AchievementsState) {
             } else {
                 OeTextField(
                     stringResource(R.string.ra_web_api_key), draft, { draft = it; invalid = false },
+                    Modifier.onFocusChanged {
+                        if (focused && !it.hasFocus && webApiKeyToKeep(draft, store.state.value) != null) save()
+                        focused = it.hasFocus
+                    },
                     isError = invalid, password = true, revealed = revealed,
                     onReveal = { revealed = !revealed }, revealLabel = stringResource(if (revealed) R.string.ra_web_api_key_hide else R.string.ra_web_api_key_show),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),

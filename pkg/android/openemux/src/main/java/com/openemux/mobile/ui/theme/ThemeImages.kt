@@ -50,6 +50,26 @@ object AndroidThemeCodec : ThemeImageCodec {
     }
 }
 
+/**
+ * The mean color of the picture in [file], opaque, or null when it cannot be read: what the wallpaper's readable
+ * transparency is measured against (issue 1261). Decoded small, off the main thread.
+ */
+fun averageColor(file: File): Int? {
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeFile(file.path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 64) sample *= 2
+    val small = android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    return try {
+        val pixels = IntArray(small.width * small.height)
+        small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
+        com.openemux.mobile.data.theme.WallpaperColor.average(pixels)
+    } finally {
+        small.recycle()
+    }
+}
+
 /** Decoded and blurred pictures, by file, its date and the blur: made once, off the main thread. */
 private val prepared = LruCache<String, ImageBitmap>(4)
 
@@ -78,12 +98,13 @@ private fun prepare(file: File, blur: Float): ImageBitmap? {
  * the theme has no picture there, it cannot be read, or the person turned "Background picture" off (issue 1146).
  * A ready-made theme's picture comes in three shapes: the one closest to this area's is drawn
  * ([BackgroundShapes.pick]), so it stays sharp and whole in portrait, landscape and on a tablet. [preview] draws it
- * as the theme has it, whatever the person's setting (the editor's and the picker's previews).
+ * as the theme has it, whatever the person's setting (the editor's and the picker's previews). [stamp] changes when a
+ * picture is replaced under the same name (a new wallpaper, issue 1261), so it is read again.
  */
 @Composable
 fun ThemeBackdrop(
     image: ThemeImage?, folder: File?, dimTo: Color, modifier: Modifier = Modifier, preview: Boolean = false,
-    content: @Composable BoxScope.() -> Unit,
+    stamp: Long = 0L, content: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier) {
         val shown = preview || BackgroundPref.visible
@@ -91,13 +112,13 @@ fun ThemeBackdrop(
         val h = constraints.maxHeight.takeIf { constraints.hasBoundedHeight }?.toFloat() ?: 0f
         // The shape is what matters, not the size: rounded so a few pixels of change never pick again.
         val shape = if (w > 0f && h > 0f) Math.round(w / h * 20f) else 0
-        val file = remember(image?.path, folder, shape, shown) {
+        val file = remember(image?.path, folder, shape, shown, stamp) {
             if (image != null && folder != null && shown) {
                 val path = if (image.fit == ThemeFit.TILE) image.path else BackgroundShapes.pick(image.path, w, h) { File(folder, it).isFile }
                 File(folder, path)
             } else null
         }
-        val bitmap by produceState<ImageBitmap?>(null, file, image?.blur) {
+        val bitmap by produceState<ImageBitmap?>(null, file, image?.blur, stamp) {
             value = file?.let { f -> withContext(Dispatchers.IO) { runCatching { prepare(f, image!!.blur) }.getOrNull() } }
         }
         val b = bitmap

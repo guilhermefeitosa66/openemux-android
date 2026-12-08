@@ -244,6 +244,35 @@
     <string name="save_history_restore_text">La sauvegarde actuelle est d\'abord gardée dans l\'historique.</string>
     <string name="save_history_restore">Restaurer</string>
     <string name="save_history_restored">Sauvegarde restaurée</string>
+    <!-- Starting points (issue 1261) -->
+    <string name="starting_points_title">Points de départ</string>
+    <string name="starting_points_description">Des entrées nommées dans le jeu. En jouer une ne modifie jamais vos sauvegardes.</string>
+    <string name="starting_point_make">Créer un point de départ…</string>
+    <string name="starting_point_make_short">Créer un point de départ</string>
+    <string name="starting_point_create_title">Créer un point de départ</string>
+    <string name="starting_point_create_body">Épinglez cette sauvegarde d’état sous son jeu avec un nom. La jouer ne modifie jamais vos propres sauvegardes.</string>
+    <string name="starting_point_name">Nom</string>
+    <string name="starting_point_create">Créer</string>
+    <string name="starting_point_default_name">Emplacement %1$d, %2$s</string>
+    <string name="starting_point_default_name_auto">Sauvegarde automatique, %1$s</string>
+    <string name="starting_point_play">Jouer</string>
+    <string name="starting_point_rename">Renommer…</string>
+    <string name="starting_point_rename_title">Renommer le point de départ</string>
+    <string name="starting_point_rename_save">Renommer</string>
+    <string name="starting_point_delete">Supprimer</string>
+    <string name="starting_point_delete_title">Supprimer « %1$s » ?</string>
+    <string name="starting_point_delete_body">Le point de départ est supprimé. La sauvegarde d’état dont il est issu n’est pas touchée.</string>
+    <string name="starting_point_cancel">Annuler</string>
+    <string name="starting_point_options">Options de %1$s</string>
+    <string name="starting_point_hardcore_title">Jouer sans le mode hardcore ?</string>
+    <string name="starting_point_hardcore_body">Le mode hardcore de RetroAchievements n’autorise pas les sauvegardes d’état. Le jeu tournera cette fois en softcore, où les succès peuvent toujours être obtenus.</string>
+    <string name="starting_point_hardcore_play">Jouer en softcore</string>
+    <string name="starting_point_created">Point de départ « %1$s » créé</string>
+    <string name="starting_point_create_failed">Impossible de créer le point de départ</string>
+    <string name="starting_point_saved_in_game">Enregistré sous « %1$s ». Renommez-le dans les détails du jeu.</string>
+    <string name="starting_point_progress_discarded">La progression sauvegardée en jeu pendant un point de départ n’est pas conservée. Votre propre sauvegarde est inchangée.</string>
+    <string name="starting_point_deleted">Point de départ supprimé</string>
+    <string name="starting_point_delete_failed">Impossible de supprimer le point de départ</string>
     <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
     <string name="save_history_before_receive_from">Avant la réception de %1$s</string>
     <string name="save_history_received_unused">Reçue de %1$s, non utilisée</string>

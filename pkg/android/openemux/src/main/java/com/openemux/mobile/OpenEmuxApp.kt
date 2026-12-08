@@ -99,6 +99,11 @@ class OpenEmuxApp : Application() {
     lateinit var carryOver: CarryOverManager
         private set
 
+    /** libretro's cheat database (issue 1261): opened on first use, downloaded only when the player asks. */
+    val cheatDatabase: com.openemux.mobile.data.CheatDatabase by lazy {
+        com.openemux.mobile.data.CheatDatabase(library.paths.cheatDatabase, log = { android.util.Log.i("OpenEmuxCheats", it) })
+    }
+
     /** Share nearby. Created on first use; nothing listens until a screen starts it. */
     val share: ShareService by lazy { ShareService.create(this) }
 

@@ -36,8 +36,9 @@ data class ChtParse(val cheats: List<Cheat>, val skipped: Int, val truncated: In
 object Cheats {
     /** Caps that keep a hand-edited or imported file from growing without bound. */
     const val MAX_NAME_LENGTH = 200
-    const val MAX_CODE_LENGTH = 200
-    const val MAX_CODES_PER_CHEAT = 64
+    // Long enough for libretro's cheat database (issue 1261): its PSP and DS codes run long; the desktop's caps.
+    const val MAX_CODE_LENGTH = 1000
+    const val MAX_CODES_PER_CHEAT = 256
     const val MAX_CHEATS_PER_GAME = 500
 
     /** A `.cht` larger than this is not a cheat list. */
@@ -67,7 +68,7 @@ object Cheats {
         Console.SMS to SEGA,
         Console.GG to SEGA,
         Console.SG1000 to SEGA,
-        Console.PS to listOf("GameShark"),
+        Console.PS to listOf("GameShark", "Game Buster", "Xploder"),
         Console.SATURN to listOf("Action Replay"),
         Console.N64 to listOf("GameShark"),
         Console.NDS to listOf("Action Replay"),
@@ -91,6 +92,19 @@ object Cheats {
             .map { cleanText(it, MAX_CODE_LENGTH) }
             .filter { it.isNotEmpty() }
             .take(MAX_CODES_PER_CHEAT)
+
+    /**
+     * Whether every code of [text] (a `.cht` code value, `+`-joined, or the editor's text) survives the caps uncut. A
+     * cheat that does not fit would be stored cut short, which breaks it: the database's codes offer it as "too long"
+     * instead (issue 1261, the desktop's issue 1214).
+     */
+    fun fits(text: String?): Boolean {
+        val codes = (text ?: "").replace("\r", "\n").split("\n")
+            .flatMap { it.split(CODE_SEPARATOR) }
+            .map { it.replace('"', '\'').split(WHITESPACE).filter { w -> w.isNotEmpty() }.joinToString(" ") }
+            .filter { it.isNotEmpty() }
+        return codes.size in 1..MAX_CODES_PER_CHEAT && codes.all { it.length <= MAX_CODE_LENGTH }
+    }
 
     /** A cheat as the store keeps it. */
     fun make(name: String?, codes: String?, enabled: Boolean = true): Cheat =
@@ -269,6 +283,66 @@ object Cheats {
             cleanAll(cheats).takeIf { it.isNotEmpty() }?.let { out[key] = it }
         }
         return out
+    }
+}
+
+/**
+ * The game of libretro's cheat database picked by hand for each of the library's games (issue 1261), kept in [file]
+ * (`filesDir/cheat_picks.json`, `{"<game key>": "<database game>"}`), written by [background] like [CheatStore].
+ * Renames and deletes carry the picks along. An unreadable file starts empty: a pick is only a shortcut.
+ */
+class CheatPicks(
+    private val file: File,
+    private val log: (String) -> Unit = {},
+    private val background: (Runnable) -> Unit = { it.run() },
+) {
+    private var picks: Map<String, String> = load()
+
+    private fun load(): Map<String, String> {
+        if (!file.exists()) return emptyMap()
+        return try {
+            val json = JSONObject(file.readText())
+            json.keys().asSequence().mapNotNull { k -> (json.opt(k) as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let { k to it } }.toMap()
+        } catch (e: Exception) {
+            if (e !is IOException && e !is JSONException) throw e
+            log("cheat picks: unreadable ${file.name} (${e.message}), starting empty")
+            emptyMap()
+        }
+    }
+
+    /** The database game picked for [key], or null. */
+    @Synchronized
+    fun get(key: String): String? = picks[key]
+
+    /** Remembers [game] for [key]; null or blank forgets the pick. */
+    fun set(key: String, game: String?) {
+        val clean = game?.trim().orEmpty()
+        change { if (clean.isEmpty()) it - key else it + (key to clean) }
+    }
+
+    /** Follows a renamed game. */
+    fun renamed(old: String, new: String) = change { map -> map[old]?.let { (map - old) + (new to it) } ?: map }
+
+    /** Drops the picks of deleted games. */
+    fun forget(keys: Collection<String>) = change { it - keys.toSet() }
+
+    @Synchronized
+    private fun change(edit: (Map<String, String>) -> Map<String, String>) {
+        val after = edit(picks)
+        if (after == picks) return
+        picks = after
+        background { write(after) }
+    }
+
+    private fun write(picks: Map<String, String>) {
+        try {
+            file.parentFile?.mkdirs()
+            val tmp = File(file.path + ".tmp")
+            tmp.writeText(JSONObject(picks.toSortedMap() as Map<*, *>).toString(2))
+            if (!tmp.renameTo(file)) throw IOException("cannot replace ${file.name}")
+        } catch (e: IOException) {
+            log("cheat picks not saved: ${e.message}")
+        }
     }
 }
 

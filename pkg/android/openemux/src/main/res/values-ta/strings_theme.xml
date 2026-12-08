@@ -131,4 +131,18 @@
     <string name="theme_background_picture">பின்னணிப் படம்</string>
     <string name="theme_background_picture_desc">நூலகத்தின் பின்னால் உள்ள தீமின் படம்</string>
     <string name="theme_background_strength">வலிமை</string>
+
+    <!-- The person's own picture behind the library, on any theme (issue 1261). -->
+    <string name="theme_wallpaper">சுவர்ப்படம்</string>
+    <string name="theme_wallpaper_for">%1$s க்கு</string>
+    <string name="theme_wallpaper_for_light">%1$s க்கு (ஒளி பயன்முறை)</string>
+    <string name="theme_wallpaper_for_dark">%1$s க்கு (இருள் பயன்முறை)</string>
+    <string name="theme_wallpaper_choose">தேர்வுசெய்…</string>
+    <string name="theme_wallpaper_reset">தீமின் படத்தைப் பயன்படுத்து</string>
+    <string name="theme_wallpaper_remove">படத்தை நீக்கு</string>
+    <string name="theme_wallpaper_refused">இந்தப் படத்தைச் சுவர்ப்படமாகப் பயன்படுத்த முடியாது</string>
+    <string name="theme_wallpaper_thumbnail">தற்போதைய சுவர்ப்படம்</string>
+    <string name="theme_wallpaper_transparency">ஒளிபுகுதன்மை</string>
+    <string name="theme_wallpaper_transparency_desc">உங்கள் படத்தின் மேல் நூலக நிறம் எவ்வளவு படிகிறது</string>
+    <string name="theme_wallpaper_transparency_warning">இந்தப் படத்தின் மேல் உரையைப் படிப்பது கடினமாக இருக்கலாம்</string>
 </resources>

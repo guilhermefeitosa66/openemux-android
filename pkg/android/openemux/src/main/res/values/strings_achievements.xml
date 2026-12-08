@@ -49,4 +49,7 @@
         <item quantity="one">%1$d point</item>
         <item quantity="other">%1$d points</item>
     </plurals>
+    <!-- Signed in without a Web API key (issue 1261): the hint on a game's page. -->
+    <string name="achievements_setup_key">Enter your RetroAchievements Web API key to show your achievements here.</string>
+    <string name="achievements_setup_open">Set Up…</string>
 </resources>

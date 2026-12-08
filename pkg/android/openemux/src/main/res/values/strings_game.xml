@@ -243,6 +243,35 @@
     <string name="save_history_restore_text">The current save is kept in the history first.</string>
     <string name="save_history_restore">Restore</string>
     <string name="save_history_restored">Save restored</string>
+    <!-- Starting points (issue 1261) -->
+    <string name="starting_points_title">Starting points</string>
+    <string name="starting_points_description">Named ways into the game. Playing one never changes your saves.</string>
+    <string name="starting_point_make">Make starting point…</string>
+    <string name="starting_point_make_short">Make starting point</string>
+    <string name="starting_point_create_title">Make a Starting Point</string>
+    <string name="starting_point_create_body">Pin this save state under its game with a name. Playing it never changes your own saves.</string>
+    <string name="starting_point_name">Name</string>
+    <string name="starting_point_create">Make</string>
+    <string name="starting_point_default_name">Slot %1$d, %2$s</string>
+    <string name="starting_point_default_name_auto">Automatic save, %1$s</string>
+    <string name="starting_point_play">Play</string>
+    <string name="starting_point_rename">Rename…</string>
+    <string name="starting_point_rename_title">Rename Starting Point</string>
+    <string name="starting_point_rename_save">Rename</string>
+    <string name="starting_point_delete">Delete</string>
+    <string name="starting_point_delete_title">Delete “%1$s”?</string>
+    <string name="starting_point_delete_body">The starting point is removed. The save state it was made from is not touched.</string>
+    <string name="starting_point_cancel">Cancel</string>
+    <string name="starting_point_options">Options for %1$s</string>
+    <string name="starting_point_hardcore_title">Play Without Hardcore?</string>
+    <string name="starting_point_hardcore_body">RetroAchievements hardcore doesn\'t allow save states. The game will run in softcore this time, where achievements can still be earned.</string>
+    <string name="starting_point_hardcore_play">Play in Softcore</string>
+    <string name="starting_point_created">Starting point “%1$s” made</string>
+    <string name="starting_point_create_failed">Couldn\'t make the starting point</string>
+    <string name="starting_point_saved_in_game">Saved as “%1$s”. Rename it in the game\'s details.</string>
+    <string name="starting_point_progress_discarded">Progress saved in game during a starting point isn\'t kept. Your own save is unchanged.</string>
+    <string name="starting_point_deleted">Starting point deleted</string>
+    <string name="starting_point_delete_failed">Couldn\'t delete the starting point</string>
     <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
     <string name="save_history_before_receive_from">Before receiving from %1$s</string>
     <string name="save_history_received_unused">Received from %1$s, not used</string>

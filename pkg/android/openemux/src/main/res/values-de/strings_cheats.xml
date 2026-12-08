@@ -47,4 +47,37 @@
     <string name="cheats_codes">Codes, einer pro Zeile</string>
     <string name="cheats_formats">Formate für %1$s: %2$s</string>
     <string name="cheats_formats_unknown">Verwende ein Code-Format, das der Core dieser Konsole akzeptiert.</string>
+    <!-- libretro's cheat database (issue 1261) -->
+    <string name="cheats_find">Codes finden…</string>
+    <string name="cheats_find_hint">Codes finden</string>
+    <string name="cheats_codes_title">Codes für dieses Spiel</string>
+    <string name="cheats_codes_download_title">Codes von libretro</string>
+    <string name="cheats_codes_download_body">Die Cheat-Datenbank von libretro hat Codes für Tausende von Spielen. Lade sie einmal herunter (etwa %1$d MB), um die für dieses Spiel zu sehen.</string>
+    <string name="cheats_codes_download">Herunterladen</string>
+    <string name="cheats_codes_downloading">Die Cheat-Datenbank von libretro wird heruntergeladen…</string>
+    <string name="cheats_codes_progress">%1$d von %2$d MB</string>
+    <string name="cheats_codes_failed_title">Download fehlgeschlagen</string>
+    <string name="cheats_codes_failed_body">Die Cheat-Datenbank konnte nicht heruntergeladen werden: %1$s</string>
+    <string name="cheats_codes_retry">Erneut versuchen</string>
+    <string name="cheats_codes_none_title">Keine Codes gefunden</string>
+    <string name="cheats_codes_none_body">Die Cheat-Datenbank von libretro hat keine Datei mit dem Namen dieses Spiels. Suche es nach Titel.</string>
+    <string name="cheats_codes_no_console">Die Cheat-Datenbank von libretro hat keine Codes für %1$s.</string>
+    <string name="cheats_codes_search_games">Alle Spiele durchsuchen…</string>
+    <string name="cheats_codes_file">Aus</string>
+    <string name="cheats_codes_raw">Rohcodes</string>
+    <string name="cheats_codes_search">Codes suchen</string>
+    <string name="cheats_codes_search_clear">Suche leeren</string>
+    <string name="cheats_codes_add">%1$s hinzufügen</string>
+    <string name="cheats_codes_added">%1$s hinzugefügt</string>
+    <string name="cheats_codes_too_long">Zu lang zum Hinzufügen</string>
+    <string name="cheats_codes_source">Codes aus der Cheat-Datenbank von libretro (CC BY-SA 4.0)</string>
+    <string name="cheats_codes_check">Nach neuen Codes suchen</string>
+    <string name="cheats_codes_up_to_date">Die Codes sind aktuell</string>
+    <string name="cheats_codes_check_failed">Konnte nicht nach neuen Codes suchen: %1$s</string>
+    <string name="cheats_codes_read_failed">Diese Datei konnte nicht gelesen werden: %1$s</string>
+    <string name="cheats_codes_full">Die Liste ist voll: Ein Spiel hat höchstens %1$d Cheats</string>
+    <string name="cheats_codes_no_results">Keine Codes passen zu dieser Suche</string>
+    <string name="cheats_games_title">Spiel finden</string>
+    <string name="cheats_games_search">Nach Titel suchen</string>
+    <string name="cheats_games_none">Kein Spiel passt zu dieser Suche</string>
 </resources>

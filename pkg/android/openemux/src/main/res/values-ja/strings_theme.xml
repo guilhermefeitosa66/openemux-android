@@ -131,4 +131,18 @@
     <string name="theme_background_picture">背景画像</string>
     <string name="theme_background_picture_desc">ライブラリの後ろに表示するテーマの画像</string>
     <string name="theme_background_strength">強さ</string>
+
+    <!-- The person's own picture behind the library, on any theme (issue 1261). -->
+    <string name="theme_wallpaper">壁紙</string>
+    <string name="theme_wallpaper_for">%1$s 用</string>
+    <string name="theme_wallpaper_for_light">%1$s 用（ライトモード）</string>
+    <string name="theme_wallpaper_for_dark">%1$s 用（ダークモード）</string>
+    <string name="theme_wallpaper_choose">選択…</string>
+    <string name="theme_wallpaper_reset">テーマの画像を使う</string>
+    <string name="theme_wallpaper_remove">画像を削除</string>
+    <string name="theme_wallpaper_refused">この画像は壁紙に使用できません</string>
+    <string name="theme_wallpaper_thumbnail">現在の壁紙</string>
+    <string name="theme_wallpaper_transparency">透明度</string>
+    <string name="theme_wallpaper_transparency_desc">画像に重ねるライブラリの色の割合</string>
+    <string name="theme_wallpaper_transparency_warning">この画像の上では文字が読みにくい場合があります</string>
 </resources>

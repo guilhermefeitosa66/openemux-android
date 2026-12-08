@@ -104,6 +104,7 @@ import com.openemux.mobile.OpenEmuxApp
 import com.openemux.mobile.findActivity
 import com.openemux.mobile.data.PatchLaunch
 import com.openemux.mobile.data.Rom
+import com.openemux.mobile.data.StartingPoint
 import com.openemux.mobile.data.SaveCopyReason
 import com.openemux.mobile.data.SaveHistory
 import com.openemux.mobile.data.VmuCards
@@ -130,10 +131,15 @@ import kotlinx.coroutines.launch
 import com.openemux.mobile.ui.theme.ThemeBackdrop
 import com.openemux.mobile.ui.theme.ThemeEditorScreen
 
-/** The library's screens over the theme's library color and picture (issue 1018); the app's own page without a theme. */
+/** The library's screens over the theme's library color and picture (issue 1018), or the person's wallpaper (issue 1261). */
 @Composable
 private fun LibraryBackdrop(content: @Composable () -> Unit) {
-    ThemeBackdrop(ActiveTheme.resolved?.libraryImage, ActiveTheme.folder, Oe.LibraryBg, Modifier.fillMaxSize().background(Oe.LibraryBg)) { content() }
+    // The person's wallpaper over a built-in or ready-made theme (issue 1261) takes the theme's own picture's place.
+    val wallpaper = ActiveTheme.wallpaper
+    ThemeBackdrop(
+        wallpaper ?: ActiveTheme.resolved?.libraryImage, if (wallpaper != null) ActiveTheme.wallpaperFolder else ActiveTheme.folder, Oe.LibraryBg,
+        Modifier.fillMaxSize().background(Oe.LibraryBg), stamp = if (wallpaper != null) ActiveTheme.wallpaperStamp else 0L,
+    ) { content() }
 }
 
 object Routes {
@@ -143,6 +149,8 @@ object Routes {
     const val ARTWORK = "artwork/{key}?tab={tab}"
     const val ARTWORK_PROVIDERS = "artwork-providers"
     const val CHEATS = "cheats/{key}"
+    /** Codes from libretro's cheat database for a game (issue 1261). */
+    const val CHEAT_CODES = "cheats/{key}/codes"
     const val RECENT = "recent"
     const val IMPORT = "import"
     const val SETTINGS = "settings"
@@ -169,6 +177,7 @@ object Routes {
     fun library(filter: String) = "library/$filter"
     fun rom(key: String) = "rom/${Uri.encode(key)}"
     fun cheats(key: String) = "cheats/${Uri.encode(key)}"
+    fun cheatCodes(key: String) = "cheats/${Uri.encode(key)}/codes"
     fun join(key: String) = "join/${Uri.encode(key)}"
     fun artwork(key: String, tab: String? = null) = "artwork/${Uri.encode(key)}" + (tab?.let { "?tab=$it" } ?: "")
     fun console(id: String) = "settings/$id"
@@ -187,6 +196,8 @@ class AppActions(
     val play: (Rom, Boolean, Int?) -> Unit,
     /** Starts [Rom] to play together (issue 1076): hosting it, or joining the host the check approved. */
     val together: (Rom, NetplayLaunch) -> Unit = { _, _ -> },
+    /** Starts [Rom] from a starting point (issue 1261), in softcore when the Boolean says so. */
+    val playPoint: (Rom, StartingPoint, Boolean) -> Unit = { _, _, _ -> },
 ) {
     /** Play together: [rom] hosted with a new code, once the phone has an address on the local network. */
     fun host(rom: Rom) {
@@ -216,6 +227,8 @@ fun OpenEmuxRoot() {
     var launchJob by remember { mutableStateOf<Job?>(null) }
     var launchedAt by remember { mutableStateOf(0L) }
     var lastLaunch by remember { mutableStateOf<Triple<Rom, Boolean, Int?>?>(null) }
+    // The starting point the last launch played (issue 1261), and whether in softcore; null for a plain launch.
+    var lastPoint by remember { mutableStateOf<Pair<StartingPoint, Boolean>?>(null) }
     var problem by remember { mutableStateOf<LaunchProblem?>(null) }
     // Cancelling is offered a second in: a tap is never cancelled by the Back that was meant for the screen before.
     var cancellable by remember { mutableStateOf(false) }
@@ -241,6 +254,7 @@ fun OpenEmuxRoot() {
         scope.launch { app.library.scan() }
         val back = launching
         val since = launchedAt
+        val point = lastPoint
         launching = null
         launchedAt = 0L
         // The session ends now that the library is back, taken at once (issue 1260): a game launched again within
@@ -256,7 +270,14 @@ fun OpenEmuxRoot() {
         if (back != null && since > 0) app.refreshAchievementsAfter(back)
         // Back from a session: the save it changed is kept in the game's history (issue 1175), once the engine's
         // process has had a moment to finish writing it.
-        if (back != null && since > 0) scope.launch(Dispatchers.IO) {
+        // A starting point never touched the save (issue 1261): nothing to keep, but progress made in it is lost, so say so.
+        if (back != null && since > 0 && point != null) scope.launch {
+            delay(SAVE_SETTLE_MS)
+            if (withContext(Dispatchers.IO) { app.launcher.pointProgressDiscarded() }) {
+                Toast.makeText(context, R.string.starting_point_progress_discarded, Toast.LENGTH_LONG).show()
+            }
+        }
+        if (back != null && since > 0 && point == null) scope.launch(Dispatchers.IO) {
             delay(SAVE_SETTLE_MS)
             runCatching {
                 SaveHistory(app.library.paths).snapshot(back.console, back.baseName, SaveCopyReason.AFTER_PLAY, (System.currentTimeMillis() - since) / 1000)
@@ -280,11 +301,15 @@ fun OpenEmuxRoot() {
     }
 
     // Starts [rom]; with [checkBios], a console whose required BIOS is missing asks first (issue 923).
-    fun start(rom: Rom, resume: Boolean, slot: Int?, checkBios: Boolean, netplay: NetplayLaunch? = null) {
+    fun start(
+        rom: Rom, resume: Boolean, slot: Int?, checkBios: Boolean, netplay: NetplayLaunch? = null,
+        point: StartingPoint? = null, softcore: Boolean = false,
+    ) {
         if (launching != null) return
         launching = rom
         launchedAt = System.currentTimeMillis()
         lastLaunch = Triple(rom, resume, slot)
+        lastPoint = point?.let { it to softcore }
         launchJob = scope.launch {
             val missing = if (checkBios) withContext(Dispatchers.IO) { app.launcher.missingBios(rom.console) } else null
             if (missing != null) {
@@ -303,7 +328,7 @@ fun OpenEmuxRoot() {
                 return@launch
             }
             try {
-                app.launcher.launch(context.findActivity(), rom, resume, slot, netplay)
+                app.launcher.launch(context.findActivity(), rom, resume, slot, netplay, point, softcore)
             } catch (e: PatchNotPlayable) {
                 launching = null
                 launchedAt = 0L
@@ -327,9 +352,10 @@ fun OpenEmuxRoot() {
     }
 
     val actions = remember(nav) {
-        AppActions(app, nav, { rom, resume, slot -> start(rom, resume, slot, checkBios = true) }) { rom, netplay ->
-            start(rom, false, null, checkBios = true, netplay = netplay)
-        }
+        AppActions(
+            app, nav, { rom, resume, slot -> start(rom, resume, slot, checkBios = true) },
+            { rom, netplay -> start(rom, false, null, checkBios = true, netplay = netplay) },
+        ) { rom, point, softcore -> start(rom, false, null, checkBios = true, point = point, softcore = softcore) }
     }
 
     OpenEmuxTheme {
@@ -427,6 +453,7 @@ fun OpenEmuxRoot() {
                             RememberRowFocus { ArtworkScreen(Uri.decode(it.arguments?.getString("key") ?: ""), it.arguments?.getString("tab")) }
                         }
                         composable(Routes.CHEATS) { RememberRowFocus { CheatsScreen(Uri.decode(it.arguments?.getString("key") ?: "")) } }
+                        composable(Routes.CHEAT_CODES) { RememberRowFocus { CheatCodesScreen(Uri.decode(it.arguments?.getString("key") ?: "")) } }
                         composable(Routes.ARTWORK_PROVIDERS) { RememberRowFocus { ArtworkProvidersScreen() } }
                         composable(Routes.RECENT) { LibraryBackdrop { RecentScreen() } }
                         // Rows (ListRow, SwitchRow, SettingTile) get their focus back on these when they come back.
@@ -485,9 +512,17 @@ fun OpenEmuxRoot() {
                     LaunchProblemSheet(
                         p,
                         onClose = { problem = null },
-                        onPlayAnyway = { rom, resume, slot -> problem = null; start(rom, resume, slot, checkBios = false) },
+                        onPlayAnyway = { rom, resume, slot ->
+                            problem = null
+                            val again = lastPoint?.takeIf { it.first.rom == rom.key }
+                            start(rom, resume, slot, checkBios = false, point = again?.first, softcore = again?.second == true)
+                        },
                         onImportBios = { console -> problem = null; nav.navigate(Routes.bios(console.id)) },
-                        onRetry = { rom, resume, slot -> problem = null; start(rom, resume, slot, checkBios = true) },
+                        onRetry = { rom, resume, slot ->
+                            problem = null
+                            val again = lastPoint?.takeIf { it.first.rom == rom.key }
+                            start(rom, resume, slot, checkBios = true, point = again?.first, softcore = again?.second == true)
+                        },
                         onPickBase = { rom, base, resume, slot ->
                             app.library.setPatchBase(rom, base)
                             problem = null

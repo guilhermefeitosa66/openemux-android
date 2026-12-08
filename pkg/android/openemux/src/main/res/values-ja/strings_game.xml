@@ -240,6 +240,35 @@
     <string name="save_history_restore_text">今のセーブは先に履歴に残ります。</string>
     <string name="save_history_restore">戻す</string>
     <string name="save_history_restored">セーブを戻しました</string>
+    <!-- Starting points (issue 1261) -->
+    <string name="starting_points_title">スタート地点</string>
+    <string name="starting_points_description">名前を付けたゲームへの入り口。プレイしてもセーブデータは変わりません。</string>
+    <string name="starting_point_make">スタート地点にする…</string>
+    <string name="starting_point_make_short">スタート地点にする</string>
+    <string name="starting_point_create_title">スタート地点を作成</string>
+    <string name="starting_point_create_body">このステートセーブに名前を付けてゲームに固定します。プレイしても自分のセーブデータは変わりません。</string>
+    <string name="starting_point_name">名前</string>
+    <string name="starting_point_create">作成</string>
+    <string name="starting_point_default_name">スロット%1$d、%2$s</string>
+    <string name="starting_point_default_name_auto">オートセーブ、%1$s</string>
+    <string name="starting_point_play">プレイ</string>
+    <string name="starting_point_rename">名前を変更…</string>
+    <string name="starting_point_rename_title">スタート地点の名前を変更</string>
+    <string name="starting_point_rename_save">名前を変更</string>
+    <string name="starting_point_delete">削除</string>
+    <string name="starting_point_delete_title">「%1$s」を削除しますか？</string>
+    <string name="starting_point_delete_body">スタート地点を削除します。作成元のステートセーブはそのまま残ります。</string>
+    <string name="starting_point_cancel">キャンセル</string>
+    <string name="starting_point_options">%1$sのオプション</string>
+    <string name="starting_point_hardcore_title">ハードコアなしでプレイしますか？</string>
+    <string name="starting_point_hardcore_body">RetroAchievementsのハードコアではステートセーブを使えません。今回はソフトコアで起動し、実績は引き続き獲得できます。</string>
+    <string name="starting_point_hardcore_play">ソフトコアでプレイ</string>
+    <string name="starting_point_created">スタート地点「%1$s」を作成しました</string>
+    <string name="starting_point_create_failed">スタート地点を作成できませんでした</string>
+    <string name="starting_point_saved_in_game">「%1$s」として保存しました。名前はゲームの詳細で変更できます。</string>
+    <string name="starting_point_progress_discarded">スタート地点のプレイ中にゲーム内で保存した進行状況は残りません。自分のセーブデータは変わっていません。</string>
+    <string name="starting_point_deleted">スタート地点を削除しました</string>
+    <string name="starting_point_delete_failed">スタート地点を削除できませんでした</string>
     <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
     <string name="save_history_before_receive_from">%1$s から受け取る前</string>
     <string name="save_history_received_unused">%1$s から受け取り、未使用</string>

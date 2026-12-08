@@ -32,6 +32,8 @@ class Paths(val base: File, val internal: File) {
     val system = File(base, "system")
     val screenshots = File(base, "screenshots")
     val playtime = File(base, "playtime")
+    /** Save states pinned as named ways into their games (issue 1261), one folder per console. */
+    val startingPoints = File(base, "starting-points")
     val cores = File(internal, "cores")
     val info = File(internal, "info")
     val shaders = File(internal, "shaders")
@@ -43,6 +45,10 @@ class Paths(val base: File, val internal: File) {
     val cartColors = File(internal, "cart_colors.json")
     /** Every game's cheats (issue 1043). */
     val cheats = File(internal, "cheats.json")
+    /** The game of libretro's cheat database picked by hand for each game (issue 1261). */
+    val cheatPicks = File(internal, "cheat_picks.json")
+    /** libretro's cheat database, downloaded when asked for and read in place (issue 1261). */
+    val cheatDatabase = File(internal, "cheats.zip")
     /** Which memory card is each Dreamcast game's (issue 1260, [VmuCards]). */
     val vmuCards = File(internal, "vmu-cards.json")
     val index = File(internal, "library.index")
@@ -225,6 +231,8 @@ class Library(
 
     /** Every game's cheats (issue 1043), kept apart from meta.json; renames and deletes carry them along. */
     val cheats = CheatStore(paths.cheats, { Log.w(TAG, it) }) { metaWriter.execute(it) }
+    /** Which game of libretro's cheat database each game was matched to by hand (issue 1261); follows renames and deletes. */
+    val cheatPicks = CheatPicks(paths.cheatPicks, { Log.w(TAG, it) }) { metaWriter.execute(it) }
 
     init {
         _meta.value = loadMeta()
@@ -620,6 +628,9 @@ class Library(
         _meta.update { it.withoutRoms(gone) }
         writeMeta()
         cheats.forget(gone)
+        // Its starting points go with it (issue 1261).
+        runCatching { StartingPoints(paths.startingPoints).forget(gone) }
+        cheatPicks.forget(gone)
         // A patch whose base ROM just went dims at once, not at the next scan (issue 1175).
         refreshMissingBases()
         return gone.size
@@ -644,6 +655,9 @@ class Library(
         saveIndex(_roms.value)
         writeMeta()
         cheats.renamed(old.key, new.key)
+        // Its starting points follow it (issue 1261).
+        runCatching { StartingPoints(paths.startingPoints).repath(old.key, new.key) }
+        cheatPicks.renamed(old.key, new.key)
         // A renamed patch keeps its dimming under its new key (issue 1175).
         refreshMissingBases()
     }

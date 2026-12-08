@@ -244,6 +244,35 @@
     <string name="save_history_restore_text">La partida actual se guarda primero en el historial.</string>
     <string name="save_history_restore">Restaurar</string>
     <string name="save_history_restored">Partida restaurada</string>
+    <!-- Starting points (issue 1261) -->
+    <string name="starting_points_title">Puntos de partida</string>
+    <string name="starting_points_description">Formas de entrar al juego con nombre. Jugar uno nunca cambia tus partidas.</string>
+    <string name="starting_point_make">Crear punto de partida…</string>
+    <string name="starting_point_make_short">Crear punto de partida</string>
+    <string name="starting_point_create_title">Crear un punto de partida</string>
+    <string name="starting_point_create_body">Fija este estado guardado bajo su juego con un nombre. Jugarlo nunca cambia tus propias partidas.</string>
+    <string name="starting_point_name">Nombre</string>
+    <string name="starting_point_create">Crear</string>
+    <string name="starting_point_default_name">Ranura %1$d, %2$s</string>
+    <string name="starting_point_default_name_auto">Guardado automático, %1$s</string>
+    <string name="starting_point_play">Jugar</string>
+    <string name="starting_point_rename">Cambiar nombre…</string>
+    <string name="starting_point_rename_title">Cambiar nombre del punto de partida</string>
+    <string name="starting_point_rename_save">Cambiar nombre</string>
+    <string name="starting_point_delete">Eliminar</string>
+    <string name="starting_point_delete_title">¿Eliminar «%1$s»?</string>
+    <string name="starting_point_delete_body">Se elimina el punto de partida. El estado guardado del que se creó no se toca.</string>
+    <string name="starting_point_cancel">Cancelar</string>
+    <string name="starting_point_options">Opciones de %1$s</string>
+    <string name="starting_point_hardcore_title">¿Jugar sin hardcore?</string>
+    <string name="starting_point_hardcore_body">El modo hardcore de RetroAchievements no permite estados guardados. Esta vez el juego se ejecutará en softcore, donde aún se pueden conseguir logros.</string>
+    <string name="starting_point_hardcore_play">Jugar en softcore</string>
+    <string name="starting_point_created">Punto de partida «%1$s» creado</string>
+    <string name="starting_point_create_failed">No se pudo crear el punto de partida</string>
+    <string name="starting_point_saved_in_game">Guardado como «%1$s». Cámbiale el nombre en los detalles del juego.</string>
+    <string name="starting_point_progress_discarded">El progreso guardado en el juego durante un punto de partida no se conserva. Tu propia partida no ha cambiado.</string>
+    <string name="starting_point_deleted">Punto de partida eliminado</string>
+    <string name="starting_point_delete_failed">No se pudo eliminar el punto de partida</string>
     <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
     <string name="save_history_before_receive_from">Antes de recibir de %1$s</string>
     <string name="save_history_received_unused">Recibida de %1$s, sin usar</string>

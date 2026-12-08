@@ -43,4 +43,37 @@
     <string name="cheats_codes">代码，每行一个</string>
     <string name="cheats_formats">%1$s 支持的格式：%2$s</string>
     <string name="cheats_formats_unknown">请使用此主机核心支持的代码格式。</string>
+    <!-- libretro's cheat database (issue 1261) -->
+    <string name="cheats_find">查找代码…</string>
+    <string name="cheats_find_hint">查找代码</string>
+    <string name="cheats_codes_title">此游戏的代码</string>
+    <string name="cheats_codes_download_title">来自 libretro 的代码</string>
+    <string name="cheats_codes_download_body">libretro 的金手指数据库收录了数千款游戏的代码。下载一次(约 %1$d MB)即可查看此游戏的代码。</string>
+    <string name="cheats_codes_download">下载</string>
+    <string name="cheats_codes_downloading">正在下载 libretro 的金手指数据库…</string>
+    <string name="cheats_codes_progress">%1$d / %2$d MB</string>
+    <string name="cheats_codes_failed_title">下载失败</string>
+    <string name="cheats_codes_failed_body">无法下载金手指数据库:%1$s</string>
+    <string name="cheats_codes_retry">重试</string>
+    <string name="cheats_codes_none_title">未找到代码</string>
+    <string name="cheats_codes_none_body">libretro 的金手指数据库中没有以此游戏命名的文件。请按标题搜索。</string>
+    <string name="cheats_codes_no_console">libretro 的金手指数据库没有 %1$s 的代码。</string>
+    <string name="cheats_codes_search_games">搜索所有游戏…</string>
+    <string name="cheats_codes_file">来源</string>
+    <string name="cheats_codes_raw">原始代码</string>
+    <string name="cheats_codes_search">搜索代码</string>
+    <string name="cheats_codes_search_clear">清除搜索</string>
+    <string name="cheats_codes_add">添加 %1$s</string>
+    <string name="cheats_codes_added">已添加 %1$s</string>
+    <string name="cheats_codes_too_long">太长,无法添加</string>
+    <string name="cheats_codes_source">代码来自 libretro 的金手指数据库 (CC BY-SA 4.0)</string>
+    <string name="cheats_codes_check">检查新代码</string>
+    <string name="cheats_codes_up_to_date">代码已是最新</string>
+    <string name="cheats_codes_check_failed">无法检查新代码:%1$s</string>
+    <string name="cheats_codes_read_failed">无法读取此文件:%1$s</string>
+    <string name="cheats_codes_full">列表已满:每个游戏最多 %1$d 个金手指</string>
+    <string name="cheats_codes_no_results">没有与此搜索匹配的代码</string>
+    <string name="cheats_games_title">查找游戏</string>
+    <string name="cheats_games_search">按标题搜索</string>
+    <string name="cheats_games_none">没有与此搜索匹配的游戏</string>
 </resources>
