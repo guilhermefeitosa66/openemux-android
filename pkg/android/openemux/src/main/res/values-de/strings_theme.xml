@@ -131,4 +131,18 @@
     <string name="theme_background_picture">Hintergrundbild</string>
     <string name="theme_background_picture_desc">Das Bild des Designs hinter der Bibliothek</string>
     <string name="theme_background_strength">Stärke</string>
+
+    <!-- The person's own picture behind the library, on any theme (issue 1261). -->
+    <string name="theme_wallpaper">Eigenes Hintergrundbild</string>
+    <string name="theme_wallpaper_for">Für %1$s</string>
+    <string name="theme_wallpaper_for_light">Für %1$s (heller Modus)</string>
+    <string name="theme_wallpaper_for_dark">Für %1$s (dunkler Modus)</string>
+    <string name="theme_wallpaper_choose">Auswählen…</string>
+    <string name="theme_wallpaper_reset">Bild des Designs verwenden</string>
+    <string name="theme_wallpaper_remove">Bild entfernen</string>
+    <string name="theme_wallpaper_refused">Dieses Bild kann nicht als Hintergrundbild verwendet werden</string>
+    <string name="theme_wallpaper_thumbnail">Aktuelles Hintergrundbild</string>
+    <string name="theme_wallpaper_transparency">Transparenz</string>
+    <string name="theme_wallpaper_transparency_desc">Wie viel der Bibliotheksfarbe über deinem Bild liegt</string>
+    <string name="theme_wallpaper_transparency_warning">Text ist über diesem Bild eventuell schwer lesbar</string>
 </resources>

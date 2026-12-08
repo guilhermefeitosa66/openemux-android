@@ -129,10 +129,15 @@ import kotlinx.coroutines.launch
 import com.openemux.mobile.ui.theme.ThemeBackdrop
 import com.openemux.mobile.ui.theme.ThemeEditorScreen
 
-/** The library's screens over the theme's library color and picture (issue 1018); the app's own page without a theme. */
+/** The library's screens over the theme's library color and picture (issue 1018), or the person's wallpaper (issue 1261). */
 @Composable
 private fun LibraryBackdrop(content: @Composable () -> Unit) {
-    ThemeBackdrop(ActiveTheme.resolved?.libraryImage, ActiveTheme.folder, Oe.LibraryBg, Modifier.fillMaxSize().background(Oe.LibraryBg)) { content() }
+    // The person's wallpaper over a built-in or ready-made theme (issue 1261) takes the theme's own picture's place.
+    val wallpaper = ActiveTheme.wallpaper
+    ThemeBackdrop(
+        wallpaper ?: ActiveTheme.resolved?.libraryImage, if (wallpaper != null) ActiveTheme.wallpaperFolder else ActiveTheme.folder, Oe.LibraryBg,
+        Modifier.fillMaxSize().background(Oe.LibraryBg), stamp = if (wallpaper != null) ActiveTheme.wallpaperStamp else 0L,
+    ) { content() }
 }
 
 object Routes {

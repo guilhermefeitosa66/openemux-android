@@ -131,4 +131,18 @@
     <string name="theme_background_picture">Image d\'arrière-plan</string>
     <string name="theme_background_picture_desc">L\'image du thème derrière la bibliothèque</string>
     <string name="theme_background_strength">Intensité</string>
+
+    <!-- The person's own picture behind the library, on any theme (issue 1261). -->
+    <string name="theme_wallpaper">Fond d\'écran</string>
+    <string name="theme_wallpaper_for">Pour %1$s</string>
+    <string name="theme_wallpaper_for_light">Pour %1$s (mode clair)</string>
+    <string name="theme_wallpaper_for_dark">Pour %1$s (mode sombre)</string>
+    <string name="theme_wallpaper_choose">Choisir…</string>
+    <string name="theme_wallpaper_reset">Utiliser l\'image du thème</string>
+    <string name="theme_wallpaper_remove">Retirer l\'image</string>
+    <string name="theme_wallpaper_refused">Cette image ne peut pas servir de fond d\'écran</string>
+    <string name="theme_wallpaper_thumbnail">Fond d\'écran actuel</string>
+    <string name="theme_wallpaper_transparency">Transparence</string>
+    <string name="theme_wallpaper_transparency_desc">La part de la couleur de la bibliothèque posée sur votre image</string>
+    <string name="theme_wallpaper_transparency_warning">Le texte risque d\'être difficile à lire sur cette image</string>
 </resources>
