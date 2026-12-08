@@ -236,7 +236,8 @@ class AchievementsLibrary(
                 _refreshing.value = false
             }
         }
-        if (error == null) onRefreshed(roms)
+        // Only for the account it ran for: one that changed on the way leaves the cache holding the other's awards.
+        if (error == null && account(state()) == account(s) && state().libraryEnabled) onRefreshed(roms)
         error
     }
 

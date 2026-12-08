@@ -53,20 +53,22 @@ enum class PlayStatus(val id: String) {
 
         /**
          * The status an [award] sets by itself, or null to leave the game alone. It only fills an empty status or one
-         * set the same way ([auto]), and only forward: a status the player chose is never changed.
+         * set the same way ([auto]), and only forward: a status the player chose, or cleared ([cleared]), is never
+         * changed.
          */
-        fun suggest(current: PlayStatus?, auto: Boolean, award: String?): PlayStatus? {
+        fun suggest(current: PlayStatus?, auto: Boolean, award: String?, cleared: Boolean = false): PlayStatus? {
             val next = fromAward(award) ?: return null
-            if (current != null && !auto) return null
+            if (cleared || current != null && !auto) return null
             return next.takeIf { reach(it) > reach(current) }
         }
 
         /**
-         * The award to offer beside a status the player chose ("RetroAchievements says Beaten. Use it"): when it is
-         * ahead of it. Null when there is nothing to offer, or when [suggest] would apply it anyway.
+         * The award to offer beside a status the player chose, or cleared ([cleared]) ("RetroAchievements says
+         * Beaten. Use it"): when it is ahead of it. Null when there is nothing to offer, or when [suggest] would apply
+         * it anyway.
          */
-        fun offered(current: PlayStatus?, auto: Boolean, award: String?): PlayStatus? {
-            if (current == null || auto) return null
+        fun offered(current: PlayStatus?, auto: Boolean, award: String?, cleared: Boolean = false): PlayStatus? {
+            if (current == null && !cleared || auto) return null
             val next = fromAward(award) ?: return null
             return next.takeIf { reach(it) > reach(current) }
         }

@@ -86,6 +86,8 @@ data class RomMeta(
      * only such a status, or none, may be moved forward by a later award.
      */
     val statusAuto: Boolean = false,
+    /** Whether the player cleared the status: an award no longer fills it in, only offers itself (issue 1177). */
+    val statusCleared: Boolean = false,
 ) {
     /** The game's play status, or null for none. */
     val status: PlayStatus? get() = PlayStatus.parse(info[GameInfo.STATUS])
@@ -390,14 +392,17 @@ class Library(
         saveMeta()
     }
 
-    /** The player sets [status] (null clears it) on every game of [keys] (issue 1177): theirs, never moved by an award. */
+    /**
+     * The player sets [status] (null clears it) on every game of [keys] (issue 1177): theirs, never moved or filled
+     * in again by an award.
+     */
     @Synchronized
     fun setStatus(keys: Collection<String>, status: PlayStatus?) {
         if (keys.isEmpty()) return
         _meta.update { m ->
             m.copy(roms = m.roms + keys.associateWith { key ->
                 val r = m.roms[key] ?: RomMeta()
-                r.copy(info = GameInfo.cleanFields(r.info + (GameInfo.STATUS to status?.id.orEmpty())), statusAuto = false)
+                r.copy(info = GameInfo.cleanFields(r.info + (GameInfo.STATUS to status?.id.orEmpty())), statusAuto = false, statusCleared = status == null)
             })
         }
         saveMeta()
@@ -411,7 +416,7 @@ class Library(
     fun suggestStatuses(roms: List<Rom>, awardFor: (Rom) -> String?) {
         val changes = roms.mapNotNull { rom ->
             val r = _meta.value.roms[rom.key] ?: RomMeta()
-            PlayStatus.suggest(r.status, r.statusAuto, awardFor(rom))?.let { next ->
+            PlayStatus.suggest(r.status, r.statusAuto, awardFor(rom), r.statusCleared)?.let { next ->
                 rom.key to r.copy(info = GameInfo.cleanFields(r.info + (GameInfo.STATUS to next.id)), statusAuto = true)
             }
         }.toMap()
@@ -668,6 +673,7 @@ class Library(
                         lastPlayed = r.optLong("lastPlayed"),
                         info = GameInfo.fromJson(r.optJSONObject("info")),
                         statusAuto = r.optBoolean("statusAuto"),
+                        statusCleared = r.optBoolean("statusCleared"),
                     )
                 }
             }.orEmpty()
@@ -726,6 +732,7 @@ class Library(
                     put("lastPlayed", r.lastPlayed)
                     if (r.info.isNotEmpty()) put("info", GameInfo.toJson(r.info))
                     if (r.statusAuto) put("statusAuto", true)
+                    if (r.statusCleared) put("statusCleared", true)
                 })
             }
         })

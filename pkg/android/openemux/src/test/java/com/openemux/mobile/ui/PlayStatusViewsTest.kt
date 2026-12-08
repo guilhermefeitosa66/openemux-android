@@ -25,6 +25,8 @@ class PlayStatusViewsTest {
         assertEquals(Icons.Check, playStatusIcon(PlayStatus.BEATEN))
         assertEquals(Icons.Trophy, playStatusIcon(PlayStatus.MASTERED))
         assertEquals(Icons.Close, playStatusIcon(PlayStatus.DROPPED))
+        // Completed and Mastered share the trophy; Mastered's is solid, not only gold.
+        assertEquals(listOf(PlayStatus.PLAYING, PlayStatus.MASTERED), PlayStatus.entries.filter { filledMark(it) })
     }
 
     @Test

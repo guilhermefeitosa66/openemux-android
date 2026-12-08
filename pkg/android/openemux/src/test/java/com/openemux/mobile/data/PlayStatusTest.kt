@@ -64,4 +64,11 @@ class PlayStatusTest {
         assertNull(PlayStatus.offered(PlayStatus.MASTERED, false, "completed"))
         assertNull(PlayStatus.offered(PlayStatus.BEATEN, false, "beaten-hardcore"))
     }
+
+    @Test
+    fun `a status the player cleared stays empty, the award is offered instead`() {
+        assertNull(PlayStatus.suggest(null, false, "beaten-softcore", cleared = true))
+        assertEquals(PlayStatus.BEATEN, PlayStatus.offered(null, false, "beaten-softcore", cleared = true))
+        assertNull(PlayStatus.offered(null, false, null, cleared = true))
+    }
 }

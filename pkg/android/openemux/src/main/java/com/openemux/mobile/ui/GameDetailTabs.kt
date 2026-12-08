@@ -334,7 +334,7 @@ fun PersonalTab(rom: Rom) {
     var notes by remember(rom.key, saved[GameInfo.NOTES]) { mutableStateOf(saved[GameInfo.NOTES].orEmpty()) }
     fun set(field: String, value: String) = lib.updateRom(rom.key) { it.copy(info = GameInfo.cleanFields(it.info + (field to value))) }
     val status = romMeta?.status
-    val offered = PlayStatus.offered(status, romMeta?.statusAuto == true, LocalAchievements.current.award(rom))
+    val offered = PlayStatus.offered(status, romMeta?.statusAuto == true, LocalAchievements.current.award(rom), romMeta?.statusCleared == true)
     Column {
         SectionTitle(stringResource(R.string.metadata_field_status))
         StatusChoices(status, { lib.setStatus(listOf(rom.key), it) })

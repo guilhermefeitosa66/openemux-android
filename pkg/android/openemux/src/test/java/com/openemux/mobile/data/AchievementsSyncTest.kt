@@ -299,5 +299,14 @@ class AchievementsSyncTest {
         val failing = AchievementsLibrary(AchievementsCache(File(dir, "fail.json")), { state }, FakeHttp().on("API_", HttpReply(500, null)), { handed += it }) { 1000L }
         assertNotNull(failing.refresh(listOf(game)))
         assertEquals(1, handed.size)
+
+        // The account changed while the answer was on its way: the cache still holds the old one's awards.
+        val switching = HttpGet { url ->
+            if ("Completion" in url) state = state.copy(username = "other")
+            http.get(url)
+        }
+        val moving = AchievementsLibrary(AchievementsCache(File(dir, "switch.json")), { state }, switching, { handed += it }) { 1000L }
+        assertNull(moving.refresh(listOf(game)))
+        assertEquals(1, handed.size)
     }
 }

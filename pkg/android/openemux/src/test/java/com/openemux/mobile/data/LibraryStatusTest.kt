@@ -85,6 +85,23 @@ class LibraryStatusTest {
     }
 
     @Test
+    fun `a status the player cleared is not filled in again until they set one`() {
+        val library = library()
+        val game = rom("GBA/a.gba")
+        library.suggestStatuses(listOf(game)) { "beaten-softcore" }
+        library.setStatus(listOf(game.key), null)
+        assertTrue(library.romMeta(game.key).statusCleared)
+        assertTrue(stored(game.key).getBoolean("statusCleared"))
+        library.suggestStatuses(listOf(game)) { "mastered" }
+        assertNull(library.romMeta(game.key).status)
+        assertTrue(library()
+            .romMeta(game.key).statusCleared)
+        library.setStatus(listOf(game.key), PlayStatus.PLAYING)
+        assertFalse(library.romMeta(game.key).statusCleared)
+        assertFalse(stored(game.key).has("statusCleared"))
+    }
+
+    @Test
     fun `the status and its automatic mark survive a restart`() {
         val library = library()
         library.suggestStatuses(listOf(rom("GBA/a.gba"))) { "mastered" }

@@ -55,6 +55,9 @@ internal fun playStatusIcon(status: PlayStatus?): String? = when (status) {
     PlayStatus.WANT_TO_PLAY, null -> null
 }
 
+/** Playing's triangle and Mastered's trophy are drawn solid: Mastered is never told from Completed by colour alone. */
+internal fun filledMark(status: PlayStatus?): Boolean = status == PlayStatus.PLAYING || status == PlayStatus.MASTERED
+
 @Composable
 private fun playStatusTint(status: PlayStatus): Color = when (status) {
     PlayStatus.MASTERED -> Oe.Star
@@ -71,7 +74,7 @@ fun StatusBadge(status: PlayStatus?, modifier: Modifier = Modifier) {
         modifier.size(24.dp).clip(CircleShape).background(Oe.Bg.copy(alpha = 0.85f)).semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, playStatusTint(status), 13.dp, stroke = 2.4f, filled = status == PlayStatus.PLAYING)
+        Icon(icon, playStatusTint(status), 13.dp, stroke = 2.4f, filled = filledMark(status))
     }
 }
 
@@ -81,7 +84,7 @@ fun StatusMark(status: PlayStatus?, modifier: Modifier = Modifier) {
     val icon = playStatusIcon(status) ?: return
     val name = stringResource(playStatusLabel(status!!))
     Box(modifier.semantics { contentDescription = name }) {
-        Icon(icon, playStatusTint(status), 16.dp, stroke = 2.2f, filled = status == PlayStatus.PLAYING)
+        Icon(icon, playStatusTint(status), 16.dp, stroke = 2.2f, filled = filledMark(status))
     }
 }
 
@@ -92,7 +95,8 @@ fun StatusMark(status: PlayStatus?, modifier: Modifier = Modifier) {
 @Composable
 fun StatusChoices(current: PlayStatus?, onPick: (PlayStatus?) -> Unit, clearable: Boolean = current != null) {
     Card {
-        PlayStatus.MENU.forEachIndexed { i, status -> StatusChoiceRow(stringResource(playStatusLabel(status)), status, status == current, i > 0) { onPick(status) } }
+        // The checked row again changes nothing: it would turn an automatic status into the player's own.
+        PlayStatus.MENU.forEachIndexed { i, status -> StatusChoiceRow(stringResource(playStatusLabel(status)), status, status == current, i > 0) { if (status != current) onPick(status) } }
         if (clearable) StatusChoiceRow(stringResource(R.string.status_none), null, false, true) { onPick(null) }
     }
 }
@@ -110,7 +114,7 @@ private fun StatusChoiceRow(label: String, status: PlayStatus?, on: Boolean, div
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            playStatusIcon(status)?.let { Icon(it, if (status != null) playStatusTint(status) else Oe.Muted, 18.dp, filled = status == PlayStatus.PLAYING) }
+            playStatusIcon(status)?.let { Icon(it, if (status != null) playStatusTint(status) else Oe.Muted, 18.dp, filled = filledMark(status)) }
         }
         Text(label, style = if (on) Type.Body.copy(fontWeight = FontWeight.SemiBold) else Type.Body, modifier = Modifier.weight(1f))
         if (on) Icon(Icons.Check, Oe.AccentText, 18.dp, stroke = 2.5f)
