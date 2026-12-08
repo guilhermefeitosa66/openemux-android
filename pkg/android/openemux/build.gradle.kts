@@ -87,8 +87,14 @@ android {
     }
 
     // The JVM tests call android.util.Log; the stub answers instead of throwing.
+    // The lookbook captures (src/test/.../ui/lookbook, issue 1246) render Compose under Robolectric: they need the
+    // merged resources (fonts, strings) and write their PNGs and manifest.json under build/outputs/lookbook.
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("lookbook.out", layout.buildDirectory.dir("outputs/lookbook").get().asFile.path)
+        }
     }
 
     compileOptions {
@@ -158,6 +164,16 @@ dependencies {
     testImplementation("org.json:json:20240303")
     // Share nearby: P-256 test certificates for the loopback TLS tests (test-only, MIT).
     testImplementation("org.bouncycastle:bcpkix-jdk18on:1.79")
+    // The design lookbook's component captures (issue 1246): Compose rendered on the JVM, no emulator. Test-only:
+    // Robolectric (MIT), Roborazzi (Apache-2.0) used for recording only (no compare, no Gradle plugin), and the
+    // Compose UI test rule (Apache-2.0).
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.81.0")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.test.ext:junit:1.2.1")
     // Share nearby: the instrumented discovery test reads the multicast lock on a device.
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

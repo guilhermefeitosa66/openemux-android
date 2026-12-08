@@ -1,0 +1,148 @@
+package com.openemux.mobile.ui.lookbook
+
+import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.openemux.mobile.data.Console
+import com.openemux.mobile.ui.CompactShelfCard
+import com.openemux.mobile.ui.CoverArt
+import com.openemux.mobile.ui.Icons
+import com.openemux.mobile.ui.Oe
+import com.openemux.mobile.ui.SelectionBar
+import com.openemux.mobile.ui.ShelfCard
+import com.openemux.mobile.ui.StateTile
+import com.openemux.mobile.ui.shelfCardSpec
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The lookbook's library pieces (issue 1246): shelf cards, the selection bar, box art without a picture and state tiles. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, qualifiers = WINDOW)
+class LibraryLookbookTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val lib = "ui/LibraryScreens.kt"
+
+    @Test
+    fun shelfCards() = Lookbook(compose).apply {
+        shot("shelf-card", "ShelfCard", lib) {
+            Column {
+                ConsoleCard(Console.SFC, "12 games")
+                ConsoleCard(Console.GBA, "7 games")
+                PinnedCard(all = true, "38 games")
+            }
+        }
+        shot("shelf-card", "ShelfCard", lib, state = "pad", pad = true, focus = Console.SFC.displayName) {
+            Column {
+                ConsoleCard(Console.SFC, "12 games")
+                ConsoleCard(Console.GBA, "7 games")
+            }
+        }
+        shot("shelf-card", "ShelfCard", lib, frame = Frame.TABLET, padding = PaddingValues(32.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f)) { ConsoleCard(Console.SFC, "12 games", tablet = true) }
+                Column(Modifier.weight(1f)) { ConsoleCard(Console.MD, "9 games", tablet = true) }
+                Column(Modifier.weight(1f)) { PinnedCard(all = false, "4 games", tablet = true) }
+            }
+        }
+        shot("compact-shelf-card", "CompactShelfCard", lib) { CompactPair() }
+        shot("compact-shelf-card", "CompactShelfCard", lib, state = "pad", pad = true, focus = "All games") { CompactPair() }
+    }.run()
+
+    @Test
+    fun selectionBar() = Lookbook(compose).apply {
+        val none = PaddingValues(0.dp)
+        shot("selection-bar", "SelectionBar", lib, padding = none) { SelectionBar(3, false, {}, {}, {}, {}, onColor = {}) }
+        shot("selection-bar", "SelectionBar", lib, state = "all", padding = none) { SelectionBar(38, true, {}, {}, {}, {}, onColor = {}) }
+        shot("selection-bar", "SelectionBar", lib, frame = Frame.LANDSCAPE, padding = none) { SelectionBar(3, false, {}, {}, {}, {}, onColor = {}) }
+        shot("selection-bar", "SelectionBar", lib, frame = Frame.TABLET, padding = none) { SelectionBar(3, false, {}, {}, {}, {}, onColor = {}) }
+    }.run()
+
+    @Test
+    fun artAndStates() = Lookbook(compose).apply {
+        shot("cover-art", "CoverArt", "ui/Components.kt") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CoverArt(null, "Moss Kingdom", Modifier.width(100.dp), aspect = 0.7f)
+                CoverArt(null, "Star Courier", Modifier.width(100.dp), aspect = 0.7f)
+                CoverArt(null, "Tide Racer DX", Modifier.width(100.dp), aspect = 1f)
+            }
+        }
+        // A fixed age, so the "ago" line reads the same on every run.
+        val ago = System.currentTimeMillis() - 3 * 3600_000L
+        shot("state-tile", "StateTile", "ui/StateTile.kt") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StateTile(-1, null, ago, Modifier.width(150.dp), onClick = {}, onOptions = {})
+                StateTile(1, null, ago, Modifier.width(150.dp), onClick = {}, onOptions = {})
+            }
+        }
+        shot("state-tile", "StateTile", "ui/StateTile.kt", state = "pad", pad = true, focus = "AUTO") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StateTile(-1, null, ago, Modifier.width(150.dp), onClick = {}, onOptions = {})
+                StateTile(1, null, ago, Modifier.width(150.dp), onClick = {}, onOptions = {})
+            }
+        }
+    }.run()
+}
+
+/** A console's card as the shelf builds it: the console's own colours, or a pastel of them in light. */
+@Composable
+private fun ConsoleCard(console: Console, count: String, tablet: Boolean = false) {
+    val (back, ink) = console.shelf(Oe.dark)
+    ShelfCard(
+        console, false, console.short, console.displayName, count, SolidColor(back), ink, shelfCardSpec(tablet),
+        if (tablet) 148.dp else 104.dp, 6.dp, if (tablet) 24.dp else 22.dp, Modifier, {},
+    )
+}
+
+/** All (blue) or Favorites (violet), with the gradients `pinnedLook` gives them (issue 655). */
+@Composable
+private fun PinnedCard(all: Boolean, count: String, tablet: Boolean = false) {
+    val (back, ink) = pinned(all)
+    ShelfCard(
+        null, all, if (all) "ALL" else "FAV", if (all) "All games" else "Favorites", count, back, ink, shelfCardSpec(tablet),
+        if (tablet) 148.dp else 104.dp, 6.dp, if (tablet) 24.dp else 22.dp, Modifier, {},
+    )
+}
+
+@Composable
+private fun CompactPair() {
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(true, false).forEach { all ->
+            val (back, ink) = pinned(all)
+            CompactShelfCard(
+                if (all) Icons.Grid else Icons.Star, if (all) ink else Oe.Star,
+                if (all) "ALL" else "FAV", if (all) "All games" else "Favorites", if (all) "38 games" else "4 games", back, ink,
+                104.dp, Modifier.weight(1f).fillMaxHeight(), Modifier, {},
+            )
+        }
+    }
+}
+
+/** The pinned shelves' colours, as `pinnedLook` in LibraryScreens.kt draws them. */
+@Composable
+private fun pinned(all: Boolean): Pair<Brush, Color> = if (all) {
+    if (Oe.dark) Brush.linearGradient(listOf(Color(0xFF2F5D8A), Color(0xFF1E3A5A))) to Color.White
+    else Brush.linearGradient(listOf(Color(0xFFD3E3F5), Color(0xFFBCD3EE))) to Color(0xFF12304F)
+} else {
+    if (Oe.dark) Brush.linearGradient(listOf(Color(0xFF5B3FA8), Color(0xFF3A2A6E))) to Color.White
+    else Brush.linearGradient(listOf(Color(0xFFDDD3F8), Color(0xFFC6B8F0))) to Color(0xFF2E1F66)
+}

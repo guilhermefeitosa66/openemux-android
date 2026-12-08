@@ -329,7 +329,16 @@ Needs the Android SDK (platform 36), NDK 28 and JDK 17.
 ```sh
 tools/build.sh              # engine (arm64-v8a, x86_64) + APK
 ./gradlew testDebugUnitTest --no-daemon   # JVM unit tests (src/test)
+# Only the design lookbook's component captures (issue 1246): PNGs and manifest.json in build/outputs/lookbook
+./gradlew --no-daemon testDebugUnitTest --tests 'com.openemux.mobile.ui.lookbook.*'
 ```
+
+The lookbook captures (`src/test/.../ui/lookbook`) render the documented Compose
+components on the JVM with Robolectric (native graphics, Android 15) and
+Roborazzi, in every state, dark and light. They only record, never compare, so
+they run with the other unit tests and never fail on a pixel. The OpenEmux
+repository's `docs/design/` takes its Android component images from their
+`manifest.json`.
 
 CI (`.github/workflows/Android.yml`, see `.github/CI.md`) runs the unit tests,
 `lintDebug` and a compile check of the engine; it builds no APK.
