@@ -47,4 +47,37 @@
     <string name="cheats_codes">குறியீடுகள், வரிக்கு ஒன்று</string>
     <string name="cheats_formats">%1$s க்கான வடிவங்கள்: %2$s</string>
     <string name="cheats_formats_unknown">இந்தக் கன்சோலின் கோர் ஏற்கும் குறியீட்டு வடிவத்தைப் பயன்படுத்தவும்.</string>
+    <!-- libretro's cheat database (issue 1261) -->
+    <string name="cheats_find">குறியீடுகளைக் கண்டுபிடி…</string>
+    <string name="cheats_find_hint">குறியீடுகளைக் கண்டுபிடி</string>
+    <string name="cheats_codes_title">இந்த விளையாட்டுக்கான குறியீடுகள்</string>
+    <string name="cheats_codes_download_title">libretro இன் குறியீடுகள்</string>
+    <string name="cheats_codes_download_body">libretro இன் ஏமாற்றுக் குறியீட்டுத் தரவுத்தளத்தில் ஆயிரக்கணக்கான விளையாட்டுகளுக்குக் குறியீடுகள் உள்ளன. இந்த விளையாட்டுக்கானவற்றைப் பார்க்க ஒருமுறை பதிவிறக்குங்கள் (சுமார் %1$d MB).</string>
+    <string name="cheats_codes_download">பதிவிறக்கு</string>
+    <string name="cheats_codes_downloading">libretro இன் ஏமாற்றுக் குறியீட்டுத் தரவுத்தளம் பதிவிறக்கப்படுகிறது…</string>
+    <string name="cheats_codes_progress">%2$d MB இல் %1$d</string>
+    <string name="cheats_codes_failed_title">பதிவிறக்கம் தோல்வியடைந்தது</string>
+    <string name="cheats_codes_failed_body">ஏமாற்றுக் குறியீட்டுத் தரவுத்தளத்தைப் பதிவிறக்க முடியவில்லை: %1$s</string>
+    <string name="cheats_codes_retry">மீண்டும் முயல்க</string>
+    <string name="cheats_codes_none_title">குறியீடுகள் இல்லை</string>
+    <string name="cheats_codes_none_body">libretro இன் ஏமாற்றுக் குறியீட்டுத் தரவுத்தளத்தில் இந்த விளையாட்டின் பெயரில் கோப்பு இல்லை. தலைப்பால் தேடுங்கள்.</string>
+    <string name="cheats_codes_no_console">libretro இன் ஏமாற்றுக் குறியீட்டுத் தரவுத்தளத்தில் %1$s க்குக் குறியீடுகள் இல்லை.</string>
+    <string name="cheats_codes_search_games">எல்லா விளையாட்டுகளிலும் தேடு…</string>
+    <string name="cheats_codes_file">மூலம்</string>
+    <string name="cheats_codes_raw">மூலக் குறியீடுகள்</string>
+    <string name="cheats_codes_search">குறியீடுகளைத் தேடு</string>
+    <string name="cheats_codes_search_clear">தேடலை அழி</string>
+    <string name="cheats_codes_add">%1$s ஐச் சேர்</string>
+    <string name="cheats_codes_added">%1$s சேர்க்கப்பட்டது</string>
+    <string name="cheats_codes_too_long">சேர்க்க மிக நீளமானது</string>
+    <string name="cheats_codes_source">libretro இன் ஏமாற்றுக் குறியீட்டுத் தரவுத்தளத்தின் குறியீடுகள் (CC BY-SA 4.0)</string>
+    <string name="cheats_codes_check">புதிய குறியீடுகளைச் சரிபார்</string>
+    <string name="cheats_codes_up_to_date">குறியீடுகள் புதுப்பித்த நிலையில் உள்ளன</string>
+    <string name="cheats_codes_check_failed">புதிய குறியீடுகளைச் சரிபார்க்க முடியவில்லை: %1$s</string>
+    <string name="cheats_codes_read_failed">இந்தக் கோப்பைப் படிக்க முடியவில்லை: %1$s</string>
+    <string name="cheats_codes_full">பட்டியல் நிரம்பியது: ஒரு விளையாட்டில் அதிகபட்சம் %1$d ஏமாற்றுகள்</string>
+    <string name="cheats_codes_no_results">இந்தத் தேடலுக்குப் பொருந்தும் குறியீடு இல்லை</string>
+    <string name="cheats_games_title">விளையாட்டைக் கண்டுபிடி</string>
+    <string name="cheats_games_search">தலைப்பால் தேடு</string>
+    <string name="cheats_games_none">இந்தத் தேடலுக்குப் பொருந்தும் விளையாட்டு இல்லை</string>
 </resources>

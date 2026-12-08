@@ -47,4 +47,37 @@
     <string name="cheats_codes">Codes, one per line</string>
     <string name="cheats_formats">Formats for %1$s: %2$s</string>
     <string name="cheats_formats_unknown">Use a code format this console\'s core accepts.</string>
+    <!-- libretro's cheat database (issue 1261) -->
+    <string name="cheats_find">Find codes…</string>
+    <string name="cheats_find_hint">Find codes</string>
+    <string name="cheats_codes_title">Codes for this game</string>
+    <string name="cheats_codes_download_title">Codes from libretro</string>
+    <string name="cheats_codes_download_body">libretro\'s cheat database has codes for thousands of games. Download it once (about %1$d MB) to see the ones for this game.</string>
+    <string name="cheats_codes_download">Download</string>
+    <string name="cheats_codes_downloading">Downloading libretro\'s cheat database…</string>
+    <string name="cheats_codes_progress">%1$d of %2$d MB</string>
+    <string name="cheats_codes_failed_title">Download failed</string>
+    <string name="cheats_codes_failed_body">The cheat database could not be downloaded: %1$s</string>
+    <string name="cheats_codes_retry">Try again</string>
+    <string name="cheats_codes_none_title">No codes found</string>
+    <string name="cheats_codes_none_body">libretro\'s cheat database has no file named like this game. Search for it by title.</string>
+    <string name="cheats_codes_no_console">libretro\'s cheat database has no codes for %1$s.</string>
+    <string name="cheats_codes_search_games">Search all games…</string>
+    <string name="cheats_codes_file">From</string>
+    <string name="cheats_codes_raw">Raw codes</string>
+    <string name="cheats_codes_search">Search codes</string>
+    <string name="cheats_codes_search_clear">Clear the search</string>
+    <string name="cheats_codes_add">Add %1$s</string>
+    <string name="cheats_codes_added">%1$s added</string>
+    <string name="cheats_codes_too_long">Too long to add</string>
+    <string name="cheats_codes_source">Codes from libretro\'s cheat database (CC BY-SA 4.0)</string>
+    <string name="cheats_codes_check">Check for new codes</string>
+    <string name="cheats_codes_up_to_date">The codes are up to date</string>
+    <string name="cheats_codes_check_failed">Could not check for new codes: %1$s</string>
+    <string name="cheats_codes_read_failed">Could not read this file: %1$s</string>
+    <string name="cheats_codes_full">The list is full: a game holds at most %1$d cheats</string>
+    <string name="cheats_codes_no_results">No codes match this search</string>
+    <string name="cheats_games_title">Find the game</string>
+    <string name="cheats_games_search">Search by title</string>
+    <string name="cheats_games_none">No game matches this search</string>
 </resources>

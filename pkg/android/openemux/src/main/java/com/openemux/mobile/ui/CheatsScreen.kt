@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -98,9 +99,11 @@ fun CheatsScreen(key: String) {
         hints = listOf(
             "A" to stringResource(R.string.settings_hint_choose),
             "X" to stringResource(R.string.cheats_add),
+            "Y" to stringResource(R.string.cheats_find_hint),
             "B" to stringResource(R.string.settings_hint_back),
         ),
         x = { if (cheats.size < Cheats.MAX_CHEATS_PER_GAME) editing = -1 },
+        y = { a.nav.navigate(Routes.cheatCodes(key)) },
         enabled = editing == null,
     )
 
@@ -122,6 +125,9 @@ fun CheatsScreen(key: String) {
                 BackLink(rom.title) { a.nav.popBackStack() }
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     FitText(stringResource(R.string.cheats_title), Type.Display, Modifier.weight(1f))
+                    // libretro's cheat database (issue 1261).
+                    RoundIconButton(Icons.Search, stringResource(R.string.cheats_find), { a.nav.navigate(Routes.cheatCodes(key)) }, background = Oe.Surface)
+                    Spacer(Modifier.width(8.dp))
                     FileMenuButton(hasCheats = cheats.isNotEmpty(), onImport = importFile, onExport = exportFile)
                 }
                 if (cheevos.hardcoreActive) HardcoreBanner(Modifier.padding(top = 12.dp))
@@ -131,7 +137,7 @@ fun CheatsScreen(key: String) {
                 )
             }
             if (cheats.isEmpty()) {
-                EmptyCheats(onImport = importFile, onAdd = { editing = -1 })
+                EmptyCheats(onImport = importFile, onAdd = { editing = -1 }, onFind = { a.nav.navigate(Routes.cheatCodes(key)) })
             } else {
                 Card(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp)) {
                     cheats.forEachIndexed { i, cheat ->
@@ -188,7 +194,7 @@ fun cheatsSummary(rom: Rom, hardcore: Boolean): String {
 }
 
 @Composable
-private fun HardcoreBanner(modifier: Modifier = Modifier) {
+internal fun HardcoreBanner(modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Oe.WarnBg)
             .semantics { liveRegion = LiveRegionMode.Polite }.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -200,7 +206,7 @@ private fun HardcoreBanner(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun EmptyCheats(onImport: () -> Unit, onAdd: () -> Unit) {
+private fun EmptyCheats(onImport: () -> Unit, onAdd: () -> Unit, onFind: () -> Unit) {
     Column(
         Modifier.readingWidth().padding(horizontal = 32.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -216,6 +222,8 @@ private fun EmptyCheats(onImport: () -> Unit, onAdd: () -> Unit) {
             SecondaryButton(stringResource(R.string.cheats_import_short), onImport, Modifier.weight(1f), icon = Icons.Upload)
             PrimaryButton(stringResource(R.string.cheats_add), onAdd, Modifier.weight(1f), icon = Icons.Plus)
         }
+        // Codes from libretro's cheat database (issue 1261).
+        SecondaryButton(stringResource(R.string.cheats_find), onFind, Modifier.fillMaxWidth(), icon = Icons.Search)
     }
 }
 
@@ -299,7 +307,7 @@ private fun CheatRow(
 
 /** A popup menu the pad drives on its own, like a state's options (StateOptionsMenu). */
 @Composable
-private fun PadMenu(open: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun PadMenu(open: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val opener = LocalPadScope.current
     // Not keyed on [open]: a new scope while the menu animates out would land focus in the closing popup.
     val menuScope = remember { PadScope() }
@@ -309,7 +317,7 @@ private fun PadMenu(open: Boolean, onDismiss: () -> Unit, content: @Composable (
 }
 
 @Composable
-private fun MenuItem(text: String, icon: String?, enabled: Boolean = true, danger: Boolean = false, onClick: () -> Unit) {
+internal fun MenuItem(text: String, icon: String?, enabled: Boolean = true, danger: Boolean = false, onClick: () -> Unit) {
     val color = if (danger) Oe.Danger else Oe.Text
     DropdownMenuItem(
         text = { Text(text, style = Type.Body.copy(color = color)) },
