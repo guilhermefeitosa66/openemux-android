@@ -142,6 +142,8 @@ object Routes {
     const val ARTWORK = "artwork/{key}?tab={tab}"
     const val ARTWORK_PROVIDERS = "artwork-providers"
     const val CHEATS = "cheats/{key}"
+    /** Codes from libretro's cheat database for a game (issue 1261). */
+    const val CHEAT_CODES = "cheats/{key}/codes"
     const val RECENT = "recent"
     const val IMPORT = "import"
     const val SETTINGS = "settings"
@@ -168,6 +170,7 @@ object Routes {
     fun library(filter: String) = "library/$filter"
     fun rom(key: String) = "rom/${Uri.encode(key)}"
     fun cheats(key: String) = "cheats/${Uri.encode(key)}"
+    fun cheatCodes(key: String) = "cheats/${Uri.encode(key)}/codes"
     fun join(key: String) = "join/${Uri.encode(key)}"
     fun artwork(key: String, tab: String? = null) = "artwork/${Uri.encode(key)}" + (tab?.let { "?tab=$it" } ?: "")
     fun console(id: String) = "settings/$id"
@@ -417,6 +420,7 @@ fun OpenEmuxRoot() {
                             RememberRowFocus { ArtworkScreen(Uri.decode(it.arguments?.getString("key") ?: ""), it.arguments?.getString("tab")) }
                         }
                         composable(Routes.CHEATS) { RememberRowFocus { CheatsScreen(Uri.decode(it.arguments?.getString("key") ?: "")) } }
+                        composable(Routes.CHEAT_CODES) { RememberRowFocus { CheatCodesScreen(Uri.decode(it.arguments?.getString("key") ?: "")) } }
                         composable(Routes.ARTWORK_PROVIDERS) { RememberRowFocus { ArtworkProvidersScreen() } }
                         composable(Routes.RECENT) { LibraryBackdrop { RecentScreen() } }
                         // Rows (ListRow, SwitchRow, SettingTile) get their focus back on these when they come back.

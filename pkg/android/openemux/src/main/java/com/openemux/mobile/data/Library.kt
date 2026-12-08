@@ -43,6 +43,10 @@ class Paths(val base: File, val internal: File) {
     val cartColors = File(internal, "cart_colors.json")
     /** Every game's cheats (issue 1043). */
     val cheats = File(internal, "cheats.json")
+    /** The game of libretro's cheat database picked by hand for each game (issue 1261). */
+    val cheatPicks = File(internal, "cheat_picks.json")
+    /** libretro's cheat database, downloaded when asked for and read in place (issue 1261). */
+    val cheatDatabase = File(internal, "cheats.zip")
     val index = File(internal, "library.index")
     /** What the last "Bring over what you had" changed, for its undo (issue 1179). */
     val carryOverUndo = File(internal, "carryover-undo.json")
@@ -223,6 +227,8 @@ class Library(
 
     /** Every game's cheats (issue 1043), kept apart from meta.json; renames and deletes carry them along. */
     val cheats = CheatStore(paths.cheats, { Log.w(TAG, it) }) { metaWriter.execute(it) }
+    /** Which game of libretro's cheat database each game was matched to by hand (issue 1261); follows renames and deletes. */
+    val cheatPicks = CheatPicks(paths.cheatPicks, { Log.w(TAG, it) }) { metaWriter.execute(it) }
 
     init {
         _meta.value = loadMeta()
@@ -618,6 +624,7 @@ class Library(
         _meta.update { it.withoutRoms(gone) }
         writeMeta()
         cheats.forget(gone)
+        cheatPicks.forget(gone)
         // A patch whose base ROM just went dims at once, not at the next scan (issue 1175).
         refreshMissingBases()
         return gone.size
@@ -642,6 +649,7 @@ class Library(
         saveIndex(_roms.value)
         writeMeta()
         cheats.renamed(old.key, new.key)
+        cheatPicks.renamed(old.key, new.key)
         // A renamed patch keeps its dimming under its new key (issue 1175).
         refreshMissingBases()
     }

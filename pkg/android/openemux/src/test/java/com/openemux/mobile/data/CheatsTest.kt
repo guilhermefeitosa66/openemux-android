@@ -105,11 +105,30 @@ class CheatsTest {
         val parsed = Cheats.parseCht(many)
         assertEquals(Cheats.MAX_CHEATS_PER_GAME, parsed.cheats.size)
         assertEquals(3, parsed.truncated)
-        val long = "x".repeat(500)
-        val cheat = Cheats.make(long, (0 until 100).joinToString("+") { long })
+        val long = "x".repeat(1500)
+        val cheat = Cheats.make(long, (0 until 300).joinToString("+") { long })
         assertEquals(Cheats.MAX_NAME_LENGTH, cheat.name.length)
         assertEquals(Cheats.MAX_CODES_PER_CHEAT, cheat.codes.size)
         assertEquals(Cheats.MAX_CODE_LENGTH, cheat.codes.first().length)
+    }
+
+    @Test
+    fun theCapsAreTheDesktopsLongEnoughForTheDatabase() {
+        // libretro's cheat database (issue 1261): PSP and DS codes run long.
+        assertEquals(1000, Cheats.MAX_CODE_LENGTH)
+        assertEquals(256, Cheats.MAX_CODES_PER_CHEAT)
+    }
+
+    @Test
+    fun fitsSaysWhetherTheCodesSurviveUncut() {
+        assertTrue(Cheats.fits("7E0DBE63"))
+        assertTrue(Cheats.fits("EDA5-0F6F+61A5-040F\r\n  A   B "))
+        assertTrue(Cheats.fits("x".repeat(Cheats.MAX_CODE_LENGTH)))
+        assertFalse(Cheats.fits("x".repeat(Cheats.MAX_CODE_LENGTH + 1)))
+        assertTrue(Cheats.fits((0 until Cheats.MAX_CODES_PER_CHEAT).joinToString("+") { "C$it" }))
+        assertFalse(Cheats.fits((0..Cheats.MAX_CODES_PER_CHEAT).joinToString("+") { "C$it" }))
+        assertFalse(Cheats.fits(" + \n "))
+        assertFalse(Cheats.fits(null))
     }
 
     @Test
@@ -128,7 +147,7 @@ class CheatsTest {
     @Test
     fun codeFormatsKnowTheConsoles() {
         assertEquals(listOf("Game Genie", "Pro Action Replay", "raw"), Cheats.codeFormats(Console.SFC))
-        assertEquals(listOf("GameShark"), Cheats.codeFormats(Console.PS))
+        assertEquals(listOf("GameShark", "Game Buster", "Xploder"), Cheats.codeFormats(Console.PS))
         assertEquals(emptyList<String>(), Cheats.codeFormats(Console.A2600))
     }
 

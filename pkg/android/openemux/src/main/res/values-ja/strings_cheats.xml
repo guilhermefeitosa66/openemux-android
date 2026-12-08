@@ -43,4 +43,37 @@
     <string name="cheats_codes">コード（1 行に 1 つ）</string>
     <string name="cheats_formats">%1$s の形式: %2$s</string>
     <string name="cheats_formats_unknown">このゲーム機のコアが受け付けるコード形式を使ってください。</string>
+    <!-- libretro's cheat database (issue 1261) -->
+    <string name="cheats_find">コードを探す…</string>
+    <string name="cheats_find_hint">コードを探す</string>
+    <string name="cheats_codes_title">このゲームのコード</string>
+    <string name="cheats_codes_download_title">libretro のコード</string>
+    <string name="cheats_codes_download_body">libretro のチートデータベースには何千ものゲームのコードがあります。一度ダウンロードすると(約 %1$d MB)、このゲームのコードを表示できます。</string>
+    <string name="cheats_codes_download">ダウンロード</string>
+    <string name="cheats_codes_downloading">libretro のチートデータベースをダウンロード中…</string>
+    <string name="cheats_codes_progress">%1$d / %2$d MB</string>
+    <string name="cheats_codes_failed_title">ダウンロードに失敗しました</string>
+    <string name="cheats_codes_failed_body">チートデータベースをダウンロードできませんでした: %1$s</string>
+    <string name="cheats_codes_retry">再試行</string>
+    <string name="cheats_codes_none_title">コードが見つかりません</string>
+    <string name="cheats_codes_none_body">libretro のチートデータベースには、このゲームの名前のファイルがありません。タイトルで探してください。</string>
+    <string name="cheats_codes_no_console">libretro のチートデータベースには %1$s のコードがありません。</string>
+    <string name="cheats_codes_search_games">すべてのゲームを検索…</string>
+    <string name="cheats_codes_file">入手元</string>
+    <string name="cheats_codes_raw">生コード</string>
+    <string name="cheats_codes_search">コードを検索</string>
+    <string name="cheats_codes_search_clear">検索をクリア</string>
+    <string name="cheats_codes_add">%1$s を追加</string>
+    <string name="cheats_codes_added">%1$s を追加しました</string>
+    <string name="cheats_codes_too_long">長すぎて追加できません</string>
+    <string name="cheats_codes_source">libretro のチートデータベースのコード (CC BY-SA 4.0)</string>
+    <string name="cheats_codes_check">新しいコードを確認</string>
+    <string name="cheats_codes_up_to_date">コードは最新です</string>
+    <string name="cheats_codes_check_failed">新しいコードを確認できませんでした: %1$s</string>
+    <string name="cheats_codes_read_failed">このファイルを読み込めませんでした: %1$s</string>
+    <string name="cheats_codes_full">リストがいっぱいです: 1 つのゲームに登録できるチートは最大 %1$d 個です</string>
+    <string name="cheats_codes_no_results">この検索に一致するコードはありません</string>
+    <string name="cheats_games_title">ゲームを探す</string>
+    <string name="cheats_games_search">タイトルで検索</string>
+    <string name="cheats_games_none">この検索に一致するゲームはありません</string>
 </resources>

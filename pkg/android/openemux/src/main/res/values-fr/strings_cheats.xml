@@ -51,4 +51,37 @@
     <string name="cheats_codes">Codes, un par ligne</string>
     <string name="cheats_formats">Formats pour %1$s : %2$s</string>
     <string name="cheats_formats_unknown">Utilisez un format de code accepté par le cœur de cette console.</string>
+    <!-- libretro's cheat database (issue 1261) -->
+    <string name="cheats_find">Trouver des codes…</string>
+    <string name="cheats_find_hint">Trouver des codes</string>
+    <string name="cheats_codes_title">Codes pour ce jeu</string>
+    <string name="cheats_codes_download_title">Codes de libretro</string>
+    <string name="cheats_codes_download_body">La base de codes de triche de libretro contient des codes pour des milliers de jeux. Téléchargez-la une fois (environ %1$d Mo) pour voir ceux de ce jeu.</string>
+    <string name="cheats_codes_download">Télécharger</string>
+    <string name="cheats_codes_downloading">Téléchargement de la base de codes de triche de libretro…</string>
+    <string name="cheats_codes_progress">%1$d sur %2$d Mo</string>
+    <string name="cheats_codes_failed_title">Échec du téléchargement</string>
+    <string name="cheats_codes_failed_body">La base de codes de triche n\'a pas pu être téléchargée : %1$s</string>
+    <string name="cheats_codes_retry">Réessayer</string>
+    <string name="cheats_codes_none_title">Aucun code trouvé</string>
+    <string name="cheats_codes_none_body">La base de codes de triche de libretro n\'a aucun fichier nommé comme ce jeu. Cherchez-le par titre.</string>
+    <string name="cheats_codes_no_console">La base de codes de triche de libretro n\'a aucun code pour %1$s.</string>
+    <string name="cheats_codes_search_games">Chercher parmi tous les jeux…</string>
+    <string name="cheats_codes_file">Source</string>
+    <string name="cheats_codes_raw">Codes bruts</string>
+    <string name="cheats_codes_search">Chercher des codes</string>
+    <string name="cheats_codes_search_clear">Effacer la recherche</string>
+    <string name="cheats_codes_add">Ajouter %1$s</string>
+    <string name="cheats_codes_added">%1$s ajouté</string>
+    <string name="cheats_codes_too_long">Trop long pour être ajouté</string>
+    <string name="cheats_codes_source">Codes de la base de codes de triche de libretro (CC BY-SA 4.0)</string>
+    <string name="cheats_codes_check">Chercher de nouveaux codes</string>
+    <string name="cheats_codes_up_to_date">Les codes sont à jour</string>
+    <string name="cheats_codes_check_failed">Impossible de chercher de nouveaux codes : %1$s</string>
+    <string name="cheats_codes_read_failed">Impossible de lire ce fichier : %1$s</string>
+    <string name="cheats_codes_full">La liste est pleine : un jeu contient au plus %1$d codes de triche</string>
+    <string name="cheats_codes_no_results">Aucun code ne correspond à cette recherche</string>
+    <string name="cheats_games_title">Trouver le jeu</string>
+    <string name="cheats_games_search">Chercher par titre</string>
+    <string name="cheats_games_none">Aucun jeu ne correspond à cette recherche</string>
 </resources>

@@ -51,4 +51,37 @@
     <string name="cheats_codes">Códigos, um por linha</string>
     <string name="cheats_formats">Formatos para %1$s: %2$s</string>
     <string name="cheats_formats_unknown">Use um formato de código que o núcleo deste console aceite.</string>
+    <!-- libretro's cheat database (issue 1261) -->
+    <string name="cheats_find">Encontrar códigos…</string>
+    <string name="cheats_find_hint">Encontrar códigos</string>
+    <string name="cheats_codes_title">Códigos para este jogo</string>
+    <string name="cheats_codes_download_title">Códigos do libretro</string>
+    <string name="cheats_codes_download_body">O banco de trapaças do libretro tem códigos para milhares de jogos. Baixe uma vez (cerca de %1$d MB) para ver os deste jogo.</string>
+    <string name="cheats_codes_download">Baixar</string>
+    <string name="cheats_codes_downloading">Baixando o banco de trapaças do libretro…</string>
+    <string name="cheats_codes_progress">%1$d de %2$d MB</string>
+    <string name="cheats_codes_failed_title">Falha no download</string>
+    <string name="cheats_codes_failed_body">Não foi possível baixar o banco de trapaças: %1$s</string>
+    <string name="cheats_codes_retry">Tentar de novo</string>
+    <string name="cheats_codes_none_title">Nenhum código encontrado</string>
+    <string name="cheats_codes_none_body">O banco de trapaças do libretro não tem nenhum arquivo com o nome deste jogo. Procure pelo título.</string>
+    <string name="cheats_codes_no_console">O banco de trapaças do libretro não tem códigos para %1$s.</string>
+    <string name="cheats_codes_search_games">Procurar em todos os jogos…</string>
+    <string name="cheats_codes_file">De</string>
+    <string name="cheats_codes_raw">Códigos brutos</string>
+    <string name="cheats_codes_search">Procurar códigos</string>
+    <string name="cheats_codes_search_clear">Limpar a busca</string>
+    <string name="cheats_codes_add">Adicionar %1$s</string>
+    <string name="cheats_codes_added">%1$s adicionado</string>
+    <string name="cheats_codes_too_long">Longo demais para adicionar</string>
+    <string name="cheats_codes_source">Códigos do banco de trapaças do libretro (CC BY-SA 4.0)</string>
+    <string name="cheats_codes_check">Procurar códigos novos</string>
+    <string name="cheats_codes_up_to_date">Os códigos estão em dia</string>
+    <string name="cheats_codes_check_failed">Não foi possível procurar códigos novos: %1$s</string>
+    <string name="cheats_codes_read_failed">Não foi possível ler este arquivo: %1$s</string>
+    <string name="cheats_codes_full">A lista está cheia: um jogo tem no máximo %1$d trapaças</string>
+    <string name="cheats_codes_no_results">Nenhum código corresponde a esta busca</string>
+    <string name="cheats_games_title">Encontrar o jogo</string>
+    <string name="cheats_games_search">Procurar pelo título</string>
+    <string name="cheats_games_none">Nenhum jogo corresponde a esta busca</string>
 </resources>
