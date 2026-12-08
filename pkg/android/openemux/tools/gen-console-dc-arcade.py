@@ -170,6 +170,7 @@ def arcade():
 
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else DRAWABLES
+    out.mkdir(parents=True, exist_ok=True)
     dreamcast().save(out / "console_dc.png", optimize=True)
     arcade().save(out / "console_arcade.png", optimize=True)
 
