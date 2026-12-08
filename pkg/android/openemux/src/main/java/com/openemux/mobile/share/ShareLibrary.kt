@@ -32,6 +32,9 @@ interface ShareLibrary {
      */
     fun onReceived(placed: List<File>)
 
+    /** The ROM files being played right now: a receive leaves their saves and states alone (issue 1260). */
+    fun playing(): Set<File> = emptySet()
+
     /** The player's controller skins: where one to send is read and a received one is imported. */
     val skins: SkinStore get() = SkinStore(paths.base)
 
@@ -46,7 +49,11 @@ interface ShareLibrary {
 fun romKey(console: Console, file: File) = "${console.id}/${file.name}"
 
 /** [ShareLibrary] over the app's [Library]. */
-class LibraryShareAdapter(private val library: Library, private val covers: Covers) : ShareLibrary {
+class LibraryShareAdapter(
+    private val library: Library,
+    private val covers: Covers,
+    private val playing: () -> Rom? = { null },
+) : ShareLibrary {
     override val paths: Paths get() = library.paths
     override fun romMeta(key: String) = library.romMeta(key)
     override fun effectiveCore(rom: Rom) = library.effectiveCore(rom)
@@ -55,6 +62,7 @@ class LibraryShareAdapter(private val library: Library, private val covers: Cove
     override fun updateRom(key: String, change: (RomMeta) -> RomMeta) = library.updateRom(key, change)
     override val skins: SkinStore get() = library.skins
     override fun beforeSkinImport() = library.migrateSkins()
+    override fun playing(): Set<File> = setOfNotNull(playing.invoke()?.file)
 
     override fun onReceived(placed: List<File>) {
         covers.forget(Console.entries.flatMap { console ->

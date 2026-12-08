@@ -243,4 +243,8 @@
     <string name="save_history_restore_text">O save atual é guardado no histórico antes.</string>
     <string name="save_history_restore">Restaurar</string>
     <string name="save_history_restored">Save restaurado</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Antes de receber de %1$s</string>
+    <string name="save_history_received_unused">Recebido de %1$s, não usado</string>
+    <string name="save_history_received_unused_plain">Recebido, não usado</string>
 </resources>

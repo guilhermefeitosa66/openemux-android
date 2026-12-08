@@ -3,10 +3,12 @@ package com.openemux.mobile.share
 import android.util.Log
 import com.openemux.mobile.data.CartColors
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.Dreamcast
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.SHADERS
 import com.openemux.mobile.data.SaveCopyReason
 import com.openemux.mobile.data.SaveHistory
+import com.openemux.mobile.data.VmuCards
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +50,8 @@ data class ReceiveResult(
     val skipped: List<Pair<String, String?>> = emptyList(),
     val mtimeNotKept: List<File> = emptyList(),
     val error: String? = null,
+    /** Battery saves put over one here, each kept in save history first (issue 1260). */
+    val savesReplaced: Int = 0,
 )
 
 /** The filesystem calls a transfer makes, open so the tests can make each one fail. */
@@ -95,6 +99,11 @@ open class FileOps {
  * [onAbort] hears when this side ends the transfer, so the offer ends for the
  * sender too; `inUpload` is true when the upload that failed will carry the
  * error back itself.
+ *
+ * Battery saves (issue 1260): one that replaces a save here is copied into the game's save history first, labelled
+ * with the sender's [label] ("Before receiving from…"), and when that copy cannot be made nothing of the offer is
+ * placed (`history_failed`). A save the user kept theirs over goes into save history only. Once committed, every
+ * save the two devices now agree on goes into [sync], and a Dreamcast card named after its disc is linked to its game.
  */
 class IncomingTransfer(
     val offerId: String,
@@ -103,6 +112,9 @@ class IncomingTransfer(
     private val cores: CoreIdentities = CoreIdentities(library.paths),
     private val clock: () -> Long = System::currentTimeMillis,
     private val ops: FileOps = FileOps(),
+    private val history: SaveHistory = SaveHistory(library.paths),
+    private val label: String = "",
+    private val sync: SyncStore? = null,
     var onProgress: (TransferProgress) -> Unit = {},
     var onDone: (ReceiveResult) -> Unit = {},
     var onAbort: (offerId: String, inUpload: Boolean) -> Unit = { _, _ -> },
@@ -135,6 +147,8 @@ class IncomingTransfer(
 
     private class Cancelled : Exception()
     private class ReadFailed(cause: IOException) : Exception(cause)
+    /** A save could not be copied into save history: it is not replaced, and nothing of the offer is placed. */
+    private class HistoryFailed(message: String, cause: Throwable? = null) : IOException(message, cause)
 
     /** Finishes at once when nothing is to be sent; otherwise waits for the uploads. */
     fun start() {
@@ -237,7 +251,7 @@ class IncomingTransfer(
         }
         if (committing) {
             afterCommit()
-            if (_status.value == TransferStatus.FAILED) throw ShareError(ErrorCode.INTERNAL, "commit failed")
+            if (_status.value == TransferStatus.FAILED) throw ShareError(result?.error ?: ErrorCode.INTERNAL, "commit failed")
         }
     }
 
@@ -325,9 +339,10 @@ class IncomingTransfer(
         replaced: List<File> = emptyList(),
         mtimeNotKept: List<File> = emptyList(),
         error: String? = null,
+        savesReplaced: Int = 0,
     ) {
         val skipped = plan.decisions.filter { it.itemId !in sends }.map { it.itemId to it.reason }
-        result = ReceiveResult(status, placed, replaced, skipped, mtimeNotKept, error)
+        result = ReceiveResult(status, placed, replaced, skipped, mtimeNotKept, error, savesReplaced)
         _status.value = status
         watchdog?.countDown()
     }
@@ -340,9 +355,16 @@ class IncomingTransfer(
         val aside = mutableListOf<Pair<File, File>>()
         val mtimeNotKept = mutableListOf<File>()
         val skins = mutableListOf<Pair<Console, File>>()
-        keepSavesReplaced()
         try {
-            for (decision in plan.toSend()) {
+            keepSaves()
+        } catch (e: HistoryFailed) {
+            Log.w(TAG, "share receive $offerId: ${e.message}", e)
+            discardAll()
+            finish(TransferStatus.FAILED, error = ErrorCode.HISTORY_FAILED)
+            return
+        }
+        try {
+            for (decision in plan.toPlace()) {
                 if (decision.kind == Item.SKIN) {
                     // Not moved into place: the skin store builds the skin's folder out of the staged zip.
                     val console = skinConsoles.getValue(decision.itemId)
@@ -389,20 +411,64 @@ class IncomingTransfer(
             File(decision.target!!.parentFile, decision.target.nameWithoutExtension + ".none").delete()
         }
         applyMetadata()
-        finish(TransferStatus.DONE, committed + skins.map { it.second }, aside.map { it.second }, mtimeNotKept)
+        linkCards()
+        recordSync()
+        finish(TransferStatus.DONE, committed + skins.map { it.second }, aside.map { it.second }, mtimeNotKept, savesReplaced = plan.savesReplaced().size)
     }
 
     /**
-     * A received save about to replace one here: the game's save is kept in its history first (issue 1175). It never
-     * stops the receive.
+     * Save history before anything is placed (issue 1260): the game's save, as it is, once per game a received save
+     * replaces one of; and each received save the user kept theirs over, which goes there instead of the library.
      */
-    private fun keepSavesReplaced() {
-        val history = SaveHistory(library.paths)
-        plan.toSend().filter { it.kind == Item.BATTERY_SAVE }.mapNotNull { it.replaces?.takeIf(File::exists) }.forEach { replaces ->
-            val console = Console.byId(replaces.parentFile?.name) ?: return@forEach
-            runCatching { history.snapshot(console, replaces.name.substringBeforeLast('.'), SaveCopyReason.BEFORE_RECEIVE) }
-                .onFailure { Log.w(TAG, "share receive: ${replaces.name} not kept in its history", it) }
+    private fun keepSaves() {
+        for (game in plan.games) {
+            val console = game.console ?: continue
+            val saves = game.decisions.filter { it.send && it.kind == Item.BATTERY_SAVE }
+            val replaced = saves.filter { !it.historyOnly && it.replaces?.exists() == true }
+            if (replaced.isNotEmpty()) {
+                val copy = try {
+                    history.snapshot(console, game.finalStem, SaveCopyReason.BEFORE_RECEIVE, label = label.ifEmpty { null })
+                        ?: history.newest(console, game.finalStem)
+                } catch (e: Exception) {
+                    throw HistoryFailed("save history copy of ${game.finalStem} failed", e)
+                }
+                // A file the game's set does not count as its own is in no copy: replacing it would lose it.
+                replaced.forEach { d ->
+                    // The copy must hold the file as it is now, not an older one under the same name.
+                    val here = SaveSync.hashOrNull(d.replaces!!)
+                    if (copy == null || here == null || copy.files[d.replaces.name] != here) {
+                        throw HistoryFailed("${d.replaces.name} is not in the save history of ${game.finalStem}")
+                    }
+                }
+            }
+            for (d in saves.filter { it.historyOnly }) {
+                val tmp = staged.getValue(d.itemId)
+                try {
+                    history.keepWith(console, game.finalStem, SaveCopyReason.RECEIVED_UNUSED, mapOf(d.target!!.name to tmp), label.ifEmpty { null })
+                } catch (e: Exception) {
+                    throw HistoryFailed("received ${d.name} not kept in the save history of ${game.finalStem}", e)
+                }
+                tmp.delete()
+            }
         }
+    }
+
+    /** A received Dreamcast card named after its disc is the game's card here (issue 1260). Never stops the receive. */
+    private fun linkCards() {
+        val cards = plan.games.filter { it.console == Console.DC }.flatMap { game ->
+            game.decisions.filter { it.send && !it.historyOnly && it.kind == Item.BATTERY_SAVE && Dreamcast.isCardName(it.target!!.name) }
+                .map { game.finalStem to it.target!!.name }
+        }
+        if (cards.isEmpty()) return
+        runCatching { VmuCards(library.paths).let { store -> cards.forEach { (stem, name) -> store.link(stem, name) } } }
+            .onFailure { Log.w(TAG, "share receive: Dreamcast cards not linked", it) }
+    }
+
+    /** Remembers every battery save the two devices now agree on (issue 1260). */
+    private fun recordSync() {
+        val agreed = plan.decisions.filter { it.kind == Item.BATTERY_SAVE && it.syncKey != null && it.sha256 != null && it.outcome in Outcome.ALL }
+            .associate { it.syncKey!! to it.sha256!! }
+        runCatching { sync?.record(plan.peerId, agreed) }.onFailure { Log.w(TAG, "share receive: sync record not written", it) }
     }
 
     /** The staged [zip] as a new skin of [console]: its folder. Whatever refuses it is an [IOException], so the commit rolls back. */

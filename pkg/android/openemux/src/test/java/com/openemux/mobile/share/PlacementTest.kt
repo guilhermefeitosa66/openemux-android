@@ -24,7 +24,9 @@ class PlacementTest {
         overrides: Map<String, Policy> = emptyMap(),
         unchecked: Set<String> = emptySet(),
         probe: SpaceProbe = FakeSpace(),
-    ) = planReceive(manifest, paths, CoreIdentities(paths), policies, overrides, unchecked, probe)
+        choices: Map<String, SaveChoice> = emptyMap(),
+        running: Set<File> = emptySet(),
+    ) = planReceive(manifest, paths, CoreIdentities(paths), policies, overrides, unchecked, probe, running = running, choices = choices)
 
     private fun ReceivePlan.of(id: String) = decisions.single { it.itemId == id }
 
@@ -55,7 +57,11 @@ class PlacementTest {
         assertEquals(RomStatus.NEW, game.romStatus)
         assertEquals("Game", game.finalStem)
         assertEquals(listOf("rom", "battery_save", "state", "cover", "label"), plan.toSend().map { it.kind })
-        assertEquals(plan.decisions.map { ItemAnswer.send(it.itemId) }, plan.answerItems())
+        // A save that had no copy here says it was placed (issue 1260).
+        assertEquals(
+            plan.decisions.map { ItemAnswer(it.itemId, ItemAnswer.SEND, null, if (it.kind == Item.BATTERY_SAVE) Outcome.PLACED else null) },
+            plan.answerItems(),
+        )
     }
 
     @Test
@@ -138,8 +144,9 @@ class PlacementTest {
             game("g2", "SFC", "Game") { item("rom", "Game.sfc", "b".toByteArray()) }
         }
         val plan = plan(manifest, policies = mapOf("rom" to Policy.REPLACE, "state" to Policy.REPLACE))
-        assertEquals(File(sfcStates, "Game.state1"), plan.of("g1i2").target)
-        assertEquals("exists_skip", plan.of("g1i3").reason)
+        // A state never replaces one (issue 1260): each takes the next free slot.
+        assertEquals(File(sfcStates, "Game.state2"), plan.of("g1i2").target)
+        assertEquals(File(sfcStates, "Game.state3"), plan.of("g1i3").target)
         // The second Game.sfc would land where the first one goes.
         assertEquals("exists_skip", plan.of("g2i1").reason)
         assertEquals(RomStatus.ABSENT, plan.games[1].romStatus)
@@ -244,42 +251,81 @@ class PlacementTest {
         assertEquals("invalid_item", plan(wrong).of("g1i1").reason)
     }
 
-    @Test
-    fun `saves and states keep the newest, strictly`() {
-        lib.installCore(snes9x, "Snes9x", "1.62.3")
-        File(sfcRoms, "Game.sfc").put("rom")
-        File(sfcSaves, "Game.srm").put("local", mtime = 1_700_000_100)
-        File(sfcStates, "Game.state1").put("local", mtime = 1_700_000_100)
-        val older = plan(sfcGame(mtime = 1_700_000_099))
-        val equal = plan(sfcGame(mtime = 1_700_000_100))
-        val newer = plan(sfcGame(mtime = 1_700_000_101))
-        for (kept in listOf(older, equal)) {
-            assertEquals("exists_skip", kept.of("g1i2").reason)
-            assertEquals("exists_skip", kept.of("g1i3").reason)
+    /** The SFC game with only its save, [bytes] sent over [base], the content both last agreed on. */
+    private fun saveGame(bytes: String, base: String? = null, mtime: Long = 1_700_000_100L) = manifest {
+        game("g1", "SFC", "Game") {
+            item("rom", "Game.sfc", "rom".toByteArray())
+            item("battery_save", "Game.srm", bytes.toByteArray(), mtime, base = base?.toByteArray())
         }
-        assertEquals(File(sfcSaves, "Game.srm"), newer.of("g1i2").replaces)
-        assertEquals(Policy.NEWEST, newer.of("g1i2").policy)
-        assertEquals(File(sfcStates, "Game.state1"), newer.of("g1i3").replaces)
     }
 
     @Test
-    fun `skip, replace and keep both for saves and states`() {
+    fun `a save is compared by content, against the copy both devices last agreed on`() {
+        File(sfcRoms, "Game.sfc").put("rom")
+        File(sfcSaves, "Game.srm").put("mine", mtime = 1_700_000_000)
+        val same = plan(saveGame("mine")).of("g1i2")
+        assertEquals(SkipReason.IDENTICAL to Outcome.IDENTICAL, same.reason to same.outcome)
+        // Nothing played here since they agreed: the received one replaces it, the old one to history.
+        val replaced = plan(saveGame("theirs", base = "mine")).of("g1i2")
+        assertEquals(File(sfcSaves, "Game.srm"), replaced.replaces)
+        assertEquals(Outcome.REPLACED, replaced.outcome)
+        // Nothing played there: the one here is newer and stays.
+        val kept = plan(saveGame("old", base = "old")).of("g1i2")
+        assertEquals(SkipReason.RECEIVER_NEWER to Outcome.KEPT_LOCAL, kept.reason to kept.outcome)
+        val plan = plan(saveGame("theirs"))
+        assertEquals(listOf(replaced.itemId), plan(saveGame("theirs", base = "mine")).savesReplaced().map { it.itemId })
+        assertTrue(plan.savesReplaced().isEmpty())
+    }
+
+    @Test
+    fun `a save played on both devices waits for a choice, whatever the dates say`() {
+        File(sfcRoms, "Game.sfc").put("rom")
+        File(sfcSaves, "Game.srm").put("mine", mtime = 1_700_000_000)
+        val plan = plan(saveGame("theirs", base = "older", mtime = 1_900_000_000))
+        assertEquals(REASON_UNDECIDED, plan.of("g1i2").reason)
+        val conflict = plan.saveConflicts.single()
+        assertEquals("Game.srm", conflict.name)
+        assertEquals(1_700_000_000_000, conflict.localMtime)
+        assertEquals(1_900_000_000_000, conflict.incomingMtime)
+        assertFalse(conflict.romMismatch)
+        assertEquals(listOf("g1i2"), plan.undecided().map { it.itemId })
+
+        val theirs = plan(saveGame("theirs", base = "older"), choices = mapOf("g1i2" to SaveChoice.TAKE_THEIRS))
+        assertEquals(File(sfcSaves, "Game.srm"), theirs.of("g1i2").replaces)
+        assertEquals(Outcome.REPLACED, theirs.of("g1i2").outcome)
+        assertTrue(theirs.undecided().isEmpty())
+        // Keep Mine still receives the file, for save history only.
+        val mine = plan(saveGame("theirs", base = "older"), choices = mapOf("g1i2" to SaveChoice.KEEP_MINE)).of("g1i2")
+        assertTrue(mine.send && mine.historyOnly)
+        assertNull(mine.replaces)
+        assertEquals(Outcome.KEPT_LOCAL, mine.outcome)
+        // Keep Both uses the one saved last; the other goes to history.
+        val newer = plan(saveGame("theirs", mtime = 1_800_000_000), choices = mapOf("g1i2" to SaveChoice.KEEP_BOTH)).of("g1i2")
+        assertEquals(File(sfcSaves, "Game.srm"), newer.replaces)
+        val older = plan(saveGame("theirs", mtime = 1_600_000_000), choices = mapOf("g1i2" to SaveChoice.KEEP_BOTH)).of("g1i2")
+        assertTrue(older.historyOnly)
+    }
+
+    @Test
+    fun `a save for a running game is not touched`() {
+        File(sfcRoms, "Game.sfc").put("rom")
+        val plan = plan(saveGame("theirs"), running = setOf(File(sfcRoms, "Game.sfc")))
+        assertEquals(SkipReason.GAME_RUNNING, plan.of("g1i2").reason)
+    }
+
+    @Test
+    fun `a state never replaces one, an identical one anywhere is skipped, otherwise the first free slot`() {
         lib.installCore(snes9x, "Snes9x", "1.62.3")
         File(sfcRoms, "Game.sfc").put("rom")
-        File(sfcSaves, "Game.srm").put("local", mtime = 1_800_000_000)
         File(sfcStates, "Game.state1").put("local")
-        File(sfcStates, "Game.state2").put("local")
-        assertEquals("exists_skip", plan(sfcGame(mtime = 1_900_000_000), policies = mapOf("battery_save" to Policy.SKIP)).of("g1i2").reason)
-        assertEquals(File(sfcSaves, "Game.srm"), plan(sfcGame(), overrides = mapOf("g1i2" to Policy.REPLACE)).of("g1i2").replaces)
-
-        val both = plan(sfcGame(mtime = 1_700_000_000), policies = mapOf("battery_save" to Policy.KEEP_BOTH, "state" to Policy.KEEP_BOTH))
-        assertEquals(File(sfcSaves, "Game.srm.shared-20231114-221320"), both.of("g1i2").target)
-        assertNull(both.of("g1i2").replaces)
-        assertEquals(File(sfcStates, "Game.state3"), both.of("g1i3").target)
-
-        for (slot in 3..9) File(sfcStates, "Game.state$slot").put("full")
-        val full = plan(sfcGame(), policies = mapOf("state" to Policy.KEEP_BOTH))
-        assertEquals("exists_skip", full.of("g1i3").reason)
+        File(sfcStates, "Game.state4").put("state")
+        assertEquals(SkipReason.IDENTICAL, plan(sfcGame()).of("g1i3").reason)
+        File(sfcStates, "Game.state4").delete()
+        val free = plan(sfcGame()).of("g1i3")
+        assertEquals(File(sfcStates, "Game.state2"), free.target)
+        assertNull(free.replaces)
+        for (slot in 2..9) File(sfcStates, "Game.state$slot").put("full $slot")
+        assertEquals(SkipReason.EXISTS_SKIP, plan(sfcGame()).of("g1i3").reason)
     }
 
     @Test
@@ -571,5 +617,59 @@ class PlacementTest {
         if (local.canRead()) return // running as root: nothing is unreadable
         val plan = plan(manifest { game("g1", "SFC") { item("rom", "G.sfc", "rom".toByteArray()) } })
         assertEquals(RomStatus.KEPT_BOTH, plan.games.single().romStatus)
+    }
+
+    /** The SFC game's saves alone, matched against a ROM here named [name] with [rom] as content. */
+    private fun savesOnly(name: String = "Game.sfc", rom: ByteArray = "rom".toByteArray()) = manifest {
+        game("g1", "SFC", "Game", match = RomMatch(name, rom.size.toLong(), sha256(rom)).toJson()) {
+            item("battery_save", "Game.srm", "save".toByteArray(), 1_700_000_100L)
+            item("state", "Game.state1", "state".toByteArray(), state = stateInfo("Snes9x", "1.62.3", 1))
+            item("cover", "Game.png", PNG)
+        }
+    }
+
+    @Test
+    fun `saves sent alone land beside this library's copy of the game, under its name (issue 1260)`() {
+        lib.installCore(snes9x, "Snes9x", "1.62.3")
+        File(sfcRoms, "My Game.sfc").put("rom")
+        val plan = plan(savesOnly())
+        val game = plan.games.single()
+        assertTrue(game.savesOnly)
+        assertFalse(game.romMismatch)
+        assertEquals(File(sfcSaves, "My Game.srm"), plan.of("g1i1").target)
+        assertEquals(File(sfcStates, "My Game.state1"), plan.of("g1i2").target)
+        // Only saves and states travel alone.
+        assertEquals(SkipReason.INVALID_ITEM, plan.of("g1i3").reason)
+    }
+
+    @Test
+    fun `saves for a game this library does not have are skipped`() {
+        val plan = plan(savesOnly())
+        assertEquals(listOf(SkipReason.MISSING_GAME), plan.decisions.filter { it.kind != Item.COVER }.map { it.reason }.distinct())
+    }
+
+    @Test
+    fun `saves for another version of the game are a decision, and its states stay out`() {
+        lib.installCore(snes9x, "Snes9x", "1.62.3")
+        File(sfcRoms, "Game.sfc").put("another dump")
+        val plan = plan(savesOnly())
+        assertTrue(plan.games.single().romMismatch)
+        assertEquals(REASON_UNDECIDED, plan.of("g1i1").reason)
+        assertTrue(plan.saveConflicts.single().romMismatch)
+        assertNull(plan.saveConflicts.single().local)
+        assertEquals(SkipReason.INCOMPATIBLE_STATE, plan.of("g1i2").reason)
+    }
+
+    @Test
+    fun `the local copy is found by content first, then by name`() {
+        val hash = { f: File -> sha256(f.readBytes()) }
+        File(sfcRoms, "A.sfc").put("other")
+        File(sfcRoms, "B.sfc").put("rom")
+        File(sfcRoms, ".hidden.sfc").put("rom")
+        File(sfcRoms, "notes.txt").put("rom")
+        val byContent = RomMatch("a.SFC", 3, sha256("rom".toByteArray()))
+        assertEquals(File(sfcRoms, "B.sfc") to true, findLocalRom(paths, Console.SFC, byContent, hash))
+        assertEquals(File(sfcRoms, "A.sfc") to false, findLocalRom(paths, Console.SFC, byContent.copy(sha256 = "0".repeat(64)), hash))
+        assertNull(findLocalRom(paths, Console.SFC, RomMatch("C.sfc", 1, "0".repeat(64)), hash))
     }
 }

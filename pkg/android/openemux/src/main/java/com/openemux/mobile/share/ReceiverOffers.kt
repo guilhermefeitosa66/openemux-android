@@ -11,9 +11,12 @@ data class OfferSender(val id: String, val name: String, val platform: String, v
 /** What the receiver's UI is handed once an offer is revealed. */
 class IncomingOffer(val offerId: String, val sender: OfferSender, val manifest: Manifest, val code: String)
 
-/** The receiver's answer for one manifest item: `send`, or `skip` with a reason. */
-data class ItemAnswer(val id: String, val action: String, val reason: String? = null) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("action", action).apply { reason?.let { put("reason", it) } }
+/** The receiver's answer for one manifest item: `send`, or `skip` with a reason; a battery save's [outcome] (issue 1222). */
+data class ItemAnswer(val id: String, val action: String, val reason: String? = null, val outcome: String? = null) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("action", action).apply {
+        reason?.let { put("reason", it) }
+        outcome?.let { put("outcome", it) }
+    }
 
     companion object {
         const val SEND = "send"

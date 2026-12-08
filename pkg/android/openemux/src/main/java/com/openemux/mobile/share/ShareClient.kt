@@ -16,6 +16,8 @@ data class OutgoingOffer(val offerId: String, val code: String)
 
 /** What [OutgoingTransfer] asks of the receiver; [ShareClient] in the app, a fake in tests. */
 interface OfferClient {
+    /** What the receiver understands beyond the base protocol ([ShareProtocol.FEATURES]), from its `/info`. */
+    fun features(): Set<String>
     fun offer(sender: OfferSender, manifest: JSONObject): OutgoingOffer
     fun poll(offerId: String): JSONObject
     fun cancel(offerId: String)
@@ -131,6 +133,8 @@ class ShareClient(
     }
 
     /** Commit, offer, reveal: the receiver now shows the offer with its code, and so should we. */
+    override fun features(): Set<String> = info().features
+
     override fun offer(sender: OfferSender, manifest: JSONObject): OutgoingOffer {
         info()
         val nonceS = Verification.newNonce()

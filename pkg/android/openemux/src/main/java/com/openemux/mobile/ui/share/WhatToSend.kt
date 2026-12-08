@@ -143,7 +143,9 @@ fun WhatToSendList(selection: SendSelection, onChange: (SendSelection) -> Unit) 
                         val on = game.parts.count { selection.isChecked(game.id, it.part) }
                         val items = if (on == game.parts.size) countString(R.plurals.share_items_count, on, on)
                         else countString(R.plurals.share_items_of, game.parts.size, on, game.parts.size)
-                        Text("${consoleShort(game.console)} · $items · ${sizeText(selection.gameBytes(game.id))}", style = Type.Small)
+                        // The ROM unticked, a save still ticked: the saves go alone (issue 1260).
+                        val only = if (selection.isSavesOnly(game.id)) " · " + stringResource(R.string.share_offer_saves_only) else ""
+                        Text("${consoleShort(game.console)} · $items$only · ${sizeText(selection.gameBytes(game.id))}", style = Type.Small)
                     }
                     val label = stringResource(if (expanded) R.string.share_items_collapse else R.string.share_items_expand)
                     Box(

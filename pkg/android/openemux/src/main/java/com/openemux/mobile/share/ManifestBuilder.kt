@@ -2,7 +2,9 @@ package com.openemux.mobile.share
 
 import android.util.Log
 import com.openemux.mobile.data.CartColors
+import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.Covers
+import com.openemux.mobile.data.VmuCards
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.SHADERS
@@ -17,8 +19,21 @@ import java.security.MessageDigest
 /** A game left out of a manifest, and why ([SkipReason]). */
 data class Excluded(val romKey: String, val reason: String)
 
-/** The manifest to offer, the file behind each item id, and the games left out. */
-class BuiltManifest(val json: JSONObject, val sources: Map<String, File>, val excluded: List<Excluded>)
+/** Where a battery save item comes from (issue 1260): its game's console and main ROM file, and its suffix there. */
+data class SaveSource(val console: String, val rom: File, val suffix: String)
+
+/**
+ * The manifest to offer, the file behind each item id, and the games left out. [mains] names the main ROM file each
+ * game was built from (a saves-only game has no ROM item to say so) and [saves] where each battery save comes from,
+ * for the sync record (issue 1260).
+ */
+class BuiltManifest(
+    val json: JSONObject,
+    val sources: Map<String, File>,
+    val excluded: List<Excluded>,
+    val mains: Map<String, File> = emptyMap(),
+    val saves: Map<String, SaveSource> = emptyMap(),
+)
 
 /**
  * The sending side: a selection of games becomes the manifest of spec §10 —
@@ -49,6 +64,8 @@ class ManifestBuilder(
     fun build(roms: List<Rom>): BuiltManifest {
         val games = JSONArray()
         val sources = linkedMapOf<String, File>()
+        val mains = linkedMapOf<String, File>()
+        val saves = linkedMapOf<String, SaveSource>()
         val excluded = mutableListOf<Excluded>()
         val toHash = mutableListOf<JSONObject>()
         var count = 0
@@ -85,6 +102,8 @@ class ManifestBuilder(
             count += files.size
             val gameId = "g${games.length() + 1}"
             val items = JSONArray()
+            mains[gameId] = unit.main
+            val stem = unit.main.nameWithoutExtension
             files.forEachIndexed { index, file ->
                 val size = file.file.length()
                 val item = JSONObject().put("id", "${gameId}i${index + 1}").put("kind", file.kind)
@@ -94,7 +113,13 @@ class ManifestBuilder(
                 items.put(item)
                 sources[item.getString("id")] = file.file
                 totalSize += size
-                if (size <= hashLimit) toHash += item
+                if (file.kind == Item.BATTERY_SAVE) {
+                    // A Dreamcast card named after the disc is keyed by its whole name, as the receiver keys it.
+                    val suffix = if (file.name.startsWith("$stem.")) file.name.substring(stem.length) else file.name
+                    saves[item.getString("id")] = SaveSource(rom.console.id, unit.main, suffix)
+                }
+                // A save or a state is always compared by content (issue 1260): it carries its hash whatever its size.
+                if (size <= hashLimit || file.kind == Item.BATTERY_SAVE || file.kind == Item.STATE) toHash += item
             }
             val game = JSONObject().put("id", gameId).put("console", rom.console.id).put("title", rom.title).put("items", items)
             metadata(rom)?.let { game.put("metadata", it) }
@@ -102,15 +127,17 @@ class ManifestBuilder(
         }
         hash(toHash, sources)
         val json = JSONObject().put("games", games).put("total_size", totalSize).put("file_count", count)
-        return BuiltManifest(json, sources, excluded)
+        return BuiltManifest(json, sources, excluded, mains, saves)
     }
 
     private fun gameFiles(rom: Rom, unit: Units.UnitFiles): List<GameFile> {
         val files = unit.parts.map { (file, role) -> GameFile(Item.ROM, file, role = role) }.toMutableList()
         val stem = unit.main.nameWithoutExtension
         val paths = library.paths
-        paths.saves(rom.console).listFiles().orEmpty().filter { it.isFile && Units.isBatterySave(it.name, stem, rom.console) }
-            .sortedBy { it.name }.forEach { files += GameFile(Item.BATTERY_SAVE, it) }
+        val cards = if (rom.console == Console.DC) VmuCards(paths).cards(stem) else emptyList()
+        // A Dreamcast game's own memory card goes with it (issue 1260), under the name Flycast gave it.
+        (paths.saves(rom.console).listFiles().orEmpty().filter { it.isFile && Units.isBatterySave(it.name, stem, rom.console) } + cards)
+            .distinctBy { it.name }.sortedBy { it.name }.forEach { files += GameFile(Item.BATTERY_SAVE, it) }
         val identity = cores.identityOf(library.effectiveCore(rom))
         library.states(rom).sortedBy { if (it.isAuto) Int.MAX_VALUE else it.slot }.forEach { state ->
             val slot: Any = if (state.isAuto) Units.AUTO_SLOT_WIRE else state.slot

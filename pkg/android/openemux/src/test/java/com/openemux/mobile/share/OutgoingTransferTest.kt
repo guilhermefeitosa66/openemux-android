@@ -33,9 +33,14 @@ class OutgoingTransferTest {
         val cancels = mutableListOf<String>()
         var offers = 0
         var cancelError: ShareError? = null
+        var features: Set<String> = ShareProtocol.FEATURES.toSet()
+        val offered = mutableListOf<JSONObject>()
+
+        override fun features(): Set<String> = features
 
         override fun offer(sender: OfferSender, manifest: JSONObject): OutgoingOffer {
             offers++
+            offered += manifest
             ManifestParser.parse(manifest)
             return OutgoingOffer("offer1", "123456")
         }
@@ -224,5 +229,68 @@ class OutgoingTransferTest {
         val transfer = transfer(FakeClient(answer("declined")))
         transfer.start().join(5_000)
         assertEquals(SendResult.DECLINED, transfer.result!!.status)
+    }
+
+    @Test
+    fun `a peer without save sync is offered no battery save (issue 1260)`() {
+        val client = FakeClient(answer("accepted", send("g1i1")))
+        client.features = emptySet()
+        val result = transfer(client).run()
+        assertEquals(SendResult.DONE, result.status)
+        val offered = client.offered.single().getJSONArray("games").getJSONObject(0).getJSONArray("items")
+        assertTrue((0 until offered.length()).none { offered.getJSONObject(it).getString("kind") == Item.BATTERY_SAVE })
+        assertTrue("g1i2" to SkipReason.PEER_OUTDATED in result.skipped)
+    }
+
+    @Test
+    fun `saves sent alone to a peer that cannot take them are held back, and nothing is offered`() {
+        val rom = lib.rom(Console.SFC, "Solo.sfc", ByteArray(10) { 2 })
+        File(lib.paths.saves(Console.SFC), "Solo.srm").put("solo save")
+        val full = ManifestBuilder(lib).build(listOf(rom))
+        val selection = SendSelection.from(full, listOf(rom))
+        val only = selection.toggle(selection.games.single().id, SendPart.GAME).filter(full)
+        val client = FakeClient()
+        client.features = setOf(ShareProtocol.FEATURE_SAVE_SYNC)
+        val result = OutgoingTransfer(client, sender, only, pollIntervalMs = 1).run()
+        assertEquals(SendResult.DONE, result.status)
+        assertEquals(0, client.offers)
+        assertEquals(listOf(SkipReason.PEER_OUTDATED), result.skipped.map { it.second }.distinct())
+    }
+
+    @Test
+    fun `a save offered carries the agreed hash, and what the peer took is recorded (issue 1260)`() {
+        val sync = SyncStore(File(lib.paths.internal, "share/sync.json"))
+        val romSha = sha256(ByteArray(300 * 1024) { 1 })
+        val key = SaveSync.recordKey("SFC", "sha256:$romSha", ".srm")
+        val agreed = "0".repeat(64)
+        sync.record("peer", mapOf(key to agreed))
+        val client = FakeClient(answer("accepted", ItemAnswer("g1i2", ItemAnswer.SEND, null, Outcome.REPLACED).toJson(), send("g1i3")))
+        val result = OutgoingTransfer(client, sender, built, pollIntervalMs = 1, sync = sync, peerId = "peer").run()
+        assertEquals(SendResult.DONE, result.status)
+        assertEquals(mapOf("g1i2" to Outcome.REPLACED), result.outcomes)
+        val save = client.offered.single().getJSONArray("games").getJSONObject(0).getJSONArray("items").let { list ->
+            (0 until list.length()).map { list.getJSONObject(it) }.single { it.getString("kind") == Item.BATTERY_SAVE }
+        }
+        assertEquals(agreed, save.getString("base_sha256"))
+        assertEquals(sha256("save".toByteArray()), sync.base("peer", key))
+    }
+
+    @Test
+    fun `a saves-only game whose ROM was too big to hash gets its hash before the offer`() {
+        val rom = lib.rom(Console.SFC, "Big.sfc", ByteArray(20) { 3 })
+        File(lib.paths.saves(Console.SFC), "Big.srm").put("big save")
+        val full = ManifestBuilder(lib).build(listOf(rom))
+        val selection = SendSelection.from(full, listOf(rom))
+        val only = selection.toggle(selection.games.single().id, SendPart.GAME).filter(full)
+        only.json.getJSONArray("games").getJSONObject(0).getJSONObject("match").remove("sha256")
+        val client = FakeClient(answer("accepted"))
+        OutgoingTransfer(client, sender, only, pollIntervalMs = 1, hash = { "f".repeat(64) }).run()
+        assertEquals("f".repeat(64), client.offered.single().getJSONArray("games").getJSONObject(0).getJSONObject("match").getString("sha256"))
+        val unreadable = FakeClient()
+        val failed = OutgoingTransfer(unreadable, sender, only.also {
+            it.json.getJSONArray("games").getJSONObject(0).getJSONObject("match").remove("sha256")
+        }, pollIntervalMs = 1, hash = { null }).run()
+        assertEquals(SendResult.FAILED, failed.status)
+        assertEquals(0, unreadable.offers)
     }
 }

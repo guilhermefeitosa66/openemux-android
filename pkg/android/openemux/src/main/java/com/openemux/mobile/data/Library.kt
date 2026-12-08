@@ -43,6 +43,8 @@ class Paths(val base: File, val internal: File) {
     val cartColors = File(internal, "cart_colors.json")
     /** Every game's cheats (issue 1043). */
     val cheats = File(internal, "cheats.json")
+    /** Which memory card is each Dreamcast game's (issue 1260, [VmuCards]). */
+    val vmuCards = File(internal, "vmu-cards.json")
     val index = File(internal, "library.index")
     /** What the last "Bring over what you had" changed, for its undo (issue 1179). */
     val carryOverUndo = File(internal, "carryover-undo.json")

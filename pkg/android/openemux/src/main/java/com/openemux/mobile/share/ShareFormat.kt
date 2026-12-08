@@ -12,13 +12,13 @@ data class SizeText(val value: String, val unit: SizeUnit)
 /** What a screen says about how something ended or why it cannot go on; each maps to one string. */
 enum class ShareMessage {
     DECLINED, EXPIRED, CANCELLED, BUSY, FINGERPRINT_MISMATCH, INCOMPATIBLE_VERSION, TOO_LARGE, NO_SPACE,
-    SOURCE_CHANGED, BAD_REQUEST, UNREACHABLE, CONNECTION_LOST, TLS13, KEYSTORE, MULTICAST_LOCK_REFUSED, GENERIC,
+    SOURCE_CHANGED, BAD_REQUEST, UNREACHABLE, CONNECTION_LOST, TLS13, KEYSTORE, MULTICAST_LOCK_REFUSED, HISTORY_FAILED, GENERIC,
 }
 
 /** Why an item or a game does not travel; each maps to one string. */
 enum class SkipNote {
     EXISTS_SKIP, INCOMPATIBLE_STATE, UNSUPPORTED_CONSOLE, USER_UNCHECKED, INVALID_ITEM, NO_SPACE, UNIT_INCOMPLETE,
-    TOO_MANY_ITEMS, PATCH_GAME, GENERIC,
+    TOO_MANY_ITEMS, PATCH_GAME, IDENTICAL, RECEIVER_NEWER, MISSING_GAME, GAME_RUNNING, PEER_OUTDATED, GENERIC,
 }
 
 /**
@@ -63,6 +63,7 @@ object ShareFormat {
         ErrorCode.BAD_REQUEST -> ShareMessage.BAD_REQUEST
         ErrorCode.UNREACHABLE -> ShareMessage.UNREACHABLE
         ErrorCode.IDLE_TIMEOUT -> ShareMessage.CONNECTION_LOST
+        ErrorCode.HISTORY_FAILED -> ShareMessage.HISTORY_FAILED
         ShareService.REASON_TLS13 -> ShareMessage.TLS13
         ShareService.REASON_KEYSTORE -> ShareMessage.KEYSTORE
         Discovery.WARNING_LOCK_REFUSED -> ShareMessage.MULTICAST_LOCK_REFUSED
@@ -79,6 +80,11 @@ object ShareFormat {
         SkipReason.UNIT_INCOMPLETE -> SkipNote.UNIT_INCOMPLETE
         SkipReason.TOO_MANY_ITEMS -> SkipNote.TOO_MANY_ITEMS
         SkipReason.PATCH_GAME -> SkipNote.PATCH_GAME
+        SkipReason.IDENTICAL -> SkipNote.IDENTICAL
+        SkipReason.RECEIVER_NEWER -> SkipNote.RECEIVER_NEWER
+        SkipReason.MISSING_GAME -> SkipNote.MISSING_GAME
+        SkipReason.GAME_RUNNING -> SkipNote.GAME_RUNNING
+        SkipReason.PEER_OUTDATED -> SkipNote.PEER_OUTDATED
         else -> SkipNote.GENERIC
     }
 

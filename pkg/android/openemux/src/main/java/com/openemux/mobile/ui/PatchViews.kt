@@ -118,9 +118,12 @@ fun saveCopyReason(context: Context, copy: SaveCopy): String = when (copy.reason
     SaveCopyReason.BEFORE_PLAY -> context.getString(R.string.save_history_before_play)
     SaveCopyReason.BEFORE_RESTORE -> context.getString(R.string.save_history_before_restore)
     SaveCopyReason.BEFORE_IMPORT -> context.getString(R.string.save_history_before_import)
-    SaveCopyReason.BEFORE_RECEIVE -> context.getString(R.string.save_history_before_receive)
+    SaveCopyReason.BEFORE_RECEIVE -> copy.label?.let { context.getString(R.string.save_history_before_receive_from, it) }
+        ?: context.getString(R.string.save_history_before_receive)
     SaveCopyReason.BEFORE_BACKUP -> context.getString(R.string.save_history_before_backup)
     SaveCopyReason.BEFORE_PREVIOUS -> context.getString(R.string.save_history_before_previous)
+    SaveCopyReason.RECEIVED_UNUSED -> copy.label?.let { context.getString(R.string.save_history_received_unused, it) }
+        ?: context.getString(R.string.save_history_received_unused_plain)
 }
 
 /** "1 h 12 min", "12 min", "under a minute". */

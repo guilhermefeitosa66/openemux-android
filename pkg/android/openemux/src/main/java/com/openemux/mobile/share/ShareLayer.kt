@@ -44,7 +44,7 @@ interface ShareLayer {
     fun buildSkinManifest(skin: SkinToSend, cancelled: () -> Boolean): BuiltManifest
     /** Offers [built] to [peer]; the returned call cancels it. */
     fun send(peer: Peer, built: BuiltManifest, onCode: (String) -> Unit, onProgress: (TransferProgress) -> Unit, onDone: (SendResult) -> Unit): () -> Unit
-    fun plan(offer: IncomingOffer, overrides: Map<String, Policy>): ReceivePlan
+    fun plan(offer: IncomingOffer, overrides: Map<String, Policy>, choices: Map<String, SaveChoice> = emptyMap()): ReceivePlan
     /** Accepts [offerId] with [plan] and receives; the returned call cancels it. */
     fun accept(offerId: String, plan: ReceivePlan, onProgress: (TransferProgress) -> Unit, onDone: (ReceiveResult) -> Unit): () -> Unit
     fun decline(offerId: String)
@@ -121,11 +121,12 @@ class ServiceShareLayer(
         SkinShare.build(library, skin, File(context.cacheDir, "share-skin"), cancelled)
 
     override fun send(peer: Peer, built: BuiltManifest, onCode: (String) -> Unit, onProgress: (TransferProgress) -> Unit, onDone: (SendResult) -> Unit): () -> Unit {
-        val transfer = service.send(service.client(peer), built, onCode, onProgress, onDone)
+        val transfer = service.send(service.client(peer), built, onCode, onProgress, onDone, peer.id, library)
         return transfer::cancel
     }
 
-    override fun plan(offer: IncomingOffer, overrides: Map<String, Policy>) = service.prepareReceive(offer, library, overrides = overrides)
+    override fun plan(offer: IncomingOffer, overrides: Map<String, Policy>, choices: Map<String, SaveChoice>) =
+        service.prepareReceive(offer, library, overrides = overrides, choices = choices)
 
     override fun accept(offerId: String, plan: ReceivePlan, onProgress: (TransferProgress) -> Unit, onDone: (ReceiveResult) -> Unit): () -> Unit {
         service.accept(offerId, plan, library, onProgress, onDone)

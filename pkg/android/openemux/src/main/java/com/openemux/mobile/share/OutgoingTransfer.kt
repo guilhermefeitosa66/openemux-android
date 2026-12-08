@@ -3,6 +3,7 @@ package com.openemux.mobile.share
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -13,6 +14,8 @@ data class SendResult(
     /** Item ids the receiver did not ask for, with its reason (null when it gave none). */
     val skipped: List<Pair<String, String?>> = emptyList(),
     val error: String? = null,
+    /** What the receiver did with each battery save, by item id ([Outcome], issue 1260). */
+    val outcomes: Map<String, String> = emptyMap(),
 ) {
     companion object {
         const val DONE = "done"
@@ -29,6 +32,12 @@ data class SendResult(
  * user decides, then upload every item asked for, in manifest order, checking
  * first that its source is still the file that was offered. [cancel] stops it
  * from any thread: the upload in progress is cut and the receiver is told.
+ *
+ * Saves (issue 1260): a receiver that does not compare saves by content (no `save_sync` in its `/info`) would replace
+ * its saves by date, so it is offered none, and a saves-only game not at all (nor to one without `saves_only`); they
+ * come back skipped as `peer_outdated`. Each battery save carries the hash this device last agreed on with the
+ * receiver ([sync], [peerId]) as `base_sha256`, and the saves the receiver answered with an outcome are recorded as
+ * agreed once the transfer is done. A saves-only game's `match` gets the hash of its ROM ([hash]) when it had none.
  */
 class OutgoingTransfer(
     private val client: OfferClient,
@@ -38,6 +47,9 @@ class OutgoingTransfer(
     var onProgress: (TransferProgress) -> Unit = {},
     var onDone: (SendResult) -> Unit = {},
     private val pollIntervalMs: Long = POLL_INTERVAL_MS,
+    private val sync: SyncStore? = null,
+    private val peerId: String? = null,
+    private val hash: (File) -> String? = SaveSync::hashOrNull,
 ) {
     @Volatile var offerId: String? = null
         private set
@@ -47,13 +59,11 @@ class OutgoingTransfer(
 
     private val cancelled = CountDownLatch(1)
     private var told = false
-    private val items: Map<String, JSONObject> = linkedMapOf<String, JSONObject>().apply {
-        val games = built.json.getJSONArray("games")
-        for (g in 0 until games.length()) {
-            val list = games.getJSONObject(g).getJSONArray("items")
-            for (i in 0 until list.length()) list.getJSONObject(i).let { put(it.getString("id"), it) }
-        }
-    }
+    /** The items of the manifest actually offered, by id. */
+    private var items: Map<String, JSONObject> = emptyMap()
+    /** Each battery save's sync record key. */
+    private val saveKeys = mutableMapOf<String, String>()
+    private val outcomes = linkedMapOf<String, String>()
 
     private class LocalCancel : RuntimeException()
 
@@ -66,13 +76,18 @@ class OutgoingTransfer(
         val skipped = mutableListOf<Pair<String, String?>>()
         return try {
             checkCancel()
-            val offer = client.offer(sender, built.json)
+            val manifest = offerable(client.features(), skipped)
+            items = itemsOf(manifest)
+            if (items.isEmpty()) return done(SendResult.DONE, sent, skipped)
+            checkCancel()
+            val offer = client.offer(sender, manifest)
             offerId = offer.offerId
             onCode(offer.code)
             val answer = waitForAnswer()
             val status = answer.getString("status")
             if (status != ACCEPTED) return done(status, sent, skipped)
             upload(accepted(answer.optJSONArray("items"), skipped), sent)
+            recordSync()
             done(SendResult.DONE, sent, skipped)
         } catch (_: LocalCancel) {
             tellReceiver()
@@ -95,6 +110,73 @@ class OutgoingTransfer(
         if (cancelled.count == 0L) throw LocalCancel()
     }
 
+    private fun itemsOf(manifest: JSONObject): Map<String, JSONObject> = linkedMapOf<String, JSONObject>().apply {
+        val games = manifest.getJSONArray("games")
+        for (g in 0 until games.length()) {
+            val list = games.getJSONObject(g).getJSONArray("items")
+            for (i in 0 until list.length()) list.getJSONObject(i).let { put(it.getString("id"), it) }
+        }
+    }
+
+    /**
+     * The manifest this receiver may be offered, with each save's `base_sha256` and each saves-only game's complete
+     * `match`; what it may not be offered goes to [skipped] as `peer_outdated`.
+     */
+    private fun offerable(features: Set<String>, skipped: MutableList<Pair<String, String?>>): JSONObject {
+        val saveSync = ShareProtocol.FEATURE_SAVE_SYNC in features
+        val savesOnly = saveSync && ShareProtocol.FEATURE_SAVES_ONLY in features
+        val source = built.json.getJSONArray("games")
+        val games = JSONArray()
+        var total = 0L
+        var count = 0
+        for (g in 0 until source.length()) {
+            val game = JSONObject(source.getJSONObject(g).toString())
+            val list = game.getJSONArray("items")
+            val all = (0 until list.length()).map { list.getJSONObject(it) }
+            val match = game.optJSONObject("match")
+            val held = all.filter { match != null && !savesOnly || !saveSync && it.getString("kind") == Item.BATTERY_SAVE }
+            held.forEach { skipped += it.getString("id") to SkipReason.PEER_OUTDATED }
+            val kept = all - held.toSet()
+            if (kept.isEmpty()) continue
+            if (match != null && !match.has("sha256")) {
+                checkCancel()
+                val main = built.mains[game.getString("id")]
+                val sha = main?.let(hash) ?: throw ShareError(ErrorCode.SOURCE_CHANGED, "${match.optString("name")} could not be read")
+                match.put("sha256", sha)
+            }
+            val identity = identity(game, all, match)
+            for (item in kept) {
+                val save = built.saves[item.getString("id")] ?: continue
+                val key = SaveSync.recordKey(save.console, identity ?: continue, save.suffix)
+                saveKeys[item.getString("id")] = key
+                sync?.base(peerId, key)?.let { item.put("base_sha256", it) }
+            }
+            game.put("items", JSONArray(kept))
+            games.put(game)
+            total += kept.sumOf { it.getLong("size") }
+            count += kept.size
+        }
+        return JSONObject(built.json.toString()).put("games", games).put("total_size", total).put("file_count", count)
+    }
+
+    /** The sync record's name for a game's ROM: from its main ROM item or its `match`, else its file. */
+    private fun identity(game: JSONObject, items: List<JSONObject>, match: JSONObject?): String? {
+        val main = built.mains[game.getString("id")] ?: return null
+        val rom = items.firstOrNull { Item.isMainRom(it.getString("kind"), it) } ?: match
+        val size = rom?.optLong("size", -1L)?.takeIf { it >= 0 } ?: main.length()
+        return SaveSync.romIdentity(main, size, rom?.opt("sha256") as? String, hash)
+    }
+
+    /** Remembers the saves this receiver now agrees on with this device. */
+    private fun recordSync() {
+        val agreed = outcomes.keys.mapNotNull { id -> saveKeys[id]?.let { key -> (items[id]?.opt("sha256") as? String)?.let { key to it } } }.toMap()
+        try {
+            sync?.record(peerId, agreed)
+        } catch (e: Exception) {
+            Log.w(TAG, "share send: sync record not written", e)
+        }
+    }
+
     private fun waitForAnswer(): JSONObject {
         while (true) {
             checkCancel()
@@ -115,6 +197,8 @@ class OutgoingTransfer(
             val id = entry.opt("id") as? String ?: continue
             if (id !in items || id in wanted || skipped.any { it.first == id }) continue
             if (entry.opt("action") == ItemAnswer.SEND) wanted += id else skipped += id to (entry.opt("reason") as? String)
+            val outcome = entry.opt("outcome") as? String
+            if (outcome in Outcome.ALL && items[id]?.optString("kind") == Item.BATTERY_SAVE) outcomes[id] = outcome!!
         }
         // An item the receiver did not answer is not to be sent.
         items.keys.filter { it !in wanted && skipped.none { s -> s.first == it } }.forEach { skipped += it to null }
@@ -181,7 +265,7 @@ class OutgoingTransfer(
     }
 
     private fun done(status: String, sent: List<String>, skipped: List<Pair<String, String?>>, error: String? = null): SendResult =
-        SendResult(status, sent.toList(), skipped.toList(), error).also {
+        SendResult(status, sent.toList(), skipped.toList(), error, outcomes.toMap()).also {
             result = it
             onDone(it)
         }

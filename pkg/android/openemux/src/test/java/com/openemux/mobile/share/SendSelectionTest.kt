@@ -146,4 +146,29 @@ class SendSelectionTest {
         val (built, s) = built()
         assertTrue(s.filter(built).json.getJSONArray("games").getJSONObject(0).has("metadata"))
     }
+
+    @Test
+    fun `a game with its ROM unticked and a save ticked sends its saves alone, with a match for the ROM (issue 1260)`() {
+        val (manifest, s) = built()
+        val full = s.games[0]
+        assertFalse(s.isSavesOnly(full.id))
+        val only = s.toggle(full.id, SendPart.GAME)
+        assertTrue(only.isSavesOnly(full.id))
+        assertFalse(only.isSavesOnly("nope"))
+        // The art and the details stay out even though they are ticked.
+        assertEquals(200L + 50, only.gameBytes(full.id))
+        val filtered = only.filter(manifest)
+        val game = filtered.json.getJSONArray("games").getJSONObject(0)
+        assertEquals(setOf(Item.BATTERY_SAVE, Item.STATE), (0 until game.getJSONArray("items").length()).map {
+            game.getJSONArray("items").getJSONObject(it).getString("kind")
+        }.toSet())
+        assertFalse(game.has("metadata"))
+        val match = game.getJSONObject("match")
+        assertEquals("Full.sfc", match.getString("name"))
+        assertEquals(1000L, match.getLong("size"))
+        assertEquals(sha256(ByteArray(1000)), match.getString("sha256"))
+        // Nothing of the saves ticked: not saves-only, and the game is left with its art.
+        val none = only.toggle(full.id, SendPart.SAVE).toggle(full.id, SendPart.STATES)
+        assertFalse(none.isSavesOnly(full.id))
+    }
 }

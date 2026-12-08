@@ -535,20 +535,28 @@ class ShareCoordinatorTest {
 
     @Test
     fun `a choice replans the offer`() {
+        File(paths.roms(Console.SFC), "Game.sfc").put("mine")
         File(paths.saves(Console.SFC), "Game.srm").put("mine", mtime = 1_700_000_200)
         layer.incoming.value = offer()
-        val save = share.pendingOffer.value!!.conflicts().single()
-        share.setOverride(save.itemId, Policy.REPLACE)
+        val rom = share.pendingOffer.value!!.conflicts().single()
+        share.setOverride(rom.itemId, Policy.REPLACE)
+        assertEquals(Policy.REPLACE, share.pendingOffer.value!!.conflicts().single().policy)
+        // A save played on both sides waits for an answer; Accept does nothing until then (issue 1260).
+        val save = share.pendingOffer.value!!.saveConflicts.single()
+        share.accept()
+        assertNull(layer.accepted)
+        share.setSaveChoice(save.itemId, SaveChoice.KEEP_MINE)
+        assertEquals(SaveChoice.KEEP_MINE, share.pendingOffer.value!!.choices[save.itemId])
         assertEquals(Policy.REPLACE, share.pendingOffer.value!!.conflicts().single().policy)
         share.decline()
-        share.setOverride(save.itemId, Policy.SKIP)
+        share.setOverride(rom.itemId, Policy.SKIP)
+        share.setSaveChoice(save.itemId, SaveChoice.TAKE_THEIRS)
         assertNull(share.pendingOffer.value)
     }
 
     @Test
     fun `accepting receives, and the result names the console to open`() {
         share.setForeground(true)
-        File(paths.saves(Console.SFC), "Game.srm").put("mine", mtime = 1_700_000_200)
         layer.incoming.value = offer()
         share.accept()
         assertEquals("offer1", layer.accepted)
@@ -558,9 +566,9 @@ class ShareCoordinatorTest {
         val p = TransferProgress("g1i1", "Game.sfc", Item.ROM, 3, 3, 3, 3, 1, 1)
         layer.onReceiveProgress(p)
         assertEquals(TransferState.Running(false, "Phone", 1, p), share.transfer.value)
-        layer.onReceiveDone(ReceiveResult(TransferStatus.DONE, skipped = listOf("g1i2" to SkipReason.EXISTS_SKIP)))
+        layer.onReceiveDone(ReceiveResult(TransferStatus.DONE, skipped = listOf("g1i2" to SkipReason.RECEIVER_NEWER), savesReplaced = 2))
         val result = (share.transfer.value as TransferState.Finished).result
-        assertEquals(ShareResult(ResultKind.RECEIVED, false, "Phone", 1, 1, null, "SFC"), result)
+        assertEquals(ShareResult(ResultKind.RECEIVED, false, "Phone", 1, 1, null, "SFC", savesReplaced = 2), result)
         // In front: no notification for the end.
         assertTrue(notifier.finished.isEmpty())
     }
@@ -872,9 +880,9 @@ class ShareCoordinatorTest {
             cancelDuringSend?.invoke()
             return { cancels++ }
         }
-        override fun plan(offer: IncomingOffer, overrides: Map<String, Policy>): ReceivePlan {
+        override fun plan(offer: IncomingOffer, overrides: Map<String, Policy>, choices: Map<String, SaveChoice>): ReceivePlan {
             planError?.let { throw it }
-            return planReceive(offer.manifest, paths, CoreIdentities(paths), overrides = overrides, probe = space)
+            return planReceive(offer.manifest, paths, CoreIdentities(paths), overrides = overrides, probe = space, choices = choices)
         }
         override fun accept(offerId: String, plan: ReceivePlan, onProgress: (TransferProgress) -> Unit, onDone: (ReceiveResult) -> Unit): () -> Unit {
             acceptError?.let { throw it }

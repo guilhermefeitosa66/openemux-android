@@ -40,10 +40,11 @@ class IncomingTransferTest {
     private val metadata = JSONObject().put("favorite", true).put("cartridge_color", "red").put("core", "bsnes")
         .put("shader", "zfast").put("playtime_seconds", 5400)
 
-    private fun game(mtime: Long = 1_700_000_100L, meta: JSONObject? = metadata) = manifest {
+    /** [base]: the save both devices last agreed on, so a save here with that content is replaced (issue 1260). */
+    private fun game(mtime: Long = 1_700_000_100L, meta: JSONObject? = metadata, base: String? = null) = manifest {
         game("g1", "SFC", "Game", meta) {
             item("rom", "Game.sfc", romBytes, mtime)
-            item("battery_save", "Game.srm", saveBytes, mtime)
+            item("battery_save", "Game.srm", saveBytes, mtime, base = base?.toByteArray())
             item("state", "Game.state1", stateBytes, mtime, state = stateInfo("Snes9x", "1.62.3", 1))
             item("cover", "Game.png", PNG, mtime)
             item("label", "Game.png", PNG, mtime)
@@ -351,11 +352,11 @@ class IncomingTransferTest {
     fun `a commit that fails halfway is rolled back and what it replaced comes back intact`() {
         val oldSave = "old save".toByteArray()
         sfc(paths::saves, "Game.srm").put(oldSave, mtime = 1_600_000_000)
-        val oldState = "old state".toByteArray()
-        sfc(paths::states, "Game.state1").put(oldState, mtime = 1_600_000_000)
-        // Moves: save aside (1), save in (2), state aside (3), state in (4): the fourth fails.
+        val oldCover = "old cover".toByteArray()
+        sfc(paths::covers, "Game.png").put(oldCover, mtime = 1_600_000_000)
+        // Moves: save aside (1), save in (2), cover aside (3), cover in (4): the fourth fails.
         val ops = FlakyOps(failAt = 4)
-        val transfer = transfer(ops = ops)
+        val transfer = transfer(game(base = "old save"), ops = ops, policies = mapOf("cover" to Policy.REPLACE))
         transfer.put("g1i1")
         transfer.put("g1i2")
         transfer.put("g1i3")
@@ -363,7 +364,7 @@ class IncomingTransferTest {
         assertEquals(ErrorCode.INTERNAL, assertThrows(ShareError::class.java) { transfer.put("g1i5") }.code)
         assertEquals(TransferStatus.FAILED, transfer.status.value)
         assertArrayEquals(oldSave, sfc(paths::saves, "Game.srm").readBytes())
-        assertArrayEquals(oldState, sfc(paths::states, "Game.state1").readBytes())
+        assertArrayEquals(oldCover, sfc(paths::covers, "Game.png").readBytes())
         assertEquals(1_600_000_000_000L, sfc(paths::saves, "Game.srm").lastModified())
         assertFalse(sfc(paths::roms, "Game.sfc").exists())
         assertTrue(temps().isEmpty())
@@ -375,9 +376,10 @@ class IncomingTransferTest {
     @Test
     fun `a replacing commit reports what it replaced`() {
         sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
-        val transfer = transfer()
+        val transfer = transfer(game(base = "old"))
         putAll(transfer)
         assertEquals(listOf(sfc(paths::saves, "Game.srm")), results.single().replaced)
+        assertEquals(1, results.single().savesReplaced)
         assertArrayEquals(saveBytes, sfc(paths::saves, "Game.srm").readBytes())
         assertTrue(temps().isEmpty())
     }
@@ -385,7 +387,7 @@ class IncomingTransferTest {
     @Test
     fun `a received save keeps the one it replaces in the game's history (issue 1175)`() {
         sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
-        putAll(transfer())
+        putAll(transfer(game(base = "old")))
         val copy = com.openemux.mobile.data.SaveHistory(paths).copies(Console.SFC, "Game").single()
         assertEquals(com.openemux.mobile.data.SaveCopyReason.BEFORE_RECEIVE, copy.reason)
         assertEquals("old", File(copy.dir, "Game.srm").readText())
@@ -393,12 +395,17 @@ class IncomingTransferTest {
     }
 
     @Test
-    fun `a history that cannot keep the save never stops the receive (issue 1175)`() {
+    fun `a save is never replaced unless the one here is in save history first (issue 1260)`() {
         sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
         File(paths.internal, com.openemux.mobile.data.SaveHistory.FOLDER).apply { parentFile!!.mkdirs(); writeText("not a folder") }
-        putAll(transfer())
-        assertEquals(TransferStatus.DONE, results.single().status)
-        assertArrayEquals(saveBytes, sfc(paths::saves, "Game.srm").readBytes())
+        val transfer = transfer(game(base = "old"))
+        putAll(transfer, transfer.plan.toSend().map { it.itemId }.dropLast(1))
+        assertEquals(ErrorCode.HISTORY_FAILED, assertThrows(ShareError::class.java) { transfer.put(transfer.plan.toSend().last().itemId) }.code)
+        assertEquals(TransferStatus.FAILED, results.single().status)
+        assertEquals(ErrorCode.HISTORY_FAILED, results.single().error)
+        assertEquals("old", sfc(paths::saves, "Game.srm").readText())
+        assertFalse(sfc(paths::roms, "Game.sfc").exists())
+        assertTrue(temps().isEmpty())
     }
 
     @Test
@@ -538,9 +545,9 @@ class IncomingTransferTest {
     @Test
     fun `a rollback that cannot undo everything still ends the transfer`() {
         sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
-        sfc(paths::states, "Game.state1").put("old", mtime = 1_600_000_000)
-        // The state's move in fails (4); putting the save back fails too (6), and nothing can be deleted.
-        val transfer = transfer(ops = FlakyOps(failAt = 4, alsoFail = setOf(6), noDelete = true))
+        sfc(paths::covers, "Game.png").put("old", mtime = 1_600_000_000)
+        // The cover's move in fails (4); putting the save back fails too (6), and nothing can be deleted.
+        val transfer = transfer(game(base = "old"), ops = FlakyOps(failAt = 4, alsoFail = setOf(6), noDelete = true), policies = mapOf("cover" to Policy.REPLACE))
         putAll(transfer, listOf("g1i1", "g1i2", "g1i3", "g1i4"))
         assertEquals(ErrorCode.INTERNAL, assertThrows(ShareError::class.java) { transfer.put("g1i5") }.code)
         assertEquals(TransferStatus.FAILED, transfer.status.value)
@@ -551,7 +558,7 @@ class IncomingTransferTest {
     @Test
     fun `a replaced file that cannot be deleted is only logged`() {
         sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
-        val transfer = transfer(ops = FlakyOps(noDelete = true))
+        val transfer = transfer(game(base = "old"), ops = FlakyOps(noDelete = true))
         putAll(transfer)
         assertEquals(TransferStatus.DONE, transfer.status.value)
         assertTrue(sfc(paths::saves, ".Game.srm.share-old-offer1").exists())
@@ -578,5 +585,66 @@ class IncomingTransferTest {
         transfer.handlePut("g3i1", ByteArrayInputStream("On.sfc".toByteArray()), 6)
         assertEquals(setOf("SFC/On.sfc"), lib.meta.keys)
         assertEquals("60", paths.playtime(Console.SFC, "On").readText())
+    }
+
+    private fun transferWith(manifest: Manifest, choices: Map<String, SaveChoice>, sync: SyncStore? = null): IncomingTransfer {
+        val plan = planReceive(manifest, paths, CoreIdentities(paths), probe = FakeSpace(), sync = sync, peerId = "peer", peerName = "Desk", choices = choices)
+        return IncomingTransfer(
+            "offer1", plan, lib, CoreIdentities(paths), clock, FileOps(),
+            onProgress = { progress += it }, onDone = { results += it }, onAbort = { id, inUpload -> aborts += id to inUpload },
+            label = "Desk", sync = sync,
+        )
+    }
+
+    @Test
+    fun `keep mine leaves the save here and keeps the received one in save history (issue 1260)`() {
+        sfc(paths::saves, "Game.srm").put("mine", mtime = 1_600_000_000)
+        val transfer = transferWith(game(), mapOf("g1i2" to SaveChoice.KEEP_MINE))
+        putAll(transfer)
+        assertEquals(TransferStatus.DONE, results.single().status)
+        assertEquals("mine", sfc(paths::saves, "Game.srm").readText())
+        val copy = com.openemux.mobile.data.SaveHistory(paths).copies(Console.SFC, "Game").single()
+        assertEquals(com.openemux.mobile.data.SaveCopyReason.RECEIVED_UNUSED, copy.reason)
+        assertEquals("Desk", copy.label)
+        assertArrayEquals(saveBytes, File(copy.dir, "Game.srm").readBytes())
+        assertEquals(0, results.single().savesReplaced)
+        assertTrue(temps().isEmpty())
+    }
+
+    @Test
+    fun `a replaced save is in history under the sender's name, and the two devices agree on it afterwards`() {
+        sfc(paths::saves, "Game.srm").put("old", mtime = 1_600_000_000)
+        val sync = SyncStore(File(paths.internal, "share/sync.json"))
+        putAll(transferWith(game(base = "old"), emptyMap(), sync))
+        val copy = com.openemux.mobile.data.SaveHistory(paths).copies(Console.SFC, "Game").single()
+        assertEquals("Desk", copy.label)
+        val key = SaveSync.recordKey("SFC", "sha256:${sha256(romBytes)}", ".srm")
+        assertEquals(sha256(saveBytes), sync.base("peer", key))
+    }
+
+    @Test
+    fun `an older history copy under the same name is not enough to replace a save`() {
+        // A Dreamcast card once linked to the game, kept in its history, then changed and no longer linked.
+        val dc = paths.saves(Console.DC)
+        File(paths.roms(Console.DC), "Game.cdi").put("disc")
+        File(dc, "MK-1.A1.bin").put("v1")
+        com.openemux.mobile.data.VmuCards(paths).link("Game", "MK-1.A1.bin")
+        com.openemux.mobile.data.SaveHistory(paths).snapshot(Console.DC, "Game", com.openemux.mobile.data.SaveCopyReason.AFTER_PLAY)
+        File(dc, "MK-1.A1.bin").put("v2")
+        paths.vmuCards.delete()
+        val offer = manifest {
+            game("g1", "DC", "Game") {
+                item("rom", "Game.cdi", "disc".toByteArray())
+                item("battery_save", "MK-1.A1.bin", "v3".toByteArray(), base = "v2".toByteArray())
+            }
+        }
+        val plan = planReceive(offer, paths, CoreIdentities(paths), probe = FakeSpace())
+        assertEquals(File(dc, "MK-1.A1.bin"), plan.decisions.single { it.kind == Item.BATTERY_SAVE }.replaces)
+        val transfer = IncomingTransfer(
+            "offer1", plan, lib, CoreIdentities(paths), clock, FileOps(),
+            onProgress = { progress += it }, onDone = { results += it }, onAbort = { id, inUpload -> aborts += id to inUpload },
+        )
+        assertEquals(ErrorCode.HISTORY_FAILED, assertThrows(ShareError::class.java) { transfer.put("g1i2", "v3".toByteArray()) }.code)
+        assertEquals("v2", File(dc, "MK-1.A1.bin").readText())
     }
 }

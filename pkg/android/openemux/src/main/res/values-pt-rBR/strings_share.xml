@@ -282,4 +282,36 @@
 
     <!-- A patch entry stays home (issue 1175) -->
     <string name="share_reason_patch">Jogos com patch ainda não podem ser compartilhados</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="share_offer_saves_only">Só os saves</string>
+    <string name="share_offer_decide_first">Primeiro decida o que fazer com cada save.</string>
+    <string name="share_save_conflicts_title">Saves jogados nos dois aparelhos</string>
+    <string name="share_save_conflicts_hint">Os dois aparelhos jogaram desde a última vez que compartilharam estes saves. Escolha qual manter; o outro vai para o histórico de saves.</string>
+    <string name="share_save_incoming">De %1$s: %2$s</string>
+    <string name="share_save_rom_mismatch">A sua cópia do jogo é outra versão: este save pode não carregar.</string>
+    <string name="share_choice_keep_mine">Manter o meu</string>
+    <string name="share_choice_take_theirs">Usar o recebido</string>
+    <string name="share_choice_keep_both">Manter os dois</string>
+    <string name="share_choice_keep_both_hint">Fica o salvo por último; o outro vai para o histórico.</string>
+    <string name="share_reason_identical">Já está em dia</string>
+    <string name="share_reason_receiver_newer">O seu save é mais novo</string>
+    <string name="share_reason_missing_game">Você não tem este jogo</string>
+    <string name="share_reason_game_running">O jogo estava aberto</string>
+    <string name="share_reason_peer_outdated">Precisa de um OpenEmux mais novo no outro aparelho</string>
+    <string name="share_reason_sent_receiver_newer">O save em %1$s é mais novo</string>
+    <string name="share_reason_sent_missing_game">%1$s não tem este jogo</string>
+    <string name="share_reason_sent_peer_outdated">Atualize o OpenEmux em %1$s para mandar saves</string>
+    <string name="share_error_history_failed">Um save não pôde ser copiado para o histórico, então nada foi recebido.</string>
+    <plurals name="share_offer_note_replaced">
+        <item quantity="one">%1$d save vai substituir o seu. O seu vai para o histórico.</item>
+        <item quantity="other">%1$d saves vão substituir os seus. Os seus vão para o histórico.</item>
+    </plurals>
+    <plurals name="share_offer_save_conflicts">
+        <item quantity="one">%1$d save precisa da sua decisão</item>
+        <item quantity="other">%1$d saves precisam da sua decisão</item>
+    </plurals>
+    <plurals name="share_result_saves_replaced">
+        <item quantity="one">%1$d save substituído. O antigo está no histórico.</item>
+        <item quantity="other">%1$d saves substituídos. Os antigos estão no histórico.</item>
+    </plurals>
 </resources>

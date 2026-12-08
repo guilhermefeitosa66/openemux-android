@@ -244,4 +244,8 @@
     <string name="save_history_restore_text">La sauvegarde actuelle est d\'abord gardée dans l\'historique.</string>
     <string name="save_history_restore">Restaurer</string>
     <string name="save_history_restored">Sauvegarde restaurée</string>
+    <!-- Issue 1260: saves compared by content, saves alone, Dreamcast memory cards. -->
+    <string name="save_history_before_receive_from">Avant la réception de %1$s</string>
+    <string name="save_history_received_unused">Reçue de %1$s, non utilisée</string>
+    <string name="save_history_received_unused_plain">Reçue, non utilisée</string>
 </resources>
