@@ -11,7 +11,7 @@ class ListDetailTest {
 
     private val items = listOf(
         SettingsItem.Console("GBA"), SettingsItem.Bios, SettingsItem.Theme, SettingsItem.Language, SettingsItem.Controllers,
-        SettingsItem.Accounts, SettingsItem.SaveStates, SettingsItem.Screenshots, SettingsItem.Backup, SettingsItem.About,
+        SettingsItem.Accounts, SettingsItem.SaveStates, SettingsItem.Screenshots, SettingsItem.Backup, SettingsItem.CarryOver, SettingsItem.About,
         SettingsItem.License("gpl"),
     )
 
@@ -120,6 +120,7 @@ class ListDetailTest {
         // A state saved before the RetroAchievements page became Accounts (issue 1146) opens Accounts.
         assertEquals(SettingsItem.Accounts, SettingsItem.of("achievements"))
         assertEquals(Routes.BACKUP, SettingsItem.Backup.route)
+        assertEquals(Routes.CARRY_OVER, SettingsItem.CarryOver.route)
         assertEquals(Routes.ABOUT, SettingsItem.About.route)
         assertEquals("about/license/gpl", SettingsItem.License("gpl").route)
         assertNull(SettingsItem.Theme.route)

@@ -200,7 +200,7 @@ fun BackupScreen(embedded: Boolean = false) {
     }
 }
 
-private enum class NoticeKind { OK, WARN, DANGER }
+internal enum class NoticeKind { OK, WARN, DANGER }
 
 private fun BackupError.kind() = if (this is BackupError.NoSpace) NoticeKind.WARN else NoticeKind.DANGER
 
@@ -213,7 +213,7 @@ private fun BackupError.message(export: Boolean, size: (Long) -> String): String
 }
 
 @Composable
-private fun Notice(text: String, kind: NoticeKind) {
+internal fun Notice(text: String, kind: NoticeKind) {
     val (bg, fg: Color) = when (kind) {
         NoticeKind.OK -> Oe.OkBg to Oe.OkText
         NoticeKind.WARN -> Oe.WarnBg to Oe.WarnText
@@ -231,10 +231,10 @@ private fun Notice(text: String, kind: NoticeKind) {
 }
 
 @Composable
-private fun Note(text: String) = Note(buildAnnotatedString { append(text) })
+internal fun Note(text: String) = Note(buildAnnotatedString { append(text) })
 
 @Composable
-private fun Note(text: androidx.compose.ui.text.AnnotatedString) {
+internal fun Note(text: androidx.compose.ui.text.AnnotatedString) {
     Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(Icons.Info, Oe.Muted, 18.dp)
         Text(text, style = Type.Small)

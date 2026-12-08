@@ -1,5 +1,6 @@
 package com.openemux.mobile
 
+import com.openemux.mobile.data.carryover.CarryOverManager
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.Network
@@ -93,6 +94,9 @@ class OpenEmuxApp : Application() {
     lateinit var updates: UpdateStore
         private set
     lateinit var backup: BackupManager
+        private set
+    /** Settings → Bring over what you had (issue 1179). */
+    lateinit var carryOver: CarryOverManager
         private set
 
     /** Share nearby. Created on first use; nothing listens until a screen starts it. */
@@ -205,6 +209,7 @@ class OpenEmuxApp : Application() {
             if (setup.extra.anyInstalled()) setup.extra.updateInstalled()
         }
         backup = BackupManager(this, library)
+        carryOver = CarryOverManager(contentResolver, library)
         shareNotifications = ShareNotifications(this).also { it.createChannels() }
         updates = UpdateStore.create(this)
         updates.checkOnce(appScope)

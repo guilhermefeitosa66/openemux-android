@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings → Bring over what you had (issue 1179): RetroArch and ES-DE are product names, left as they are. -->
+    <string name="carryover_title">以前のデータを引き継ぐ</string>
+    <string name="carryover_row_desc">RetroArch や ES-DE のプレイ時間・お気に入り・評価</string>
+    <string name="carryover_intro">ライブラリにあるゲームについて、RetroArch や ES-DE のプレイ時間・お気に入り・評価・ゲーム情報を引き継ぎます。確定するまで何も変わりません。</string>
+    <string name="carryover_choose">フォルダを選ぶ</string>
+    <string name="carryover_choose_other">別のフォルダを選ぶ</string>
+    <string name="carryover_hint_esde">ES-DE: ES-DE フォルダ、またはその gamelists フォルダを選んでください。</string>
+    <string name="carryover_hint_retroarch">RetroArch: RetroArch フォルダ、または RetroArch のディレクトリ設定で Playlists と Runtime Logs に指定したフォルダを選んでください。</string>
+    <string name="carryover_hint_android_data">Android では、RetroArch が標準で使う Android/data を他のアプリから開けません。先に RetroArch で場所を移すか、パソコンからコピーしてください。</string>
+    <string name="carryover_reading">フォルダを読み込み中…</string>
+    <string name="carryover_applying">引き継ぎ中…</string>
+    <string name="carryover_nothing">このフォルダには RetroArch のプレイリストも ES-DE のゲームリストもありません。</string>
+    <string name="carryover_failed">このフォルダを読み込めませんでした。</string>
+    <string name="carryover_no_match">これらのゲームはライブラリにありません。先にゲームを追加してから引き継いでください。</string>
+    <string name="carryover_nothing_new">ライブラリにはすでにすべて揃っています。変更はありません。</string>
+    <string name="carryover_section_preview">変更される内容</string>
+    <string name="carryover_play_time">プレイ時間</string>
+    <string name="carryover_last_played">最後にプレイ</string>
+    <string name="carryover_favorites">お気に入り</string>
+    <string name="carryover_ratings">評価</string>
+    <string name="carryover_details">ゲーム情報</string>
+    <string name="carryover_kept_title">そのまま残す項目</string>
+    <string name="carryover_unmatched_title">ライブラリにないもの</string>
+    <string name="carryover_apply">引き継ぐ</string>
+    <string name="carryover_cancel">キャンセル</string>
+    <string name="carryover_undone">元に戻しました。</string>
+    <string name="carryover_section_undo">元に戻す</string>
+    <string name="carryover_undo_last">前回の引き継ぎを元に戻す</string>
+    <string name="carryover_undo_note">元に戻すと、引き継ぎで変わった部分が戻ります。その後に編集した項目はあなたの編集が残ります。</string>
+    <string name="carryover_import_link">RetroArch や ES-DE から移ってきましたか？</string>
+    <string name="carryover_import_link_desc">プレイ時間・お気に入り・評価を引き継ぐ</string>
+    <string name="carryover_failed_save">変更を保存できませんでした。失われたものはありません。</string>
+    <string name="carryover_truncated">このフォルダは非常に大きいため、一部しか読み込めませんでした。すべて読み込むには playlists または gamelists フォルダを直接選んでください。</string>
+    <plurals name="carryover_found">
+        <item quantity="other">%1$s · %3$d 本中 %2$d 本がライブラリにあります</item>
+    </plurals>
+    <plurals name="carryover_games">
+        <item quantity="other">%d 本</item>
+    </plurals>
+    <plurals name="carryover_kept">
+        <item quantity="other">入力済みの %d 項目はそのまま残ります</item>
+    </plurals>
+    <plurals name="carryover_more">
+        <item quantity="other">ほか %d 件</item>
+    </plurals>
+    <plurals name="carryover_unreadable">
+        <item quantity="other">%d 個のファイルを読み込めませんでした</item>
+    </plurals>
+    <plurals name="carryover_done">
+        <item quantity="other">%d 本のゲームに引き継ぎました。</item>
+    </plurals>
+    <plurals name="carryover_undo_desc">
+        <item quantity="other">%1$s · %2$d 本</item>
+    </plurals>
+</resources>

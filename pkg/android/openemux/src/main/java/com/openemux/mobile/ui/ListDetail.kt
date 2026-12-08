@@ -21,6 +21,8 @@ sealed interface SettingsItem {
     data object SaveStates : SettingsItem
     data object Screenshots : SettingsItem
     data object Backup : SettingsItem
+    /** Play time, favorites and ratings from RetroArch or ES-DE (issue 1179). */
+    data object CarryOver : SettingsItem
     data object About : SettingsItem
     data class License(val id: String) : SettingsItem
 
@@ -37,6 +39,7 @@ sealed interface SettingsItem {
             SaveStates -> "save_states"
             Screenshots -> "screenshots"
             Backup -> "backup"
+            CarryOver -> "carry_over"
             About -> "about"
             is License -> "license:$id"
         }
@@ -51,6 +54,7 @@ sealed interface SettingsItem {
             SaveStates -> Routes.SAVE_STATES
             Screenshots -> Routes.SCREENSHOTS
             Backup -> Routes.BACKUP
+            CarryOver -> Routes.CARRY_OVER
             Controllers -> Routes.CONTROLLERS
             About -> Routes.ABOUT
             is License -> Routes.license(id)
@@ -76,6 +80,7 @@ sealed interface SettingsItem {
                 "save_states" -> SaveStates
                 "screenshots" -> Screenshots
                 "backup" -> Backup
+                "carry_over" -> CarryOver
                 "about" -> About
                 else -> null
             }
