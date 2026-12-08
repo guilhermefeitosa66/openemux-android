@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -102,7 +103,8 @@ internal fun WallpaperRows() {
     val paint = Wallpapers.paintOf(id, own ?: ready)
 
     // The theme a Choose… was pressed for: the picture goes to it even if another is shown by the time it comes back.
-    var choosingFor by remember { mutableStateOf<String?>(null) }
+    // Saveable: the picker can outlive the activity (issue 1261 review).
+    var choosingFor by rememberSaveable { mutableStateOf<String?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val target = choosingFor
         choosingFor = null

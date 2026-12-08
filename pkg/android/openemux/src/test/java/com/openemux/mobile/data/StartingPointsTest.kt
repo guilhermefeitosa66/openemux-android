@@ -199,7 +199,7 @@ class PointSandboxTest {
         File(box.dir, "stale").apply { parentFile!!.mkdirs(); writeText("old session") }
         box.prepare(point, "Game", listOf(srm))
         assertEquals("real save", File(box.dir, "Game.srm").readText())
-        assertEquals("pinned", File(box.states, "Game.state0").readText())
+        assertEquals("pinned", File(box.states, "Game.state").readText())
         assertFalse(File(box.dir, "stale").exists())
         assertFalse(box.changed())
     }

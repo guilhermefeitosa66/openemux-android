@@ -1,5 +1,6 @@
 package com.openemux.mobile.data
 
+import com.openemux.mobile.share.Units
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -143,7 +144,8 @@ class PointSandbox(val dir: File) {
         dir.deleteRecursively()
         if (!states.mkdirs()) throw IOException("could not make ${states.path}")
         for (save in saves) save.copyTo(File(dir, save.name), overwrite = true)
-        point.state.copyTo(File(states, "$stem.state0"), overwrite = true)
+        // Slot 0 is the file with no number, as RetroArch names it (Units.stateFileName).
+        point.state.copyTo(File(states, Units.stateFileName(stem, 0)), overwrite = true)
         baseline.writeText(JSONObject(hashes()).toString())
     }
 

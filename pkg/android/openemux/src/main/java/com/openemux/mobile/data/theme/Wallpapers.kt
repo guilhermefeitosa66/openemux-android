@@ -173,8 +173,8 @@ class WallpaperStore(val root: File, private val codec: ThemeImageCodec) {
             temp.delete()
             return false
         }
-        target.delete()
-        if (!temp.renameTo(target)) {
+        // A rename replaces the old picture in one step; only where it cannot is the old one removed first.
+        if (!temp.renameTo(target) && !(target.delete() && temp.renameTo(target))) {
             temp.delete()
             throw IOException("cannot replace $target")
         }

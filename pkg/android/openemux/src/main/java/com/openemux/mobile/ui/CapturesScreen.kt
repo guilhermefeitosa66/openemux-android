@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +83,8 @@ fun CapturesScreen(screenshots: Boolean, embedded: Boolean = false) {
     var deleteState by remember { mutableStateOf<SaveState?>(null) }
     // The state being pinned as a starting point (issue 1261), with its game.
     var pinState by remember { mutableStateOf<Pair<com.openemux.mobile.data.Rom, SaveState>?>(null) }
+    // The pin outlives its sheet (issue 1261): the copy runs in the screen's scope, not the sheet's.
+    val pinScope = rememberCoroutineScope()
     var deleteShot by remember { mutableStateOf<Captures.Shot?>(null) }
     val hardcore = a.app.achievements.state.collectAsState().value.hardcoreActive
 
@@ -127,7 +130,7 @@ fun CapturesScreen(screenshots: Boolean, embedded: Boolean = false) {
             }
         }
     }
-    pinState?.let { (rom, st) -> PinStateSheet(rom, st) { pinState = null } }
+    pinState?.let { (rom, st) -> PinStateSheet(rom, st, pinScope, { pinState = null }) }
     shotSheet?.let { shot ->
         OeSheet({ shotSheet = null }) {
             SheetBarIcons()

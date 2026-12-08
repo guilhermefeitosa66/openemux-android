@@ -61,6 +61,8 @@ import com.retroarch.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -95,18 +97,28 @@ internal object CheatDbDownload {
 
     @Synchronized
     fun start(context: Context, db: CheatDatabase) {
-        if (job?.isActive == true) return
+        // A cancelled download may still be blocked in a read: it does not count as running, but the new one waits for
+        // it to finish (and remove its partial file) before writing its own.
+        val previous = job
+        if (previous != null && previous.isActive && !previous.isCancelled) return
         val app = context.applicationContext
         _state.value = State.Running(0, 0)
-        job = scope.launch {
+        lateinit var mine: Job
+        // Only the latest download speaks: one cancelled before it never overwrites its state.
+        fun current() = synchronized(this) { job === mine }
+        mine = scope.launch(start = CoroutineStart.LAZY) {
+            previous?.cancelAndJoin()
             try {
-                db.download { done, total -> _state.value = State.Running(done, total) }
-                _state.value = null
-                _revision.value++
+                db.download { done, total -> if (current()) _state.value = State.Running(done, total) }
+                if (current()) {
+                    _state.value = null
+                    _revision.value++
+                }
             } catch (e: CancellationException) {
-                _state.value = null
+                if (current()) _state.value = null
                 throw e
             } catch (e: IOException) {
+                if (!current()) return@launch
                 val message = e.message ?: e.javaClass.simpleName
                 if (db.available()) {
                     _state.value = null
@@ -116,12 +128,14 @@ internal object CheatDbDownload {
                 }
             }
         }
+        job = mine
+        mine.start()
     }
 
     @Synchronized
     fun cancel() {
+        // Kept, cancelled, so the next start waits for it.
         job?.cancel()
-        job = null
         _state.value = null
     }
 

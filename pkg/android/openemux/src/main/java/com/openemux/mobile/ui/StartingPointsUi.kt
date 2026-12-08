@@ -64,6 +64,7 @@ import com.openemux.mobile.data.SaveState
 import com.openemux.mobile.data.StartingPoint
 import com.openemux.mobile.data.StartingPoints
 import com.retroarch.R
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -143,7 +144,7 @@ fun StartingPointsUi.Section(count: Int, hardcore: Boolean, modifier: Modifier =
 fun StartingPointsUi.Dialogs() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    pinning?.let { st -> PinStateSheet(rom, st) { pinning = null; changes++ } }
+    pinning?.let { st -> PinStateSheet(rom, st, scope, { pinning = null }) { changes++ } }
     renaming?.let { point ->
         PointNameSheet(
             stringResource(R.string.starting_point_rename_title), null, point.name, stringResource(R.string.starting_point_rename_save), { renaming = null },
@@ -181,12 +182,12 @@ fun StartingPointsUi.Dialogs() {
 
 /**
  * "Make a Starting Point" for [st], a state of [rom] (issue 1261): its name, then the copy, off the main thread, with a
- * toast saying how it went. [onDone] runs as the sheet closes.
+ * toast saying how it went. [onDone] runs as the sheet closes, [onMade] once the copy is written. The copy runs in
+ * [scope], the caller's: the sheet's own would be cancelled as it closes, taking the toast and the refresh with it.
  */
 @Composable
-fun PinStateSheet(rom: Rom, st: SaveState, onDone: () -> Unit) {
+fun PinStateSheet(rom: Rom, st: SaveState, scope: CoroutineScope, onDone: () -> Unit, onMade: () -> Unit = {}) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val lib = LocalActions.current.app.library
     val initial = remember(st) { startingPointDefaultName(context, st.slot, st.modified) }
     PointNameSheet(
@@ -201,6 +202,7 @@ fun PinStateSheet(rom: Rom, st: SaveState, onDone: () -> Unit) {
                 }.getOrNull()
             }
             lib.touch()
+            onMade()
             val text = if (made != null) context.getString(R.string.starting_point_created, made.name) else context.getString(R.string.starting_point_create_failed)
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
         }
