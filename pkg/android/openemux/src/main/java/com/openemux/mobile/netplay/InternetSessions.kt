@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import com.openemux.mobile.MainActivity
 import com.retroarch.R
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ object InternetConsent {
 
     fun accepted(context: Context): Boolean = prefs(context).getBoolean(KEY, false)
 
-    fun accept(context: Context) = prefs(context).edit().putBoolean(KEY, true).apply()
+    fun accept(context: Context) = prefs(context).edit { putBoolean(KEY, true) }
 }
 
 /** What the host's internet screen shows (issue 1278). */
@@ -228,7 +229,6 @@ class NetplayRelayService : Service() {
         }
 
         private fun channels(context: Context) {
-            if (Build.VERSION.SDK_INT < 26) return
             val system = context.getSystemService(NotificationManager::class.java) ?: return
             system.createNotificationChannel(
                 NotificationChannel(CHANNEL_ONGOING, context.getString(R.string.netplay_notif_channel), NotificationManager.IMPORTANCE_LOW),
