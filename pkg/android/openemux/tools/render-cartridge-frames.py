@@ -19,6 +19,8 @@ Each console is exported with its longest side at OUT_LONG pixels, as WebP with
 alpha, neutral plus the 12 colors of tools/gen-cartridge-colors.py with the
 same colorize math as tools/bake-frames.py; the old .png of each name is
 removed (two files with one resource name do not build).
+"Clear" is the exception: tools/make-clear-frames.py makes it see-through from
+the desktop's see-through layers (issue 1281).
 
     tools/render-cartridge-frames.py                 # every redone console
     tools/render-cartridge-frames.py GBC FC          # a subset
@@ -862,16 +864,27 @@ def label_composite(rect, frame_img, label):
     return canvas
 
 
-def bake(console):
-    """Render one console and write its neutral and colored drawables."""
+def bake(console, layers=None):
+    """Render one console and write its neutral and colored drawables.
+
+    "Clear" is see-through (issue 1281): tools/make-clear-frames.py makes it from the black and white
+    shells just written and the desktop's see-through layers. Without the layers it is left as it is."""
     colors = _load_tool("gen-cartridge-colors")
+    clear = _load_tool("make-clear-frames")
     img, window, dark, metal = render(console)
     r = ramp(img, np.maximum(dark, metal), colors)
     keep = np.maximum(window, metal)     # pixels colorize leaves as rendered
     base = f"cart_{console.lower()}"
     save(img, base)
     for color_id, _name, base_hex in colors.PALETTE:
+        if color_id == "clear":
+            continue
         save(colorize(img, keep, base_hex, r), f"{base}_{color_id}")
+    layers = Path(layers) if layers else clear.DESKTOP_LAYERS
+    if (layers / f"{console}.svg").is_file():
+        clear.make(console, layers, clear.label_rects())
+    else:
+        print(f"{console:6} no see-through layers in {layers}: {base}_clear left as it is", flush=True)
     print(f"{console:6} {img.size[0]}x{img.size[1]}  ramp slope={r[0]:.3f} intercept={r[1]:+.3f}", flush=True)
     return console, img
 
@@ -881,13 +894,15 @@ def main(argv=None):
     ap.add_argument("consoles", nargs="*", metavar="CONSOLE", help=f"subset of {' '.join(CONSOLES)}")
     ap.add_argument("--preview", metavar="DIR", help="also write a contact sheet with sample labels")
     ap.add_argument("--jobs", type=int, default=2, help="consoles rendered at once (each takes ~1 GB; default 2)")
+    ap.add_argument("--layers", metavar="DIR",
+                    help="the desktop's see-through/ folder for the Clear shells (default: the OpenEmux checkout next to this one)")
     args = ap.parse_args(argv)
     unknown = [c for c in args.consoles if c.upper() not in CONSOLES]
     if unknown:
         ap.error(f"unknown console(s): {' '.join(unknown)}; known: {' '.join(CONSOLES)}")
     consoles = [c.upper() for c in args.consoles] or list(CONSOLES)
     with ProcessPoolExecutor(max_workers=max(1, min(args.jobs, len(consoles)))) as pool:
-        sheet = list(pool.map(bake, consoles))
+        sheet = list(pool.map(bake, consoles, [args.layers] * len(consoles)))
     if args.preview:
         out = Path(args.preview)
         out.mkdir(parents=True, exist_ok=True)
