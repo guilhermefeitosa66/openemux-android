@@ -41,9 +41,12 @@ object Invite {
         return (listOf(VERSION.toString(), relay, NetplayCode.format(normalized)) + groups).joinToString("-")
     }
 
+    /** [text] without the punctuation a message puts around a pasted invite ("Join: (1-MADRID-…)."). */
+    fun clean(text: String): String = text.trim().trimEnd('.', ',', ';', '!', '?', ')', '"', '\'').trimStart('(', '"', '\'').trim()
+
     /** The parts of an invite as typed or pasted; throws [InviteException] (`VERSION` for a newer format). */
     fun decode(text: String): Parts {
-        val flat = text.filterNot { it == '-' || it.isWhitespace() }.uppercase(Locale.ROOT)
+        val flat = clean(text).filterNot { it == '-' || it.isWhitespace() }.uppercase(Locale.ROOT)
         if (flat.isEmpty() || !flat.all { it in 'A'..'Z' || it in '0'..'9' }) throw InviteException(InviteException.Reason.INVALID)
         if (flat[0] != VERSION) {
             throw InviteException(if (flat[0].isDigit()) InviteException.Reason.VERSION else InviteException.Reason.INVALID)
@@ -71,8 +74,9 @@ object Invite {
      * relay's name, is long, and has no dots or colons (`living-room-pc` does not start with a digit and a dash).
      */
     fun looksLikeInvite(text: String): Boolean {
-        val flat = text.filterNot { it == '-' || it.isWhitespace() }
-        return INVITE_START.containsMatchIn(text) && flat.length > SESSION_CHARS && '.' !in flat && ':' !in flat
+        val cleaned = clean(text)
+        val flat = cleaned.filterNot { it == '-' || it.isWhitespace() }
+        return INVITE_START.containsMatchIn(cleaned) && flat.length > SESSION_CHARS && '.' !in flat && ':' !in flat
     }
 
     private fun base32(data: ByteArray): String {

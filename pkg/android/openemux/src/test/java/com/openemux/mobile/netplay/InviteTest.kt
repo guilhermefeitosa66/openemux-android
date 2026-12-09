@@ -113,4 +113,13 @@ class InviteTest {
         assertTrue(Invite.looksLikeInvite(invite.lowercase().replace("-", " ")))
         assertTrue(Invite.looksLikeInvite("  $invite"))
     }
+
+    @Test
+    fun `an invite pasted with the message's punctuation around it still reads`() {
+        val invite = Invite.encode("madrid", ByteArray(12) { (it + 1).toByte() }, "K7MQ2P")
+        for (text in listOf("$invite.", "($invite)", "\"$invite\",", "$invite!")) {
+            assertTrue(text, Invite.looksLikeInvite(text))
+            assertEquals(text, "madrid", Invite.read(text).region)
+        }
+    }
 }

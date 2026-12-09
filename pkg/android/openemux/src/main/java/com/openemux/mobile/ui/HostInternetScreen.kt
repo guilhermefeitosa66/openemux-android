@@ -120,13 +120,13 @@ fun HostInternetScreen(romKey: String) {
         scope.launch {
             // The offer hashes the game the first time: off the main thread.
             withContext(Dispatchers.IO) { runCatching { a.app.launcher.offerFor(wanted) } }
-                .onSuccess { InternetSessions.host(context, it) }
+                .onSuccess { InternetSessions.host(context, it, wanted.key) }
                 .onFailure { problem = it.message ?: it.javaClass.simpleName }
         }
     }
 
     // A screen built again (the activity recreated) keeps the session it had: a new one would change the invite.
-    LaunchedEffect(consented) { if (consented && InternetSessions.host.value == HostRelayState.Idle) open() }
+    LaunchedEffect(consented) { if (consented && InternetSessions.needsSession(wanted.key)) open() }
     LaunchedEffect(resumed) { InternetSessions.hostScreenResumed = resumed }
     DisposableEffect(Unit) {
         onDispose {

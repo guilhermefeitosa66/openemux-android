@@ -61,15 +61,19 @@ object InternetSessions {
     @Volatile private var current: InternetHost? = null
     @Volatile var hostCode: String = ""
         private set
+    /** The game the open session offers (its library key): another game's screen opens a session of its own. */
+    @Volatile var hostKey: String? = null
+        private set
     @Volatile private var joinBridge: LocalBridge? = null
 
     /** Opens a session for [offer] with a new code; the state says how it goes. Called from the host's screen. */
     @Synchronized
-    fun host(context: Context, offer: Offer) {
+    fun host(context: Context, offer: Offer, key: String) {
         val app = context.applicationContext
         closeHost()
         val code = NetplayCode.generate()
         hostCode = code
+        hostKey = key
         launched = false
         _host.value = HostRelayState.Connecting
         NetplayRelayService.start(app)
@@ -84,13 +88,22 @@ object InternetSessions {
         Thread({
             try {
                 val (region, id) = session.open(RelayLookup.rank(), onClosed = { relayDropped(app, session) })
-                if (current === session) _host.value = HostRelayState.Waiting(Invite.encode(region, id, code), region)
+                opened(session, HostRelayState.Waiting(Invite.encode(region, id, code), region))
             } catch (e: RelayException) {
                 Relay.log("no relay: ${e.message}")
                 failed(app, session)
             }
         }, "netplay-relay-open").apply { isDaemon = true }.start()
     }
+
+    /** The session's invite is up, unless it was cancelled meanwhile: checked and shown in one step. */
+    @Synchronized
+    private fun opened(session: InternetHost, waiting: HostRelayState.Waiting) {
+        if (current === session && !session.closed) _host.value = waiting
+    }
+
+    /** Whether the host's screen for [key] should open a session: none is up, or the one up is another game's. */
+    fun needsSession(key: String): Boolean = _host.value == HostRelayState.Idle || hostKey != key
 
     /** The host's screen started the game for the joiner found ready: from now on leaving it keeps the session. */
     fun launched() {
@@ -147,7 +160,9 @@ object InternetSessions {
         NetplayRelayService.clearReady(app)
         if (!ok) {
             Relay.log("the host's game did not start in time")
-            _host.update { (it as? HostRelayState.Waiting)?.copy(starting = null) ?: it }
+            // Launched and never listening (cancelled, failed): no screen is left to show the invite, so it ends.
+            if (launched) gameEnded(app, session)
+            else _host.update { (it as? HostRelayState.Waiting)?.copy(starting = null) ?: it }
             return null
         }
         return Netplay.PORT
@@ -184,6 +199,8 @@ object InternetSessions {
     private fun closeHost() {
         current?.close()
         current = null
+        hostKey = null
+        launched = false
     }
 
     private fun stopIfIdle(app: Context) {
@@ -200,14 +217,26 @@ class NetplayRelayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Always in the foreground first, as startForegroundService demands; a stop asked meanwhile is honoured next.
         ServiceCompat.startForeground(
             this, ID_ONGOING, ongoing(this),
             if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
         )
+        synchronized(Companion) {
+            running = true
+            if (!wanted) stopSelf()
+        }
         return START_NOT_STICKY
     }
 
+    /** Android 15's daily dataSync budget ran out: the session ends rather than the app crashing. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        InternetSessions.gameOver(this)
+        stopSelf()
+    }
+
     override fun onDestroy() {
+        synchronized(Companion) { running = false }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
@@ -218,13 +247,23 @@ class NetplayRelayService : Service() {
         const val ID_ONGOING = 5401
         const val ID_READY = 5402
 
+        /** Whether a session wants the service, and whether it has reached the foreground (onStartCommand). */
+        private var wanted = false
+        private var running = false
+
         fun start(context: Context) {
+            synchronized(this) { wanted = true }
             channels(context)
             runCatching { ContextCompat.startForegroundService(context, Intent(context, NetplayRelayService::class.java)) }
                 .onFailure { Relay.log("the relay service could not start: $it") }
         }
 
+        /** Stops the service once it is in the foreground: stopped before that, Android reports a crash. */
         fun stop(context: Context) {
+            synchronized(this) {
+                wanted = false
+                if (!running) return
+            }
             context.stopService(Intent(context, NetplayRelayService::class.java))
         }
 

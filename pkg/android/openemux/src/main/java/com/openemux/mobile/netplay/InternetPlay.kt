@@ -35,6 +35,8 @@ class InternetHost(
     @Volatile var closed = false
         private set
     private var linking = false
+    /** The links whose check is running, closed with the session so their joiners hear at once. */
+    private val checking = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Socket, Boolean>())
 
     /**
      * Opens a session on the first relay of [ranked] that takes one ([RelayLookup.openSession]); its region and
@@ -63,7 +65,14 @@ class InternetHost(
                 return
             }
             if (!check.started) {
-                worker { sock.use { s -> check.serve(CheckLine(s.getInputStream(), s.getOutputStream(), { s.soTimeout = it })) } }
+                checking += sock
+                worker {
+                    try {
+                        sock.use { s -> check.serve(CheckLine(s.getInputStream(), s.getOutputStream(), { s.soTimeout = it })) }
+                    } finally {
+                        checking -= sock
+                    }
+                }
                 return
             }
             // The game's link: claimed now, connected outside the lock, so a Cancel never waits on the connect.
@@ -104,6 +113,7 @@ class InternetHost(
         check.stop()
         s?.close()
         g?.stop()
+        checking.toList().forEach { runCatching { it.close() } }
     }
 
     companion object {

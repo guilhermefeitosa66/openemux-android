@@ -117,6 +117,21 @@ class InternetPlayTest {
     }
 
     @Test
+    fun `cancel ends a check in progress at once`() {
+        val h = host()
+        val (_, id) = h.open(listOf("madrid" to relay.address), onClosed = {})
+        // A joiner who got the hello and has not answered yet.
+        val joiner = Relay.join(relay.address, id).also { s -> cleanup += { s.close() } }
+        assertTrue(joiner.hear(1) != null)
+        h.close()
+        joiner.soTimeout = 1_000
+        val started = System.currentTimeMillis()
+        val rest = runCatching { while (joiner.getInputStream().read() >= 0) Unit }
+        assertTrue(rest.isSuccess)
+        assertTrue(System.currentTimeMillis() - started < 1_000)
+    }
+
+    @Test
     fun `a host whose game never starts answers host_failed`() {
         val h = host(check = check(port = null))
         val (_, id) = h.open(listOf("madrid" to relay.address), onClosed = {})
