@@ -400,4 +400,11 @@
     <string name="captures_delete_screenshot">Excluir captura</string>
     <string name="captures_delete_screenshot_title">Excluir esta captura?</string>
     <string name="captures_delete_screenshot_body">Ela é apagada do aparelho. Não dá para desfazer.</string>
+    <string name="game_info_title">Informações dos jogos</string>
+    <string name="game_info_desc">De onde o Buscar tira as informações de um jogo</string>
+    <string name="game_info_lead">De onde o Buscar tira as informações de um jogo. A fonte de cima preenche cada campo primeiro; as de baixo preenchem o que ela deixa vazio.</string>
+    <string name="game_info_sources">Fontes</string>
+    <string name="game_info_screenscraper_subtitle">Online · encontra pelo checksum, depois pelo nome</string>
+    <string name="game_info_libretro_subtitle">Funciona offline · desenvolvedora, publicadora, gênero, série, jogadores e data de lançamento</string>
+    <string name="game_info_retroachievements_subtitle">Com a sessão iniciada · desenvolvedora, publicadora, gênero e data de lançamento dos jogos que reconhece</string>
 </resources>

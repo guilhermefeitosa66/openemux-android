@@ -388,4 +388,11 @@
     <string name="captures_delete_screenshot">删除截图</string>
     <string name="captures_delete_screenshot_title">删除这张截图？</string>
     <string name="captures_delete_screenshot_body">将从设备中删除，且无法撤销。</string>
+    <string name="game_info_title">游戏信息</string>
+    <string name="game_info_desc">“查询”从哪里获取游戏信息</string>
+    <string name="game_info_lead">“查询”从哪里获取游戏信息。最上面的来源先填写字段；下面的来源填写它留空的字段。</string>
+    <string name="game_info_sources">来源</string>
+    <string name="game_info_screenscraper_subtitle">在线 · 先按校验值匹配，再按名称匹配</string>
+    <string name="game_info_libretro_subtitle">离线可用 · 开发商、发行商、类型、系列、玩家人数和发行日期</string>
+    <string name="game_info_retroachievements_subtitle">登录后可用 · 它能识别的游戏的开发商、发行商、类型和发行日期</string>
 </resources>

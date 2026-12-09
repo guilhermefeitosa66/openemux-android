@@ -40,12 +40,6 @@
     <string name="details_tab_artwork">Bilder</string>
     <string name="details_tab_file">Datei</string>
     <string name="details_tab_personal">Persönlich</string>
-    <string name="details_lookup_found">Leere Felder mit ScreenScraper gefüllt. Zum Behalten speichern.</string>
-    <string name="details_lookup_nothing_new">ScreenScraper hat nichts für die leeren Felder.</string>
-    <string name="details_lookup_not_found">ScreenScraper kennt dieses Spiel nicht.</string>
-    <string name="details_lookup_off">Schalte ScreenScraper unter Einstellungen › Bildquellen ein, um Spiele nachzuschlagen.</string>
-    <string name="details_lookup_refused">ScreenScraper hat die Anfrage abgelehnt. Prüfe das Konto unter Einstellungen › Konten.</string>
-    <string name="details_lookup_unreachable">ScreenScraper ist nicht erreichbar. Versuche es später erneut.</string>
     <string name="details_look_up">Nachschlagen</string>
     <string name="details_looking_up">Wird nachgeschlagen…</string>
     <string name="details_title_note">Der Titel wird in der Bibliothek angezeigt; die Datei behält ihren Namen.</string>
@@ -119,4 +113,29 @@
     <string name="details_dump_rom_hack">ROM-Hack: wie erwartet nicht in den Listen von No-Intro oder Redump</string>
     <string name="details_dump_not_checked">Nicht geprüft</string>
     <string name="details_dump_checking">Wird geprüft…</string>
+    <string name="details_look_up_again">Erneut nachschlagen</string>
+    <string name="details_lookup_off">Alle Quellen für Spielinfos sind unter Einstellungen › Spielinfos ausgeschaltet.</string>
+    <string name="details_lookup_no_account">ScreenScraper braucht ein Konto: füge deins unter Einstellungen › Konten hinzu.</string>
+    <string name="details_lookup_signed_out">Melde dich unter Einstellungen › Konten mit deinem Web-API-Schlüssel bei RetroAchievements an, um Spielinfos von dort zu bekommen, oder schalte unter Einstellungen › Spielinfos eine andere Quelle ein.</string>
+    <string name="details_lookup_no_data">Die Offline-Datenbank fehlt in dieser Installation, und ScreenScraper ist unter Einstellungen › Spielinfos ausgeschaltet.</string>
+    <string name="details_lookup_source_found">%1$s: gefunden.</string>
+    <string name="details_lookup_source_by_name">%1$s: per Name gefunden, prüfe, ob es das richtige Spiel ist.</string>
+    <string name="details_lookup_source_by_id">%1$s: erneut über die beim letzten Mal gemerkte ID gefunden.</string>
+    <string name="details_lookup_source_not_found">%1$s: nicht gefunden.</string>
+    <string name="details_lookup_source_refused">%1$s: das Konto wurde abgelehnt. Prüfe es unter Einstellungen › Konten.</string>
+    <string name="details_lookup_source_quota">%1$s: das heutige Kontingent ist aufgebraucht. Versuche es morgen noch einmal.</string>
+    <string name="details_lookup_source_error">%1$s: keine Antwort. Versuche es später noch einmal.</string>
+    <string name="details_lookup_replace_title">Deine Eingaben ersetzen?</string>
+    <string name="details_lookup_replace">Ersetzen</string>
+    <string name="details_lookup_keep">Meine behalten</string>
+    <string name="metadata_source_screenscraper">ScreenScraper</string>
+    <string name="metadata_source_libretro">Offline-Datenbank (libretro)</string>
+    <string name="metadata_source_retroachievements">RetroAchievements</string>
+    <string name="metadata_from_screenscraper">von ScreenScraper</string>
+    <string name="metadata_from_libretro">aus der Offline-Datenbank</string>
+    <string name="metadata_from_retroachievements">von RetroAchievements</string>
+    <plurals name="details_lookup_replace_text">
+        <item quantity="one">Die Suche hat einen anderen Wert für %1$d Feld gefunden, das du ausgefüllt hast. Leere Felder werden in jedem Fall ausgefüllt.</item>
+        <item quantity="other">Die Suche hat andere Werte für %1$d Felder gefunden, die du ausgefüllt hast. Leere Felder werden in jedem Fall ausgefüllt.</item>
+    </plurals>
 </resources>

@@ -17,6 +17,8 @@ sealed interface SettingsItem {
     /** RetroAchievements and the ScreenScraper account, every sign-in on one page (issue 1146, the desktop's 1113). */
     data object Accounts : SettingsItem
     data object ArtworkProviders : SettingsItem
+    /** Where Look Up gets a game's details from (issue 1280, the desktop's Settings › Library › Game info). */
+    data object GameInfo : SettingsItem
     /** Every game's save states, and every screenshot (issue 1146, the desktop's 1133). */
     data object SaveStates : SettingsItem
     data object Screenshots : SettingsItem
@@ -36,6 +38,7 @@ sealed interface SettingsItem {
             Controllers -> "controllers"
             Accounts -> "accounts"
             ArtworkProviders -> "artwork_providers"
+            GameInfo -> "game_info"
             SaveStates -> "save_states"
             Screenshots -> "screenshots"
             Backup -> "backup"
@@ -51,6 +54,7 @@ sealed interface SettingsItem {
             Bios -> Routes.BIOS
             Accounts -> Routes.ACCOUNTS
             ArtworkProviders -> Routes.ARTWORK_PROVIDERS
+            GameInfo -> Routes.GAME_INFO
             SaveStates -> Routes.SAVE_STATES
             Screenshots -> Routes.SCREENSHOTS
             Backup -> Routes.BACKUP
@@ -77,6 +81,7 @@ sealed interface SettingsItem {
                 // The RetroAchievements page became Accounts (issue 1146).
                 "accounts", "achievements" -> Accounts
                 "artwork_providers" -> ArtworkProviders
+                "game_info" -> GameInfo
                 "save_states" -> SaveStates
                 "screenshots" -> Screenshots
                 "backup" -> Backup

@@ -226,7 +226,7 @@ private fun appNotices() = listOf(
         Notice("ScreenScraper (cartridge labels)", "Data and media © ScreenScraper.fr and contributors", "https://www.screenscraper.fr/"),
         Notice("No-Intro (cartridge dump list)", "Dat-o-Matic Data Usage License: any use, redistribution included · names and checksums only", "https://datomatic.no-intro.org/terms.html"),
         Notice("Redump (disc dump list)", "Public domain, as redump.info states · names and checksums only", "https://redump.info/about"),
-        Notice("libretro-database (cheat codes and Arcade game names)", "CC BY-SA 4.0 · © libretro and contributors; the cheat codes are downloaded on request, never shipped", "https://github.com/libretro/libretro-database"),
+        Notice("libretro-database (cheat codes, Arcade game names and the offline game info)", "CC BY-SA 4.0 · © libretro and contributors; the game info is adapted from its metadat files, the cheat codes are downloaded on request, never shipped", "https://github.com/libretro/libretro-database"),
 )
 
 /** A license as a card of the pane's grid. */

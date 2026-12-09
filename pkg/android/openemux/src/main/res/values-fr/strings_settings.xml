@@ -412,4 +412,11 @@
     <string name="captures_delete_screenshot">Supprimer la capture</string>
     <string name="captures_delete_screenshot_title">Supprimer cette capture ?</string>
     <string name="captures_delete_screenshot_body">Elle est supprimée de l\'appareil. Cette action est irréversible.</string>
+    <string name="game_info_title">Infos des jeux</string>
+    <string name="game_info_desc">D’où Rechercher tire les infos d’un jeu</string>
+    <string name="game_info_lead">D’où Rechercher tire les infos d’un jeu. La source du haut remplit un champ en premier ; celles du dessous remplissent ce qu’elle laisse vide.</string>
+    <string name="game_info_sources">Sources</string>
+    <string name="game_info_screenscraper_subtitle">En ligne · trouve par somme de contrôle, puis par nom</string>
+    <string name="game_info_libretro_subtitle">Fonctionne hors ligne · développeur, éditeur, genre, série, joueurs et date de sortie</string>
+    <string name="game_info_retroachievements_subtitle">Une fois connecté · développeur, éditeur, genre et date de sortie des jeux qu’il reconnaît</string>
 </resources>

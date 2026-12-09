@@ -44,9 +44,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,13 +61,15 @@ import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.DEFAULT_COVER_ASPECT
 import com.openemux.mobile.data.GameInfo
 import com.openemux.mobile.data.dumps.Identification
-import com.openemux.mobile.data.MetadataLookup
 import com.openemux.mobile.data.PlayStatus
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.RomIdentity
 import com.openemux.mobile.data.RomNaming
 import com.openemux.mobile.data.RenameCheck
 import com.openemux.mobile.data.romTitle
+import com.openemux.mobile.data.metadata.FieldSource
+import com.openemux.mobile.data.metadata.LookupRecord
+import com.openemux.mobile.data.metadata.SourceId
 import com.retroarch.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -192,17 +196,22 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(text.uppercase(), style = Type.SectionCaps, modifier = modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() })
 }
 
-/** What the Info tab's Look Up says. */
-@StringRes
-internal fun lookupMessage(result: MetadataLookup.Result): Int = when (result) {
-    is MetadataLookup.Result.Found -> if (result.fields.isEmpty()) R.string.details_lookup_nothing_new else R.string.details_lookup_found
-    MetadataLookup.Result.NotFound -> R.string.details_lookup_not_found
-    MetadataLookup.Result.Off -> R.string.details_lookup_off
-    MetadataLookup.Result.NoAccount -> R.string.artwork_msg_no_credentials
-    MetadataLookup.Result.Quota -> R.string.artwork_msg_quota
-    MetadataLookup.Result.Refused -> R.string.details_lookup_refused
-    is MetadataLookup.Result.Unreachable -> R.string.details_lookup_unreachable
-}
+/**
+ * The fields of [incoming] whose value would replace one the player typed (the desktop's rule, issue 1082): a
+ * different value over a non-empty field that no source gave ([sourceOf] null). Replacing those is asked.
+ */
+internal fun typedFields(incoming: Map<String, String>, form: Map<String, String>, sourceOf: (String) -> SourceId?): List<String> =
+    incoming.filter { (field, value) ->
+        val current = form[field].orEmpty().trim()
+        value.isNotEmpty() && current.isNotEmpty() && current != value && sourceOf(field) == null
+    }.keys.toList()
+
+/**
+ * What a lookup puts in the form: the empty fields, the ones still holding what a source gave (the source's to
+ * update), and, when the player said [replace], every field it found.
+ */
+internal fun lookupFills(incoming: Map<String, String>, form: Map<String, String>, replace: Boolean, sourceOf: (String) -> SourceId?): Map<String, String> =
+    incoming.filter { (field, value) -> value.isNotEmpty() && (replace || sourceOf(field) != null || form[field].isNullOrBlank()) }
 
 /**
  * The Info tab: the display title and every field the desktop's Game Info has, with Look Up, a ROM hack switch that
@@ -211,7 +220,8 @@ internal fun lookupMessage(result: MetadataLookup.Result): Int = when (result) {
  */
 @Composable
 fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
-    val app = LocalActions.current.app
+    val a = LocalActions.current
+    val app = a.app
     val lib = app.library
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -222,16 +232,36 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
     var hack by remember(rom.key, saved) { mutableStateOf(GameInfo.isRomHack(saved)) }
     var busy by remember { mutableStateOf(false) }
     var looking by remember { mutableStateOf(false) }
-    var message by remember(rom.key) { mutableStateOf<Int?>(null) }
+    val record = meta.roms[rom.key]?.lookup ?: LookupRecord()
+    // What the last Look Up put in the form, by field, until it is saved: "from ScreenScraper" under the field.
+    val lookedUp = remember(rom.key) { mutableStateMapOf<String, FieldSource>() }
+    // A lookup's answer waiting for "Replace what you typed?": the fields it found.
+    var asking by remember(rom.key) { mutableStateOf<Map<String, String>?>(null) }
+    val sourceSettings by app.gameInfoSources.settings.collectAsState()
+    val raState by app.achievements.state.collectAsState()
+    val ssAccount by app.accounts.account.collectAsState()
+    val unavailable = remember(sourceSettings, raState, ssAccount) { app.metadataLookup.unavailable() }
     values[GameInfo.ROM_HACK] = if (hack) "1" else ""
     // With the switch off the hack fields are cleared on save, or they would turn it back on (isRomHack reads them).
     fun formValue(f: String) = if (!hack && f in GameInfo.HACK_FIELDS) "" else values[f]
     val changes = edited.mapNotNull { f -> GameInfo.cleanValue(f, formValue(f)).takeIf { it != saved[f].orEmpty() }?.let { f to it } }.toMap()
 
+    /** The source whose value [field] holds now: the last lookup's, unsaved, or the stored one's; null for the player's. */
+    fun sourceOf(field: String): SourceId? {
+        val value = formValue(field).orEmpty()
+        if (value.isEmpty()) return null
+        lookedUp[field]?.takeIf { it.value == value }?.let { return it.source }
+        return record.given(saved)[field]?.takeIf { value == saved[field] }
+    }
+
     fun save() {
         if (busy || changes.isEmpty()) return
         busy = true
-        lib.updateRom(rom.key) { it.copy(info = GameInfo.cleanFields(it.info + changes)) }
+        lib.updateRom(rom.key) {
+            val next = GameInfo.cleanFields(it.info + changes)
+            // A field keeps its source only while it holds what the source gave: what the player typed is theirs.
+            it.copy(info = next, lookup = it.lookup.withFields(lookedUp.filter { (f, from) -> next[f] == from.value }, next))
+        }
         val info = GameInfo.cleanFields(saved + changes)
         val name = metadataName(rom, info)
         if (name == null || !DetailPrefs.renameOnSave(context) || info[GameInfo.TITLE].isNullOrEmpty()) { busy = false; return }
@@ -244,20 +274,36 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
         }
     }
 
+    fun fill(incoming: Map<String, String>, sources: Map<String, SourceId>, replace: Boolean) {
+        lookupFills(incoming, values, replace, ::sourceOf).forEach { (field, value) ->
+            // Recorded first: the field's line under it follows the value.
+            sources[field]?.let { lookedUp[field] = FieldSource(it, value) }
+            values[field] = value
+        }
+    }
+
+    var pendingSources by remember(rom.key) { mutableStateOf<Map<String, SourceId>>(emptyMap()) }
+
     fun lookUp() {
         if (looking) return
+        unavailable?.let { reason ->
+            // Nothing can answer: the button leads to where that is fixed, and the line under the title says why.
+            a.nav.navigate(unavailablePlace(reason))
+            return
+        }
         looking = true
-        message = null
         scope.launch {
-            val result = app.metadataLookup.lookUp(rom, saved + changes)
+            val result = app.metadataLookup.lookUp(rom, saved + changes, record.idsById)
             looking = false
-            if (result is MetadataLookup.Result.Found) {
-                // Fills only what is empty in the form: what the player typed wins, and the title is never touched.
-                val fresh = result.fields.filter { (k, v) -> k in edited && values[k].isNullOrEmpty() && v.isNotEmpty() }
-                fresh.forEach { (k, v) -> values[k] = v }
-                if (fresh[GameInfo.ROM_HACK] == "1" || GameInfo.HACK_FIELDS.any { it in fresh }) hack = true
-                message = if (fresh.isEmpty()) R.string.details_lookup_nothing_new else R.string.details_lookup_found
-            } else message = lookupMessage(result)
+            // Each source's outcome and the ids found are the app's own record, kept now; the fields wait for Save.
+            lib.updateRom(rom.key) { it.copy(lookup = it.lookup.withLookup(result.outcomes, result.ids)) }
+            if (result.fields[GameInfo.ROM_HACK] == "1" || GameInfo.HACK_FIELDS.any { it in result.fields }) hack = true
+            val incoming = result.fields.filterKeys { it in edited && it != GameInfo.TITLE && it != GameInfo.ROM_HACK }
+            if (typedFields(incoming, values, ::sourceOf).isEmpty()) fill(incoming, result.sources, replace = false)
+            else {
+                pendingSources = result.sources
+                asking = incoming
+            }
         }
     }
 
@@ -265,10 +311,14 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
 
     @Composable
     fun field(name: String) {
-        OeTextField(
-            stringResource(gameInfoLabel(name)), values[name].orEmpty(), { values[name] = it.take(GameInfo.maxLength(name)) },
-            Modifier.fillMaxWidth(), readOnly = busy, keyboardOptions = next,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OeTextField(
+                stringResource(gameInfoLabel(name)), values[name].orEmpty(), { values[name] = it.take(GameInfo.maxLength(name)) },
+                Modifier.fillMaxWidth(), readOnly = busy, keyboardOptions = next,
+            )
+            // A field a source filled says so (the desktop's tooltip, issue 1280); one the player typed says nothing.
+            sourceOf(name)?.let { Text(stringResource(fromSource(it)), style = Type.Caption, modifier = Modifier.padding(start = 4.dp)) }
+        }
     }
 
     @Composable
@@ -281,8 +331,14 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.metadata_section_title), Modifier.weight(1f))
             SecondaryButton(
-                stringResource(if (looking) R.string.details_looking_up else R.string.details_look_up), ::lookUp,
-                height = 40.dp, compact = true,
+                stringResource(
+                    when {
+                        looking -> R.string.details_looking_up
+                        record.outcomes.isNotEmpty() -> R.string.details_look_up_again
+                        else -> R.string.details_look_up
+                    },
+                ),
+                ::lookUp, height = 40.dp, compact = true,
             )
         }
         Card {
@@ -298,10 +354,15 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
                 field("subtitle")
             }
         }
-        Text(
-            message?.let { stringResource(it) } ?: stringResource(R.string.details_title_note),
-            style = Type.Small, modifier = Modifier.padding(top = 8.dp),
-        )
+        // Under the title: why Look Up cannot run, or what each source said last time, in Settings' order.
+        val lines = when {
+            looking -> listOf(stringResource(R.string.details_looking_up))
+            unavailable != null -> listOf(stringResource(unavailableMessage(unavailable)))
+            else -> sourceSettings.enabled.mapNotNull { id -> record.outcomes[id]?.let { stringResource(outcomeLine(it), stringResource(sourceName(id))) } }
+        }.ifEmpty { listOf(stringResource(R.string.details_title_note)) }
+        Column(Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            lines.forEach { Text(it, style = Type.Small) }
+        }
         group(GameInfo.Group.GAME)
         group(GameInfo.Group.RELEASE)
         Card(Modifier.padding(top = 16.dp)) {
@@ -316,10 +377,22 @@ fun InfoTab(rom: Rom, onRenamed: (Rom) -> Unit) {
             SecondaryButton(stringResource(R.string.details_revert), {
                 edited.forEach { values[it] = saved[it].orEmpty() }
                 hack = GameInfo.isRomHack(saved)
-                message = null
+                lookedUp.clear()
             }, Modifier.weight(1f))
             PrimaryButton(stringResource(R.string.metadata_save), ::save, Modifier.weight(1f), enabled = !busy && changes.isNotEmpty())
         }
+    }
+    asking?.let { incoming ->
+        // A value the player typed is theirs: replacing it is asked, and the empty fields are filled either way.
+        val count = typedFields(incoming, values, ::sourceOf).size
+        OeConfirmDialog(
+            onDismissRequest = { asking = null; fill(incoming, pendingSources, replace = false) },
+            title = stringResource(R.string.details_lookup_replace_title),
+            text = pluralStringResource(R.plurals.details_lookup_replace_text, count, count),
+            confirm = stringResource(R.string.details_lookup_replace),
+            onConfirm = { asking = null; fill(incoming, pendingSources, replace = true) },
+            dismiss = stringResource(R.string.details_lookup_keep),
+        )
     }
 }
 

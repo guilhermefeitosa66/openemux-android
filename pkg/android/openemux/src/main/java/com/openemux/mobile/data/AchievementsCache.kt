@@ -22,6 +22,9 @@ data class RaCachedDetail(val fetchedAt: Long, val detail: RaGameDetail)
 /** A game's supported versions in the cache (issue 1178), with when they were fetched (epoch ms). */
 data class RaCachedVersions(val fetchedAt: Long, val versions: List<RaGameVersion>)
 
+/** A game's summary in the cache (issue 1280), with when it was fetched (epoch ms). */
+data class RaCachedFacts(val fetchedAt: Long, val facts: RaGameFacts)
+
 /** A game's median times in the cache (issue 1178), with when they were fetched (epoch ms). */
 data class RaCachedTimes(val fetchedAt: Long, val times: RaGameTimes)
 
@@ -53,6 +56,7 @@ class AchievementsCache(private val file: File) {
     private val details = HashMap<Int, RaCachedDetail>()
     private val versions = HashMap<Int, RaCachedVersions>()
     private val times = HashMap<Int, RaCachedTimes>()
+    private val facts = HashMap<Int, RaCachedFacts>()
 
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
@@ -144,6 +148,15 @@ class AchievementsCache(private val file: File) {
         changed()
     }
 
+    @Synchronized
+    fun facts(gameId: Int): RaCachedFacts? = facts[gameId]
+
+    @Synchronized
+    fun setFacts(gameId: Int, value: RaGameFacts, now: Long) {
+        facts[gameId] = RaCachedFacts(now, value)
+        changed()
+    }
+
     // -- the user's progress -------------------------------------------------------------------------------------
 
     @Synchronized
@@ -215,7 +228,7 @@ class AchievementsCache(private val file: File) {
      */
     fun save() {
         val snapshot = synchronized(this) {
-            Snapshot(HashMap(roms), HashMap(index), HashMap(games), progressAt, HashMap(details), HashMap(versions), HashMap(times))
+            Snapshot(HashMap(roms), HashMap(index), HashMap(games), progressAt, HashMap(details), HashMap(versions), HashMap(times), HashMap(facts))
         }
         synchronized(writing) { write(snapshot) }
     }
@@ -228,6 +241,7 @@ class AchievementsCache(private val file: File) {
         val details: Map<Int, RaCachedDetail>,
         val versions: Map<Int, RaCachedVersions>,
         val times: Map<Int, RaCachedTimes>,
+        val facts: Map<Int, RaCachedFacts>,
     )
 
     private fun write(snapshot: Snapshot) {
@@ -273,6 +287,13 @@ class AchievementsCache(private val file: File) {
                     .put("beat", c.times.beat ?: 0).put("complete", c.times.complete ?: 0).put("master", c.times.master ?: 0))
             }
         })
+        json.put("facts", JSONObject().apply {
+            snapshot.facts.forEach { (id, c) ->
+                put(id.toString(), JSONObject().put("fetchedAt", c.fetchedAt).put("developer", c.facts.developer)
+                    .put("publisher", c.facts.publisher).put("genre", c.facts.genre).put("released", c.facts.released)
+                    .put("granularity", c.facts.granularity))
+            }
+        })
         try {
             file.parentFile?.mkdirs()
             val tmp = File(file.path + ".tmp")
@@ -294,6 +315,7 @@ class AchievementsCache(private val file: File) {
         val details = HashMap<Int, RaCachedDetail>()
         val versions = HashMap<Int, RaCachedVersions>()
         val times = HashMap<Int, RaCachedTimes>()
+        val facts = HashMap<Int, RaCachedFacts>()
         val text = try {
             if (!file.isFile) return
             file.readText()
@@ -355,6 +377,15 @@ class AchievementsCache(private val file: File) {
                 times[id] = RaCachedTimes(c.optLong("fetchedAt"), RaGameTimes(c.secondsOf("beat"), c.secondsOf("complete"), c.secondsOf("master")))
             }
         }
+        json.optJSONObject("facts")?.let { o ->
+            o.keys().forEach { key ->
+                val id = key.toIntOrNull() ?: return@forEach
+                val c = o.optJSONObject(key) ?: return@forEach
+                facts[id] = RaCachedFacts(c.optLong("fetchedAt"), RaGameFacts(
+                    c.stringOf("developer"), c.stringOf("publisher"), c.stringOf("genre"), c.stringOf("released"), c.stringOf("granularity"),
+                ))
+            }
+        }
         synchronized(this) {
             this.roms.putAll(roms)
             this.index.putAll(index)
@@ -363,6 +394,7 @@ class AchievementsCache(private val file: File) {
             this.details.putAll(details)
             this.versions.putAll(versions)
             this.times.putAll(times)
+            this.facts.putAll(facts)
             changed()
         }
     }

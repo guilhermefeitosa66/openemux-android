@@ -400,4 +400,11 @@
     <string name="captures_delete_screenshot">திரைப்பிடிப்பை நீக்கு</string>
     <string name="captures_delete_screenshot_title">இந்தத் திரைப்பிடிப்பை நீக்கவா?</string>
     <string name="captures_delete_screenshot_body">இது சாதனத்திலிருந்து அகற்றப்படும். இதைச் செயல்தவிர்க்க முடியாது.</string>
+    <string name="game_info_title">விளையாட்டுத் தகவல்</string>
+    <string name="game_info_desc">தேடு ஒரு விளையாட்டின் விவரங்களை எங்கிருந்து பெறுகிறது</string>
+    <string name="game_info_lead">தேடு ஒரு விளையாட்டின் விவரங்களை எங்கிருந்து பெறுகிறது. மேலே உள்ள மூலம் முதலில் புலத்தை நிரப்பும்; கீழே உள்ளவை அது காலியாக விட்டதை நிரப்பும்.</string>
+    <string name="game_info_sources">மூலங்கள்</string>
+    <string name="game_info_screenscraper_subtitle">ஆன்லைன் · செக்சம் மூலம், பின்னர் பெயர் மூலம் பொருத்துகிறது</string>
+    <string name="game_info_libretro_subtitle">ஆஃப்லைனில் இயங்கும் · உருவாக்குநர், வெளியீட்டாளர், வகை, தொடர், வீரர்கள், வெளியீட்டுத் தேதி</string>
+    <string name="game_info_retroachievements_subtitle">உள்நுழைந்திருக்கும்போது · அது அடையாளம் காணும் விளையாட்டுகளின் உருவாக்குநர், வெளியீட்டாளர், வகை, வெளியீட்டுத் தேதி</string>
 </resources>

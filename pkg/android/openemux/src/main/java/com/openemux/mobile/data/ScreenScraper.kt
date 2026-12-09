@@ -172,11 +172,16 @@ class ScreenScraper(
 
     /**
      * Looks a game up. With [identity], by hash (CRC, MD5, the file name and size); without, by
-     * [name] alone, as the desktop's "Search by name" does.
+     * [name] alone, as the desktop's "Search by name" does. With [gameId] (issue 1280), by ScreenScraper's own id
+     * of the game and nothing else, as webapi2 documents.
      */
-    suspend fun game(systemId: Int, name: String, identity: RomIdentity?): SsReply {
+    suspend fun game(systemId: Int, name: String, identity: RomIdentity?, gameId: String? = null): SsReply {
         val dev = developer() ?: return SsReply.NoCredentials
         val params = base(dev) + buildList {
+            if (!gameId.isNullOrEmpty()) {
+                add("gameid" to gameId)
+                return@buildList
+            }
             add("systemeid" to systemId.toString())
             add("romtype" to "rom")
             add("romnom" to (identity?.name ?: name))

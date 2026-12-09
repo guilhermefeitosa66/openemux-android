@@ -26,7 +26,9 @@ class StringsMetadataTest {
             // Names of palettes, the same everywhere (issue 1146).
             "cart_palette_dracula", "cart_palette_nord", "cart_palette_gruvbox", "cart_palette_neon", "details_tab_info", "metadata_field_rom_hack",
             // The dump lists' names, and "Dump" where the language keeps the English word (issue 1279).
-            "details_dump_source_no_intro", "details_dump_source_redump", "details_dump")
+            "details_dump_source_no_intro", "details_dump_source_redump", "details_dump",
+            // Names of services (issue 1280).
+            "metadata_source_screenscraper", "metadata_source_retroachievements")
         for (locale in listOf("de", "es", "fr", "ja", "pt-rBR", "ta", "zh-rCN")) {
             val strings = read("values-$locale", "string")
             assertEquals("keys in $locale", english.keys, strings.keys)

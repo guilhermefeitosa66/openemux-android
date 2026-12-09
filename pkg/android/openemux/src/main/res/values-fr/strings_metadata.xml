@@ -40,12 +40,6 @@
     <string name="details_tab_artwork">Visuels</string>
     <string name="details_tab_file">Fichier</string>
     <string name="details_tab_personal">Personnel</string>
-    <string name="details_lookup_found">Champs vides remplis depuis ScreenScraper. Enregistrez pour les garder.</string>
-    <string name="details_lookup_nothing_new">ScreenScraper n\'a rien pour les champs vides.</string>
-    <string name="details_lookup_not_found">ScreenScraper ne connaît pas ce jeu.</string>
-    <string name="details_lookup_off">Activez ScreenScraper dans Réglages › Sources des visuels pour rechercher des jeux.</string>
-    <string name="details_lookup_refused">ScreenScraper a refusé la demande. Vérifiez le compte dans Réglages › Comptes.</string>
-    <string name="details_lookup_unreachable">Impossible de joindre ScreenScraper. Réessayez plus tard.</string>
     <string name="details_look_up">Rechercher</string>
     <string name="details_looking_up">Recherche…</string>
     <string name="details_title_note">Le titre s\'affiche dans la bibliothèque ; le fichier garde son nom.</string>
@@ -121,4 +115,30 @@
     <string name="details_dump_rom_hack">Hack de ROM : absent des listes de No-Intro et de Redump, comme prévu</string>
     <string name="details_dump_not_checked">Non vérifié</string>
     <string name="details_dump_checking">Vérification…</string>
+    <string name="details_look_up_again">Rechercher à nouveau</string>
+    <string name="details_lookup_off">Toutes les sources d’infos sont désactivées dans Paramètres › Infos des jeux.</string>
+    <string name="details_lookup_no_account">ScreenScraper a besoin d’un compte : ajoutez le vôtre dans Paramètres › Comptes.</string>
+    <string name="details_lookup_signed_out">Connectez-vous à RetroAchievements avec votre clé Web API dans Paramètres › Comptes pour en obtenir les infos de jeu, ou activez une autre source dans Paramètres › Infos des jeux.</string>
+    <string name="details_lookup_no_data">La base hors ligne manque dans cette installation, et ScreenScraper est désactivé dans Paramètres › Infos des jeux.</string>
+    <string name="details_lookup_source_found">%1$s : trouvé.</string>
+    <string name="details_lookup_source_by_name">%1$s : trouvé par le nom, vérifiez que c’est le bon jeu.</string>
+    <string name="details_lookup_source_by_id">%1$s : retrouvé par l’identifiant donné la dernière fois.</string>
+    <string name="details_lookup_source_not_found">%1$s : introuvable.</string>
+    <string name="details_lookup_source_refused">%1$s : le compte a été refusé. Vérifiez-le dans Paramètres › Comptes.</string>
+    <string name="details_lookup_source_quota">%1$s : le quota du jour est épuisé. Réessayez demain.</string>
+    <string name="details_lookup_source_error">%1$s : pas de réponse. Réessayez plus tard.</string>
+    <string name="details_lookup_replace_title">Remplacer ce que vous avez saisi ?</string>
+    <string name="details_lookup_replace">Remplacer</string>
+    <string name="details_lookup_keep">Garder les miens</string>
+    <string name="metadata_source_screenscraper">ScreenScraper</string>
+    <string name="metadata_source_libretro">Base hors ligne (libretro)</string>
+    <string name="metadata_source_retroachievements">RetroAchievements</string>
+    <string name="metadata_from_screenscraper">depuis ScreenScraper</string>
+    <string name="metadata_from_libretro">depuis la base hors ligne</string>
+    <string name="metadata_from_retroachievements">depuis RetroAchievements</string>
+    <plurals name="details_lookup_replace_text">
+        <item quantity="one">La recherche a trouvé une autre valeur pour %1$d champ que vous avez rempli. Les champs vides sont remplis dans tous les cas.</item>
+        <item quantity="many">La recherche a trouvé d’autres valeurs pour %1$d champs que vous avez remplis. Les champs vides sont remplis dans tous les cas.</item>
+        <item quantity="other">La recherche a trouvé d’autres valeurs pour %1$d champs que vous avez remplis. Les champs vides sont remplis dans tous les cas.</item>
+    </plurals>
 </resources>

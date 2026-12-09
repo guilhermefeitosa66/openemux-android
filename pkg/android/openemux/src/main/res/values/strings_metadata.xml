@@ -40,12 +40,6 @@
     <string name="details_tab_artwork">Artwork</string>
     <string name="details_tab_file">File</string>
     <string name="details_tab_personal">Personal</string>
-    <string name="details_lookup_found">Filled the empty fields from ScreenScraper. Save to keep them.</string>
-    <string name="details_lookup_nothing_new">ScreenScraper has nothing for the empty fields.</string>
-    <string name="details_lookup_not_found">ScreenScraper does not know this game.</string>
-    <string name="details_lookup_off">Turn on ScreenScraper in Settings › Artwork providers to look games up.</string>
-    <string name="details_lookup_refused">ScreenScraper refused the request. Check the account in Settings › Accounts.</string>
-    <string name="details_lookup_unreachable">Could not reach ScreenScraper. Try again later.</string>
     <string name="details_look_up">Look Up</string>
     <string name="details_looking_up">Looking up…</string>
     <string name="details_title_note">The title is shown in the library; the file keeps its name.</string>
@@ -119,4 +113,29 @@
     <string name="details_dump_rom_hack">ROM hack: not in the No-Intro or Redump lists, as expected</string>
     <string name="details_dump_not_checked">Not checked</string>
     <string name="details_dump_checking">Checking…</string>
+    <string name="details_look_up_again">Look Up Again</string>
+    <string name="details_lookup_off">Every game info source is off in Settings › Game info.</string>
+    <string name="details_lookup_no_account">ScreenScraper needs an account: add yours in Settings › Accounts.</string>
+    <string name="details_lookup_signed_out">Sign in to RetroAchievements with your Web API key in Settings › Accounts to get game info from it, or turn on another source in Settings › Game info.</string>
+    <string name="details_lookup_no_data">The offline database is missing from this installation, and ScreenScraper is off in Settings › Game info.</string>
+    <string name="details_lookup_source_found">%1$s: found.</string>
+    <string name="details_lookup_source_by_name">%1$s: found by name, check it is the right game.</string>
+    <string name="details_lookup_source_by_id">%1$s: found again by the id it gave last time.</string>
+    <string name="details_lookup_source_not_found">%1$s: not found.</string>
+    <string name="details_lookup_source_refused">%1$s: the account was refused. Check it in Settings › Accounts.</string>
+    <string name="details_lookup_source_quota">%1$s: today\'s quota is used up. Try again tomorrow.</string>
+    <string name="details_lookup_source_error">%1$s: no answer. Try again later.</string>
+    <string name="details_lookup_replace_title">Replace what you typed?</string>
+    <string name="details_lookup_replace">Replace</string>
+    <string name="details_lookup_keep">Keep mine</string>
+    <string name="metadata_source_screenscraper">ScreenScraper</string>
+    <string name="metadata_source_libretro">Offline database (libretro)</string>
+    <string name="metadata_source_retroachievements">RetroAchievements</string>
+    <string name="metadata_from_screenscraper">from ScreenScraper</string>
+    <string name="metadata_from_libretro">from the offline database</string>
+    <string name="metadata_from_retroachievements">from RetroAchievements</string>
+    <plurals name="details_lookup_replace_text">
+        <item quantity="one">The lookup found another value for %1$d field you filled in. Empty fields are filled either way.</item>
+        <item quantity="other">The lookup found other values for %1$d fields you filled in. Empty fields are filled either way.</item>
+    </plurals>
 </resources>

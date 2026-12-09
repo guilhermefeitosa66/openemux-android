@@ -3,6 +3,7 @@ package com.openemux.mobile.data
 import android.content.Context
 import android.os.Environment
 import android.util.Log
+import com.openemux.mobile.data.metadata.LookupRecord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,6 +101,11 @@ data class RomMeta(
     val statusCleared: Boolean = false,
     /** A patch entry's base ROM as the player picked it (issue 1175): a library key; null pairs it on its own. */
     val patchBase: String? = null,
+    /**
+     * The game's lookup record (issue 1280): each game info source's last outcome, the ids they found and which of
+     * them each field came from. The app's own bookkeeping, never shared.
+     */
+    val lookup: LookupRecord = LookupRecord(),
 ) {
     /** The game's play status, or null for none. */
     val status: PlayStatus? get() = PlayStatus.parse(info[GameInfo.STATUS])
@@ -764,6 +770,7 @@ class Library(
                         statusAuto = r.optBoolean("statusAuto"),
                         statusCleared = r.optBoolean("statusCleared"),
                         patchBase = r.optString("patchBase").ifEmpty { null },
+                        lookup = LookupRecord.fromJson(r.optJSONObject("lookup")),
                     )
                 }
             }.orEmpty()
@@ -824,6 +831,7 @@ class Library(
                     if (r.statusAuto) put("statusAuto", true)
                     if (r.statusCleared) put("statusCleared", true)
                     r.patchBase?.let { put("patchBase", it) }
+                    if (!r.lookup.isEmpty) put("lookup", r.lookup.toJson())
                 })
             }
         })

@@ -48,6 +48,18 @@ data class RaAchievement(
     val unlockedAt: String get() = earnedHardcore.ifEmpty { earned }
 }
 
+/**
+ * A game's summary from `API_GetGame` (issue 1280): developer, publisher, genre, its release date and how precise that
+ * date is ("day", "month" or "year"); "" where RetroAchievements has none.
+ */
+data class RaGameFacts(
+    val developer: String = "",
+    val publisher: String = "",
+    val genre: String = "",
+    val released: String = "",
+    val granularity: String = "",
+)
+
 /** One game's full list, as the game page and See all show it. */
 data class RaGameDetail(
     val title: String,
@@ -187,6 +199,19 @@ class RaWebApi(
             if (results.length() == 0 || offset >= payload.intOf("Total")) return games
         }
         return games
+    }
+
+    /** A game's developer, publisher, genre and release date (issue 1280, the desktop's `game_facts`). */
+    suspend fun gameFacts(gameId: Int): RaGameFacts {
+        val payload = try {
+            JSONObject(call("GetGame", listOf("i" to gameId)))
+        } catch (_: JSONException) {
+            throw RaWebError("Unexpected answer")
+        }
+        return RaGameFacts(
+            payload.stringOf("Developer").trim(), payload.stringOf("Publisher").trim(), payload.stringOf("Genre").trim(),
+            payload.stringOf("Released").trim(), payload.stringOf("ReleasedAtGranularity").trim(),
+        )
     }
 
     /** One game's achievements and the user's unlocks in it. */
