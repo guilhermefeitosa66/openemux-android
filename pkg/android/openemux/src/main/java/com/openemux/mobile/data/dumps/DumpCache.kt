@@ -31,7 +31,7 @@ data class DumpEntry(
  * Only checksums are kept, not the answer, so a newer list matches every game again without reading a file.
  * Thread-safe; written through a temporary file, only when something changed.
  */
-class DumpCache(private val file: File, private val log: (String) -> Unit = {}) {
+open class DumpCache(private val file: File, private val log: (String) -> Unit = {}) {
     private var entries: MutableMap<String, DumpEntry>? = null
     private var dirty = false
 
@@ -52,7 +52,7 @@ class DumpCache(private val file: File, private val log: (String) -> Unit = {}) 
 
     @Synchronized fun get(path: String): DumpEntry? = all()[path]
 
-    @Synchronized fun put(path: String, entry: DumpEntry) {
+    @Synchronized open fun put(path: String, entry: DumpEntry) {
         all()[path] = entry
         dirty = true
     }

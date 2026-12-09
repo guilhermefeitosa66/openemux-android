@@ -49,4 +49,14 @@ class AchievementsMatchTest {
         assertNull(AchievementsMatch.match("Other", "Other", titles, mapOf()))
         assertNull(AchievementsMatch.match("Other", "Other", titles, totals))
     }
+
+    @Test
+    fun `the verified dump name is tried before the title and the file name`() {
+        val titles = mapOf(1 to "Test Quest", 2 to "Renamed Thing")
+        val totals = mapOf(1 to 10, 2 to 5)
+        // The player retitled the game and renamed its file: the dump check still knows what it is (issue 1279).
+        assertEquals(1, AchievementsMatch.match("Renamed Thing", "renamed thing", titles, totals, knownName = "Test Quest (USA) (Rev 1)"))
+        assertEquals(2, AchievementsMatch.match("Renamed Thing", "x", titles, totals, knownName = "Unknown (USA)"))
+        assertEquals(2, AchievementsMatch.match("Renamed Thing", "x", titles, totals))
+    }
 }

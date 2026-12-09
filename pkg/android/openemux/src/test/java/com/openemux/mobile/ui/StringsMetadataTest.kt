@@ -24,7 +24,9 @@ class StringsMetadataTest {
         // The same in every language: a number pair, a separator, and "ROM hack" where it stays in English.
         val shared = setOf("metadata_notes_count", "library_field_line", "metadata_section_hack", "metadata_field_version", "metadata_field_genre",
             // Names of palettes, the same everywhere (issue 1146).
-            "cart_palette_dracula", "cart_palette_nord", "cart_palette_gruvbox", "cart_palette_neon", "details_tab_info", "metadata_field_rom_hack")
+            "cart_palette_dracula", "cart_palette_nord", "cart_palette_gruvbox", "cart_palette_neon", "details_tab_info", "metadata_field_rom_hack",
+            // The dump lists' names, and "Dump" where the language keeps the English word (issue 1279).
+            "details_dump_source_no_intro", "details_dump_source_redump", "details_dump")
         for (locale in listOf("de", "es", "fr", "ja", "pt-rBR", "ta", "zh-rCN")) {
             val strings = read("values-$locale", "string")
             assertEquals("keys in $locale", english.keys, strings.keys)

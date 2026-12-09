@@ -71,10 +71,16 @@ class DumpList(
         return try {
             zip.use { input ->
                 val entry = generateSequence { input.nextEntry }.firstOrNull { it.name == DB_FILENAME } ?: return dbFile.isFile
-                val stamp = "%08X:%d".format(entry.crc and 0xFFFFFFFFL, entry.size)
-                if (dbFile.isFile && runCatching { marker.readText().trim() }.getOrNull() == stamp) return true
+                val recorded = runCatching { marker.readText().trim() }.getOrNull()?.takeIf { dbFile.isFile }
+                // A zip written by Python carries the CRC and size before the data; a streamed one only after it.
+                if (entry.crc >= 0 && entry.size >= 0 && stampOf(entry) == recorded) return true
                 dbFile.parentFile?.mkdirs()
                 tmp.outputStream().use { input.copyTo(it) }
+                val stamp = stampOf(entry)
+                if (stamp == recorded) {
+                    tmp.delete()
+                    return true
+                }
                 if (!tmp.renameTo(dbFile)) throw java.io.IOException("cannot move ${tmp.name}")
                 marker.writeText(stamp)
                 log("dump list extracted: $dbFile")
@@ -86,6 +92,8 @@ class DumpList(
             dbFile.isFile
         }
     }
+
+    private fun stampOf(entry: java.util.zip.ZipEntry) = "%08X:%d".format(entry.crc and 0xFFFFFFFFL, entry.size)
 
     /** Rows for [sql], or none when there is no list or the query fails. */
     fun query(sql: String, args: List<String> = emptyList()): List<List<String?>> {
