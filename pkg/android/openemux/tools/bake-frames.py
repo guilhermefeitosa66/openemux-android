@@ -8,6 +8,9 @@ which Android cannot render, so it is applied here.
 Consoles redone by tools/render-cartridge-frames.py are skipped: that script
 is their source now, and a .png next to its .webp would not build.
 
+"Clear" is not baked here: the desktop draws it see-through and has no -clear.svg
+any more; tools/make-clear-frames.py makes cart_<console>_clear (issue 1281).
+
     tools/bake-frames.py ~/projetos/pessoal/OpenEmux/src/openemux/ui/assets/images/cartridges
 """
 import ast
