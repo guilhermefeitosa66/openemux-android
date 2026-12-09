@@ -40,12 +40,6 @@
     <string name="details_tab_artwork">Arte</string>
     <string name="details_tab_file">Arquivo</string>
     <string name="details_tab_personal">Pessoal</string>
-    <string name="details_lookup_found">Os campos vazios foram preenchidos pelo ScreenScraper. Salve para manter.</string>
-    <string name="details_lookup_nothing_new">O ScreenScraper não tem nada para os campos vazios.</string>
-    <string name="details_lookup_not_found">O ScreenScraper não conhece este jogo.</string>
-    <string name="details_lookup_off">Ative o ScreenScraper em Configurações › Fontes de arte para buscar jogos.</string>
-    <string name="details_lookup_refused">O ScreenScraper recusou o pedido. Confira a conta em Configurações › Contas.</string>
-    <string name="details_lookup_unreachable">Não foi possível acessar o ScreenScraper. Tente mais tarde.</string>
     <string name="details_look_up">Buscar</string>
     <string name="details_looking_up">Buscando…</string>
     <string name="details_title_note">O título aparece na biblioteca; o arquivo mantém o nome.</string>
@@ -121,4 +115,30 @@
     <string name="details_dump_rom_hack">ROM hack: não está nas listas do No-Intro nem do Redump, como esperado</string>
     <string name="details_dump_not_checked">Não verificado</string>
     <string name="details_dump_checking">Verificando…</string>
+    <string name="details_look_up_again">Buscar de novo</string>
+    <string name="details_lookup_off">Todas as fontes de informações estão desligadas em Ajustes › Informações dos jogos.</string>
+    <string name="details_lookup_no_account">O ScreenScraper precisa de uma conta: adicione a sua em Ajustes › Contas.</string>
+    <string name="details_lookup_signed_out">Entre no RetroAchievements com sua chave da Web API em Ajustes › Contas para obter informações de lá, ou ative outra fonte em Ajustes › Informações dos jogos.</string>
+    <string name="details_lookup_no_data">O banco de dados offline está faltando nesta instalação, e o ScreenScraper está desligado em Ajustes › Informações dos jogos.</string>
+    <string name="details_lookup_source_found">%1$s: encontrado.</string>
+    <string name="details_lookup_source_by_name">%1$s: encontrado pelo nome, confira se é o jogo certo.</string>
+    <string name="details_lookup_source_by_id">%1$s: encontrado de novo pelo identificador que deu da última vez.</string>
+    <string name="details_lookup_source_not_found">%1$s: não encontrado.</string>
+    <string name="details_lookup_source_refused">%1$s: a conta foi recusada. Confira em Ajustes › Contas.</string>
+    <string name="details_lookup_source_quota">%1$s: a cota de hoje acabou. Tente de novo amanhã.</string>
+    <string name="details_lookup_source_error">%1$s: sem resposta. Tente de novo mais tarde.</string>
+    <string name="details_lookup_replace_title">Substituir o que você digitou?</string>
+    <string name="details_lookup_replace">Substituir</string>
+    <string name="details_lookup_keep">Manter os meus</string>
+    <string name="metadata_source_screenscraper">ScreenScraper</string>
+    <string name="metadata_source_libretro">Banco de dados offline (libretro)</string>
+    <string name="metadata_source_retroachievements">RetroAchievements</string>
+    <string name="metadata_from_screenscraper">do ScreenScraper</string>
+    <string name="metadata_from_libretro">do banco de dados offline</string>
+    <string name="metadata_from_retroachievements">do RetroAchievements</string>
+    <plurals name="details_lookup_replace_text">
+        <item quantity="one">A busca encontrou outro valor para %1$d campo que você preencheu. Os campos vazios são preenchidos de qualquer jeito.</item>
+        <item quantity="many">A busca encontrou outros valores para %1$d campos que você preencheu. Os campos vazios são preenchidos de qualquer jeito.</item>
+        <item quantity="other">A busca encontrou outros valores para %1$d campos que você preencheu. Os campos vazios são preenchidos de qualquer jeito.</item>
+    </plurals>
 </resources>

@@ -11,7 +11,7 @@ class ListDetailTest {
 
     private val items = listOf(
         SettingsItem.Console("GBA"), SettingsItem.Bios, SettingsItem.Theme, SettingsItem.Language, SettingsItem.Controllers,
-        SettingsItem.Accounts, SettingsItem.SaveStates, SettingsItem.Screenshots, SettingsItem.Backup, SettingsItem.CarryOver, SettingsItem.About,
+        SettingsItem.Accounts, SettingsItem.ArtworkProviders, SettingsItem.GameInfo, SettingsItem.SaveStates, SettingsItem.Screenshots, SettingsItem.Backup, SettingsItem.CarryOver, SettingsItem.About,
         SettingsItem.License("gpl"),
     )
 
@@ -117,6 +117,7 @@ class ListDetailTest {
         assertEquals("settings/GBA", SettingsItem.Console("GBA").route)
         assertEquals(Routes.BIOS, SettingsItem.Bios.route)
         assertEquals(Routes.ACCOUNTS, SettingsItem.Accounts.route)
+        assertEquals(Routes.GAME_INFO, SettingsItem.GameInfo.route)
         // A state saved before the RetroAchievements page became Accounts (issue 1146) opens Accounts.
         assertEquals(SettingsItem.Accounts, SettingsItem.of("achievements"))
         assertEquals(Routes.BACKUP, SettingsItem.Backup.route)

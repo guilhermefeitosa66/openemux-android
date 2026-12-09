@@ -412,4 +412,11 @@
     <string name="captures_delete_screenshot">Eliminar captura</string>
     <string name="captures_delete_screenshot_title">¿Eliminar esta captura?</string>
     <string name="captures_delete_screenshot_body">Se elimina del dispositivo. No se puede deshacer.</string>
+    <string name="game_info_title">Información de juegos</string>
+    <string name="game_info_desc">De dónde saca Buscar los datos de un juego</string>
+    <string name="game_info_lead">De dónde saca Buscar los datos de un juego. La fuente de arriba rellena cada campo primero; las de abajo rellenan lo que deja vacío.</string>
+    <string name="game_info_sources">Fuentes</string>
+    <string name="game_info_screenscraper_subtitle">En línea · busca por suma de comprobación y luego por nombre</string>
+    <string name="game_info_libretro_subtitle">Funciona sin conexión · desarrollador, editor, género, serie, jugadores y fecha de lanzamiento</string>
+    <string name="game_info_retroachievements_subtitle">Con la sesión iniciada · desarrollador, editor, género y fecha de lanzamiento de los juegos que reconoce</string>
 </resources>

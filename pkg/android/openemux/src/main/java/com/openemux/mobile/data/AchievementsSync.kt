@@ -288,6 +288,35 @@ class AchievementsLibrary(
         }
     }
 
+    /** Whether game info may be asked of RetroAchievements (issue 1280): signed in, with a key. */
+    val signedIn: Boolean get() = state().libraryEnabled
+
+    /** The game RetroAchievements matched the ROM at [path] to by its hash, or null. */
+    fun gameIdFor(path: String): Int? = cache.gameIdFor(path)
+
+    /**
+     * The summary of [gameId] for the game info lookup (issue 1280): the cached copy inside
+     * [AchievementsSync.EXTRA_TTL_MS], else fetched and kept; the older copy when the fetch fails. Null when there is
+     * none to give: signed out, or the fetch failed with nothing cached.
+     */
+    suspend fun facts(gameId: Int): RaGameFacts? = withContext(Dispatchers.IO) {
+        val cached = cache.facts(gameId)
+        if (fresh(cached?.fetchedAt, force = false)) return@withContext cached!!.facts
+        val s = state()
+        if (!s.libraryEnabled) return@withContext cached?.facts
+        // Not under [mutex]: a library refresh holds it for minutes, and one game's facts do not touch progress.
+        val fetched = try {
+            RaWebApi(s.username, s.webApiKey, http).gameFacts(gameId).also { noted(null) }
+        } catch (e: RaWebError) {
+            noted(e)
+            Log.i("OpenEmux", "game info of a game not fetched: ${e.message}")
+            null
+        } ?: return@withContext cached?.facts
+        cache.setFacts(gameId, fetched, now())
+        cache.save()
+        fetched
+    }
+
     /**
      * The account went away: its progress goes with it. Waits for a run in flight, so its answer cannot land after
      * the clearing; writes the file only when there was something to forget.

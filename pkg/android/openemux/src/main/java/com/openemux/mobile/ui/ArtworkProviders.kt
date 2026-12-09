@@ -138,25 +138,32 @@ private fun ProviderRow(
                 }
             }
         }
-        Box(
-            Modifier.gamepadFocus(corner = 18.dp).clip(RoundedCornerShape(18.dp))
-                .toggleable(setting.enabled, role = Role.Switch, onValueChange = onEnabled)
-                .semantics { contentDescription = name }
-                .padding(4.dp),
-        ) {
-            Switch(
-                setting.enabled, onCheckedChange = null,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Oe.OnAccent, checkedTrackColor = Oe.Accent, checkedBorderColor = Oe.Accent,
-                    uncheckedThumbColor = Oe.Chevron, uncheckedTrackColor = Oe.Raised, uncheckedBorderColor = Oe.Chevron,
-                ),
-            )
-        }
+        OrderSwitch(setting.enabled, name, onEnabled)
     }
 }
 
+/** The switch at the end of an ordered row (artwork providers, game info sources), named for a screen reader. */
 @Composable
-private fun MoveButton(icon: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun OrderSwitch(on: Boolean, name: String, onChange: (Boolean) -> Unit) {
+    Box(
+        Modifier.gamepadFocus(corner = 18.dp).clip(RoundedCornerShape(18.dp))
+            .toggleable(on, role = Role.Switch, onValueChange = onChange)
+            .semantics { contentDescription = name }
+            .padding(4.dp),
+    ) {
+        Switch(
+            on, onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Oe.OnAccent, checkedTrackColor = Oe.Accent, checkedBorderColor = Oe.Accent,
+                uncheckedThumbColor = Oe.Chevron, uncheckedTrackColor = Oe.Raised, uncheckedBorderColor = Oe.Chevron,
+            ),
+        )
+    }
+}
+
+/** One of the up and down buttons of an ordered row. */
+@Composable
+internal fun MoveButton(icon: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(padSize(36.dp, 40.dp)).let { if (enabled) it.gamepadFocus(corner = 18.dp) else it }.clip(RoundedCornerShape(18.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)

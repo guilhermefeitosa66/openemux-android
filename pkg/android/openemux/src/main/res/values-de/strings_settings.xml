@@ -400,4 +400,11 @@
     <string name="captures_delete_screenshot">Screenshot löschen</string>
     <string name="captures_delete_screenshot_title">Diesen Screenshot löschen?</string>
     <string name="captures_delete_screenshot_body">Er wird vom Gerät entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="game_info_title">Spielinfos</string>
+    <string name="game_info_desc">Woher Nachschlagen die Angaben zu einem Spiel holt</string>
+    <string name="game_info_lead">Woher Nachschlagen die Angaben zu einem Spiel holt. Die oberste Quelle füllt ein Feld zuerst; die darunter füllen, was sie leer lässt.</string>
+    <string name="game_info_sources">Quellen</string>
+    <string name="game_info_screenscraper_subtitle">Online · findet per Prüfsumme, dann per Name</string>
+    <string name="game_info_libretro_subtitle">Funktioniert offline · Entwickler, Publisher, Genre, Reihe, Spieler und Erscheinungsdatum</string>
+    <string name="game_info_retroachievements_subtitle">Wenn angemeldet · Entwickler, Publisher, Genre und Erscheinungsdatum der Spiele, die es erkennt</string>
 </resources>

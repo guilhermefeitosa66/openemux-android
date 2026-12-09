@@ -40,12 +40,6 @@
     <string name="details_tab_artwork">アートワーク</string>
     <string name="details_tab_file">ファイル</string>
     <string name="details_tab_personal">個人</string>
-    <string name="details_lookup_found">空欄を ScreenScraper の情報で埋めました。残すには保存してください。</string>
-    <string name="details_lookup_nothing_new">ScreenScraper には空欄を埋める情報がありません。</string>
-    <string name="details_lookup_not_found">ScreenScraper はこのゲームを知りません。</string>
-    <string name="details_lookup_off">ゲームを調べるには、設定 › アートワークの提供元 で ScreenScraper をオンにしてください。</string>
-    <string name="details_lookup_refused">ScreenScraper がリクエストを拒否しました。設定 › アカウント でアカウントを確認してください。</string>
-    <string name="details_lookup_unreachable">ScreenScraper に接続できませんでした。後でもう一度お試しください。</string>
     <string name="details_look_up">調べる</string>
     <string name="details_looking_up">調べています…</string>
     <string name="details_title_note">タイトルはライブラリに表示されます。ファイル名は変わりません。</string>
@@ -116,4 +110,28 @@
     <string name="details_dump_rom_hack">ROM ハック: 想定どおり No-Intro と Redump のリストにはありません</string>
     <string name="details_dump_not_checked">未確認</string>
     <string name="details_dump_checking">確認中…</string>
+    <string name="details_look_up_again">もう一度調べる</string>
+    <string name="details_lookup_off">ゲーム情報のソースはすべて 設定 › ゲーム情報 でオフになっています。</string>
+    <string name="details_lookup_no_account">ScreenScraper にはアカウントが必要です：設定 › アカウント で追加してください。</string>
+    <string name="details_lookup_signed_out">設定 › アカウント で Web API キーを使って RetroAchievements にサインインするとゲーム情報を取得できます。または 設定 › ゲーム情報 で別のソースをオンにしてください。</string>
+    <string name="details_lookup_no_data">このインストールにはオフラインデータベースがなく、ScreenScraper は 設定 › ゲーム情報 でオフになっています。</string>
+    <string name="details_lookup_source_found">%1$s：見つかりました。</string>
+    <string name="details_lookup_source_by_name">%1$s：名前で見つかりました。正しいゲームか確認してください。</string>
+    <string name="details_lookup_source_by_id">%1$s：前回の ID でもう一度見つかりました。</string>
+    <string name="details_lookup_source_not_found">%1$s：見つかりません。</string>
+    <string name="details_lookup_source_refused">%1$s：アカウントが拒否されました。設定 › アカウント で確認してください。</string>
+    <string name="details_lookup_source_quota">%1$s：今日の上限に達しました。明日もう一度お試しください。</string>
+    <string name="details_lookup_source_error">%1$s：応答がありません。後でもう一度お試しください。</string>
+    <string name="details_lookup_replace_title">入力した内容を置き換えますか？</string>
+    <string name="details_lookup_replace">置き換える</string>
+    <string name="details_lookup_keep">自分の値を残す</string>
+    <string name="metadata_source_screenscraper">ScreenScraper</string>
+    <string name="metadata_source_libretro">オフラインデータベース（libretro）</string>
+    <string name="metadata_source_retroachievements">RetroAchievements</string>
+    <string name="metadata_from_screenscraper">ScreenScraper より</string>
+    <string name="metadata_from_libretro">オフラインデータベースより</string>
+    <string name="metadata_from_retroachievements">RetroAchievements より</string>
+    <plurals name="details_lookup_replace_text">
+        <item quantity="other">検索で、入力済みの %1$d 個の項目に別の値が見つかりました。空の項目はどちらの場合も入力されます。</item>
+    </plurals>
 </resources>

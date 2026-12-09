@@ -231,4 +231,16 @@ class AchievementsCacheTest {
         assertEquals("mastered", again.awardFor("/r/a.nes"))
         assertNull(again.awardFor("/r/b.nes"))
     }
+
+    @Test
+    fun `game info summaries survive a reload, malformed ones are skipped`() {
+        val cache = AchievementsCache(file)
+        cache.setFacts(42, RaGameFacts("Camelot", "Nintendo", "RPG", "2001-08-01", "day"), 9)
+        cache.save()
+        assertEquals(RaCachedFacts(9, RaGameFacts("Camelot", "Nintendo", "RPG", "2001-08-01", "day")), AchievementsCache(file).apply { load() }.facts(42))
+        file.writeText("""{"facts":{"x":{},"1":2,"3":{"fetchedAt":4,"developer":5}}}""")
+        val odd = AchievementsCache(file).apply { load() }
+        assertEquals(RaCachedFacts(4, RaGameFacts(developer = "5")), odd.facts(3))
+        assertNull(odd.facts(1))
+    }
 }

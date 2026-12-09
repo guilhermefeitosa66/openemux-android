@@ -77,6 +77,9 @@ class OpenEmuxApp : Application() {
     /** The Info tab's Look Up (issue 1146). */
     lateinit var metadataLookup: com.openemux.mobile.data.MetadataLookup
         private set
+    /** Settings › Game info (issue 1280): which sources Look Up asks, in which order. */
+    lateinit var gameInfoSources: com.openemux.mobile.data.metadata.SourceSettingsStore
+        private set
     lateinit var artSearch: ArtSearch
         private set
     lateinit var launcher: GameLauncher
@@ -176,7 +179,23 @@ class OpenEmuxApp : Application() {
         providers = ProviderSettingsStore(this)
         accounts = PrefsAccountStore(this)
         screenScraper = ScreenScraper(UrlHttp("OpenEmuxScreenScraper"), { accounts.account.value })
-        metadataLookup = com.openemux.mobile.data.MetadataLookup(screenScraper, { providers.settings.value })
+        // Game info sources (issue 1280): ScreenScraper, the offline database in the APK, RetroAchievements' facts.
+        gameInfoSources = com.openemux.mobile.data.metadata.SourceSettingsStore(this) {
+            providers.settings.value.order.any { it.provider == com.openemux.mobile.data.ArtProvider.SCREENSCRAPER && it.enabled }
+        }
+        metadataLookup = com.openemux.mobile.data.MetadataLookup(
+            listOf(
+                com.openemux.mobile.data.metadata.ScreenScraperSource(screenScraper),
+                // The build unpacks the .gz it finds in assets: the APK holds metadata/game_facts.tsv.
+                com.openemux.mobile.data.metadata.OfflineSource({
+                    runCatching { assets.open("metadata/game_facts.tsv") }.recoverCatching { assets.open("metadata/game_facts.tsv.gz") }.getOrNull()
+                }),
+                com.openemux.mobile.data.metadata.RetroAchievementsSource(
+                    { achievementsLibrary.signedIn }, { achievementsLibrary.gameIdFor(it) }, { achievementsLibrary.facts(it) },
+                ),
+            ),
+            { gameInfoSources.settings.value },
+        )
         covers = Covers(this, library.paths) { providers.settings.value }
         labels = Labels(library.paths, screenScraper) { providers.settings.value }
         artwork = Artwork(library.paths, covers, labels, File(cacheDir, "artwork"))

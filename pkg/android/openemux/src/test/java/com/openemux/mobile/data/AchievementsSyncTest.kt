@@ -310,4 +310,39 @@ class AchievementsSyncTest {
         assertNull(moving.refresh(listOf(game)))
         assertEquals(1, handed.size)
     }
+
+    @Test
+    fun `game info comes from the cache inside a week, else fetched, and an old copy stands in for a failure`() = runBlocking {
+        val game = rom(Console.GBA, "game.gba", gba)
+        var state = AchievementsState(username = "player", token = "t", webApiKey = "KEY")
+        var clock = 1000L
+        val http = http()
+            .on("API_GetGameList.php", FakeHttp.ok("""[{"ID":42,"Title":"G","NumAchievements":10,"Hashes":["$gbaHash"]}]"""))
+            .on("API_GetGame.php", FakeHttp.ok("""{"Developer":" Camelot ","Publisher":"Nintendo","Genre":"RPG","Released":"2001-08-01 00:00:00","ReleasedAtGranularity":"day"}"""))
+        val library = AchievementsLibrary(AchievementsCache(File(dir, "facts.json")), { state }, http) { clock }
+        assertTrue(library.signedIn)
+        assertNull(library.refresh(listOf(game)))
+        assertEquals(42, library.gameIdFor(game.file.path))
+
+        http.asked.clear()
+        val facts = RaGameFacts("Camelot", "Nintendo", "RPG", "2001-08-01 00:00:00", "day")
+        assertEquals(facts, library.facts(42))
+        assertEquals(facts, library.facts(42))
+        assertEquals(1, http.asked.size)
+        assertTrue(http.asked.single().contains("API_GetGame.php?i=42"))
+        assertEquals(RaCachedFacts(1000L, facts), AchievementsCache(File(dir, "facts.json")).apply { load() }.facts(42))
+
+        // Old: fetched again; a failure then gives the old copy, and with none, nothing.
+        clock += AchievementsSync.EXTRA_TTL_MS
+        http.on("API_GetGame.php", HttpReply(500, null))
+        assertEquals(facts, library.facts(42))
+        assertEquals(2, http.asked.size)
+        assertNull(library.facts(7))
+        // Signed out: only a copy, never a request.
+        state = state.copy(webApiKey = "")
+        assertFalse(library.signedIn)
+        assertEquals(facts, library.facts(42))
+        assertNull(library.facts(8))
+        assertEquals(3, http.asked.size)
+    }
 }

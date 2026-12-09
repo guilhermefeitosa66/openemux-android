@@ -388,4 +388,11 @@
     <string name="captures_delete_screenshot">スクリーンショットを削除</string>
     <string name="captures_delete_screenshot_title">このスクリーンショットを削除しますか？</string>
     <string name="captures_delete_screenshot_body">端末から削除されます。元に戻せません。</string>
+    <string name="game_info_title">ゲーム情報</string>
+    <string name="game_info_desc">「調べる」がゲームの情報を取得する場所</string>
+    <string name="game_info_lead">「調べる」がゲームの情報を取得する場所です。一番上のソースが先に項目を埋め、下のソースは空のまま残った項目を埋めます。</string>
+    <string name="game_info_sources">ソース</string>
+    <string name="game_info_screenscraper_subtitle">オンライン・チェックサム、次に名前で照合</string>
+    <string name="game_info_libretro_subtitle">オフラインで動作・開発元、発売元、ジャンル、シリーズ、プレイ人数、発売日</string>
+    <string name="game_info_retroachievements_subtitle">サインイン時・認識したゲームの開発元、発売元、ジャンル、発売日</string>
 </resources>

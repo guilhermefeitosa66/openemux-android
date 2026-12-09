@@ -148,6 +148,7 @@ object Routes {
     const val ROM = "rom/{key}"
     const val ARTWORK = "artwork/{key}?tab={tab}"
     const val ARTWORK_PROVIDERS = "artwork-providers"
+    const val GAME_INFO = "game-info"
     const val CHEATS = "cheats/{key}"
     /** Codes from libretro's cheat database for a game (issue 1261). */
     const val CHEAT_CODES = "cheats/{key}/codes"
@@ -455,6 +456,7 @@ fun OpenEmuxRoot() {
                         composable(Routes.CHEATS) { RememberRowFocus { CheatsScreen(Uri.decode(it.arguments?.getString("key") ?: "")) } }
                         composable(Routes.CHEAT_CODES) { RememberRowFocus { CheatCodesScreen(Uri.decode(it.arguments?.getString("key") ?: "")) } }
                         composable(Routes.ARTWORK_PROVIDERS) { RememberRowFocus { ArtworkProvidersScreen() } }
+                        composable(Routes.GAME_INFO) { RememberRowFocus { GameInfoSourcesScreen() } }
                         composable(Routes.RECENT) { LibraryBackdrop { RecentScreen() } }
                         // Rows (ListRow, SwitchRow, SettingTile) get their focus back on these when they come back.
                         composable(Routes.IMPORT) { RememberRowFocus { ImportScreen() } }

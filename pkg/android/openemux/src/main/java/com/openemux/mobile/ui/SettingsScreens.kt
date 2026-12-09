@@ -292,6 +292,15 @@ private fun SettingsList(picked: SettingsItem?, onRename: () -> Unit, onPick: (S
                 },
                 selected = picked == SettingsItem.ArtworkProviders, onClick = { onPick(SettingsItem.ArtworkProviders) },
             )
+            ListRow(
+                stringResource(R.string.game_info_title), subtitle = stringResource(R.string.game_info_desc), minHeight = 60.dp, divider = true,
+                leading = {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp.themed)).background(Oe.AccentTint), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Info, Oe.AccentText, 22.dp)
+                    }
+                },
+                selected = picked == SettingsItem.GameInfo, onClick = { onPick(SettingsItem.GameInfo) },
+            )
         }
 
         SectionHeader(stringResource(R.string.settings_section_consoles), stringResource(R.string.settings_section_consoles_trailing))
@@ -377,6 +386,7 @@ private fun SettingsPane(picked: SettingsItem?, onPick: (SettingsItem) -> Unit) 
                     SettingsItem.Controllers -> ControllersScreen(embedded = true)
                     SettingsItem.Accounts -> AccountsScreen(embedded = true)
                     SettingsItem.ArtworkProviders -> ArtworkProvidersScreen(embedded = true)
+                    SettingsItem.GameInfo -> GameInfoSourcesScreen(embedded = true)
                     SettingsItem.Backup -> BackupScreen(embedded = true)
                     SettingsItem.CarryOver -> CarryOverScreen(embedded = true)
                     SettingsItem.SaveStates -> CapturesScreen(screenshots = false, embedded = true)

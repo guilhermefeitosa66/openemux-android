@@ -213,4 +213,13 @@ class RaWebApiTest {
         assertEquals(-1, failure { api(offline).gameHashes(1) }.status)
         assertEquals(-1, failure { api(offline).gameTimes(1) }.status)
     }
+
+    @Test
+    fun `a game's summary is read, and an odd answer is an error`() = runBlocking {
+        val http = FakeHttp().on("API_GetGame.php", FakeHttp.ok("""{"Developer":"Camelot","Publisher":null,"Genre":"RPG","Released":"2001","ReleasedAtGranularity":"year"}"""))
+        assertEquals(RaGameFacts("Camelot", "", "RPG", "2001", "year"), api(http).gameFacts(42))
+        assertTrue(http.asked.single().contains("i=42"))
+        val odd = FakeHttp().on("API_GetGame.php", FakeHttp.ok("[]"))
+        assertEquals("Unexpected answer", failure { api(odd).gameFacts(1) }.message)
+    }
 }

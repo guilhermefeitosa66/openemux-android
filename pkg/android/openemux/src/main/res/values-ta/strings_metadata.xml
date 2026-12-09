@@ -40,12 +40,6 @@
     <string name="details_tab_artwork">படங்கள்</string>
     <string name="details_tab_file">கோப்பு</string>
     <string name="details_tab_personal">தனிப்பட்டவை</string>
-    <string name="details_lookup_found">காலியான புலங்கள் ScreenScraper இலிருந்து நிரப்பப்பட்டன. வைத்திருக்கச் சேமிக்கவும்.</string>
-    <string name="details_lookup_nothing_new">காலியான புலங்களுக்கு ScreenScraper இல் எதுவும் இல்லை.</string>
-    <string name="details_lookup_not_found">ScreenScraper க்கு இந்த விளையாட்டு தெரியாது.</string>
-    <string name="details_lookup_off">விளையாட்டுகளைத் தேட அமைப்புகள் › பட வழங்குநர்கள் இல் ScreenScraper ஐ இயக்கவும்.</string>
-    <string name="details_lookup_refused">ScreenScraper கோரிக்கையை மறுத்தது. அமைப்புகள் › கணக்குகள் இல் கணக்கைச் சரிபார்க்கவும்.</string>
-    <string name="details_lookup_unreachable">ScreenScraper ஐ அணுக முடியவில்லை. பிறகு முயற்சிக்கவும்.</string>
     <string name="details_look_up">தேடு</string>
     <string name="details_looking_up">தேடுகிறது…</string>
     <string name="details_title_note">தலைப்பு நூலகத்தில் காட்டப்படும்; கோப்பு அதன் பெயரை வைத்திருக்கும்.</string>
@@ -119,4 +113,29 @@
     <string name="details_dump_rom_hack">ROM ஹேக்: எதிர்பார்த்தபடி No-Intro, Redump பட்டியல்களில் இல்லை</string>
     <string name="details_dump_not_checked">சரிபார்க்கப்படவில்லை</string>
     <string name="details_dump_checking">சரிபார்க்கிறது…</string>
+    <string name="details_look_up_again">மீண்டும் தேடு</string>
+    <string name="details_lookup_off">அனைத்து விளையாட்டுத் தகவல் மூலங்களும் அமைப்புகள் › விளையாட்டுத் தகவல் இல் அணைக்கப்பட்டுள்ளன.</string>
+    <string name="details_lookup_no_account">ScreenScraper க்கு ஒரு கணக்கு தேவை: அமைப்புகள் › கணக்குகள் இல் உங்களுடையதைச் சேர்க்கவும்.</string>
+    <string name="details_lookup_signed_out">அதிலிருந்து விளையாட்டுத் தகவலைப் பெற அமைப்புகள் › கணக்குகள் இல் உங்கள் Web API விசையுடன் RetroAchievements இல் உள்நுழையவும், அல்லது அமைப்புகள் › விளையாட்டுத் தகவல் இல் வேறு மூலத்தை இயக்கவும்.</string>
+    <string name="details_lookup_no_data">இந்த நிறுவலில் ஆஃப்லைன் தரவுத்தளம் இல்லை, மேலும் ScreenScraper அமைப்புகள் › விளையாட்டுத் தகவல் இல் அணைக்கப்பட்டுள்ளது.</string>
+    <string name="details_lookup_source_found">%1$s: கண்டறியப்பட்டது.</string>
+    <string name="details_lookup_source_by_name">%1$s: பெயர் மூலம் கண்டறியப்பட்டது, இது சரியான விளையாட்டா எனச் சரிபார்க்கவும்.</string>
+    <string name="details_lookup_source_by_id">%1$s: கடந்த முறை தந்த அடையாள எண் மூலம் மீண்டும் கண்டறியப்பட்டது.</string>
+    <string name="details_lookup_source_not_found">%1$s: கண்டறியப்படவில்லை.</string>
+    <string name="details_lookup_source_refused">%1$s: கணக்கு மறுக்கப்பட்டது. அமைப்புகள் › கணக்குகள் இல் சரிபார்க்கவும்.</string>
+    <string name="details_lookup_source_quota">%1$s: இன்றைய ஒதுக்கீடு தீர்ந்துவிட்டது. நாளை மீண்டும் முயலவும்.</string>
+    <string name="details_lookup_source_error">%1$s: பதில் இல்லை. பின்னர் மீண்டும் முயலவும்.</string>
+    <string name="details_lookup_replace_title">நீங்கள் தட்டச்சு செய்ததை மாற்றவா?</string>
+    <string name="details_lookup_replace">மாற்று</string>
+    <string name="details_lookup_keep">என்னுடையதை வைத்திரு</string>
+    <string name="metadata_source_screenscraper">ScreenScraper</string>
+    <string name="metadata_source_libretro">ஆஃப்லைன் தரவுத்தளம் (libretro)</string>
+    <string name="metadata_source_retroachievements">RetroAchievements</string>
+    <string name="metadata_from_screenscraper">ScreenScraper இலிருந்து</string>
+    <string name="metadata_from_libretro">ஆஃப்லைன் தரவுத்தளத்திலிருந்து</string>
+    <string name="metadata_from_retroachievements">RetroAchievements இலிருந்து</string>
+    <plurals name="details_lookup_replace_text">
+        <item quantity="one">நீங்கள் நிரப்பிய %1$d புலத்துக்குத் தேடலில் வேறு மதிப்பு கிடைத்தது. காலியான புலங்கள் எப்படியும் நிரப்பப்படும்.</item>
+        <item quantity="other">நீங்கள் நிரப்பிய %1$d புலங்களுக்குத் தேடலில் வேறு மதிப்புகள் கிடைத்தன. காலியான புலங்கள் எப்படியும் நிரப்பப்படும்.</item>
+    </plurals>
 </resources>

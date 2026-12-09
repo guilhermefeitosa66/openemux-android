@@ -1,51 +1,129 @@
 package com.openemux.mobile.data
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.openemux.mobile.data.metadata.Answer
+import com.openemux.mobile.data.metadata.GameQuery
+import com.openemux.mobile.data.metadata.LookupStatus
+import com.openemux.mobile.data.metadata.MatchBy
+import com.openemux.mobile.data.metadata.MetadataSource
+import com.openemux.mobile.data.metadata.SourceId
+import com.openemux.mobile.data.metadata.SourceRun
+import com.openemux.mobile.data.metadata.SourceSettings
+import com.openemux.mobile.data.metadata.Unavailable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.io.File
 
-/** Look Up's reading of a jeuInfos `jeu` (issue 1146): the desktop's parse_game_metadata. */
+/** Look Up across the sources (issue 1280, the desktop's `fetch_fields`): order, first value wins, what is kept. */
 class MetadataLookupTest {
-    private fun named(vararg pairs: Pair<String, String>) = JSONArray().apply {
-        pairs.forEach { (region, text) -> put(JSONObject().put("region", region).put("text", text)) }
+    private class Fake(
+        override val id: SourceId,
+        override val fields: Set<String>,
+        var answer: Answer = Answer(),
+        var reason: Unavailable? = null,
+        var fail: Exception? = null,
+    ) : MetadataSource {
+        val asked = mutableListOf<Pair<GameQuery, Map<String, String>>>()
+        override fun unavailable() = reason
+        override suspend fun lookUp(game: GameQuery, ids: Map<String, String>, run: SourceRun): Answer {
+            asked += game to ids
+            fail?.let { throw it }
+            return answer
+        }
     }
 
-    private val jeu = JSONObject()
-        .put("noms", named("jp" to "Ougon no Taiyou", "us" to "Golden Sun", "wor" to "Golden Sun World"))
-        .put("developpeur", JSONObject().put("id", "1").put("text", "Camelot"))
-        .put("editeur", JSONObject().put("text", "Nintendo"))
-        .put("joueurs", JSONObject().put("text", "1"))
-        .put("dates", named("jp" to "2001-08-01", "us" to "2001-11-11"))
-        .put("genres", JSONArray().put(JSONObject().put("principale", "0").put("noms", JSONArray().put(JSONObject().put("langue", "en").put("text", "Action"))))
-            .put(JSONObject().put("principale", "1").put("noms", JSONArray().put(JSONObject().put("langue", "fr").put("text", "Jeu de rôle")).put(JSONObject().put("langue", "en").put("text", "Role-playing")))))
-        .put("familles", JSONArray().put(JSONObject().put("noms", JSONArray().put(JSONObject().put("langue", "de").put("text", "Golden Sun")))))
-        .put("rom", JSONObject().put("romserial", "AGSE").put("romfilename", "Golden Sun (USA) (Rev 1).gba")
-            .put("regions", JSONObject().put("regions_shortname", JSONArray().put("us").put("xx")))
-            .put("langues", JSONObject().put("langues_shortname", JSONArray().put("en").put("FR"))).put("hack", "1"))
+    private val ss = Fake(SourceId.SCREENSCRAPER, setOf("developer", "publisher", "genre", "version", GameInfo.ROM_HACK))
+    private val offline = Fake(SourceId.LIBRETRO, setOf("developer", "genre", "players"))
+    private val ra = Fake(SourceId.RETROACHIEVEMENTS, setOf("developer", "genre"))
+    private var settings = SourceSettings()
+    private fun lookup() = MetadataLookup(listOf(ss, offline, ra), { settings }) { 7L }
 
-    @Test fun theFieldsOfAJeu() {
-        val fields = MetadataLookup.parse(jeu, listOf("us", "wor", "eu", "jp"))
-        assertEquals("Golden Sun", fields["title"])
-        assertEquals("Camelot", fields["developer"])
-        assertEquals("Nintendo", fields["publisher"])
-        assertEquals("1", fields["players"])
-        assertEquals("2001-11-11", fields["release_date"])
-        assertEquals("Role-playing", fields["genre"])
-        assertEquals("Golden Sun", fields["series"])
-        assertEquals("AGSE", fields["product_code"])
-        assertEquals("USA, XX", fields["region"])
-        assertEquals("En, Fr", fields["languages"])
-        assertEquals("Rev 1", fields["version"])
-        assertEquals("1", fields["rom_hack"])
+    private fun rom(name: String) = Rom("GBA/$name", Console.GBA, File("/roms/GBA/$name"), name.substringBeforeLast('.'))
+
+    @Test
+    fun `the first source with a value fills each field, and its source is recorded`() = runBlocking {
+        ss.answer = Answer(mapOf("developer" to "Camelot", "title" to "Golden Sun"), mapOf("screenscraper" to "5678"), MatchBy.CHECKSUM, LookupStatus.FOUND)
+        offline.answer = Answer(mapOf("developer" to "Other", "genre" to "RPG", "players" to "1"), by = MatchBy.CHECKSUM, status = LookupStatus.FOUND)
+        val result = lookup().lookUp(rom("Sun.gba"), emptyMap(), mapOf("screenscraper" to "5678"))
+        assertEquals(mapOf("genre" to "RPG", "players" to "1", "developer" to "Camelot"), result.fields)
+        assertEquals(mapOf("developer" to SourceId.SCREENSCRAPER, "genre" to SourceId.LIBRETRO, "players" to SourceId.LIBRETRO), result.sources)
+        assertEquals("RPG", result.fieldSources.getValue("genre").value)
+        assertEquals(mapOf("screenscraper" to "5678"), result.ids)
+        assertEquals(mapOf("screenscraper" to "5678"), ss.asked.single().second)
+        assertEquals(File("/roms/GBA/Sun.gba"), ss.asked.single().first.file)
+        // RetroAchievements could only give what is filled already: not asked.
+        assertTrue(ra.asked.isEmpty())
+        assertEquals(setOf(SourceId.SCREENSCRAPER, SourceId.LIBRETRO), result.outcomes.keys)
+        assertEquals(7L, result.outcomes.getValue(SourceId.LIBRETRO).at)
     }
 
-    @Test fun englishRegionNamesWinAndARomsListIsRead() {
-        val other = JSONObject().put("roms", JSONArray().put(JSONObject().put("regions", JSONObject()
-            .put("regions_en", JSONArray().put("Europe")).put("regions_shortname", JSONArray().put("eu")))))
-        assertEquals(mapOf("region" to "Europe"), MetadataLookup.parse(other, emptyList()))
-        // Nothing known: nothing filled; a region not in the preference still counts.
-        assertEquals(emptyMap<String, String>(), MetadataLookup.parse(JSONObject(), emptyList()))
-        assertEquals("Ougon no Taiyou", MetadataLookup.parse(JSONObject().put("noms", named("jp" to "Ougon no Taiyou")), listOf("us"))["title"])
+    @Test
+    fun `the order and the switches of Settings decide who is asked`() = runBlocking {
+        ss.answer = Answer(mapOf("developer" to "Camelot"), status = LookupStatus.FOUND, by = MatchBy.NAME)
+        offline.answer = Answer(mapOf("developer" to "Other"), status = LookupStatus.FOUND, by = MatchBy.CHECKSUM)
+        settings = SourceSettings().move(SourceId.LIBRETRO, -1)
+        assertEquals("Other", lookup().lookUp(rom("Sun.gba"), emptyMap()).fields["developer"])
+        settings = SourceSettings().setEnabled(SourceId.LIBRETRO, false)
+        ra.reason = Unavailable.SIGNED_OUT
+        val result = lookup().lookUp(rom("Sun.gba"), emptyMap())
+        assertEquals("Camelot", result.fields["developer"])
+        assertEquals(setOf(SourceId.SCREENSCRAPER), result.outcomes.keys)
+    }
+
+    @Test
+    fun `a source that throws says no answer, and cancelling goes through`() = runBlocking {
+        ss.fail = IllegalStateException("boom")
+        offline.answer = Answer(mapOf("genre" to "RPG"), status = LookupStatus.FOUND)
+        val result = lookup().lookUp(rom("Sun.gba"), emptyMap())
+        assertEquals(LookupStatus.ERROR, result.outcomes.getValue(SourceId.SCREENSCRAPER).status)
+        assertEquals("RPG", result.fields["genre"])
+        ss.fail = CancellationException("left")
+        try {
+            lookup().lookUp(rom("Sun.gba"), emptyMap())
+            fail("not cancelled")
+        } catch (_: CancellationException) {
+        }
+    }
+
+    @Test
+    fun `a hack's version is the hack's, and a patch is asked by name`() = runBlocking {
+        ss.answer = Answer(mapOf("version" to "1.2"), status = LookupStatus.FOUND, by = MatchBy.NAME)
+        val hack = lookup().lookUp(rom("Sun (Hack).gba"), emptyMap())
+        assertEquals("1", hack.fields[GameInfo.ROM_HACK])
+        assertEquals("1.2", hack.fields["hack_version"])
+        assertNull(hack.fields["version"])
+        assertEquals(SourceId.SCREENSCRAPER, hack.sources["hack_version"])
+        assertEquals(SourceId.SCREENSCRAPER, hack.sources[GameInfo.ROM_HACK])
+
+        ss.asked.clear()
+        val patch = lookup().lookUp(rom("Sun.ips"), emptyMap())
+        assertNull(ss.asked.single().first.file)
+        assertEquals("1", patch.fields[GameInfo.ROM_HACK])
+        // Not a hack and not found by ScreenScraper: the version stays the game's.
+        ss.answer = Answer(mapOf("version" to "Rev 1"), status = LookupStatus.FOUND, by = MatchBy.CHECKSUM)
+        assertEquals("Rev 1", lookup().lookUp(rom("Sun.gba"), emptyMap()).fields["version"])
+        ss.answer = Answer(status = LookupStatus.NOT_FOUND)
+        assertNull(lookup().lookUp(rom("Sun (Hack).gba"), emptyMap()).fields[GameInfo.ROM_HACK])
+    }
+
+    @Test
+    fun `why a lookup cannot run`() {
+        assertNull(lookup().unavailable())
+        settings = SourceSettings(SourceSettings.DEFAULT.map { it.copy(enabled = false) })
+        assertEquals(Unavailable.OFF, lookup().unavailable())
+        settings = SourceSettings()
+        ss.reason = Unavailable.NO_ACCOUNT
+        offline.reason = Unavailable.NO_DATA
+        ra.reason = Unavailable.SIGNED_OUT
+        assertEquals(Unavailable.NO_ACCOUNT, lookup().unavailable())
+        settings = SourceSettings().setEnabled(SourceId.SCREENSCRAPER, false)
+        assertEquals(Unavailable.SIGNED_OUT, lookup().unavailable())
+        settings = SourceSettings().setEnabled(SourceId.SCREENSCRAPER, false).setEnabled(SourceId.RETROACHIEVEMENTS, false)
+        assertEquals(Unavailable.NO_DATA, lookup().unavailable())
+        assertTrue(lookup().usable().isEmpty())
     }
 }

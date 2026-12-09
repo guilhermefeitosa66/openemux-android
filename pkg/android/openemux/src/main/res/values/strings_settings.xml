@@ -401,4 +401,11 @@
     <string name="captures_delete_screenshot">Delete screenshot</string>
     <string name="captures_delete_screenshot_title">Delete this screenshot?</string>
     <string name="captures_delete_screenshot_body">It\'s removed from the device. This can\'t be undone.</string>
+    <string name="game_info_title">Game info</string>
+    <string name="game_info_desc">Where Look Up gets a game\'s details from</string>
+    <string name="game_info_lead">Where Look Up gets a game\'s details from. The topmost source fills a field first; the ones below fill what it leaves empty.</string>
+    <string name="game_info_sources">Sources</string>
+    <string name="game_info_screenscraper_subtitle">Online · matches by checksum, then by name</string>
+    <string name="game_info_libretro_subtitle">Works offline · developer, publisher, genre, series, players and release date</string>
+    <string name="game_info_retroachievements_subtitle">When signed in · developer, publisher, genre and release date of the games it recognizes</string>
 </resources>

@@ -40,12 +40,6 @@
     <string name="details_tab_artwork">Arte</string>
     <string name="details_tab_file">Archivo</string>
     <string name="details_tab_personal">Personal</string>
-    <string name="details_lookup_found">Se rellenaron los campos vacíos con ScreenScraper. Guarda para conservarlos.</string>
-    <string name="details_lookup_nothing_new">ScreenScraper no tiene nada para los campos vacíos.</string>
-    <string name="details_lookup_not_found">ScreenScraper no conoce este juego.</string>
-    <string name="details_lookup_off">Activa ScreenScraper en Ajustes › Fuentes de arte para buscar juegos.</string>
-    <string name="details_lookup_refused">ScreenScraper rechazó la solicitud. Revisa la cuenta en Ajustes › Cuentas.</string>
-    <string name="details_lookup_unreachable">No se pudo conectar con ScreenScraper. Inténtalo más tarde.</string>
     <string name="details_look_up">Buscar</string>
     <string name="details_looking_up">Buscando…</string>
     <string name="details_title_note">El título se muestra en la biblioteca; el archivo conserva su nombre.</string>
@@ -121,4 +115,30 @@
     <string name="details_dump_rom_hack">Hack de ROM: no está en las listas de No-Intro ni de Redump, como era de esperar</string>
     <string name="details_dump_not_checked">Sin comprobar</string>
     <string name="details_dump_checking">Comprobando…</string>
+    <string name="details_look_up_again">Buscar de nuevo</string>
+    <string name="details_lookup_off">Todas las fuentes de información están desactivadas en Configuración › Información de juegos.</string>
+    <string name="details_lookup_no_account">ScreenScraper necesita una cuenta: añade la tuya en Configuración › Cuentas.</string>
+    <string name="details_lookup_signed_out">Inicia sesión en RetroAchievements con tu clave de la Web API en Configuración › Cuentas para obtener información de ahí, o activa otra fuente en Configuración › Información de juegos.</string>
+    <string name="details_lookup_no_data">Falta la base de datos sin conexión en esta instalación, y ScreenScraper está desactivado en Configuración › Información de juegos.</string>
+    <string name="details_lookup_source_found">%1$s: encontrado.</string>
+    <string name="details_lookup_source_by_name">%1$s: encontrado por nombre, comprueba que sea el juego correcto.</string>
+    <string name="details_lookup_source_by_id">%1$s: encontrado de nuevo por el identificador que dio la última vez.</string>
+    <string name="details_lookup_source_not_found">%1$s: no encontrado.</string>
+    <string name="details_lookup_source_refused">%1$s: la cuenta fue rechazada. Revísala en Configuración › Cuentas.</string>
+    <string name="details_lookup_source_quota">%1$s: la cuota de hoy se agotó. Inténtalo mañana.</string>
+    <string name="details_lookup_source_error">%1$s: sin respuesta. Inténtalo más tarde.</string>
+    <string name="details_lookup_replace_title">¿Reemplazar lo que escribiste?</string>
+    <string name="details_lookup_replace">Sustituir</string>
+    <string name="details_lookup_keep">Mantener los míos</string>
+    <string name="metadata_source_screenscraper">ScreenScraper</string>
+    <string name="metadata_source_libretro">Base de datos sin conexión (libretro)</string>
+    <string name="metadata_source_retroachievements">RetroAchievements</string>
+    <string name="metadata_from_screenscraper">de ScreenScraper</string>
+    <string name="metadata_from_libretro">de la base de datos sin conexión</string>
+    <string name="metadata_from_retroachievements">de RetroAchievements</string>
+    <plurals name="details_lookup_replace_text">
+        <item quantity="one">La búsqueda encontró otro valor para %1$d campo que rellenaste. Los campos vacíos se rellenan de todos modos.</item>
+        <item quantity="many">La búsqueda encontró otros valores para %1$d campos que rellenaste. Los campos vacíos se rellenan de todos modos.</item>
+        <item quantity="other">La búsqueda encontró otros valores para %1$d campos que rellenaste. Los campos vacíos se rellenan de todos modos.</item>
+    </plurals>
 </resources>
