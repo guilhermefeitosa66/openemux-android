@@ -1,0 +1,2 @@
+# The dump list is kept in git: the repo ignores *.zip (issue 1279).
+!identity.db.zip

@@ -78,7 +78,8 @@ internal data class AchievementLookup(val enabled: Boolean, val revision: Int, p
     fun of(rom: Rom): RaProgress? = if (enabled) library?.cache?.progressFor(rom.file.path) else null
 
     /** The game an unrecognized file looks like, for "this version isn't supported" (issue 1178); null otherwise. */
-    fun unsupported(rom: Rom): RaUnsupported? = if (enabled) library?.cache?.unsupportedFor(rom.file.path, rom.title) else null
+    fun unsupported(rom: Rom, knownName: String? = null): RaUnsupported? =
+        if (enabled) library?.cache?.unsupportedFor(rom.file.path, rom.title, knownName) else null
 
     /** RetroAchievements' median times for a game, when cached and any is known (issue 1178). */
     fun times(gameId: Int): RaGameTimes? = if (enabled) library?.cache?.times(gameId)?.times?.takeUnless { it.isEmpty } else null
@@ -209,8 +210,10 @@ internal fun AchievementsSection(rom: Rom, onSeeAll: () -> Unit, modifier: Modif
     val lookup = LocalAchievements.current
     val progress = lookup.of(rom)
     if (progress == null) {
-        // Matching walks the console's whole list: once per cache revision, not on every recomposition.
-        val unsupported = remember(lookup, rom) { lookup.unsupported(rom) }
+        // Matching walks the console's whole list: once per cache revision, not on every recomposition. The verified
+        // dump name (issue 1279) is the surest name for it.
+        val dumpRevision by app.dumps.revision.collectAsState()
+        val unsupported = remember(lookup, rom, dumpRevision) { lookup.unsupported(rom, app.dumps.verifiedName(rom)) }
         unsupported?.let { UnsupportedVersionCard(it, modifier) }
         return
     }

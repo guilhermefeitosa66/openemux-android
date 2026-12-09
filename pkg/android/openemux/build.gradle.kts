@@ -79,6 +79,8 @@ android {
             jniLibs.directories += listOf(
                 "$retroarchAndroid/phoenix-common/libs",
             )
+            // The dump list (issue 1279): the desktop's identity.db.zip, kept in git (src/main/assets is ignored).
+            assets.directories += listOf("src/main/dumplist")
         }
     }
 
@@ -181,6 +183,8 @@ dependencies {
     testImplementation("org.json:json:20240303")
     // Share nearby: P-256 test certificates for the loopback TLS tests (test-only, MIT).
     testImplementation("org.bouncycastle:bcpkix-jdk18on:1.79")
+    // The dump check's SQL against synthetic lists on the JVM (issue 1279; test-only, Apache-2.0).
+    testImplementation("org.xerial:sqlite-jdbc:3.47.1.0")
     // The design lookbook's component captures (issue 1246): Compose rendered on the JVM, no emulator. Test-only:
     // Robolectric (MIT), Roborazzi (Apache-2.0) used for recording only (no compare, no Gradle plugin), and the
     // Compose UI test rule (Apache-2.0).

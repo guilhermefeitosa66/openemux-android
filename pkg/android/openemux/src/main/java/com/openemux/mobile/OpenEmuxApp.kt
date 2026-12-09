@@ -114,6 +114,10 @@ class OpenEmuxApp : Application() {
     lateinit var achievementsLibrary: AchievementsLibrary
         private set
 
+    /** The dump check (issue 1279): each game against the No-Intro and Redump list the APK carries. */
+    lateinit var dumps: com.openemux.mobile.data.dumps.DumpPass
+        private set
+
     /** Files handed over by "Open with" or "Share" (ImportActivity), waiting for the library to import them. */
     val externalImports = MutableStateFlow<List<android.net.Uri>?>(null)
 
@@ -200,6 +204,16 @@ class OpenEmuxApp : Application() {
                 else if (state.libraryEnabled && loaded) achievementsLibrary.refresh(roms)
             }
         }
+        dumps = dumpPass()
+        // A game's checksums follow its file, and the verified name is the cover's surest title.
+        library.fileMoved = { old, new -> if (new == null) dumps.identifier.forget(old) else dumps.identifier.repath(old, new) }
+        covers.verifiedName = dumps::verifiedName
+        appScope.launch {
+            // Every new or changed file is read once, after the first scan and after each one that changes the list.
+            combine(library.roms, library.loaded) { roms, loaded -> roms to loaded }.collectLatest { (roms, loaded) ->
+                if (loaded) dumps.refresh(roms)
+            }
+        }
         setup = Setup(library.paths)
         corePicks = CorePicks(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), setup::coreInstalled) { core, progress ->
             setup.ensureCore(core, progress)
@@ -236,8 +250,15 @@ class OpenEmuxApp : Application() {
         appScope.launch {
             // The covers the tiles draw, looked up off the main thread (issue 918): again after a scan, an artwork
             // change or a provider change.
-            combine(library.roms, library.revision, artwork.changes, providers.settings) { roms, _, _, _ -> roms }
-                .collectLatest { roms -> covers.refreshUrls(roms) }
+            // A game whose verified name (issue 1279) came, went or changed is matched again: only those.
+            var verified = emptyMap<String, String?>()
+            combine(library.roms, library.revision, artwork.changes, providers.settings, dumps.revision) { roms, _, _, _, _ -> roms }
+                .collectLatest { roms ->
+                    val now = roms.associate { it.key to dumps.verifiedName(it) }
+                    covers.forget(now.filter { (key, name) -> verified[key] != name }.keys)
+                    verified = now
+                    covers.refreshUrls(roms)
+                }
         }
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) = retryArtwork()
@@ -254,6 +275,24 @@ class OpenEmuxApp : Application() {
             achievementsLibrary.refresh(library.roms.value, force = true)
             achievementsLibrary.refreshGame(rom.file.path, force = true)
         }
+    }
+
+    private fun dumpPass(): com.openemux.mobile.data.dumps.DumpPass {
+        val log: (String) -> Unit = { message -> android.util.Log.i("OpenEmuxDumps", message) }
+        val dir = File(filesDir, "identity")
+        val list = com.openemux.mobile.data.dumps.DumpList(
+            File(dir, com.openemux.mobile.data.dumps.DumpList.DB_FILENAME),
+            { runCatching { assets.open(com.openemux.mobile.data.dumps.DumpList.ASSET) }.getOrNull() },
+            { com.openemux.mobile.data.dumps.AndroidSql(it) },
+            log,
+        )
+        val identifier = com.openemux.mobile.data.dumps.Identifier(list, com.openemux.mobile.data.dumps.DumpCache(File(dir, "checksums.json"), log))
+        return com.openemux.mobile.data.dumps.DumpPass(
+            identifier,
+            { key -> library.romMeta(key).info },
+            { changes -> library.updateRoms(changes.mapValues { (_, change) -> { meta: com.openemux.mobile.data.RomMeta -> meta.copy(info = change(meta.info)) } }) },
+            log,
+        )
     }
 
     private var setupJob: Job? = null

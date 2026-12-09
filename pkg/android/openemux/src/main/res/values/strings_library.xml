@@ -161,4 +161,7 @@
     <string name="library_sort_status">Play status</string>
     <string name="library_section_status">By play status</string>
     <string name="library_flag_playing">Playing</string>
+    <string name="library_sync_checking_dumps">Checking dumps</string>
+    <string name="library_sync_dumps">Dump check</string>
+    <string name="library_sync_cancel">Cancel</string>
 </resources>

@@ -144,10 +144,20 @@ class Covers(
         }
     }
 
-    /** The title the bundled list matched [rom] to, if any. */
+    /**
+     * The verified No-Intro / Redump name of a game (issue 1279), from what the dump check already matched: the
+     * thumbnails are named after those lists, so it is the surest title. Null when it is not known.
+     */
+    @Volatile var verifiedName: (Rom) -> String? = { null }
+
+    /** The title the bundled list matched [rom] to, if any: the verified dump's name first, then the file's. */
     fun matchedTitle(rom: Rom): String? = cache.getOrPut(rom.key) {
-        match(rom.console, rom.file.nameWithoutExtension).orEmpty()
+        val idx = index(rom.console)
+        verifiedName(rom)?.let { exactTitle(idx.exact, it) } ?: match(rom.console, rom.file.nameWithoutExtension).orEmpty()
     }.ifEmpty { null }
+
+    private fun exactTitle(exact: Map<String, List<String>>, name: String): String? =
+        exact[normalize(name)]?.let { names -> names.firstOrNull { it == name } ?: preferRegion(names) }
 
     /**
      * The synced cover of [rom]: the matched title from the first provider the settings let serve

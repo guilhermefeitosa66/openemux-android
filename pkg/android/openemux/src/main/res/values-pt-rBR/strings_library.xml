@@ -161,4 +161,7 @@
     <string name="library_sort_status">Situação</string>
     <string name="library_section_status">Por situação</string>
     <string name="library_flag_playing">Jogando</string>
+    <string name="library_sync_checking_dumps">Verificando dumps</string>
+    <string name="library_sync_dumps">Verificação de dumps</string>
+    <string name="library_sync_cancel">Cancelar</string>
 </resources>

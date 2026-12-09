@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.DEFAULT_COVER_ASPECT
 import com.openemux.mobile.data.GameInfo
+import com.openemux.mobile.data.dumps.Identification
 import com.openemux.mobile.data.MetadataLookup
 import com.openemux.mobile.data.PlayStatus
 import com.openemux.mobile.data.Rom
@@ -373,7 +375,7 @@ fun PersonalTab(rom: Rom) {
 private const val NOTES_COUNTER_FROM = 3500
 
 /**
- * The File tab: what the file is (name, folder, size, CRC32, MD5), Rename, Rename from metadata, the "Rename the file
+ * The File tab: what the file is (name, folder, size, CRC32, MD5, the dump check of issue 1279), Rename, Rename from metadata, the "Rename the file
  * when saving" switch, and the game's files card and Remove (moved here from the old single page).
  */
 @Composable
@@ -386,6 +388,17 @@ fun FileTab(rom: Rom, files: @Composable () -> Unit, onRename: (String) -> Unit)
     val identity by produceState<RomIdentity?>(null, rom) {
         value = withContext(Dispatchers.IO) { runCatching { RomIdentity.of(rom.file, rom.console.extensions) }.getOrNull() }
     }
+    // The dump check (issue 1279): what the pass matched; a game it has not reached yet is read now.
+    val dumps = LocalActions.current.app.dumps
+    val dumpRevision by dumps.revision.collectAsState()
+    val dumpPass by dumps.progress.collectAsState()
+    val known = remember(rom, dumpRevision) { dumps.status(rom) }
+    // What the on-demand read answered, for a game the pass never matches (a file gone meanwhile).
+    var checked by remember(rom) { mutableStateOf<Identification?>(null) }
+    val dump = known?.takeIf { it.status != Identification.Status.PENDING } ?: checked ?: known
+    LaunchedEffect(rom, known?.status, dumpPass.running) {
+        if (known?.status == Identification.Status.PENDING && !dumpPass.running) checked = dumps.check(rom)
+    }
     var renameOnSave by remember { mutableStateOf(DetailPrefs.renameOnSave(context)) }
     val fromMetadata = metadataName(rom, info)
     val computing = stringResource(R.string.details_file_computing)
@@ -397,6 +410,12 @@ fun FileTab(rom: Rom, files: @Composable () -> Unit, onRename: (String) -> Unit)
             ListRow(stringResource(R.string.details_file_size), value = size?.let { Formatter.formatShortFileSize(context, it) } ?: computing, divider = true)
             ListRow("CRC32", value = identity?.crc ?: computing, divider = true)
             ListRow("MD5", subtitle = identity?.md5 ?: computing, divider = true)
+            if (dump != null) {
+                ListRow(stringResource(R.string.details_dump), subtitle = dumpText(dump, GameInfo.isRomHack(info)), subtitleLines = 4, divider = true)
+                if (dump.status == Identification.Status.VERIFIED) {
+                    ListRow(stringResource(R.string.details_identified_as), subtitle = dump.name, subtitleLines = 3, divider = true)
+                }
+            }
         }
         SectionTitle(stringResource(R.string.details_file_name_section), Modifier.padding(top = 8.dp))
         Card {
@@ -471,4 +490,16 @@ fun ArtworkTab(rom: Rom, color: String, colorDefault: Boolean, onColor: () -> Un
             Column { cover(Modifier); if (cartridge) cart(Modifier.padding(top = 8.dp)) }
         }
     }
+}
+
+/** The Dump row's text (the desktop's `_dump_text`): verified with its list, not recognized, not checked, checking. */
+@Composable
+private fun dumpText(answer: Identification, romHack: Boolean): String = when (answer.status) {
+    Identification.Status.VERIFIED -> stringResource(
+        R.string.details_dump_verified,
+        stringResource(if (answer.source == "redump") R.string.details_dump_source_redump else R.string.details_dump_source_no_intro),
+    )
+    Identification.Status.UNKNOWN -> stringResource(if (romHack) R.string.details_dump_rom_hack else R.string.details_dump_unknown)
+    Identification.Status.PENDING -> stringResource(R.string.details_dump_checking)
+    Identification.Status.NOT_CHECKED -> stringResource(R.string.details_dump_not_checked)
 }

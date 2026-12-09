@@ -87,34 +87,39 @@ private fun pauseMessage(pause: SyncPause) = when (pause) {
     SyncPause.Quota -> R.string.library_sync_paused_quota
 }
 
-/** The non-blocking pill shown on the shelf and library while artwork is pending. */
+/** What the pill reports: the artwork, or the dump check (issue 1279). */
+private enum class SyncKind { COVERS, LABELS, DUMPS }
+
+/** The non-blocking pill shown on the shelf and library while artwork is pending or the dumps are checked. */
 @Composable
 fun ArtworkSyncPill(modifier: Modifier = Modifier) {
     val app = LocalActions.current.app
     val covers by app.covers.progress.collectAsState()
     val labels by app.labels.progress.collectAsState()
+    val dumps by app.dumps.progress.collectAsState()
     var sheet by remember { mutableStateOf(false) }
 
-    // Covers first: they are quick, labels take about a second each.
-    // First: true for labels, false for covers.
-    val shown: Pair<Boolean, SyncProgress>? = when {
-        covers.running -> false to covers
-        labels.running -> true to labels
-        labels.paused != null -> true to labels
-        covers.paused != null -> false to covers
+    // Covers first: they are quick, labels take about a second each. The dump check reads files, no network.
+    val shown: Pair<SyncKind, SyncProgress>? = when {
+        covers.running -> SyncKind.COVERS to covers
+        labels.running -> SyncKind.LABELS to labels
+        dumps.running -> SyncKind.DUMPS to dumps
+        labels.paused != null -> SyncKind.LABELS to labels
+        covers.paused != null -> SyncKind.COVERS to covers
         else -> null
     }
     var last by remember { mutableStateOf(shown) }
     if (shown != null) last = shown
 
     AnimatedVisibility(shown != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-        val (isLabels, p) = last ?: return@AnimatedVisibility
+        val (kind, p) = last ?: return@AnimatedVisibility
         val paused = p.paused
         val status = stringResource(
             when {
-                paused != null && isLabels -> R.string.library_sync_paused_labels
+                kind == SyncKind.DUMPS -> R.string.library_sync_checking_dumps
+                paused != null && kind == SyncKind.LABELS -> R.string.library_sync_paused_labels
                 paused != null -> R.string.library_sync_paused_covers
-                isLabels -> R.string.library_sync_fetching_labels
+                kind == SyncKind.LABELS -> R.string.library_sync_fetching_labels
                 else -> R.string.library_sync_fetching_covers
             },
         )
@@ -169,6 +174,7 @@ private fun ArtworkSheet(onClose: () -> Unit) {
     val app = LocalActions.current.app
     val covers by app.covers.progress.collectAsState()
     val labels by app.labels.progress.collectAsState()
+    val dumps by app.dumps.progress.collectAsState()
     OeSheet(onClose, scrimColor = Color.Black.copy(alpha = 0.55f)) {
         SheetBarIcons()
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 34.dp)) {
@@ -178,6 +184,14 @@ private fun ArtworkSheet(onClose: () -> Unit) {
                 SyncRow(stringResource(R.string.library_sync_covers), "openemux-artwork", Icons.Grid, Oe.Surface2, Oe.Muted, covers, eta = false)
                 HorizontalDivider(color = Track, thickness = 1.dp)
                 SyncRow(stringResource(R.string.library_sync_labels), "ScreenScraper", Icons.Cart, Oe.AccentSoft, Oe.AccentOnSoft, labels, eta = true)
+                // The dump check (issue 1279), once it has read something: the only one with a Cancel.
+                if (dumps.running || dumps.total > 0) {
+                    HorizontalDivider(color = Track, thickness = 1.dp)
+                    SyncRow(
+                        stringResource(R.string.library_sync_dumps), "No-Intro · Redump", Icons.Check, Oe.Surface2, Oe.Muted, dumps, eta = false,
+                        onCancel = if (dumps.running) app.dumps::cancel else null,
+                    )
+                }
             }
             Text(
                 stringResource(R.string.library_sync_labels_note),
@@ -189,7 +203,7 @@ private fun ArtworkSheet(onClose: () -> Unit) {
 }
 
 @Composable
-private fun SyncRow(title: String, source: String, icon: String, tile: Color, tint: Color, p: SyncProgress, eta: Boolean) {
+private fun SyncRow(title: String, source: String, icon: String, tile: Color, tint: Color, p: SyncProgress, eta: Boolean, onCancel: (() -> Unit)? = null) {
     val paused = p.paused
     Column(Modifier.fillMaxWidth().padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,6 +242,9 @@ private fun SyncRow(title: String, source: String, icon: String, tile: Color, ti
                         Text(stringResource(R.string.library_sync_eta_minutes, minutes.coerceAtLeast(1)), style = Type.Small, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
+            }
+            if (onCancel != null) {
+                SecondaryButton(stringResource(R.string.library_sync_cancel), onCancel, Modifier.fillMaxWidth().padding(top = 12.dp), height = 44.dp)
             }
         }
     }

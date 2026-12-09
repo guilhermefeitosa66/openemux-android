@@ -111,4 +111,14 @@
         <item quantity="one">%d jogo</item>
         <item quantity="other">%d jogos</item>
     </plurals>
+    <!-- The dump check (issue 1279): the desktop's texts. -->
+    <string name="details_dump">Dump</string>
+    <string name="details_identified_as">Identificado como</string>
+    <string name="details_dump_verified">Dump verificado (%1$s)</string>
+    <string name="details_dump_source_no_intro">No-Intro</string>
+    <string name="details_dump_source_redump">Redump</string>
+    <string name="details_dump_unknown">Não reconhecido. Este arquivo não está nas listas do No-Intro nem do Redump: pode ser um hack, uma tradução, um dump modificado ou com defeito, ou um jogo que as listas não têm.</string>
+    <string name="details_dump_rom_hack">ROM hack: não está nas listas do No-Intro nem do Redump, como esperado</string>
+    <string name="details_dump_not_checked">Não verificado</string>
+    <string name="details_dump_checking">Verificando…</string>
 </resources>

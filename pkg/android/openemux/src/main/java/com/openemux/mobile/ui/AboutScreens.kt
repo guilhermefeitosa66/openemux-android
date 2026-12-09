@@ -224,6 +224,8 @@ private fun appNotices() = listOf(
         Notice("Space Grotesk", "SIL OFL 1.1", "https://github.com/floriankarsten/space-grotesk"),
         Notice("openemux-artwork (box art)", "Community box art, mirrored from libretro-thumbnails", "https://github.com/guilhermefeitosa66/openemux-artwork"),
         Notice("ScreenScraper (cartridge labels)", "Data and media © ScreenScraper.fr and contributors", "https://www.screenscraper.fr/"),
+        Notice("No-Intro (cartridge dump list)", "Dat-o-Matic Data Usage License: any use, redistribution included · names and checksums only", "https://datomatic.no-intro.org/terms.html"),
+        Notice("Redump (disc dump list)", "Public domain, as redump.info states · names and checksums only", "https://redump.info/about"),
         Notice("libretro-database (cheat codes and Arcade game names)", "CC BY-SA 4.0 · © libretro and contributors; the cheat codes are downloaded on request, never shipped", "https://github.com/libretro/libretro-database"),
 )
 

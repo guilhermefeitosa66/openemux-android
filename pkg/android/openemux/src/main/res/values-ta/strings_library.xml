@@ -161,4 +161,7 @@
     <string name="library_sort_status">விளையாட்டு நிலை</string>
     <string name="library_section_status">விளையாட்டு நிலைப்படி</string>
     <string name="library_flag_playing">விளையாடுகிறேன்</string>
+    <string name="library_sync_checking_dumps">டம்ப்களைச் சரிபார்க்கிறது</string>
+    <string name="library_sync_dumps">டம்ப் சரிபார்ப்பு</string>
+    <string name="library_sync_cancel">ரத்துசெய்</string>
 </resources>

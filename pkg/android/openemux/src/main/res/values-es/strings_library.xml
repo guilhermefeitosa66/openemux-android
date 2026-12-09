@@ -163,4 +163,7 @@
     <string name="library_sort_status">Estado de juego</string>
     <string name="library_section_status">Por estado de juego</string>
     <string name="library_flag_playing">Jugando</string>
+    <string name="library_sync_checking_dumps">Comprobando volcados</string>
+    <string name="library_sync_dumps">Comprobación de volcados</string>
+    <string name="library_sync_cancel">Cancelar</string>
 </resources>

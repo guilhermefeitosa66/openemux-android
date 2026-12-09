@@ -106,4 +106,14 @@
     <plurals name="status_selection_title">
         <item quantity="other">%d 个游戏</item>
     </plurals>
+    <!-- The dump check (issue 1279): the desktop's texts. -->
+    <string name="details_dump">转储</string>
+    <string name="details_identified_as">识别为</string>
+    <string name="details_dump_verified">已验证的转储（%1$s）</string>
+    <string name="details_dump_source_no_intro">No-Intro</string>
+    <string name="details_dump_source_redump">Redump</string>
+    <string name="details_dump_unknown">无法识别。此文件不在 No-Intro 或 Redump 的列表中：它可能是修改版、汉化版、经过改动或损坏的转储，或者是列表中没有的游戏。</string>
+    <string name="details_dump_rom_hack">ROM 修改版：不在 No-Intro 和 Redump 的列表中，这是正常的</string>
+    <string name="details_dump_not_checked">未检查</string>
+    <string name="details_dump_checking">正在检查…</string>
 </resources>

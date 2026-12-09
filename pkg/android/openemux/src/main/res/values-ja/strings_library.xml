@@ -155,4 +155,7 @@
     <string name="library_sort_status">プレイ状況</string>
     <string name="library_section_status">プレイ状況順</string>
     <string name="library_flag_playing">プレイ中</string>
+    <string name="library_sync_checking_dumps">ダンプを確認中</string>
+    <string name="library_sync_dumps">ダンプの確認</string>
+    <string name="library_sync_cancel">キャンセル</string>
 </resources>
