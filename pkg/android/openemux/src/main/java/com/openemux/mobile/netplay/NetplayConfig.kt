@@ -3,13 +3,14 @@ package com.openemux.mobile.netplay
 /**
  * The engine settings every session forces, host and player 2 alike (issue 1076). RetroArch announces a hosted game
  * to its public lobby by default, with the game's name and the nickname, over plain HTTP: a session here never does.
- * One connection, the one-time code as password, no relay, no port opening on the router, and the features netplay
+ * One connection, no password (the play-together check is the gate, issue 1285: a stock RetroArch on a desktop would
+ * answer one with its own dialog), no relay, no port opening on the router, and the features netplay
  * cannot keep in step (rewind, run-ahead, a state loaded at start, RetroAchievements) off.
  */
 object NetplayConfig {
-    fun keys(code: String, port: Int, nickname: String): Map<String, String> = linkedMapOf(
+    fun keys(port: Int, nickname: String): Map<String, String> = linkedMapOf(
         "netplay_public_announce" to "false",
-        "netplay_password" to code,
+        "netplay_password" to "",
         "netplay_spectate_password" to "",
         "netplay_max_connections" to "1",
         "netplay_max_ping" to "0",

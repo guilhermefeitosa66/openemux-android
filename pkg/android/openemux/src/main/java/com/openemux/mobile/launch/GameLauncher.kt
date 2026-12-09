@@ -57,12 +57,13 @@ import com.openemux.mobile.game.Gamepads
 import com.openemux.mobile.game.TouchControls
 import com.openemux.mobile.game.TouchControlsStore
 import com.openemux.mobile.netplay.EndReason
-import com.openemux.mobile.netplay.HostInfo
 import com.openemux.mobile.netplay.Netplay
+import com.openemux.mobile.netplay.NetplayConfig
 import com.openemux.mobile.netplay.NetplayEnd
 import com.openemux.mobile.netplay.NetplayLaunch
 import com.openemux.mobile.netplay.NetplayRole
 import com.openemux.mobile.netplay.NetplaySkin
+import com.openemux.mobile.netplay.Offer
 import com.openemux.mobile.netplay.RomHashes
 import com.openemux.mobile.share.CoreIdentities
 import com.openemux.mobile.share.DeviceInfo
@@ -479,12 +480,12 @@ class GameLauncher(
             val port = (netplay as? NetplayLaunch.Join)?.address?.port ?: Netplay.PORT
             val session = netplay?.configKeys(port, DeviceInfo.read(context).name).orEmpty()
             config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session, pointKeys(sandbox, softcore)))
-            // The host's answer to the other phone: the game by its file, the core by its .info (issue 1076).
-            val hostInfo = (netplay as? NetplayLaunch.Host)?.let {
+            // What the host offers the joiner (issue 1285): the game by its file, the core by its file and its .info.
+            val offer = (netplay as? NetplayLaunch.Host)?.let {
                 val identity = CoreIdentities(paths).identityOf(core)
-                HostInfo(
+                Offer(
                     rom.title, rom.console.id, RomHashes(HashCache.of(paths)).sha256(rom.file) ?: throw java.io.IOException("${rom.file.name} could not be read"),
-                    rom.file.length(), core.id, identity.corename, identity.version, port,
+                    rom.file.length(), core.fileName, identity.corename, identity.version, NetplayConfig.nickname(DeviceInfo.read(context).name),
                 )
             }
 
@@ -545,7 +546,7 @@ class GameLauncher(
                     when (netplay) {
                         is NetplayLaunch.Host -> {
                             putExtra(GameExtras.NETPLAY_ADDRESS, netplay.address)
-                            putExtra(GameExtras.NETPLAY_INFO, hostInfo!!.toJson().toString())
+                            putExtra(GameExtras.NETPLAY_INFO, offer!!.toJson().toString())
                         }
                         is NetplayLaunch.Join -> {
                             putExtra(GameExtras.NETPLAY_ADDRESS, netplay.address.host)

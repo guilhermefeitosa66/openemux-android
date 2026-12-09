@@ -43,6 +43,7 @@ import com.openemux.mobile.launch.TABLETOP
 import com.openemux.mobile.launch.ndsLaunchLayout
 import com.openemux.mobile.launch.overlayNames
 import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.JoinerReport
 import com.openemux.mobile.netplay.NetplayGame
 import com.openemux.mobile.netplay.NetplayRole
 import com.openemux.mobile.netplay.NetplaySkin
@@ -280,12 +281,17 @@ class GameActivity : RetroActivityFuture() {
         netplay?.let { session -> Thread({ session.contentUp() }, "netplay-up").start() }
     }
 
+    /** The host's last joiner, as its waiting panel says it (issue 1285). */
+    private val netplayJoiner = androidx.compose.runtime.mutableStateOf<JoinerReport?>(null)
+
     /** What a game together does to this screen (issue 1076). */
     private val netplayUi = object : NetplayGame.Ui {
         override fun joined() = runOnUiThread {
             closeNetplayPanel()
             android.widget.Toast.makeText(this@GameActivity, R.string.netplay_joined_toast, android.widget.Toast.LENGTH_SHORT).show()
         }
+
+        override fun joiner(report: JoinerReport) = runOnUiThread { netplayJoiner.value = report }
 
         override fun end(reason: EndReason) {
             runOnUiThread {
@@ -307,10 +313,10 @@ class GameActivity : RetroActivityFuture() {
         d.setContentView(ComposeView(d.context).apply {
             setContent {
                 ProvideWindowLayout {
-                    NetplayWaitingPanel(session.address, session.code, game) {
+                    NetplayWaitingPanel(session.address, session.code, game, netplayJoiner.value, intent.getStringExtra(GameExtras.CORE_NAME).orEmpty()) {
                         closeNetplayPanel()
                         Thread {
-                            session.leave(EndReason.LEFT)
+                            session.leave()
                             markSession(SessionMarks.QUIT)
                             RaCommand.send("QUIT")
                         }.start()
@@ -720,10 +726,10 @@ class GameActivity : RetroActivityFuture() {
     }
 
     override fun onStop() {
-        // A game together cannot wait behind a phone in the background (issue 1076): the other phone is told, the
-        // library will say why, and the engine leaves as this returns (QUITFOCUS).
+        // A game together cannot wait behind a phone in the background (issue 1076): the library will say why, and
+        // the engine leaves as this returns (QUITFOCUS), which RetroArch tells the other side.
         netplay?.takeIf { !it.ended && !isFinishing }?.let {
-            it.leave(EndReason.BACKGROUND, mark = EndReason.SELF_BACKGROUND)
+            it.leave(mark = EndReason.SELF_BACKGROUND)
             // The process ends as this returns: count the time played now.
             flushPlaytime()
         }
@@ -1432,8 +1438,8 @@ class GameActivity : RetroActivityFuture() {
                             d.dismiss()
                             // A quit the player asked for: the library has nothing to explain (issue 923).
                             Thread {
-                                // Player 1 or 2 leaving a game together tells the other phone first (issue 1076).
-                                netplay?.leave(EndReason.LEFT)
+                                // Player 1 or 2 leaving a game together: nothing for this library to explain.
+                                netplay?.leave()
                                 markSession(SessionMarks.QUIT)
                                 RaCommand.send("QUIT")
                             }.start()

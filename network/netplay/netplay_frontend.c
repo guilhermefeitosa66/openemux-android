@@ -8781,6 +8781,10 @@ static bool netplay_poll(netplay_t *netplay, bool block_libretro_input)
                /* Stalled out! */
                struct netplay_connection *connection;
 
+               /* OpenEmux: tells a peer gone silent (connection lost)
+                * apart from one that quit, in the log the app reads. */
+               RARCH_LOG("[Netplay] Stalled out\n");
+
                for (i = 0; i < netplay->connections_size; i++)
                {
                   connection = &netplay->connections[i];
@@ -8798,8 +8802,11 @@ static bool netplay_poll(netplay_t *netplay, bool block_libretro_input)
          else
          {
             if (delta >= MAX_CLIENT_STALL_TIME_USEC)
-               /* Stalled out! */
+            {
+               /* Stalled out! OpenEmux: said in the log, as above. */
+               RARCH_LOG("[Netplay] Stalled out\n");
                goto catastrophe;
+            }
          }
       }
       else

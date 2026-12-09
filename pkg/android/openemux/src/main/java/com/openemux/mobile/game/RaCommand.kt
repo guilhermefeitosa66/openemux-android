@@ -47,7 +47,7 @@ object GameExtras {
     const val NETPLAY_PORT = "OE_NETPLAY_PORT"
     /** Host: the address the other player types, for the waiting panel. Player 2: the host's address. */
     const val NETPLAY_ADDRESS = "OE_NETPLAY_ADDRESS"
-    /** Host: what the channel answers the other phone (HostInfo, as JSON). */
+    /** Host: what the play-together check offers the joiner (Offer, as JSON). */
     const val NETPLAY_INFO = "OE_NETPLAY_INFO"
     /** The starting points' folder (issue 1261), where the pause sheet pins a state. */
     const val POINTS_DIR = "OE_POINTS_DIR"

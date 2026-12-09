@@ -4,7 +4,7 @@ import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.launch.HARDCORE_UNBOUND_KEYS
 import java.io.File
 
-/** A game started to play together (issue 1076): hosting it, or joining the host the pre-flight check approved. */
+/** A game started to play together (issue 1076): hosting it, or joining the host the play-together check approved. */
 sealed interface NetplayLaunch {
     val code: String
     val role: NetplayRole
@@ -14,8 +14,8 @@ sealed interface NetplayLaunch {
         override val role get() = NetplayRole.HOST
     }
 
-    /** Join the host at [address] with its [core], the one [info] named. */
-    data class Join(override val code: String, val address: NetplayAddress, val core: CoreDef, val info: HostInfo) : NetplayLaunch {
+    /** Join the host at [address] (its RetroArch port, the check's `go`) with [core], the one [offer] named. */
+    data class Join(override val code: String, val address: NetplayAddress, val core: CoreDef, val offer: Offer) : NetplayLaunch {
         override val role get() = NetplayRole.CLIENT
     }
 
@@ -25,7 +25,7 @@ sealed interface NetplayLaunch {
      * host refuses a state loaded by player 2 and drops that player.
      */
     fun configKeys(port: Int, nickname: String): Map<String, String> = buildMap {
-        putAll(NetplayConfig.keys(code, port, nickname))
+        putAll(NetplayConfig.keys(port, nickname))
         HARDCORE_UNBOUND_KEYS.forEach { put(it, "nul") }
         put("input_rewind", "nul")
         if (role == NetplayRole.CLIENT) put("input_load_state", "nul")
