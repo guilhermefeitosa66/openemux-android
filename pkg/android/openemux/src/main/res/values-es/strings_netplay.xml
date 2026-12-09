@@ -53,10 +53,10 @@
     <string name="netplay_end_host_failed">No se pudo empezar a jugar juntos</string>
     <string name="netplay_end_host_failed_body">Jugar juntos no pudo empezar en este teléfono. Vuelve a intentarlo; si sigue pasando, cierra otras apps que usen la red y reinicia OpenEmux.</string>
     <!-- Play together from each game (issue 1104). -->
-    <string name="netplay_choice_body">Dos dispositivos en la misma Wi-Fi, cada uno con este mismo juego.</string>
-    <string name="netplay_host">Crear una partida</string>
-    <string name="netplay_host_body">Eres el jugador 1. Muestra tu dirección y tu código al otro jugador.</string>
-    <string name="netplay_join_other_body">Eres el jugador 2. Escribe la dirección y el código que muestra el otro dispositivo.</string>
+    <string name="netplay_choice_body">Dos dispositivos, cada uno con este mismo juego.</string>
+    <string name="netplay_host">Organizar en esta red</string>
+    <string name="netplay_host_body">Eres el jugador 1. Los dos dispositivos en la misma Wi-Fi.</string>
+    <string name="netplay_join_other_body">Eres el jugador 2. Escribe la dirección y el código, o pega una invitación.</string>
     <string name="netplay_clear_address">Borrar la dirección</string>
     <string name="netplay_err_other_game_title">El otro teléfono está jugando a otro juego</string>
     <string name="netplay_err_other_game">El otro dispositivo está jugando a %1$s (%2$s), no a %3$s. Abre %1$s en tu biblioteca y únete desde allí.</string>
@@ -75,4 +75,39 @@
     <string name="netplay_joiner_core_missing">%1$s no tiene el emulador %2$s</string>
     <string name="netplay_joiner_core_version">%1$s tiene otra versión de %2$s</string>
     <string name="netplay_joiner_protocol">Alguien intentó unirse con otra versión de OpenEmux. Actualiza OpenEmux en ambos dispositivos.</string>
+    <!-- Play together over the internet (issue 1278). -->
+    <string name="netplay_host_internet">Organizar por internet</string>
+    <string name="netplay_host_internet_body">Eres el jugador 1. Envía una invitación por mensaje. A través del relé de libretro.</string>
+    <string name="netplay_warning_title">¿Jugar por internet?</string>
+    <string name="netplay_warning_body">Tu partida pasará por un servidor de relé del proyecto libretro, los creadores de RetroArch, no de OpenEmux.\n\n• El relé puede ver todo lo que se envía durante la partida, porque no está cifrado: los controles de los dos jugadores, los estados del juego, los apodos y las direcciones de internet.\n• El relé es un servicio gratuito. Puede ir lento, estar lleno o caído, y OpenEmux no puede arreglarlo.\n• Juega solo con gente de confianza. Cualquiera con la invitación puede intentar entrar hasta que entre un jugador.</string>
+    <string name="netplay_warning_accept">Jugar por internet</string>
+    <string name="netplay_internet_title">Envía esta invitación al otro jugador</string>
+    <string name="netplay_internet_body">En el otro dispositivo: abre este mismo juego, elige Jugar juntos, luego Unirse a la partida de alguien, y pega la invitación.</string>
+    <string name="netplay_invite">Invitación</string>
+    <string name="netplay_copy">Copiar</string>
+    <string name="netplay_share">Compartir</string>
+    <string name="netplay_copied">Invitación copiada</string>
+    <string name="netplay_connecting">Conectando con el relé de libretro…</string>
+    <string name="netplay_relay_footnote">A través del relé de libretro en %1$s. Sin cifrar.</string>
+    <string name="netplay_region_nyc">Nueva York</string>
+    <string name="netplay_region_madrid">Madrid</string>
+    <string name="netplay_region_saopaulo">São Paulo</string>
+    <string name="netplay_region_singapore">Singapur</string>
+    <string name="netplay_try_again">Reintentar</string>
+    <string name="netplay_address_or_invite">Dirección o invitación</string>
+    <string name="netplay_via_relay">Por internet, a través del relé de libretro en %1$s. Sin cifrar.</string>
+    <string name="netplay_err_relay_title">No se pudo llegar al relé</string>
+    <string name="netplay_err_relay">No se pudo llegar a los servidores de relé de libretro. Inténtalo más tarde, o juega en la misma red.</string>
+    <string name="netplay_err_invite_used_title">La invitación ya no sirve</string>
+    <string name="netplay_err_invite_used">Esta invitación ya no funciona. Pide una nueva al otro jugador.</string>
+    <string name="netplay_err_invite_invalid_title">Invitación incompleta</string>
+    <string name="netplay_err_invite_invalid">Esa invitación no está completa. Cópiala de nuevo del otro jugador.</string>
+    <string name="netplay_err_invite_version_title">Actualiza OpenEmux</string>
+    <string name="netplay_err_invite_version">Esta invitación viene de un OpenEmux más nuevo. Actualiza OpenEmux para unirte.</string>
+    <string name="netplay_share_title">Enviar la invitación</string>
+    <string name="netplay_notif_channel">Jugar juntos por internet</string>
+    <string name="netplay_notif_channel_ready">Jugador listo</string>
+    <string name="netplay_notif_ongoing">Jugando juntos por internet</string>
+    <string name="netplay_notif_ready">%1$s está listo para jugar</string>
+    <string name="netplay_notif_ready_body">Vuelve a OpenEmux para empezar la partida.</string>
 </resources>

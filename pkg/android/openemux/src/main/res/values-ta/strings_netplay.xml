@@ -53,10 +53,10 @@
     <string name="netplay_end_host_failed">சேர்ந்து விளையாடுவதைத் தொடங்க முடியவில்லை</string>
     <string name="netplay_end_host_failed_body">இந்தத் தொலைபேசியில் சேர்ந்து விளையாடுவதைத் தொடங்க முடியவில்லை. மீண்டும் முயலுங்கள்; தொடர்ந்தால், பிணையத்தைப் பயன்படுத்தும் பிற பயன்பாடுகளை மூடி OpenEmux-ஐ மறுதொடக்கம் செய்யுங்கள்.</string>
     <!-- Play together from each game (issue 1104). -->
-    <string name="netplay_choice_body">ஒரே Wi-Fi-யில் இரண்டு சாதனங்கள், ஒவ்வொன்றிலும் இதே விளையாட்டு.</string>
-    <string name="netplay_host">விளையாட்டை நடத்து</string>
-    <string name="netplay_host_body">நீங்கள் வீரர் 1. உங்கள் முகவரியையும் குறியீட்டையும் மற்ற வீரருக்குக் காட்டுங்கள்.</string>
-    <string name="netplay_join_other_body">நீங்கள் விளையாட்டாளர் 2. மற்ற சாதனம் காட்டும் முகவரியையும் குறியீட்டையும் தட்டச்சிடுங்கள்.</string>
+    <string name="netplay_choice_body">இதே விளையாட்டு உள்ள இரண்டு சாதனங்கள்.</string>
+    <string name="netplay_host">இந்தப் பிணையத்தில் நடத்து</string>
+    <string name="netplay_host_body">நீங்கள் விளையாட்டாளர் 1. இரண்டு சாதனங்களும் ஒரே Wi-Fi இல்.</string>
+    <string name="netplay_join_other_body">நீங்கள் விளையாட்டாளர் 2. முகவரியும் குறியீடும் தட்டச்சு செய்யுங்கள், அல்லது அழைப்பை ஒட்டுங்கள்.</string>
     <string name="netplay_clear_address">முகவரியை அழி</string>
     <string name="netplay_err_other_game_title">மற்ற தொலைபேசி வேறு விளையாட்டை விளையாடுகிறது</string>
     <string name="netplay_err_other_game">மற்ற சாதனம் %3$s அல்ல, %1$s (%2$s) விளையாடுகிறது. உங்கள் அலமாரியில் %1$s-ஐத் திறந்து அங்கிருந்து சேருங்கள்.</string>
@@ -75,4 +75,39 @@
     <string name="netplay_joiner_core_missing">%1$s-இடம் %2$s எமுலேட்டர் இல்லை</string>
     <string name="netplay_joiner_core_version">%1$s-இடம் %2$s-இன் வேறொரு பதிப்பு உள்ளது</string>
     <string name="netplay_joiner_protocol">OpenEmux-இன் வேறொரு பதிப்புடன் ஒருவர் சேர முயன்றார். இரண்டு சாதனங்களிலும் OpenEmux-ஐப் புதுப்பிக்கவும்.</string>
+    <!-- Play together over the internet (issue 1278). -->
+    <string name="netplay_host_internet">இணையம் வழியாக நடத்து</string>
+    <string name="netplay_host_internet_body">நீங்கள் விளையாட்டாளர் 1. அழைப்பைச் செய்தியாக அனுப்புங்கள். libretro ரிலே வழியாக.</string>
+    <string name="netplay_warning_title">இணையம் வழியாக விளையாடவா?</string>
+    <string name="netplay_warning_body">உங்கள் விளையாட்டு OpenEmux அல்ல, RetroArch ஐ உருவாக்கிய libretro திட்டம் நடத்தும் ரிலே சேவையகம் வழியாகச் செல்லும்.\n\n• மறையாக்கம் இல்லாததால், விளையாட்டின்போது அனுப்பப்படும் அனைத்தையும் ரிலே பார்க்க முடியும்: இரு விளையாட்டாளர்களின் கட்டுப்பாட்டு உள்ளீடு, விளையாட்டு நிலைகள், புனைப்பெயர்கள், இணைய முகவரிகள்.\n• ரிலே ஒரு இலவச சேவை. அது மெதுவாக, நெரிசலாக அல்லது இயங்காமல் இருக்கலாம்; OpenEmux அதைச் சரிசெய்ய முடியாது.\n• நீங்கள் நம்பும் நபர்களுடன் மட்டும் விளையாடுங்கள். ஒரு விளையாட்டாளர் சேரும் வரை, அழைப்பு உள்ள எவரும் சேர முயலலாம்.</string>
+    <string name="netplay_warning_accept">இணையம் வழியாக விளையாடு</string>
+    <string name="netplay_internet_title">இந்த அழைப்பை மற்ற விளையாட்டாளருக்கு அனுப்புங்கள்</string>
+    <string name="netplay_internet_body">மற்ற சாதனத்தில்: இதே விளையாட்டைத் திறந்து, சேர்ந்து விளையாடு, பின் ஒருவரின் விளையாட்டில் சேர் என்பதைத் தேர்ந்து, அழைப்பை ஒட்டுங்கள்.</string>
+    <string name="netplay_invite">அழைப்பு</string>
+    <string name="netplay_copy">நகலெடு</string>
+    <string name="netplay_share">பகிர்</string>
+    <string name="netplay_copied">அழைப்பு நகலெடுக்கப்பட்டது</string>
+    <string name="netplay_connecting">libretro இன் ரிலேயுடன் இணைக்கிறது…</string>
+    <string name="netplay_relay_footnote">%1$s இல் உள்ள libretro ரிலே வழியாக. மறையாக்கம் இல்லை.</string>
+    <string name="netplay_region_nyc">நியூயார்க்</string>
+    <string name="netplay_region_madrid">மாட்ரிட்</string>
+    <string name="netplay_region_saopaulo">சாவோ பாலோ</string>
+    <string name="netplay_region_singapore">சிங்கப்பூர்</string>
+    <string name="netplay_try_again">மீண்டும் முயல்</string>
+    <string name="netplay_address_or_invite">முகவரி அல்லது அழைப்பு</string>
+    <string name="netplay_via_relay">இணையம் வழியாக, %1$s இல் உள்ள libretro ரிலே மூலம். மறையாக்கம் இல்லை.</string>
+    <string name="netplay_err_relay_title">ரிலேயை அடைய முடியவில்லை</string>
+    <string name="netplay_err_relay">libretro இன் ரிலே சேவையகங்களை அடைய முடியவில்லை. பிறகு மீண்டும் முயலவும், அல்லது ஒரே பிணையத்தில் விளையாடவும்.</string>
+    <string name="netplay_err_invite_used_title">அழைப்பு இனி வேலை செய்யாது</string>
+    <string name="netplay_err_invite_used">இந்த அழைப்பு இனி வேலை செய்யாது. மற்ற விளையாட்டாளரிடம் புதியதைக் கேளுங்கள்.</string>
+    <string name="netplay_err_invite_invalid_title">முழுமையற்ற அழைப்பு</string>
+    <string name="netplay_err_invite_invalid">அந்த அழைப்பு முழுமையாக இல்லை. மற்ற விளையாட்டாளரிடமிருந்து மீண்டும் நகலெடுக்கவும்.</string>
+    <string name="netplay_err_invite_version_title">OpenEmux ஐப் புதுப்பிக்கவும்</string>
+    <string name="netplay_err_invite_version">இந்த அழைப்பு புதிய OpenEmux இலிருந்து வந்தது. சேர OpenEmux ஐப் புதுப்பிக்கவும்.</string>
+    <string name="netplay_share_title">அழைப்பை அனுப்பு</string>
+    <string name="netplay_notif_channel">இணையம் வழியாகச் சேர்ந்து விளையாடுதல்</string>
+    <string name="netplay_notif_channel_ready">விளையாட்டாளர் தயார்</string>
+    <string name="netplay_notif_ongoing">இணையம் வழியாகச் சேர்ந்து விளையாடுகிறது</string>
+    <string name="netplay_notif_ready">%1$s விளையாடத் தயார்</string>
+    <string name="netplay_notif_ready_body">விளையாட்டைத் தொடங்க OpenEmux க்குத் திரும்புங்கள்.</string>
 </resources>

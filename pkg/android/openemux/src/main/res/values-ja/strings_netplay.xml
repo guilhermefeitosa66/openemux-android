@@ -53,10 +53,10 @@
     <string name="netplay_end_host_failed">いっしょに遊ぶを開始できませんでした</string>
     <string name="netplay_end_host_failed_body">このスマホで「いっしょに遊ぶ」を開始できませんでした。もう一度お試しください。続く場合は、ネットワークを使うほかのアプリを閉じてOpenEmuxを再起動してください。</string>
     <!-- Play together from each game (issue 1104). -->
-    <string name="netplay_choice_body">同じWi-Fiにつながった2台の端末に、それぞれこのゲームが必要です。</string>
-    <string name="netplay_host">ゲームをホスト</string>
-    <string name="netplay_host_body">あなたはプレイヤー1です。アドレスとコードを相手に見せてください。</string>
-    <string name="netplay_join_other_body">あなたはプレイヤー2です。相手の端末に表示されているアドレスとコードを入力してください。</string>
+    <string name="netplay_choice_body">この同じゲームが入った 2 台のデバイス。</string>
+    <string name="netplay_host">このネットワークでホスト</string>
+    <string name="netplay_host_body">あなたがプレイヤー 1 です。両方のデバイスを同じ Wi-Fi に。</string>
+    <string name="netplay_join_other_body">あなたがプレイヤー 2 です。アドレスとコードを入力するか、招待を貼り付けてください。</string>
     <string name="netplay_clear_address">アドレスを消去</string>
     <string name="netplay_err_other_game_title">相手のスマホは別のゲームを遊んでいます</string>
     <string name="netplay_err_other_game">相手の端末は%3$sではなく%1$s(%2$s)を遊んでいます。ライブラリで%1$sを開き、そこから参加してください。</string>
@@ -75,4 +75,39 @@
     <string name="netplay_joiner_core_missing">%1$sはエミュレーター%2$sを持っていません</string>
     <string name="netplay_joiner_core_version">%1$sの%2$sは別のバージョンです</string>
     <string name="netplay_joiner_protocol">別のバージョンのOpenEmuxから参加しようとした人がいます。両方の端末でOpenEmuxを更新してください。</string>
+    <!-- Play together over the internet (issue 1278). -->
+    <string name="netplay_host_internet">インターネット経由でホスト</string>
+    <string name="netplay_host_internet_body">あなたがプレイヤー 1 です。招待をメッセージで送ります。libretro のリレー経由。</string>
+    <string name="netplay_warning_title">インターネット経由で遊びますか?</string>
+    <string name="netplay_warning_body">ゲームは OpenEmux ではなく、RetroArch の開発元である libretro プロジェクトが運営するリレーサーバーを通ります。\n\n• 暗号化されていないため、リレーはゲーム中に送られるすべてを見ることができます: 両プレイヤーのコントローラー入力、ゲームの状態、ニックネーム、インターネットアドレス。\n• リレーは無料のサービスです。遅い、混んでいる、停止していることがあり、OpenEmux では直せません。\n• 信頼できる人とだけ遊んでください。誰かが参加するまでは、招待を持っている人なら誰でも参加を試みられます。</string>
+    <string name="netplay_warning_accept">インターネット経由で遊ぶ</string>
+    <string name="netplay_internet_title">この招待を相手に送ってください</string>
+    <string name="netplay_internet_body">相手のデバイスで: この同じゲームを開き、「いっしょに遊ぶ」から「相手のゲームに参加」を選んで、招待を貼り付けます。</string>
+    <string name="netplay_invite">招待</string>
+    <string name="netplay_copy">コピー</string>
+    <string name="netplay_share">共有</string>
+    <string name="netplay_copied">招待をコピーしました</string>
+    <string name="netplay_connecting">libretro のリレーに接続しています…</string>
+    <string name="netplay_relay_footnote">libretro の%1$sのリレー経由。暗号化されていません。</string>
+    <string name="netplay_region_nyc">ニューヨーク</string>
+    <string name="netplay_region_madrid">マドリード</string>
+    <string name="netplay_region_saopaulo">サンパウロ</string>
+    <string name="netplay_region_singapore">シンガポール</string>
+    <string name="netplay_try_again">もう一度試す</string>
+    <string name="netplay_address_or_invite">アドレスまたは招待</string>
+    <string name="netplay_via_relay">インターネット経由、libretro の%1$sのリレーを通ります。暗号化されていません。</string>
+    <string name="netplay_err_relay_title">リレーに接続できません</string>
+    <string name="netplay_err_relay">libretro のリレーサーバーに接続できませんでした。後でもう一度試すか、同じネットワークで遊んでください。</string>
+    <string name="netplay_err_invite_used_title">招待は使えません</string>
+    <string name="netplay_err_invite_used">この招待はもう使えません。相手に新しい招待を頼んでください。</string>
+    <string name="netplay_err_invite_invalid_title">招待が不完全です</string>
+    <string name="netplay_err_invite_invalid">招待が不完全です。相手からもう一度コピーしてください。</string>
+    <string name="netplay_err_invite_version_title">OpenEmux を更新してください</string>
+    <string name="netplay_err_invite_version">この招待は新しい OpenEmux で作られています。参加するには OpenEmux を更新してください。</string>
+    <string name="netplay_share_title">招待を送る</string>
+    <string name="netplay_notif_channel">インターネット経由で一緒に遊ぶ</string>
+    <string name="netplay_notif_channel_ready">プレイヤーの準備完了</string>
+    <string name="netplay_notif_ongoing">インターネット経由で一緒に遊んでいます</string>
+    <string name="netplay_notif_ready">%1$s の準備ができました</string>
+    <string name="netplay_notif_ready_body">OpenEmux に戻るとゲームが始まります。</string>
 </resources>

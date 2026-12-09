@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play together over the internet (issue 1278) asks libretro's lobby which relay serves each region, as RetroArch
+     and the desktop do: lobby.libretro.com answers over plain HTTP only. That one host may be reached without TLS;
+     everything else keeps the platform default (no cleartext). -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">lobby.libretro.com</domain>
+    </domain-config>
+</network-security-config>

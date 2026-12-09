@@ -172,6 +172,8 @@ data class NetplayAddress(val host: String, val port: Int = Netplay.PORT) {
     fun connectArg(): String = "$host|$port"
 
     companion object {
+        /** Where a joiner over the internet connects its RetroArch: its own bridge into the relay (issue 1278). */
+        const val LOOPBACK = "127.0.0.1"
         private val HOST = Regex("""[A-Za-z0-9.\-]{1,253}""")
 
         /** The typed address, or null when it is not one: `192.168.1.20`, `192.168.1.20:55435`, a host name. */

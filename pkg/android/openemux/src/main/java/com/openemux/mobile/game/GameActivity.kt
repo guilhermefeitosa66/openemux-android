@@ -276,7 +276,8 @@ class GameActivity : RetroActivityFuture() {
         markSession(SessionMarks.STARTED)
         runOnUiThread {
             hideSplash()
-            if (netplay?.role == NetplayRole.HOST) showNetplayPanel()
+            // Over the internet the joiner is already on its way (issue 1278): nothing to wait for on screen.
+            if (netplay?.role == NetplayRole.HOST && netplay?.internet != true) showNetplayPanel()
         }
         netplay?.let { session -> Thread({ session.contentUp() }, "netplay-up").start() }
     }

@@ -48,6 +48,11 @@ import com.openemux.mobile.data.Setup
 import com.openemux.mobile.netplay.CheckError
 import com.openemux.mobile.netplay.CheckException
 import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.InternetConsent
+import com.openemux.mobile.netplay.InternetSessions
+import com.openemux.mobile.netplay.Invite
+import com.openemux.mobile.netplay.InviteException
+import com.openemux.mobile.netplay.RelayClient
 import com.openemux.mobile.netplay.JoinOutcome
 import com.openemux.mobile.netplay.JoinStatus
 import com.openemux.mobile.netplay.Netplay
@@ -78,7 +83,15 @@ fun joinProblem(error: CheckError, address: String): JoinProblem = when (error) 
     CheckError.WRONG_CODE -> JoinProblem(R.string.netplay_err_bad_code_title, R.string.netplay_err_bad_code)
     CheckError.HOST_FAILED -> JoinProblem(R.string.netplay_err_host_failed_title, R.string.netplay_err_host_failed)
     CheckError.PROTOCOL_ERROR -> JoinProblem(R.string.netplay_err_not_openemux_title, R.string.netplay_err_not_openemux)
+    CheckError.RELAY_UNREACHABLE -> JoinProblem(R.string.netplay_err_relay_title, R.string.netplay_err_relay)
+    CheckError.INVITE_USED -> JoinProblem(R.string.netplay_err_invite_used_title, R.string.netplay_err_invite_used)
+    CheckError.INVITE_INVALID -> JoinProblem(R.string.netplay_err_invite_invalid_title, R.string.netplay_err_invite_invalid)
+    CheckError.INVITE_VERSION -> JoinProblem(R.string.netplay_err_invite_version_title, R.string.netplay_err_invite_version)
 }
+
+/** The message for an invite that cannot be read (issue 1278). */
+fun inviteProblem(e: InviteException): JoinProblem =
+    joinProblem(if (e.reason == InviteException.Reason.VERSION) CheckError.INVITE_VERSION else CheckError.INVITE_INVALID, "")
 
 /**
  * The message for a host whose game this phone cannot join (issues 1076 and 1285), from this side's [verdict] on the
@@ -165,9 +178,84 @@ fun JoinScreen(romKey: String) {
     var codeError by remember { mutableStateOf(false) }
     val focus = rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    // Over the internet (issue 1278): the field holds an invite, which carries the code too.
+    val invite = Invite.looksLikeInvite(address)
+    val inviteRegion = if (invite) runCatching { Invite.read(address).region }.getOrNull() else null
+    var warning by remember { mutableStateOf(false) }
+
+    fun judgeWith(): OfferJudge {
+        val paths = a.app.library.paths
+        val setup = a.app.setup
+        return OfferJudge(
+            roms = { a.app.library.roms.value },
+            sha256 = RomHashes(HashCache.of(paths))::sha256,
+            installed = setup::coreInstalled,
+            ensureCore = { core -> setup.ensureCore(core) { _, _ -> } },
+            identity = CoreIdentities(paths)::identityOf,
+        )
+    }
+
+    /** The joiner's own refusal of the host's offer, in words (issues 1076 and 1285). */
+    fun refused(outcome: JoinOutcome.Refused<Verdict>): JoinProblem? = when (val e = outcome.verdict.failure) {
+        // The core could not come down: the download's own reason, not "another emulator".
+        is Setup.SetupException -> JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(context.getString(e.reason, e.item, e.detail)))
+        null -> joinProblem(outcome.verdict, outcome.offer, wanted)
+        else -> JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(e.message ?: e.javaClass.simpleName))
+    }
+
+    /** Joining with the invite in the field: the check through the relay, then the game through a loopback bridge. */
+    fun joinInvite() {
+        val parts = try {
+            Invite.read(address)
+        } catch (e: InviteException) {
+            problem = inviteProblem(e)
+            return
+        }
+        if (!InternetConsent.accepted(context)) {
+            warning = true
+            return
+        }
+        checking = true
+        found = null
+        ready = false
+        problem = null
+        scope.launch {
+            val judge = judgeWith()
+            val nick = NetplayConfig.nickname(DeviceInfo.read(context).name)
+            try {
+                val (outcome, relay) = RelayClient.join(parts, nick, { offer ->
+                    withContext(Dispatchers.Main) { found = offer }
+                    val verdict = judge.judge(offer, wanted)
+                    withContext(Dispatchers.Main) { ready = verdict.status == JoinStatus.READY }
+                    verdict.status to verdict
+                })
+                when (outcome) {
+                    is JoinOutcome.Refused -> problem = refused(outcome)
+                    is JoinOutcome.Go -> {
+                        // The game's own link goes into the session through a port of this phone (the desktop's LocalBridge).
+                        val port = withContext(Dispatchers.IO) { InternetSessions.joinBridge(context, relay, parts.sessionId) }
+                        a.nav.popBackStack()
+                        a.together(
+                            outcome.verdict.rom!!,
+                            NetplayLaunch.Join(parts.code, NetplayAddress(NetplayAddress.LOOPBACK, port), outcome.verdict.core!!, outcome.offer),
+                        )
+                    }
+                }
+            } catch (e: CheckException) {
+                problem = joinProblem(e.error, "")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                problem = JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(e.message ?: e.javaClass.simpleName))
+            } finally {
+                checking = false
+            }
+        }
+    }
 
     fun join() {
         if (checking) return
+        if (invite) return joinInvite()
         val host = NetplayAddress.parse(address)
         val typed = NetplayCode.normalize(code)
         addressError = host == null
@@ -180,15 +268,7 @@ fun JoinScreen(romKey: String) {
         ready = false
         problem = null
         scope.launch {
-            val paths = a.app.library.paths
-            val setup = a.app.setup
-            val judge = OfferJudge(
-                roms = { a.app.library.roms.value },
-                sha256 = RomHashes(HashCache.of(paths))::sha256,
-                installed = setup::coreInstalled,
-                ensureCore = { core -> setup.ensureCore(core) { _, _ -> } },
-                identity = CoreIdentities(paths)::identityOf,
-            )
+            val judge = judgeWith()
             val nick = NetplayConfig.nickname(DeviceInfo.read(context).name)
             try {
                 // One connection from the code to the host's go (issue 1285): the host's game may only start now.
@@ -203,12 +283,7 @@ fun JoinScreen(romKey: String) {
                     verdict.status to verdict
                 }
                 when (outcome) {
-                    is JoinOutcome.Refused -> problem = when (val e = outcome.verdict.failure) {
-                        // The core could not come down: the download's own reason, not "another emulator".
-                        is Setup.SetupException -> JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(context.getString(e.reason, e.item, e.detail)))
-                        null -> joinProblem(outcome.verdict, outcome.offer, wanted)
-                        else -> JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(e.message ?: e.javaClass.simpleName))
-                    }
+                    is JoinOutcome.Refused -> problem = refused(outcome)
                     is JoinOutcome.Go -> {
                         // Back from the game is the library, not this form.
                         a.nav.popBackStack()
@@ -231,6 +306,11 @@ fun JoinScreen(romKey: String) {
         }
     }
 
+    if (warning) InternetWarningSheet(
+        onAccept = { InternetConsent.accept(context); warning = false; joinInvite() },
+        onCancel = { warning = false },
+    )
+
     MarginFocusScroll(trailing = FocusMargin + hintBarInset) {
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             Column(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -238,15 +318,19 @@ fun JoinScreen(romKey: String) {
                 Text(stringResource(R.string.netplay_join_title), style = Type.Title)
                 Text(stringResource(R.string.netplay_join_body), style = Type.Small)
                 OeTextField(
-                    stringResource(R.string.netplay_address), address, { address = it; addressError = false; problem = null },
+                    stringResource(R.string.netplay_address_or_invite), address, { address = it; addressError = false; problem = null },
                     Modifier.fillMaxWidth().restorableFocus("address", focus, initial = remembered.isEmpty()),
                     isError = addressError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = if (invite) ImeAction.Go else ImeAction.Next,
+                    ),
+                    keyboardActions = KeyboardActions(onGo = { join() }),
                     onClear = { address = ""; addressError = false; problem = null },
                     clearLabel = stringResource(R.string.netplay_clear_address),
                 )
                 if (addressError) ErrorLine(stringResource(R.string.netplay_bad_address))
-                OeTextField(
+                if (inviteRegion != null) Text(stringResource(R.string.netplay_via_relay, regionLabel(inviteRegion)), style = Type.Small.copy(color = Oe.Muted))
+                if (!invite) OeTextField(
                     stringResource(R.string.netplay_code), code, { code = NetplayCode.mask(it); codeError = false; problem = null },
                     Modifier.fillMaxWidth().restorableFocus("code", focus, initial = remembered.isNotEmpty()),
                     isError = codeError,
@@ -258,9 +342,9 @@ fun JoinScreen(romKey: String) {
                     keyboardActions = KeyboardActions(onGo = { join() }),
                     visualTransformation = CodeDashTransformation,
                 )
-                if (codeError) ErrorLine(stringResource(R.string.netplay_bad_code_format))
+                if (codeError && !invite) ErrorLine(stringResource(R.string.netplay_bad_code_format))
                 Box(contentAlignment = Alignment.Center) {
-                    PrimaryButton(if (checking) "" else stringResource(R.string.netplay_join), ::join, Modifier.fillMaxWidth(), enabled = address.isNotBlank() && code.isNotBlank())
+                    PrimaryButton(if (checking) "" else stringResource(R.string.netplay_join), ::join, Modifier.fillMaxWidth(), enabled = address.isNotBlank() && (invite || code.isNotBlank()))
                     if (checking) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
                 }
                 val info = found

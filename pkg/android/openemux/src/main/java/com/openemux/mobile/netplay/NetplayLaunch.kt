@@ -9,8 +9,11 @@ sealed interface NetplayLaunch {
     val code: String
     val role: NetplayRole
 
-    /** Host: [address] is what the other player types, shown on the waiting panel. */
-    data class Host(override val code: String, val address: String) : NetplayLaunch {
+    /**
+     * Host: [address] is what the other player types, shown on the waiting panel. [internet] (issue 1278): the joiner
+     * [peer] already passed the check through libretro's relay, and the game hosts at once.
+     */
+    data class Host(override val code: String, val address: String, val internet: Boolean = false, val peer: String = "") : NetplayLaunch {
         override val role get() = NetplayRole.HOST
     }
 

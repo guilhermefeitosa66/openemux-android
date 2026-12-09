@@ -18,5 +18,7 @@ class NetplayAddressMemoryTest {
         assertEquals("", NetplayAddressMemory.remembered("  "))
         assertEquals("", NetplayAddressMemory.remembered("abc def"))
         assertEquals("", NetplayAddressMemory.remembered("10.0.0.2:port"))
+        // An invite (issue 1278) works once: never the next join's address.
+        assertEquals("", NetplayAddressMemory.remembered("1-MADRID-K7M-Q2P-0082-0C20-A1G7-104G-M2RC"))
     }
 }
