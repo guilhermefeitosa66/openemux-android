@@ -29,6 +29,12 @@ class NetplayGame(
     /** Whether RetroArch takes connections on a port of this phone yet. */
     private val listening: (Int) -> Boolean = ::accepts,
     private val clock: () -> Long = System::currentTimeMillis,
+    /**
+     * Host over the internet (issue 1278): the check passed in the app, through the relay, before this game started;
+     * [peer] is the joiner's name. The game hosts at once and listens for no check of its own.
+     */
+    val internet: Boolean = false,
+    private val peer: String = "",
 ) {
     /** What the game screen does about the session, called from any thread. */
     interface Ui {
@@ -58,7 +64,10 @@ class NetplayGame(
         // Once, and not after this side already left.
         if (!up.compareAndSet(false, true) || over.get()) return
         watcher = launchDir?.let { NetplayLogWatcher(File(it, SessionMarks.LOG), role) }
-        if (role == NetplayRole.HOST) {
+        if (role == NetplayRole.HOST && internet) {
+            // The app gives the joiner its go once RetroArch takes connections here, and forwards the relay to it.
+            Thread({ startHosting(peer) }, "netplay-host").apply { isDaemon = true }.start()
+        } else if (role == NetplayRole.HOST) {
             val check = CheckHost(offer!!, code, ui::joiner, ::startHosting)
             try {
                 host = NetplayHost(check, port + 1).also { it.start() }
@@ -160,6 +169,8 @@ class NetplayGame(
                 role, code, intent.getIntExtra(GameExtras.NETPLAY_PORT, Netplay.PORT),
                 intent.getStringExtra(GameExtras.NETPLAY_ADDRESS).orEmpty(), offer,
                 intent.getStringExtra(GameExtras.LAUNCH_DIR)?.let(::File), engine, ui,
+                internet = role == NetplayRole.HOST && intent.getBooleanExtra(GameExtras.NETPLAY_INTERNET, false),
+                peer = intent.getStringExtra(GameExtras.NETPLAY_PEER).orEmpty(),
             )
         }
     }

@@ -248,6 +248,19 @@ class GameLauncher(
     /** How the game together launched last ended, as its game screen marked it (issue 1076); null: no word needed. */
     fun netplayEnd(): EndReason? = NetplayEnd.read(File(paths.launch, "current"))
 
+    /**
+     * What a host offers the joiner (issue 1285): the game by its file, the core by its file and its .info. Read before
+     * the game starts by a host over the internet (issue 1278), whose check runs in the app; throws when the file cannot
+     * be read. Hashes the file the first time: call off the main thread.
+     */
+    fun offerFor(rom: Rom, core: CoreDef = library.effectiveCore(rom)): Offer {
+        val identity = CoreIdentities(paths).identityOf(core)
+        return Offer(
+            rom.title, rom.console.id, RomHashes(HashCache.of(paths)).sha256(rom.file) ?: throw java.io.IOException("${rom.file.name} could not be read"),
+            rom.file.length(), core.fileName, identity.corename, identity.version, NetplayConfig.nickname(DeviceInfo.read(context).name),
+        )
+    }
+
     private fun logcatTail(): String = runCatching {
         val p = ProcessBuilder("logcat", "-d", "-t", "400", "RetroArch:*", "OpenEmuxGame:*", "*:S").redirectErrorStream(true).start()
         p.inputStream.bufferedReader().readLines().takeLast(40).joinToString("\n").also { p.waitFor() }
@@ -481,13 +494,7 @@ class GameLauncher(
             val session = netplay?.configKeys(port, DeviceInfo.read(context).name).orEmpty()
             config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session, pointKeys(sandbox, softcore)))
             // What the host offers the joiner (issue 1285): the game by its file, the core by its file and its .info.
-            val offer = (netplay as? NetplayLaunch.Host)?.let {
-                val identity = CoreIdentities(paths).identityOf(core)
-                Offer(
-                    rom.title, rom.console.id, RomHashes(HashCache.of(paths)).sha256(rom.file) ?: throw java.io.IOException("${rom.file.name} could not be read"),
-                    rom.file.length(), core.fileName, identity.corename, identity.version, NetplayConfig.nickname(DeviceInfo.read(context).name),
-                )
-            }
+            val offer = (netplay as? NetplayLaunch.Host)?.let { offerFor(rom, core) }
 
             // A save changed outside the app since its newest copy is kept first (issue 1175): whatever this session
             // does to it, the version before it is in the game's history.
@@ -547,6 +554,10 @@ class GameLauncher(
                         is NetplayLaunch.Host -> {
                             putExtra(GameExtras.NETPLAY_ADDRESS, netplay.address)
                             putExtra(GameExtras.NETPLAY_INFO, offer!!.toJson().toString())
+                            if (netplay.internet) {
+                                putExtra(GameExtras.NETPLAY_INTERNET, true)
+                                putExtra(GameExtras.NETPLAY_PEER, netplay.peer)
+                            }
                         }
                         is NetplayLaunch.Join -> {
                             putExtra(GameExtras.NETPLAY_ADDRESS, netplay.address.host)

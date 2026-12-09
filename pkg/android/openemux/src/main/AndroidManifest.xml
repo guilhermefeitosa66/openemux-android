@@ -42,6 +42,7 @@
         android:localeConfig="@xml/locales_config"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:hasFragileUserData="true"
         tools:ignore="UnusedAttribute">
 
@@ -394,6 +395,13 @@
 
         <service
             android:name="com.openemux.mobile.share.TransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Play together over the internet (issue 1278): keeps the app's process, which holds the relay session and
+             forwards the game to it, running while the game plays in :game or the host sends the invite. -->
+        <service
+            android:name="com.openemux.mobile.netplay.NetplayRelayService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

@@ -49,6 +49,13 @@ object GameExtras {
     const val NETPLAY_ADDRESS = "OE_NETPLAY_ADDRESS"
     /** Host: what the play-together check offers the joiner (Offer, as JSON). */
     const val NETPLAY_INFO = "OE_NETPLAY_INFO"
+    /**
+     * Host over the internet (issue 1278): the check already passed in the app, through libretro's relay, so the game
+     * hosts at once, with no waiting panel and no check of its own. Absent on a local network.
+     */
+    const val NETPLAY_INTERNET = "OE_NETPLAY_INTERNET"
+    /** Host over the internet: the name the joiner gave in the check, for the log watcher's intruder test. */
+    const val NETPLAY_PEER = "OE_NETPLAY_PEER"
     /** The starting points' folder (issue 1261), where the pause sheet pins a state. */
     const val POINTS_DIR = "OE_POINTS_DIR"
 }

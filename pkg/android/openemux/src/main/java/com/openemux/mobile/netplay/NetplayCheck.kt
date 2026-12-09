@@ -91,6 +91,14 @@ enum class CheckError {
     HOST_FAILED,
     /** Another version, a malformed line or offer, a hang-up before the first line: "update both". */
     PROTOCOL_ERROR,
+    /** Over the internet (issue 1278): neither libretro's lobby nor the invite's relay answered. */
+    RELAY_UNREACHABLE,
+    /** Over the internet: the relay has no such session any more (the host cancelled, or the invite was used). */
+    INVITE_USED,
+    /** Over the internet: the text pasted is not a whole invite. */
+    INVITE_INVALID,
+    /** Over the internet: an invite of a newer format. */
+    INVITE_VERSION,
 }
 
 class CheckException(val error: CheckError, message: String? = null, cause: Throwable? = null) : IOException(message ?: error.name, cause)

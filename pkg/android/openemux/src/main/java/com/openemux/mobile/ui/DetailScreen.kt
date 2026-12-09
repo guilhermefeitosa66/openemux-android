@@ -548,6 +548,8 @@ fun RomDetail(
         Sheet.WrongCore -> WrongCoreSheet(rom, core) { sheet = Sheet.None }
         Sheet.PlayTogether -> PlayTogetherSheet(
             onHost = { if (Netplay.allowed(rom.console, core.id)) { sheet = Sheet.None; a.host(rom) } else sheet = Sheet.WrongCore },
+            // Over the internet (issue 1278): the same core rule; the warning and the invite come on the next screen.
+            onHostInternet = { if (Netplay.allowed(rom.console, core.id)) { sheet = Sheet.None; a.nav.navigate(Routes.hostInternet(rom.key)) } else sheet = Sheet.WrongCore },
             // Joining takes the host's core, whatever this game's own is: no core check here.
             onJoin = { sheet = Sheet.None; a.nav.navigate(Routes.join(rom.key)) },
         ) { sheet = Sheet.None }
@@ -843,13 +845,14 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawShaderLook(id: String) 
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun PlayTogetherSheet(onHost: () -> Unit, onJoin: () -> Unit, onClose: () -> Unit) {
+private fun PlayTogetherSheet(onHost: () -> Unit, onHostInternet: () -> Unit, onJoin: () -> Unit, onClose: () -> Unit) {
     OeSheet(onClose) {
         SheetBarIcons()
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.netplay_play_together), style = Type.Title.copy(fontSize = 22.sp))
             Text(stringResource(R.string.netplay_choice_body), style = Type.Small)
             ChoiceButton(Icons.Players, stringResource(R.string.netplay_host), stringResource(R.string.netplay_host_body), onHost, Modifier.padding(top = 4.dp))
+            ChoiceButton(Icons.Globe, stringResource(R.string.netplay_host_internet), stringResource(R.string.netplay_host_internet_body), onHostInternet)
             ChoiceButton(Icons.Plus, stringResource(R.string.netplay_join_title), stringResource(R.string.netplay_join_other_body), onJoin)
             SecondaryButton(stringResource(R.string.netplay_cancel), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
         }

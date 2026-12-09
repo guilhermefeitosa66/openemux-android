@@ -53,10 +53,10 @@
     <string name="netplay_end_host_failed">无法开始一起玩</string>
     <string name="netplay_end_host_failed_body">这部手机无法开始一起玩。请再试一次；如果仍然出现，请关闭其他使用网络的应用并重新启动 OpenEmux。</string>
     <!-- Play together from each game (issue 1104). -->
-    <string name="netplay_choice_body">两台设备连接同一个 Wi-Fi，并且都有这个游戏。</string>
-    <string name="netplay_host">主持游戏</string>
-    <string name="netplay_host_body">你是玩家 1。把你的地址和代码给对方看。</string>
-    <string name="netplay_join_other_body">你是玩家 2。输入另一台设备显示的地址和代码。</string>
+    <string name="netplay_choice_body">两台设备，各自都有这个游戏。</string>
+    <string name="netplay_host">在此网络中主持</string>
+    <string name="netplay_host_body">你是玩家 1。两台设备连接同一个 Wi-Fi。</string>
+    <string name="netplay_join_other_body">你是玩家 2。输入地址和代码，或粘贴邀请。</string>
     <string name="netplay_clear_address">清除地址</string>
     <string name="netplay_err_other_game_title">对方手机在玩另一个游戏</string>
     <string name="netplay_err_other_game">另一台设备正在玩 %1$s（%2$s），而不是 %3$s。请在游戏库中打开 %1$s 并从那里加入。</string>
@@ -75,4 +75,39 @@
     <string name="netplay_joiner_core_missing">%1$s 没有模拟器 %2$s</string>
     <string name="netplay_joiner_core_version">%1$s 的 %2$s 是另一个版本</string>
     <string name="netplay_joiner_protocol">有人试图用另一个版本的 OpenEmux 加入。请在两台设备上更新 OpenEmux。</string>
+    <!-- Play together over the internet (issue 1278). -->
+    <string name="netplay_host_internet">通过互联网主持</string>
+    <string name="netplay_host_internet_body">你是玩家 1。通过消息发送邀请。经由 libretro 的中继。</string>
+    <string name="netplay_warning_title">通过互联网玩？</string>
+    <string name="netplay_warning_body">你的游戏将经过由 RetroArch 的开发者 libretro 项目运营的中继服务器，而不是 OpenEmux。\n\n• 由于没有加密，中继可以看到游戏中发送的一切：双方玩家的手柄输入、游戏状态、昵称和互联网地址。\n• 中继是免费服务，可能很慢、繁忙或离线，OpenEmux 无法解决。\n• 只和你信任的人一起玩。在有玩家加入之前，任何拿到邀请的人都可以尝试加入。</string>
+    <string name="netplay_warning_accept">通过互联网玩</string>
+    <string name="netplay_internet_title">把这个邀请发给另一位玩家</string>
+    <string name="netplay_internet_body">在另一台设备上：打开这个游戏，选择“一起玩”，再选“加入别人的游戏”，然后粘贴邀请。</string>
+    <string name="netplay_invite">邀请</string>
+    <string name="netplay_copy">复制</string>
+    <string name="netplay_share">分享</string>
+    <string name="netplay_copied">已复制邀请</string>
+    <string name="netplay_connecting">正在连接 libretro 的中继…</string>
+    <string name="netplay_relay_footnote">通过 libretro 位于%1$s的中继。未加密。</string>
+    <string name="netplay_region_nyc">纽约</string>
+    <string name="netplay_region_madrid">马德里</string>
+    <string name="netplay_region_saopaulo">圣保罗</string>
+    <string name="netplay_region_singapore">新加坡</string>
+    <string name="netplay_try_again">重试</string>
+    <string name="netplay_address_or_invite">地址或邀请</string>
+    <string name="netplay_via_relay">通过互联网，经由 libretro 位于%1$s的中继。未加密。</string>
+    <string name="netplay_err_relay_title">无法连接中继</string>
+    <string name="netplay_err_relay">无法连接 libretro 的中继服务器。请稍后再试，或在同一网络中玩。</string>
+    <string name="netplay_err_invite_used_title">邀请已失效</string>
+    <string name="netplay_err_invite_used">此邀请已失效。请向另一位玩家要一个新的。</string>
+    <string name="netplay_err_invite_invalid_title">邀请不完整</string>
+    <string name="netplay_err_invite_invalid">邀请不完整。请从另一位玩家那里重新复制。</string>
+    <string name="netplay_err_invite_version_title">请更新 OpenEmux</string>
+    <string name="netplay_err_invite_version">此邀请来自更新版本的 OpenEmux。请更新 OpenEmux 后加入。</string>
+    <string name="netplay_share_title">发送邀请</string>
+    <string name="netplay_notif_channel">通过互联网一起玩</string>
+    <string name="netplay_notif_channel_ready">玩家已就绪</string>
+    <string name="netplay_notif_ongoing">正在通过互联网一起玩</string>
+    <string name="netplay_notif_ready">%1$s 已准备好</string>
+    <string name="netplay_notif_ready_body">返回 OpenEmux 开始游戏。</string>
 </resources>

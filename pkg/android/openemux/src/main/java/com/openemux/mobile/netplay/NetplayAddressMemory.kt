@@ -12,7 +12,8 @@ object NetplayAddressMemory {
     /** A stored value as the field shows it: trimmed, or empty when there is none or it is not an address. */
     fun remembered(stored: String?): String {
         val value = stored?.trim().orEmpty()
-        return if (NetplayAddress.parse(value) != null) value else ""
+        // An invite (issue 1278) works once: it is never the address that comes filled in next time.
+        return if (NetplayAddress.parse(value) != null && !Invite.looksLikeInvite(value)) value else ""
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences("openemux", Context.MODE_PRIVATE)

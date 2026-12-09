@@ -88,6 +88,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import android.widget.Toast
 import androidx.compose.runtime.LaunchedEffect
 import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.InternetSessions
 import com.openemux.mobile.netplay.Netplay
 import com.openemux.mobile.netplay.NetplayCode
 import com.openemux.mobile.netplay.NetplayLaunch
@@ -172,6 +173,8 @@ object Routes {
     const val SHARE_ADDRESS = "share/address?addr={addr}"
     /** Join a game together (issue 1076) from a game's Play together (issue 1104): the host's address and code. */
     const val JOIN = "join/{key}"
+    /** Host a game over the internet (issue 1278): the invite, and the check through libretro's relay. */
+    const val HOST_INTERNET = "host-internet/{key}"
     /** The theme editor (issue 1018): a saved theme by [id], or a new one from a name and a base. */
     const val THEME_EDIT = "theme-edit?id={id}&name={name}&base={base}"
 
@@ -180,6 +183,7 @@ object Routes {
     fun cheats(key: String) = "cheats/${Uri.encode(key)}"
     fun cheatCodes(key: String) = "cheats/${Uri.encode(key)}/codes"
     fun join(key: String) = "join/${Uri.encode(key)}"
+    fun hostInternet(key: String) = "host-internet/${Uri.encode(key)}"
     fun artwork(key: String, tab: String? = null) = "artwork/${Uri.encode(key)}" + (tab?.let { "?tab=$it" } ?: "")
     fun console(id: String) = "settings/$id"
     /** The BIOS screen scrolled to [console], from a launch that found its BIOS missing (issue 923). */
@@ -262,6 +266,8 @@ fun OpenEmuxRoot() {
         // the settle delay starts a session of its own, which the delayed work below must not take. This also ends
         // a session the library lost track of (the activity rebuilt while the game ran).
         val cards = app.launcher.endSession()
+        // Whatever is left of a game over the internet (issue 1278) ends with the game: the relay, the forwarding.
+        if (back != null) InternetSessions.gameOver(context)
         if (cards != null) scope.launch(Dispatchers.IO) {
             delay(SAVE_SETTLE_MS)
             // A Dreamcast game's card learned from the session (issue 1260), so its history copy holds it.
@@ -475,6 +481,7 @@ fun OpenEmuxRoot() {
                         composable(Routes.LICENSES) { RememberRowFocus { LicensesScreen() } }
                         composable(Routes.LICENSE) { RememberRowFocus { LicenseTextScreen(it.arguments?.getString("id").orEmpty()) } }
                         composable(Routes.JOIN) { JoinScreen(Uri.decode(it.arguments?.getString("key") ?: "")) }
+                        composable(Routes.HOST_INTERNET) { HostInternetScreen(Uri.decode(it.arguments?.getString("key") ?: "")) }
                         composable(Routes.SHARE) { ShareScreen(receive = false) }
                         composable(Routes.SHARE_RECEIVE) { ShareScreen(receive = true) }
                         composable(Routes.SHARE_ITEMS) { WhatToSendScreen() }
