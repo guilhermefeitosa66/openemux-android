@@ -109,4 +109,14 @@
         <item quantity="one">%d விளையாட்டு</item>
         <item quantity="other">%d விளையாட்டுகள்</item>
     </plurals>
+    <!-- The dump check (issue 1279): the desktop's texts. -->
+    <string name="details_dump">டம்ப்</string>
+    <string name="details_identified_as">அடையாளம்</string>
+    <string name="details_dump_verified">சரிபார்க்கப்பட்ட டம்ப் (%1$s)</string>
+    <string name="details_dump_source_no_intro">No-Intro</string>
+    <string name="details_dump_source_redump">Redump</string>
+    <string name="details_dump_unknown">அடையாளம் காணப்படவில்லை. இந்தக் கோப்பு No-Intro அல்லது Redump பட்டியல்களில் இல்லை: இது ஒரு ஹேக், மொழிபெயர்ப்பு, மாற்றப்பட்ட அல்லது பழுதான டம்ப், அல்லது பட்டியல்களில் இல்லாத விளையாட்டாக இருக்கலாம்.</string>
+    <string name="details_dump_rom_hack">ROM ஹேக்: எதிர்பார்த்தபடி No-Intro, Redump பட்டியல்களில் இல்லை</string>
+    <string name="details_dump_not_checked">சரிபார்க்கப்படவில்லை</string>
+    <string name="details_dump_checking">சரிபார்க்கிறது…</string>
 </resources>

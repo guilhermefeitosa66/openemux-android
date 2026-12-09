@@ -35,16 +35,16 @@ object AchievementsMatch {
     }
 
     /**
-     * The one game of [titles] (`game id → title`) with achievements in [totals] that [romTitle], or else
-     * [fileName], names; null for none or several.
+     * The one game of [titles] (`game id → title`) with achievements in [totals] that [knownName] (the verified
+     * No-Intro / Redump name, issue 1279), else [romTitle], else [fileName] names; null for none or several.
      */
-    fun match(romTitle: String, fileName: String, titles: Map<Int, String>, totals: Map<Int, Int>): Int? {
+    fun match(romTitle: String, fileName: String, titles: Map<Int, String>, totals: Map<Int, Int>, knownName: String? = null): Int? {
         val byName = HashMap<String, MutableSet<Int>>()
         for ((id, title) in titles) {
             if ((totals[id] ?: 0) <= 0) continue
             raNames(title).forEach { byName.getOrPut(it) { HashSet() } += id }
         }
-        for (name in listOf(romTitle, fileName)) {
+        for (name in listOfNotNull(knownName, romTitle, fileName)) {
             val key = clean(name)
             if (key.isEmpty()) continue
             val ids = byName[key] ?: continue

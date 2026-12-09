@@ -163,4 +163,7 @@
     <string name="library_sort_status">Statut de jeu</string>
     <string name="library_section_status">Par statut de jeu</string>
     <string name="library_flag_playing">En cours</string>
+    <string name="library_sync_checking_dumps">Vérification des dumps</string>
+    <string name="library_sync_dumps">Vérification des dumps</string>
+    <string name="library_sync_cancel">Annuler</string>
 </resources>

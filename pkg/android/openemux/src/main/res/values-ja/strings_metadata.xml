@@ -106,4 +106,14 @@
     <plurals name="status_selection_title">
         <item quantity="other">%d 本のゲーム</item>
     </plurals>
+    <!-- The dump check (issue 1279): the desktop's texts. -->
+    <string name="details_dump">ダンプ</string>
+    <string name="details_identified_as">識別結果</string>
+    <string name="details_dump_verified">検証済みのダンプ（%1$s）</string>
+    <string name="details_dump_source_no_intro">No-Intro</string>
+    <string name="details_dump_source_redump">Redump</string>
+    <string name="details_dump_unknown">不明なダンプです。このファイルは No-Intro と Redump のリストにありません。ハック、翻訳、改変または不良ダンプ、あるいはリストにないゲームの可能性があります。</string>
+    <string name="details_dump_rom_hack">ROM ハック: 想定どおり No-Intro と Redump のリストにはありません</string>
+    <string name="details_dump_not_checked">未確認</string>
+    <string name="details_dump_checking">確認中…</string>
 </resources>

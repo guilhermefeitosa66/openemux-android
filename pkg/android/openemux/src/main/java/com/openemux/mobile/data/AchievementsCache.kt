@@ -112,15 +112,15 @@ class AchievementsCache(private val file: File) {
     /**
      * What the ROM at [path] looks like when RetroAchievements does not recognize its file but [romTitle] (or its
      * file name) names one game with a set on its console; null otherwise, and while the file or the console's
-     * list is not known yet.
+     * list is not known yet. [knownName], the file's verified dump name (issue 1279), is tried first.
      */
     @Synchronized
-    fun unsupportedFor(path: String, romTitle: String): RaUnsupported? {
+    fun unsupportedFor(path: String, romTitle: String, knownName: String? = null): RaUnsupported? {
         val e = roms[path] ?: return null
         val hash = e.hash ?: return null
         val list = index[e.console] ?: return null
         if (hash in list.hashes) return null
-        val id = AchievementsMatch.match(romTitle, File(path).nameWithoutExtension, list.titles, list.totals) ?: return null
+        val id = AchievementsMatch.match(romTitle, File(path).nameWithoutExtension, list.titles, list.totals, knownName) ?: return null
         return RaUnsupported(id, list.titles.getValue(id))
     }
 

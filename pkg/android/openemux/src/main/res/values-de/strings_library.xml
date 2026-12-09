@@ -161,4 +161,7 @@
     <string name="library_sort_status">Spielstatus</string>
     <string name="library_section_status">Nach Spielstatus</string>
     <string name="library_flag_playing">Spiele ich</string>
+    <string name="library_sync_checking_dumps">Dumps werden geprüft</string>
+    <string name="library_sync_dumps">Dump-Prüfung</string>
+    <string name="library_sync_cancel">Abbrechen</string>
 </resources>

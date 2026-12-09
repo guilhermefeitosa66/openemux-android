@@ -155,4 +155,7 @@
     <string name="library_sort_status">游玩状态</string>
     <string name="library_section_status">按游玩状态</string>
     <string name="library_flag_playing">在玩</string>
+    <string name="library_sync_checking_dumps">正在检查转储</string>
+    <string name="library_sync_dumps">转储检查</string>
+    <string name="library_sync_cancel">取消</string>
 </resources>

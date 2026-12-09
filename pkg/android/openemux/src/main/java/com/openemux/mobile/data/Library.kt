@@ -609,6 +609,12 @@ class Library(
     fun playtimeSeconds(rom: Rom): Long =
         runCatching { playtimeFile(rom).readText().trim().toLong() }.getOrDefault(0L)
 
+    /**
+     * Told when a game's file is renamed (`new`) or deleted (null): the dump check's checksums follow it
+     * (issue 1279), so a renamed file is not read again.
+     */
+    @Volatile var fileMoved: (old: File, new: File?) -> Unit = { _, _ -> }
+
     @Synchronized
     fun delete(rom: Rom) {
         deleteAll(listOf(rom))
@@ -631,6 +637,7 @@ class Library(
         // Its starting points go with it (issue 1261).
         runCatching { StartingPoints(paths.startingPoints).forget(gone) }
         cheatPicks.forget(gone)
+        roms.filter { it.key in gone }.forEach { rom -> runCatching { fileMoved(rom.file, null) } }
         // A patch whose base ROM just went dims at once, not at the next scan (issue 1175).
         refreshMissingBases()
         return gone.size
@@ -658,6 +665,7 @@ class Library(
         // Its starting points follow it (issue 1261).
         runCatching { StartingPoints(paths.startingPoints).repath(old.key, new.key) }
         cheatPicks.renamed(old.key, new.key)
+        runCatching { fileMoved(old.file, new.file) }
         // A renamed patch keeps its dimming under its new key (issue 1175).
         refreshMissingBases()
     }
