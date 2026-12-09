@@ -41,6 +41,36 @@ class NetplayGameTest {
     }
 
     @Test
+    fun `a host over the internet hosts at once, with no check of its own (issue 1278)`() {
+        val game = NetplayGame(
+            NetplayRole.HOST, "K7P4QX", port, "", offer, dir, { commands.add(it) }, ui, { true }, now::get,
+            internet = true, peer = "kitchen",
+        )
+        assertTrue(game.internet)
+        game.contentUp()
+        assertEquals(NetplayGame.HOST_TOGGLE, commands.poll(3, TimeUnit.SECONDS))
+        // Nothing listens on the check port: the check ran in the app, through the relay.
+        assertTrue(join(game).isFailure)
+        // The joiner named in the check is the one expected; anyone else is an intruder.
+        log.appendText("[Netplay] stranger has joined as player 2\n")
+        assertEquals(EndReason.INTRUDER, ends.poll(3, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `a host over the internet whose joiner never comes in ends`() {
+        val game = NetplayGame(
+            NetplayRole.HOST, "K7P4QX", port, "", offer, dir, { commands.add(it) }, ui, { true }, now::get,
+            internet = true, peer = "kitchen",
+        )
+        game.contentUp()
+        assertEquals(NetplayGame.HOST_TOGGLE, commands.poll(3, TimeUnit.SECONDS))
+        // RetroArch listens right after the toggle: let the session note when, then let the joiner's time run out.
+        Thread.sleep(200)
+        now.addAndGet(NetplayGame.JOIN_MS + 1)
+        assertEquals(EndReason.CONNECT_FAILED, ends.poll(3, TimeUnit.SECONDS))
+    }
+
+    @Test
     fun `hosting turns on only for a ready joiner, and once`() {
         val game = host()
         List(4) { Thread { game.contentUp() }.apply { start() } }.forEach { it.join(3000) }

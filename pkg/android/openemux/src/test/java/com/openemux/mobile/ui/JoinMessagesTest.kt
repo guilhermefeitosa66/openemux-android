@@ -5,6 +5,7 @@ import com.openemux.mobile.data.Rom
 import com.openemux.mobile.game.joinerMessage
 import com.openemux.mobile.netplay.CheckError
 import com.openemux.mobile.netplay.EndReason
+import com.openemux.mobile.netplay.InviteException
 import com.openemux.mobile.netplay.JoinStatus
 import com.openemux.mobile.netplay.JoinerReport
 import com.openemux.mobile.netplay.Offer
@@ -27,6 +28,26 @@ class JoinMessagesTest {
         assertEquals(R.string.netplay_err_bad_code, joinProblem(CheckError.WRONG_CODE, "h").body)
         assertEquals(R.string.netplay_err_host_failed, joinProblem(CheckError.HOST_FAILED, "h").body)
         assertEquals(R.string.netplay_err_not_openemux, joinProblem(CheckError.PROTOCOL_ERROR, "h").body)
+        // Over the internet (issue 1278).
+        assertEquals(JoinProblem(R.string.netplay_err_relay_title, R.string.netplay_err_relay), joinProblem(CheckError.RELAY_UNREACHABLE, ""))
+        assertEquals(R.string.netplay_err_invite_used, joinProblem(CheckError.INVITE_USED, "").body)
+        assertEquals(R.string.netplay_err_invite_invalid, joinProblem(CheckError.INVITE_INVALID, "").body)
+        assertEquals(R.string.netplay_err_invite_version, joinProblem(CheckError.INVITE_VERSION, "").body)
+    }
+
+    @Test
+    fun `an invite that cannot be read says whether it is newer`() {
+        assertEquals(R.string.netplay_err_invite_version, inviteProblem(InviteException(InviteException.Reason.VERSION)).body)
+        assertEquals(R.string.netplay_err_invite_invalid, inviteProblem(InviteException(InviteException.Reason.INVALID)).body)
+    }
+
+    @Test
+    fun `every relay region has a name, an unknown one none`() {
+        assertEquals(R.string.netplay_region_nyc, regionName("nyc"))
+        assertEquals(R.string.netplay_region_madrid, regionName("madrid"))
+        assertEquals(R.string.netplay_region_saopaulo, regionName("saopaulo"))
+        assertEquals(R.string.netplay_region_singapore, regionName("singapore"))
+        assertNull(regionName("paris"))
     }
 
     @Test

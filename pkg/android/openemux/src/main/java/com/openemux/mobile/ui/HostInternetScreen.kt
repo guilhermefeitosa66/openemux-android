@@ -205,13 +205,14 @@ fun HostInternetBody(
                 ) {
                     Text(stringResource(R.string.netplay_invite), style = Type.Caption)
                     Text(
-                        state.invite,
+                        // Lines break only between the invite's groups, never inside one (shown only: Copy takes the invite as is).
+                        state.invite.replace("-", "-\u200B"),
                         style = Type.Title.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 20.sp),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PrimaryButton(stringResource(R.string.netplay_copy), onCopy, Modifier.weight(1f))
-                        SecondaryButton(stringResource(R.string.netplay_share), onShare, Modifier.weight(1f).gamepadFocus(corner = 26.dp))
-                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PrimaryButton(stringResource(R.string.netplay_copy), onCopy, Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.netplay_share), onShare, Modifier.weight(1f).gamepadFocus(corner = 26.dp))
                 }
                 Text(stringResource(R.string.netplay_relay_footnote, regionLabel(state.region)), style = Type.Small.copy(color = Oe.Muted))
                 Text(listOf(game, core).joinToString(" · "), style = Type.Small)
