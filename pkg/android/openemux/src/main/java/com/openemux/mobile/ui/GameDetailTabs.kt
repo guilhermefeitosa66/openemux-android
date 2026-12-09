@@ -391,9 +391,13 @@ fun FileTab(rom: Rom, files: @Composable () -> Unit, onRename: (String) -> Unit)
     // The dump check (issue 1279): what the pass matched; a game it has not reached yet is read now.
     val dumps = LocalActions.current.app.dumps
     val dumpRevision by dumps.revision.collectAsState()
-    val dump = remember(rom, dumpRevision) { dumps.status(rom) }
-    LaunchedEffect(rom, dump?.status) {
-        if (dump?.status == Identification.Status.PENDING) dumps.check(rom)
+    val dumpPass by dumps.progress.collectAsState()
+    val known = remember(rom, dumpRevision) { dumps.status(rom) }
+    // What the on-demand read answered, for a game the pass never matches (a file gone meanwhile).
+    var checked by remember(rom) { mutableStateOf<Identification?>(null) }
+    val dump = known?.takeIf { it.status != Identification.Status.PENDING } ?: checked ?: known
+    LaunchedEffect(rom, known?.status, dumpPass.running) {
+        if (known?.status == Identification.Status.PENDING && !dumpPass.running) checked = dumps.check(rom)
     }
     var renameOnSave by remember { mutableStateOf(DetailPrefs.renameOnSave(context)) }
     val fromMetadata = metadataName(rom, info)

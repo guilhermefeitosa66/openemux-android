@@ -59,8 +59,13 @@ class DumpPass(
     fun verifiedName(rom: Rom): String? =
         status(rom)?.takeIf { it.status == Identification.Status.VERIFIED }?.name?.ifEmpty { null }
 
-    /** Reads one game now (Game details, when the pass has not reached it). */
+    /**
+     * Reads one game now (Game details, when the pass has not reached it). While the pass runs it answers what is
+     * known and reads nothing: two full reads of a disc at once would only slow both down; the pass gets there.
+     */
     suspend fun check(rom: Rom): Identification? = withContext(Dispatchers.IO) {
+        if (_progress.value.running) return@withContext status(rom)
+        val before = status(rom)
         val context = currentCoroutineContext()
         val answer = try {
             identifier.identify(rom.file, rom.console.id, rom.console.extensions) { context.isActive }
@@ -71,7 +76,7 @@ class DumpPass(
             Identification(Identification.Status.NOT_CHECKED)
         }
         identifier.cache.save()
-        _revision.value++
+        if (status(rom) != before) _revision.value++
         answer
     }
 
@@ -88,6 +93,7 @@ class DumpPass(
         val context = currentCoroutineContext()
         val active = { context.isActive && !cancelled }
         val fills = mutableMapOf<String, Map<String, String>>()
+        var changed = false
         var unsaved = 0
         var done = 0
         // Only a pass that reads something shows: matching what was read before takes no time.
@@ -98,6 +104,7 @@ class DumpPass(
             for (rom in games) {
                 if (!active()) break
                 if (reading) _progress.value = _progress.value.copy(current = rom.title)
+                val before = identifier.knownAnswer(rom.file, rom.console.id)
                 try {
                     if (identifier.needsReading(rom.file, rom.console.id)) {
                         identifier.entry(rom.file, rom.console.id, rom.console.extensions, active = active)
@@ -108,6 +115,7 @@ class DumpPass(
                     }
                     // Matched here, on the worker, for every game: the screens only read these answers.
                     val answer = identifier.identify(rom.file, rom.console.id, rom.console.extensions, read = false)
+                    if (answer != before) changed = true
                     if (answer != null && !identifier.isFilled(rom.file)) {
                         val fields = answer.metadataFields()
                         if (fields.isNotEmpty()) fills[rom.key] = fields
@@ -125,7 +133,8 @@ class DumpPass(
             identifier.cache.save()
             val filled = fillMetadata(games.filter { it.key in fills }, fills)
             log("dump pass end: read=$done filled=$filled cancelled=${cancelled || !context.isActive}")
-            _revision.value++
+            // Only a pass that changed an answer makes the screens and the covers look again.
+            if (changed || filled > 0) _revision.value++
             if (reading) _progress.value = SyncProgress(total = games.size, done = done, finishedAt = System.currentTimeMillis())
         }
         context.ensureActive()

@@ -77,8 +77,8 @@ class IdentifierTest {
     }
 
     @Test
-    fun `a file that is gone is pending, and a file read as nothing is not checked`() {
-        assertEquals(Identification.Status.PENDING, identifier.identify(File(roms, "gone.gb"), "GB", setOf("gb"))!!.status)
+    fun `a file that is gone, or read as nothing, is not checked`() {
+        assertEquals(Identification.Status.NOT_CHECKED, identifier.identify(File(roms, "gone.gb"), "GB", setOf("gb"))!!.status)
         val zip = File(roms, "empty.zip")
         java.util.zip.ZipOutputStream(zip.outputStream()).use { z -> z.putNextEntry(java.util.zip.ZipEntry("a.txt")); z.closeEntry() }
         assertEquals(Identification.Status.NOT_CHECKED, identifier.identify(zip, "GB", setOf("gb"))!!.status)

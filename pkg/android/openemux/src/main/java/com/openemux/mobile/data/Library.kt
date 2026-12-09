@@ -628,6 +628,8 @@ class Library(
     fun deleteAll(roms: Collection<Rom>): Int {
         val gone = roms.filter { it.file.delete() || !it.file.exists() }.map { it.key }.toSet()
         if (gone.isEmpty()) return 0
+        // Before the list changes: the dump pass restarts on it (issue 1279).
+        roms.filter { it.key in gone }.forEach { rom -> runCatching { fileMoved(rom.file, null) } }
         // Runs off the main thread: update atomically so a favorite toggled or a scan finished meanwhile is kept.
         _roms.update { list -> list.filterNot { it.key in gone } }
         saveIndex(_roms.value)
@@ -637,7 +639,6 @@ class Library(
         // Its starting points go with it (issue 1261).
         runCatching { StartingPoints(paths.startingPoints).forget(gone) }
         cheatPicks.forget(gone)
-        roms.filter { it.key in gone }.forEach { rom -> runCatching { fileMoved(rom.file, null) } }
         // A patch whose base ROM just went dims at once, not at the next scan (issue 1175).
         refreshMissingBases()
         return gone.size
@@ -651,6 +652,9 @@ class Library(
     fun renamed(old: Rom, new: Rom) {
         // The patches that play [old] go on playing it under its new name (issue 1175), however they found it.
         val followers = if (old.isPatch) emptyList() else _roms.value.filter { it.isPatch && it.console == old.console && patchBase(it)?.key == old.key }
+        // The dump check's checksums first (issue 1279): the list change below restarts its pass, which must find
+        // them under the new name, not read the file again and fill fields the player emptied.
+        runCatching { fileMoved(old.file, new.file) }
         // Both in memory before either write, so a write that throws leaves them consistent and the rename can be undone.
         _meta.update { m ->
             followers.fold(m.renamedRom(old.key, new.key)) { acc, patch ->
@@ -665,7 +669,6 @@ class Library(
         // Its starting points follow it (issue 1261).
         runCatching { StartingPoints(paths.startingPoints).repath(old.key, new.key) }
         cheatPicks.renamed(old.key, new.key)
-        runCatching { fileMoved(old.file, new.file) }
         // A renamed patch keeps its dimming under its new key (issue 1175).
         refreshMissingBases()
     }

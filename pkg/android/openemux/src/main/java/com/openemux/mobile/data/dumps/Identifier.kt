@@ -77,7 +77,7 @@ class Identifier(val list: DumpList, val cache: DumpCache) {
     fun identify(file: File, system: String, extensions: Set<String>, read: Boolean = true, readLimit: Long? = null, active: () -> Boolean = { true }): Identification? {
         if (!appliesTo(system)) return null
         val version = list.version()
-        if (version.isEmpty() || isCompressed(file)) return Identification(Identification.Status.NOT_CHECKED)
+        if (version.isEmpty() || isCompressed(file) || !file.isFile) return Identification(Identification.Status.NOT_CHECKED)
         val entry = entry(file, system, extensions, read, readLimit, active) ?: return Identification(Identification.Status.PENDING)
         return matched(file.path, entry, version)
     }

@@ -44,7 +44,9 @@ object AchievementsMatch {
             if ((totals[id] ?: 0) <= 0) continue
             raNames(title).forEach { byName.getOrPut(it) { HashSet() } += id }
         }
-        for (name in listOfNotNull(knownName, romTitle, fileName)) {
+        // A verified name that names several games says nothing: the title and the file name are tried as before.
+        knownName?.let { byName[clean(it)] }?.singleOrNull()?.let { return it }
+        for (name in listOf(romTitle, fileName)) {
             val key = clean(name)
             if (key.isEmpty()) continue
             val ids = byName[key] ?: continue

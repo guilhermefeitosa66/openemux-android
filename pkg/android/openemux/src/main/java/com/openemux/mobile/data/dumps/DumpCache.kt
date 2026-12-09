@@ -72,19 +72,31 @@ open class DumpCache(private val file: File, private val log: (String) -> Unit =
         if (all().remove(path) != null) dirty = true
     }
 
-    @Synchronized fun save() {
-        if (!dirty) return
-        val root = JSONObject()
-        all().forEach { (path, entry) -> root.put(path, encode(entry)) }
+    private val writing = Any()
+
+    /**
+     * Writes the cache when it changed. The text is made under the lock, the file written outside it: a screen
+     * reading an entry meanwhile never waits for the disk.
+     */
+    fun save() {
+        synchronized(writing) { write() }
+    }
+
+    private fun write() {
+        val text = synchronized(this) {
+            if (!dirty) return
+            dirty = false
+            JSONObject().apply { all().forEach { (path, entry) -> put(path, encode(entry)) } }.toString()
+        }
         val tmp = File(file.path + ".tmp")
         try {
             file.parentFile?.mkdirs()
-            tmp.writeText(root.toString())
+            tmp.writeText(text)
             if (!tmp.renameTo(file)) throw java.io.IOException("cannot move ${tmp.name}")
-            dirty = false
         } catch (e: Exception) {
             log("dump cache not saved: $e")
             tmp.delete()
+            synchronized(this) { dirty = true }
         }
     }
 

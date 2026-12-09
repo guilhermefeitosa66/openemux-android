@@ -250,10 +250,13 @@ class OpenEmuxApp : Application() {
         appScope.launch {
             // The covers the tiles draw, looked up off the main thread (issue 918): again after a scan, an artwork
             // change or a provider change.
-            // A game newly verified (issue 1279) is matched again under its dump's name.
+            // A game whose verified name (issue 1279) came, went or changed is matched again: only those.
+            var verified = emptyMap<String, String?>()
             combine(library.roms, library.revision, artwork.changes, providers.settings, dumps.revision) { roms, _, _, _, _ -> roms }
                 .collectLatest { roms ->
-                    covers.forget(roms.filter { dumps.verifiedName(it) != null }.map { it.key })
+                    val now = roms.associate { it.key to dumps.verifiedName(it) }
+                    covers.forget(now.filter { (key, name) -> verified[key] != name }.keys)
+                    verified = now
                     covers.refreshUrls(roms)
                 }
         }

@@ -31,23 +31,25 @@ class DumpList(
     private val marker: File get() = File(dbFile.path + ".source")
 
     /** The list's version, read once (extracting it the first time); "" when there is no list it can read. */
-    fun version(): String = synchronized(lock) { version ?: readVersion().also { version = it } }
+    fun version(): String = synchronized(lock) { version ?: readVersion()?.also { version = it }.orEmpty() }
 
     /** What [version] read, or null when it was not read yet. Opens nothing, so the main thread may ask. */
     fun loadedVersion(): String? = version
 
     fun available(): Boolean = version().isNotEmpty()
 
-    private fun readVersion(): String {
-        if (!extract()) return ""
+    /** The version, "" for no usable list, or null for a failure worth trying again (extraction, opening). */
+    private fun readVersion(): String? {
+        if (!extract()) return if (extractionFailed) null else ""
+        var sql: SqlSource? = null
         return try {
-            val sql = open(dbFile)
+            sql = open(dbFile)
             val meta = sql.rows("SELECT key, value FROM meta").associate { it[0].orEmpty() to it[1].orEmpty() }
             sql.rows("SELECT 1 FROM dumps LIMIT 1")
             sql.rows("SELECT 1 FROM files LIMIT 1")
             if (meta["format"] != FORMAT_VERSION) {
                 log("dump list of another format: ${meta["format"]}")
-                sql.close()
+                runCatching { sql.close() }
                 ""
             } else {
                 source = sql
@@ -55,9 +57,13 @@ class DumpList(
             }
         } catch (e: Exception) {
             log("dump list unreadable: $e")
+            runCatching { sql?.close() }
             ""
         }
     }
+
+    /** Whether the last extraction failed (storage full...): the next use tries again. */
+    @Volatile private var extractionFailed = false
 
     /** Puts the shipped list where it is read from. False when there is none. */
     private fun extract(): Boolean {
@@ -68,6 +74,7 @@ class DumpList(
             null
         } ?: return dbFile.isFile
         val tmp = File(dbFile.path + ".tmp")
+        extractionFailed = false
         return try {
             zip.use { input ->
                 val entry = generateSequence { input.nextEntry }.firstOrNull { it.name == DB_FILENAME } ?: return dbFile.isFile
@@ -89,6 +96,7 @@ class DumpList(
         } catch (e: Exception) {
             log("dump list extraction failed: $e")
             tmp.delete()
+            extractionFailed = !dbFile.isFile
             dbFile.isFile
         }
     }

@@ -82,6 +82,17 @@ class DumpListTest {
     }
 
     @Test
+    fun `a failed extraction is tried again on the next use`() {
+        val shipped = stored(DumpFixtures.database(File(tmp.root, "src.db"), listOf(dump)))
+        val dir = File(tmp.root, "later").apply { writeText("a file where the folder goes") }
+        val list = DumpList(File(dir, "identity.db"), { shipped.inputStream() }, ::JdbcSql)
+        assertEquals("", list.version())
+        assertNull(list.loadedVersion())
+        dir.delete()
+        assertEquals("test-1", list.version())
+    }
+
+    @Test
     fun `a list without a version is unversioned`() {
         val db = DumpFixtures.database(File(tmp.root, "src.db"), listOf(dump), version = "")
         assertEquals("unversioned", DumpList(File(tmp.root, "x/identity.db"), { stored(db).inputStream() }, ::JdbcSql).version())
