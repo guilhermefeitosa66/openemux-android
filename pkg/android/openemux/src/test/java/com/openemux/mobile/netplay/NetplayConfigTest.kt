@@ -10,16 +10,17 @@ import java.nio.file.Files
 
 /** The settings every game together is forced to, and the skin without Load for player 2 (issue 1076). */
 class NetplayConfigTest {
-    private val info = HostInfo("Game", "FC", "a".repeat(64), 1, "fceumm", "FCEUmm", "1.0", Netplay.PORT)
+    private val offer = Offer("Game", "FC", "a".repeat(64), 1, "fceumm_libretro_android.so", "FCEUmm", "1.0", "Pixel")
     private val host = NetplayLaunch.Host("K7P4QX", "192.168.1.20")
-    private val join = NetplayLaunch.Join("K7P4QX", NetplayAddress("192.168.1.20"), Console.FC.cores.first { it.id == "fceumm" }, info)
+    private val join = NetplayLaunch.Join("K7P4QX", NetplayAddress("192.168.1.20"), Console.FC.cores.first { it.id == "fceumm" }, offer)
 
     @Test
     fun `a session is never announced publicly and is closed to strangers`() {
         listOf(host, join).forEach { launch ->
             val keys = launch.configKeys(Netplay.PORT, "Pixel")
             assertEquals("false", keys["netplay_public_announce"])
-            assertEquals("K7P4QX", keys["netplay_password"])
+            // No password (issue 1285): the play-together check is the gate, and a desktop's RetroArch would ask for it.
+            assertEquals("", keys["netplay_password"])
             assertEquals("1", keys["netplay_max_connections"])
             assertEquals("false", keys["netplay_use_mitm_server"])
             assertEquals("false", keys["netplay_nat_traversal"])

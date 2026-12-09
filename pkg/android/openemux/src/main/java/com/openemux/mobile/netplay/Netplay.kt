@@ -26,6 +26,42 @@ object Netplay {
         Console.SMS to listOf("genesis_plus_gx", "gearsystem"),
     )
 
+    /** The other names a peer may give an allowed console (the desktop's aliases), all in capitals. */
+    private val ALIASES: Map<String, Console> = mapOf(
+        "NES" to Console.FC, "FAMICOM" to Console.FC,
+        "SNES" to Console.SFC, "SUPERFAMICOM" to Console.SFC,
+        "GENESIS" to Console.MD, "MEGADRIVE" to Console.MD,
+        "MASTERSYSTEM" to Console.SMS,
+    )
+
+    /** The console a peer names by its id or one of its aliases, any case; null for one this app does not know. */
+    fun console(id: String): Console? {
+        val key = id.trim().uppercase(java.util.Locale.ROOT)
+        return ALIASES[key] ?: Console.entries.firstOrNull { it.id.equals(key, ignoreCase = true) }
+    }
+
+    /**
+     * A core file's platform-neutral stem (the protocol's section 7.1): the last path part without `.so`, `.dll` or
+     * `.dylib`, and without Android's `_android` after `_libretro`: `snes9x_libretro` on every platform.
+     */
+    fun coreStem(filename: String): String {
+        var stem = filename.substringAfterLast('/').substringAfterLast('\\')
+        for (ext in listOf(".so", ".dll", ".dylib")) if (stem.endsWith(ext)) stem = stem.removeSuffix(ext)
+        if (stem.endsWith("_libretro_android")) stem = stem.removeSuffix("_android")
+        return stem
+    }
+
+    /** This phone's core of [console] that is the same core as the peer's file [filename], when they play together. */
+    fun coreFor(console: Console, filename: String): CoreDef? {
+        val stem = coreStem(filename)
+        if (!stem.endsWith("_libretro")) return null
+        val id = stem.removeSuffix("_libretro")
+        return console.cores.firstOrNull { it.id == id }?.takeIf { allowed(console, id) }
+    }
+
+    /** [console]'s allowed cores by stem, as the shared table names them. */
+    fun allowedStems(console: Console): List<String> = ALLOWED[console].orEmpty().map { "${it}_libretro" }
+
     /** Whether "Play together" is offered for a game of [console] at all. */
     fun offered(console: Console): Boolean = console in ALLOWED
 
@@ -89,7 +125,7 @@ enum class NetplayRole(val id: String) {
 
 /**
  * The one-time code the host shows and the other player types: six characters with none that read alike (no 0/O,
- * 1/I/L), shown in two groups. It is the session's netplay password and the key of the app's own channel.
+ * 1/I/L), shown in two groups. It keys the play-together check (NetplayCheck); the engine itself has no password.
  */
 object NetplayCode {
     const val ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"

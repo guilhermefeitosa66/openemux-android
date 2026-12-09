@@ -59,7 +59,7 @@ what to do with upstream's workflows after merging `upstream/master`.
 - **Frontend → engine** goes over RetroArch's network command interface, UDP
   127.0.0.1:55355 (`game/RaCommand.kt`), not JNI. The pause sheet's window must stay
   non-focusable: an unfocused engine stops polling commands.
-- **Engine → frontend** is a few small C hooks, the only engine changes besides the netplay handshake below:
+- **Engine → frontend** is a few small C hooks, the only engine changes besides the netplay lines below:
   `android_app_external_menu()` (`frontend/drivers/platform_unix.c`, called from
   `runloop.c` / `retroarch.c`) asks the activity's `onExternalMenuRequested()` before
   opening RetroArch's menu, and `android_input_back_to_menu()`
@@ -71,11 +71,12 @@ what to do with upstream's workflows after merging `upstream/master`.
   screen layout). The base
   `RetroActivityCommon` returns false, so stock RetroArch behaviour is preserved; keep
   it that way, and keep these hooks under the C89/AGENTS.md rules.
-- **Netplay handshake** (`network/netplay/netplay_frontend.c`, issue 1103): a client with
-  `netplay_password` set answers the server's password challenge with it (nick first,
-  then `netplay_send_password()`) instead of opening the "Enter netplay server password"
-  dialog; with none set the dialog opens as upstream. Keep it on upstream syncs: player 2
-  of a game together cannot join without it.
+- **Netplay** (`network/netplay/netplay_frontend.c`): RetroArch logs `[Netplay] Stalled out`
+  where it drops a peer silent for 5 s (host) or 10 s (client) (issue 1285); the app reads it
+  to say "Connection lost" instead of "The other player left". Keep it on upstream syncs. The
+  password answer of issue 1103 (a client with `netplay_password` set answers the server's
+  challenge instead of opening the "Enter netplay server password" dialog) is unused since
+  issue 1285, which sets no password: the app's play-together check is the gate.
 - **Patch extras** (`frontend/drivers/platform_unix.c`, `tasks/task_content.c`,
   `retroarch_types.h`, issue 1175): the `PATCH` and `NO_PATCH` intent extras become
   `--ips`/`--bps`/`--ups`/`--xdelta <file>` and `--no-patch`, the way `NETPLAY_CONNECT`

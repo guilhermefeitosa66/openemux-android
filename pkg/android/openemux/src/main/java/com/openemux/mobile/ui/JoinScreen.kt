@@ -43,21 +43,26 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.retroarch.R
-import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.Setup
-import com.openemux.mobile.netplay.ChannelError
-import com.openemux.mobile.netplay.ChannelException
+import com.openemux.mobile.netplay.CheckError
+import com.openemux.mobile.netplay.CheckException
 import com.openemux.mobile.netplay.EndReason
-import com.openemux.mobile.netplay.HostInfo
+import com.openemux.mobile.netplay.JoinOutcome
+import com.openemux.mobile.netplay.JoinStatus
+import com.openemux.mobile.netplay.Netplay
 import com.openemux.mobile.netplay.NetplayAddress
 import com.openemux.mobile.netplay.NetplayAddressMemory
 import com.openemux.mobile.netplay.NetplayClient
 import com.openemux.mobile.netplay.NetplayCode
+import com.openemux.mobile.netplay.NetplayConfig
 import com.openemux.mobile.netplay.NetplayLaunch
-import com.openemux.mobile.netplay.PreflightCheck
-import com.openemux.mobile.netplay.PreflightResult
+import com.openemux.mobile.netplay.Offer
+import com.openemux.mobile.netplay.OfferJudge
 import com.openemux.mobile.netplay.RomHashes
+import com.openemux.mobile.netplay.Verdict
 import com.openemux.mobile.share.CoreIdentities
+import com.openemux.mobile.share.DeviceInfo
 import com.openemux.mobile.share.HashCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,51 +71,55 @@ import kotlinx.coroutines.withContext
 /** Why joining did not start a game: a title and a body, the body's arguments already filled in. */
 data class JoinProblem(@StringRes val title: Int, @StringRes val body: Int, val args: List<String> = emptyList())
 
-/** The message for a first contact that failed (issue 1076); [address] is the host as typed. */
-fun joinProblem(error: ChannelError, address: String): JoinProblem = when (error) {
-    ChannelError.UNREACHABLE -> JoinProblem(R.string.netplay_err_unreachable_title, R.string.netplay_err_unreachable, listOf(address))
-    ChannelError.NOT_HOSTING -> JoinProblem(R.string.netplay_err_not_hosting_title, R.string.netplay_err_not_hosting, listOf(address))
-    ChannelError.BAD_CODE -> JoinProblem(R.string.netplay_err_bad_code_title, R.string.netplay_err_bad_code)
-    ChannelError.BUSY -> JoinProblem(R.string.netplay_err_busy_title, R.string.netplay_err_busy)
-    ChannelError.NOT_OPENEMUX -> JoinProblem(R.string.netplay_err_not_openemux_title, R.string.netplay_err_not_openemux)
+/** The message for a check that could not finish (issues 1076 and 1285); [address] is the host as typed. */
+fun joinProblem(error: CheckError, address: String): JoinProblem = when (error) {
+    CheckError.UNREACHABLE -> JoinProblem(R.string.netplay_err_unreachable_title, R.string.netplay_err_unreachable, listOf(address))
+    CheckError.NOT_HOSTING -> JoinProblem(R.string.netplay_err_not_hosting_title, R.string.netplay_err_not_hosting, listOf(address))
+    CheckError.WRONG_CODE -> JoinProblem(R.string.netplay_err_bad_code_title, R.string.netplay_err_bad_code)
+    CheckError.HOST_FAILED -> JoinProblem(R.string.netplay_err_host_failed_title, R.string.netplay_err_host_failed)
+    CheckError.PROTOCOL_ERROR -> JoinProblem(R.string.netplay_err_not_openemux_title, R.string.netplay_err_not_openemux)
 }
 
-/** The message for a host whose game this phone cannot join (issue 1076); null when it can. */
-fun joinProblem(result: PreflightResult): JoinProblem? = when (result) {
-    is PreflightResult.Ready -> null
-    is PreflightResult.NotAllowed -> JoinProblem(R.string.netplay_err_not_allowed_title, R.string.netplay_err_not_allowed, listOf(result.info.title))
-    is PreflightResult.OtherGame -> JoinProblem(
+/**
+ * The message for a host whose game this phone cannot join (issues 1076 and 1285), from this side's [verdict] on the
+ * host's [offer]; null when it can. [wanted] is the game the join started from.
+ */
+fun joinProblem(verdict: Verdict, offer: Offer, wanted: Rom?): JoinProblem? = when (verdict.status) {
+    JoinStatus.READY -> null
+    JoinStatus.MISSING_GAME -> JoinProblem(R.string.netplay_err_no_game_title, R.string.netplay_err_missing_game, listOf(offer.title, consoleName(offer.console)))
+    JoinStatus.DIFFERENT_GAME -> JoinProblem(R.string.netplay_err_different_game_title, R.string.netplay_err_no_game, listOf(offer.title, consoleName(offer.console)))
+    JoinStatus.OTHER_GAME -> JoinProblem(
         R.string.netplay_err_other_game_title, R.string.netplay_err_other_game,
         // Two dumps of one game share a title: "not Contra" would read as nonsense, the file's name says which one.
         listOf(
-            result.info.title, consoleName(result.info.console),
-            if (result.wanted.title.equals(result.info.title, ignoreCase = true)) result.wanted.file.name else result.wanted.title,
+            offer.title, consoleName(offer.console),
+            wanted?.let { if (it.title.equals(offer.title, ignoreCase = true)) it.file.name else it.title }.orEmpty(),
         ),
     )
-    is PreflightResult.NoGame -> JoinProblem(
-        R.string.netplay_err_no_game_title, R.string.netplay_err_no_game,
-        listOf(result.info.title, consoleName(result.info.console)),
-    )
-    is PreflightResult.OtherCore -> JoinProblem(R.string.netplay_err_other_core_title, R.string.netplay_err_other_core, listOf(result.info.corename))
-    is PreflightResult.OtherVersion -> JoinProblem(
+    // No core of this phone plays together as the host's: an emulator this app never offers for it.
+    JoinStatus.CORE_MISSING -> if (verdict.core == null) JoinProblem(R.string.netplay_err_not_allowed_title, R.string.netplay_err_not_allowed, listOf(offer.title))
+        else JoinProblem(R.string.netplay_err_other_core_title, R.string.netplay_err_other_core, listOf(coreName(offer)))
+    JoinStatus.CORE_VERSION -> JoinProblem(
         R.string.netplay_err_other_version_title, R.string.netplay_err_other_version,
-        listOf(result.info.corename, result.info.version, result.mine),
+        listOf(coreName(offer), offer.coreVersion, verdict.mine),
     )
 }
 
-/** A console's name from its id as the host sends it; the id itself for one this app does not know. */
-private fun consoleName(id: String): String = Console.entries.firstOrNull { it.id == id }?.displayName ?: id
+/** The host's emulator by its `.info` name, else by its file's stem. */
+private fun coreName(offer: Offer): String = offer.coreName.ifEmpty { Netplay.coreStem(offer.coreFile) }
+
+/** A console's name from its id (or alias) as the host sends it; the id itself for one this app does not know. */
+private fun consoleName(id: String): String = Netplay.console(id)?.displayName ?: id
 
 /** The title of the dialog a game together ends with (issue 1076). */
 @StringRes
 fun netplayEndTitle(reason: EndReason): Int = when (reason) {
     EndReason.LEFT -> R.string.netplay_end_left
-    EndReason.BACKGROUND -> R.string.netplay_end_background
     EndReason.LOST -> R.string.netplay_end_lost
     EndReason.CONNECT_FAILED -> R.string.netplay_end_connect_failed
     EndReason.SELF_BACKGROUND -> R.string.netplay_end_self_background
     EndReason.HOST_FAILED -> R.string.netplay_end_host_failed
-    EndReason.WRONG_CODE -> R.string.netplay_err_bad_code_title
+    EndReason.INTRUDER -> R.string.netplay_end_intruder
 }
 
 /** Its body. */
@@ -120,8 +129,8 @@ fun netplayEndBody(reason: EndReason): Int = when (reason) {
     EndReason.CONNECT_FAILED -> R.string.netplay_end_connect_failed_body
     EndReason.SELF_BACKGROUND -> R.string.netplay_end_self_background_body
     EndReason.HOST_FAILED -> R.string.netplay_end_host_failed_body
-    EndReason.WRONG_CODE -> R.string.netplay_err_bad_code
-    EndReason.LEFT, EndReason.BACKGROUND -> R.string.netplay_end_body
+    EndReason.INTRUDER -> R.string.netplay_end_intruder_body
+    EndReason.LEFT -> R.string.netplay_end_body
 }
 
 /**
@@ -148,7 +157,9 @@ fun JoinScreen(romKey: String) {
     var address by rememberSaveable { mutableStateOf(remembered) }
     var code by rememberSaveable { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
-    var found by remember { mutableStateOf<HostInfo?>(null) }
+    var found by remember { mutableStateOf<Offer?>(null) }
+    // This side said `ready`: the host's game is on its way.
+    var ready by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<JoinProblem?>(null) }
     var addressError by remember { mutableStateOf(false) }
     var codeError by remember { mutableStateOf(false) }
@@ -166,41 +177,53 @@ fun JoinScreen(romKey: String) {
         val asked = address
         checking = true
         found = null
+        ready = false
         problem = null
         scope.launch {
             val paths = a.app.library.paths
             val setup = a.app.setup
+            val judge = OfferJudge(
+                roms = { a.app.library.roms.value },
+                sha256 = RomHashes(HashCache.of(paths))::sha256,
+                installed = setup::coreInstalled,
+                ensureCore = { core -> setup.ensureCore(core) { _, _ -> } },
+                identity = CoreIdentities(paths)::identityOf,
+            )
+            val nick = NetplayConfig.nickname(DeviceInfo.read(context).name)
             try {
-                val info = withContext(Dispatchers.IO) { NetplayClient.preflight(host, typed) }
-                // A host answered: next time this address comes filled in, whatever the check says now (issue 1104).
-                NetplayAddressMemory.save(context, asked)
-                found = info
-                val identities = CoreIdentities(paths)
-                val result = withContext(Dispatchers.IO) {
-                    PreflightCheck(
-                        roms = { a.app.library.roms.value },
-                        sha256 = RomHashes(HashCache.of(paths))::sha256,
-                        installed = setup::coreInstalled,
-                        ensureCore = { core -> setup.ensureCore(core) { _, _ -> } },
-                        identity = identities::identityOf,
-                    ).check(info, wanted)
+                // One connection from the code to the host's go (issue 1285): the host's game may only start now.
+                val outcome = NetplayClient.join(host, typed, nick) { offer ->
+                    withContext(Dispatchers.Main) {
+                        // A host took the code: next time this address comes filled in, whatever the check says (issue 1104).
+                        NetplayAddressMemory.save(context, asked)
+                        found = offer
+                    }
+                    val verdict = judge.judge(offer, wanted)
+                    withContext(Dispatchers.Main) { ready = verdict.status == JoinStatus.READY }
+                    verdict.status to verdict
                 }
-                val why = joinProblem(result)
-                if (why != null) {
-                    problem = why
-                } else if (result is PreflightResult.Ready) {
-                    // Back from the game is the library, not this form.
-                    a.nav.popBackStack()
-                    a.together(result.rom, NetplayLaunch.Join(typed, NetplayAddress(host.host, info.port), result.core, info))
+                when (outcome) {
+                    is JoinOutcome.Refused -> problem = when (val e = outcome.verdict.failure) {
+                        // The core could not come down: the download's own reason, not "another emulator".
+                        is Setup.SetupException -> JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(context.getString(e.reason, e.item, e.detail)))
+                        null -> joinProblem(outcome.verdict, outcome.offer, wanted)
+                        else -> JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(e.message ?: e.javaClass.simpleName))
+                    }
+                    is JoinOutcome.Go -> {
+                        // Back from the game is the library, not this form.
+                        a.nav.popBackStack()
+                        a.together(
+                            outcome.verdict.rom!!,
+                            NetplayLaunch.Join(typed, NetplayAddress(host.host, outcome.port), outcome.verdict.core!!, outcome.offer),
+                        )
+                    }
                 }
-            } catch (e: ChannelException) {
+            } catch (e: CheckException) {
                 problem = joinProblem(e.error, host.host)
-            } catch (e: Setup.SetupException) {
-                problem = JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(context.getString(e.reason, e.item, e.detail)))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // A core download or a file read that failed some other way: said, never a crash.
+                // A file read that failed some other way: said, never a crash.
                 problem = JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(e.message ?: e.javaClass.simpleName))
             } finally {
                 checking = false
@@ -247,9 +270,9 @@ fun JoinScreen(romKey: String) {
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(info.title, style = Type.Section)
-                        Text("${Console.entries.firstOrNull { it.id == info.console }?.displayName ?: info.console} · ${info.corename} ${info.version}", style = Type.Small)
-                        Text(stringResource(if (checking) R.string.netplay_checking else R.string.netplay_same_game), style = Type.Small.copy(color = if (checking) Oe.Muted else Oe.OkText))
-                        if (!checking) Text(stringResource(R.string.netplay_starting), style = Type.Small)
+                        Text("${consoleName(info.console)} · ${coreName(info)} ${info.coreVersion}", style = Type.Small)
+                        Text(stringResource(if (ready) R.string.netplay_same_game else R.string.netplay_checking), style = Type.Small.copy(color = if (ready) Oe.OkText else Oe.Muted))
+                        if (ready) Text(stringResource(R.string.netplay_starting), style = Type.Small)
                     }
                 }
                 problem?.let { p ->
