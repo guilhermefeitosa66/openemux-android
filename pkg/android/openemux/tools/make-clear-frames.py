@@ -25,6 +25,7 @@ each console it renders.
     tools/make-clear-frames.py                      # every console with layers
     tools/make-clear-frames.py GB N64               # only these
     tools/make-clear-frames.py --layers DIR         # the desktop's see-through/ elsewhere
+    tools/make-clear-frames.py --check              # are the committed Clear shells see-through?
 
 Needs Pillow and numpy.
 """
@@ -152,12 +153,45 @@ def make(console, layers_dir, rects):
     return target
 
 
+#: A Clear shell has at least this share of its body (outside the label rectangle) see-through, alpha below
+#: 250; a solid one has none. Low because the PC Engine's HuCard is nearly all label (about 1 %); the others
+#: are 20 to 90 %.
+MIN_SEE_THROUGH = 0.005
+
+
+def check(console, rects):
+    """Problems with the committed Clear shell of ``console``: see-through body, solid label rectangle."""
+    clear_path, white_path = drawable(console, "clear"), drawable(console, "white")
+    if clear_path is None or white_path is None:
+        return [f"{console}: no clear or white shell"]
+    clear = np.asarray(Image.open(clear_path).convert("RGBA"))[..., 3].astype(np.int32)
+    white = np.asarray(Image.open(white_path).convert("RGBA"))[..., 3].astype(np.int32)
+    if clear.shape != white.shape:
+        return [f"{console}: the clear and white shells differ in size"]
+    inside = clear_label(np.ones(clear.shape, np.float32), rects[console]) == 0
+    body = (white >= 250) & ~inside
+    problems = []
+    share = float(((clear < 250) & body).sum()) / max(1, int(body.sum()))
+    if share < MIN_SEE_THROUGH:
+        problems.append(f"{console}: only {share:.0%} of the body is see-through")
+    if np.abs(clear[inside] - white[inside]).max(initial=0) > 2:
+        problems.append(f"{console}: the label rectangle is not as solid as the white shell's")
+    return problems
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("consoles", nargs="*", metavar="CONSOLE")
     ap.add_argument("--layers", type=Path, default=DESKTOP_LAYERS,
                     help="the desktop's see-through/ folder (default: the OpenEmux checkout next to this one)")
+    ap.add_argument("--check", action="store_true", help="only check the committed Clear shells (no layers needed)")
     args = ap.parse_args(argv)
+    rects = label_rects()
+    if args.check:
+        consoles = [c.upper() for c in args.consoles] or sorted(rects)
+        problems = [p for c in consoles for p in check(c, rects)]
+        print("\n".join(problems) or f"{len(consoles)} Clear shells are see-through, their labels solid")
+        return 1 if problems else 0
     if not args.layers.is_dir():
         ap.error(f"no see-through layers at {args.layers}; pass --layers")
     available = sorted(p.stem for p in args.layers.glob("*.svg"))
@@ -165,7 +199,6 @@ def main(argv=None):
     unknown = [c for c in consoles if c not in available]
     if unknown:
         ap.error(f"no layers for {' '.join(unknown)}; known: {' '.join(available)}")
-    rects = label_rects()
     for console in consoles:
         print(make(console, args.layers, rects).name, flush=True)
 

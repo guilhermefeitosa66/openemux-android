@@ -1,12 +1,15 @@
 package com.openemux.mobile.ui.lookbook
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.ui.Cartridge
 import com.openemux.mobile.ui.CompactShelfCard
 import com.openemux.mobile.ui.CoverArt
 import com.openemux.mobile.ui.Icons
@@ -33,7 +37,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The lookbook's library pieces (issue 1246): shelf cards, the selection bar, box art without a picture and state tiles. */
+/** The lookbook's library pieces (issue 1246): shelf cards, the selection bar, cartridges, box art without a picture and state tiles. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, qualifiers = WINDOW)
@@ -85,6 +89,29 @@ class LibraryLookbookTest {
                 CoverArt(null, "Moss Kingdom", Modifier.width(100.dp), aspect = 0.7f)
                 CoverArt(null, "Star Courier", Modifier.width(100.dp), aspect = 0.7f)
                 CoverArt(null, "Tide Racer DX", Modifier.width(100.dp), aspect = 1f)
+            }
+        }
+        // The shells: a named colour, then "Clear", see-through on the page and on a picture (issue 1281).
+        shot("cartridge", "Cartridge", "ui/Components.kt") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cartridge(Console.GB, null, "Moss Kingdom", "white", Modifier.width(96.dp))
+                    Cartridge(Console.GB, null, "Moss Kingdom", "clear", Modifier.width(96.dp))
+                    Cartridge(Console.N64, null, "Star Courier", "clear", Modifier.width(150.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cartridge(Console.GBA, null, "Tide Racer DX", "red", Modifier.width(150.dp))
+                    Cartridge(Console.SFC, null, "Tide Racer DX", "clear", Modifier.width(150.dp))
+                }
+            }
+        }
+        shot("cartridge", "Cartridge", "ui/Components.kt", state = "clear-wallpaper") {
+            Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF2563EB), Color(0xFFDB2777), Color(0xFFF59E0B)))).padding(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cartridge(Console.GB, null, "Moss Kingdom", "clear", Modifier.width(96.dp))
+                    Cartridge(Console.GBA, null, "Tide Racer DX", "clear", Modifier.width(150.dp))
+                    Cartridge(Console.MD, null, "Star Courier", "clear", Modifier.width(110.dp))
+                }
             }
         }
         // A fixed age, so the "ago" line reads the same on every run.
