@@ -12,7 +12,14 @@ import java.security.MessageDigest
  * can start, [rom] and [core]. [core] is also set when only the version differs, [mine] being this phone's version;
  * a core this phone never plays together leaves it null.
  */
-data class Verdict(val status: JoinStatus, val rom: Rom? = null, val core: CoreDef? = null, val mine: String = "")
+data class Verdict(
+    val status: JoinStatus,
+    val rom: Rom? = null,
+    val core: CoreDef? = null,
+    val mine: String = "",
+    /** Why the core could not be downloaded, when that is what made it missing. */
+    val failure: Exception? = null,
+)
 
 /**
  * Decides whether this phone can join the host's game, in the protocol's order: the very same file in the library
@@ -36,16 +43,18 @@ class OfferJudge(
             ?: return Verdict(if (candidates.any { sameTitle(it, offer.title) }) JoinStatus.DIFFERENT_GAME else JoinStatus.MISSING_GAME)
         if (wanted != null && rom.key != wanted.key) return Verdict(JoinStatus.OTHER_GAME, rom)
         val core = Netplay.coreFor(console, offer.coreFile) ?: return Verdict(JoinStatus.CORE_MISSING, rom)
+        var failure: Exception? = null
         if (!installed(core)) {
             try {
                 ensureCore(core)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                // A download that failed leaves the core missing, which is what the joiner says.
+            } catch (e: Exception) {
+                // A download that failed leaves the core missing, which is what the host hears; this side says why.
+                failure = e
             }
         }
-        if (!installed(core)) return Verdict(JoinStatus.CORE_MISSING, rom, core)
+        if (!installed(core)) return Verdict(JoinStatus.CORE_MISSING, rom, core, failure = failure)
         val mine = identity(core)
         if (mine.corename != offer.coreName || mine.version != offer.coreVersion) return Verdict(JoinStatus.CORE_VERSION, rom, core, mine.version)
         return Verdict(JoinStatus.READY, rom, core)

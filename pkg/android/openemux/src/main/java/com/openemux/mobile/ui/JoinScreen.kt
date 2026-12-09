@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.retroarch.R
 import com.openemux.mobile.data.Rom
+import com.openemux.mobile.data.Setup
 import com.openemux.mobile.netplay.CheckError
 import com.openemux.mobile.netplay.CheckException
 import com.openemux.mobile.netplay.EndReason
@@ -202,7 +203,12 @@ fun JoinScreen(romKey: String) {
                     verdict.status to verdict
                 }
                 when (outcome) {
-                    is JoinOutcome.Refused -> problem = joinProblem(outcome.verdict, outcome.offer, wanted)
+                    is JoinOutcome.Refused -> problem = when (val e = outcome.verdict.failure) {
+                        // The core could not come down: the download's own reason, not "another emulator".
+                        is Setup.SetupException -> JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(context.getString(e.reason, e.item, e.detail)))
+                        null -> joinProblem(outcome.verdict, outcome.offer, wanted)
+                        else -> JoinProblem(R.string.netplay_err_failed_title, R.string.netplay_err_failed, listOf(e.message ?: e.javaClass.simpleName))
+                    }
                     is JoinOutcome.Go -> {
                         // Back from the game is the library, not this form.
                         a.nav.popBackStack()

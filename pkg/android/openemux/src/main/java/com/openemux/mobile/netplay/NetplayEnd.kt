@@ -88,7 +88,8 @@ class NetplayLogWatcher(private val log: File, private val role: NetplayRole) {
                 else -> null
             }
         }
-        PEER_JOINED.find(line)?.let { match ->
+        // Only the first player in counts: after that, a line like it is the other player's chat.
+        if (!joined) PEER_JOINED.find(line)?.let { match ->
             val nick = peerNick
             if (nick.isNotEmpty() && !samePlayer(NetplayCheck.cleanNick(match.groupValues[1]), nick)) return Event.INTRUDER
             joined = true
@@ -103,20 +104,32 @@ class NetplayLogWatcher(private val log: File, private val role: NetplayRole) {
         /** Read at most this much new log per poll. */
         const val CHUNK = 64 * 1024
 
-        private val SELF_JOINED = Regex("""\[Netplay] You have joined as player \d+""")
-        private val PEER_JOINED = Regex("""\[Netplay] (?!You have)(.+) has joined as player \d+""")
-        private val HOST_HANGUP = Regex("""\[Netplay] (?:.+ has disconnected|A netplay client has disconnected|Player .+ has left the game)""")
-        private val CLIENT_HANGUP = Regex("""\[Netplay] Netplay disconnected""")
-        private val CONNECT_FAILED = Regex("""\[Netplay] (?:Failed to connect to host|Failed to initialize netplay|.*running a different core)""")
+        // Each line whole, right after the tag: a player's chat is logged as `[Netplay] <nick>: <text>` and must
+        // never read as one of these.
+        private const val END = """\.?\s*$"""
+        private val SELF_JOINED = Regex("""\[Netplay] You have joined as player \d+(?: \(ping: -?\d+ ms\))?$END""")
+        private val PEER_JOINED = Regex("""\[Netplay] (?!You have)(.+) has joined as player \d+(?: \(ping: -?\d+ ms\))?$END""")
+        private val HOST_HANGUP = Regex("""\[Netplay] (?:"[^"]*" has disconnected|A netplay client has disconnected|Player [^:]+ has left the game)$END""")
+        private val CLIENT_HANGUP = Regex("""\[Netplay] Netplay disconnected$END""")
+        private val CONNECT_FAILED = Regex(
+            """\[Netplay] (?:Failed to connect to host|Failed to initialize netplay|A netplay peer is running a different core\. Cannot connect)$END""",
+        )
         /** The fork's own line where RetroArch drops a peer silent for 5 s (host) or 10 s (player 2). */
-        private val STALLED = Regex("""\[Netplay] Stalled out""")
+        private val STALLED = Regex("""\[Netplay] Stalled out$END""")
         private val RENAMED = Regex("""^(.*) \((\d+)\)$""")
 
-        /** Is [reported], RetroArch's name for who joined, the player named [expected]? */
+        /**
+         * Is [reported], RetroArch's name for who joined, the player named [expected]? RetroArch's renamed name is
+         * cut to its 31 bytes, maybe in the middle of a character (read back as U+FFFD), so the cut base only has to
+         * begin [expected] when the whole fills the field.
+         */
         fun samePlayer(reported: String, expected: String): Boolean {
             if (reported == expected) return true
             val base = RENAMED.find(reported)?.groupValues?.get(1) ?: return false
-            return base == expected || (expected.startsWith(base) && reported.length == NetplayCheck.NICK_MAX)
+            if (base == expected) return true
+            val cut = base.trimEnd('\uFFFD')
+            val full = reported.toByteArray(Charsets.UTF_8).size >= NetplayCheck.NICK_MAX - 3
+            return cut.isNotEmpty() && full && expected.startsWith(cut)
         }
     }
 }

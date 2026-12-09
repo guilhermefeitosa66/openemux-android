@@ -124,6 +124,8 @@ class NetplayCheckTest {
         assertEquals(CheckError.PROTOCOL_ERROR, error { joiner(stream(hello()), closed = CheckError.UNREACHABLE) })
         assertEquals(CheckError.PROTOCOL_ERROR, error { joiner(stream(hello(), JSONObject().put("offer", "x"))) })
         val offered = arrayOf<Any>(hello(), JSONObject().put("offer", offer.toJson()))
+        // A host that hangs up after its offer went quiet: its wait for the status ran out.
+        assertEquals(CheckError.UNREACHABLE, error { joiner(stream(*offered)) })
         assertEquals(CheckError.PROTOCOL_ERROR, error { joiner(stream(*offered, JSONObject().put("go", 0))) })
         assertEquals(CheckError.PROTOCOL_ERROR, error { joiner(stream(*offered, JSONObject().put("go", 65536))) })
         assertEquals(CheckError.PROTOCOL_ERROR, error { joiner(stream(*offered, JSONObject().put("go", "55435"))) })

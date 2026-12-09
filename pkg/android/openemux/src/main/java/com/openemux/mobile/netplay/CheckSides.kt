@@ -53,6 +53,8 @@ object CheckJoiner {
             val answer = line.receive()
             if (answer.opt("error") == NetplayCheck.WRONG_CODE) throw CheckException(CheckError.WRONG_CODE)
             offer = Offer.fromJson(answer.opt("offer")) ?: throw CheckException(CheckError.PROTOCOL_ERROR, "bad offer")
+            // A host that hangs up from here on spoke the protocol: it went quiet (its wait for the status ran out).
+            line.closed = CheckError.UNREACHABLE
             line.timeout(NetplayCheck.JUDGE_TIMEOUT_MS)
             val (status, judged) = judge(offer)
             verdict = judged

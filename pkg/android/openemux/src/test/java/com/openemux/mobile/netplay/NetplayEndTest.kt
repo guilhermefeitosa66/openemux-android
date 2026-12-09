@@ -42,7 +42,7 @@ class NetplayEndTest {
     fun `player 2 that never got in failed to connect`() {
         assertEquals(listOf(NetplayLogWatcher.Event.CONNECT_FAILED), watcher(NetplayRole.CLIENT, "[Netplay] Netplay disconnected").poll())
         assertEquals(listOf(NetplayLogWatcher.Event.CONNECT_FAILED), watcher(NetplayRole.CLIENT, "[ERROR] [Netplay] Failed to connect to host.").poll())
-        assertEquals(listOf(NetplayLogWatcher.Event.CONNECT_FAILED), watcher(NetplayRole.CLIENT, "[Netplay] The host is running a different core").poll())
+        assertEquals(listOf(NetplayLogWatcher.Event.CONNECT_FAILED), watcher(NetplayRole.CLIENT, "[Netplay] A netplay peer is running a different core. Cannot connect.").poll())
     }
 
     @Test
@@ -83,6 +83,28 @@ class NetplayEndTest {
     }
 
     @Test
+    fun `the other player's chat never reads as a join, a hangup or a failure`() {
+        val host = watcher(
+            NetplayRole.HOST,
+            "[INFO] [Netplay] kitchen has joined as player 2 (ping: 12 ms)",
+            "[INFO] [Netplay] kitchen: my wifi has disconnected lol",
+            "[INFO] [Netplay] kitchen: \"x\" has disconnected",
+            "[INFO] [Netplay] kitchen: Eve has joined as player 2",
+            "[INFO] [Netplay] kitchen: Netplay disconnected",
+            "[INFO] [Netplay] kitchen: Stalled out",
+            "[INFO] [Netplay] kitchen: Failed to initialize netplay.",
+        )
+        host.peerNick = "kitchen"
+        assertEquals(listOf(NetplayLogWatcher.Event.JOINED), host.poll())
+        val client = watcher(NetplayRole.CLIENT, "[Netplay] You have joined as player 2", "[Netplay] pc: Netplay disconnected", "[Netplay] pc: Failed to connect to host.")
+        assertEquals(listOf(NetplayLogWatcher.Event.JOINED), client.poll())
+        assertEquals(
+            listOf(NetplayLogWatcher.Event.CONNECT_FAILED),
+            watcher(NetplayRole.CLIENT, "[ERROR] [Netplay] A netplay peer is running a different core. Cannot connect.").poll(),
+        )
+    }
+
+    @Test
     fun `a renamed player is the same one`() {
         assertTrue(NetplayLogWatcher.samePlayer("ana", "ana"))
         assertTrue(NetplayLogWatcher.samePlayer("ana (2)", "ana"))
@@ -92,5 +114,11 @@ class NetplayEndTest {
         assertFalse(NetplayLogWatcher.samePlayer("x".repeat(20) + " (2)", long))
         assertFalse(NetplayLogWatcher.samePlayer("bob", "ana"))
         assertFalse(NetplayLogWatcher.samePlayer("bob (2)", "ana"))
+        // Counted in bytes, and cut maybe in the middle of a character.
+        val joao = "Galaxy S23 Ultra de João Guilh"
+        assertTrue(NetplayLogWatcher.samePlayer("Galaxy S23 Ultra de João \uFFFD (2)", joao))
+        assertTrue(NetplayLogWatcher.samePlayer("Galaxy S23 Ultra de Jo\u00e3o (2)", joao))
+        assertFalse(NetplayLogWatcher.samePlayer("Galaxy (2)", joao))
+        assertFalse(NetplayLogWatcher.samePlayer("\uFFFD".repeat(10) + " (2)", joao))
     }
 }

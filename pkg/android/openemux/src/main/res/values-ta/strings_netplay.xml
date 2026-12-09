@@ -51,7 +51,7 @@
     <string name="netplay_end_connect_failed_body">மற்ற சாதனம் வேறு பிணையத்தில் இருக்கலாம், அல்லது இணைப்பைத் தடுக்கலாம். சேர்ந்து விளையாடிய விளையாட்டு முடிந்தது.</string>
     <string name="netplay_end_self_background_body">பயன்பாட்டை விட்டு வெளியேறினால் இரு விளையாட்டாளர்களுக்கும் சேர்ந்து விளையாடுவது முடிவடையும்.</string>
     <string name="netplay_end_host_failed">சேர்ந்து விளையாடுவதைத் தொடங்க முடியவில்லை</string>
-    <string name="netplay_end_host_failed_body">சேர்ந்து விளையாட தேவையான இணைப்பை இந்தத் தொலைபேசியில் உள்ள வேறொரு பயன்பாடு பயன்படுத்துகிறது. அதை மூடிவிட்டு மீண்டும் முயலுங்கள்.</string>
+    <string name="netplay_end_host_failed_body">இந்தத் தொலைபேசியில் சேர்ந்து விளையாடுவதைத் தொடங்க முடியவில்லை. மீண்டும் முயலுங்கள்; தொடர்ந்தால், பிணையத்தைப் பயன்படுத்தும் பிற பயன்பாடுகளை மூடி OpenEmux-ஐ மறுதொடக்கம் செய்யுங்கள்.</string>
     <!-- Play together from each game (issue 1104). -->
     <string name="netplay_choice_body">ஒரே Wi-Fi-யில் இரண்டு சாதனங்கள், ஒவ்வொன்றிலும் இதே விளையாட்டு.</string>
     <string name="netplay_host">விளையாட்டை நடத்து</string>

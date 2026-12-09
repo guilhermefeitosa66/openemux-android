@@ -51,7 +51,7 @@
     <string name="netplay_end_connect_failed_body">O outro dispositivo pode estar em outra rede, ou bloqueando a conexão. O jogo junto terminou.</string>
     <string name="netplay_end_self_background_body">Sair do app encerra o jogo junto para os dois jogadores.</string>
     <string name="netplay_end_host_failed">Não deu para abrir o jogo junto</string>
-    <string name="netplay_end_host_failed_body">Outro app deste celular está usando a conexão que o Jogar junto precisa. Feche-o e tente de novo.</string>
+    <string name="netplay_end_host_failed_body">O Jogar junto não conseguiu começar neste celular. Tente de novo; se continuar, feche outros apps que usam a rede e reinicie o OpenEmux.</string>
     <!-- Play together from each game (issue 1104). -->
     <string name="netplay_choice_body">Dois dispositivos no mesmo Wi-Fi, cada um com este mesmo jogo.</string>
     <string name="netplay_host">Criar um jogo</string>

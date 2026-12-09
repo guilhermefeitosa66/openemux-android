@@ -114,7 +114,8 @@ class OfferJudgeTest {
         assertEquals(JoinStatus.READY, judge(installed = { there }, ensure = { ensured += it; there = true }).status)
         assertEquals(listOf("fceumm"), ensured.map { it.id })
         // A download that fails is a missing core; leaving stops the check.
-        assertEquals(JoinStatus.CORE_MISSING, judge(installed = { false }, ensure = { throw java.io.IOException("offline") }).status)
+        val offline = java.io.IOException("offline")
+        assertEquals(Verdict(JoinStatus.CORE_MISSING, roms[3], judge().core, failure = offline), judge(installed = { false }, ensure = { throw offline }))
         try {
             judge(installed = { false }, ensure = { throw CancellationException("left") })
             fail()

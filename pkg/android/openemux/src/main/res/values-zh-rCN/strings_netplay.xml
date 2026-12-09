@@ -51,7 +51,7 @@
     <string name="netplay_end_connect_failed_body">另一台设备可能在其他网络中，或者阻止了连接。一起玩的游戏已结束。</string>
     <string name="netplay_end_self_background_body">离开应用会让两位玩家一起玩的游戏都结束。</string>
     <string name="netplay_end_host_failed">无法开始一起玩</string>
-    <string name="netplay_end_host_failed_body">这部手机上的另一个应用正在使用“一起玩”需要的连接。请关闭它后再试。</string>
+    <string name="netplay_end_host_failed_body">这部手机无法开始一起玩。请再试一次；如果仍然出现，请关闭其他使用网络的应用并重新启动 OpenEmux。</string>
     <!-- Play together from each game (issue 1104). -->
     <string name="netplay_choice_body">两台设备连接同一个 Wi-Fi，并且都有这个游戏。</string>
     <string name="netplay_host">主持游戏</string>
