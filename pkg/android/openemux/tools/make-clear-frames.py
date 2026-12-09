@@ -33,6 +33,7 @@ import argparse
 import base64
 import io
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,8 +43,21 @@ from PIL import Image
 TOOLS = Path(__file__).resolve().parent
 OUT_DIR = TOOLS.parent / "src/main/res/drawable-nodpi"
 CONSOLE_KT = TOOLS.parent / "src/main/java/com/openemux/mobile/data/Console.kt"
-#: The desktop checkout next to this repository (pkg/android/openemux is 3 deep).
-DESKTOP_LAYERS = TOOLS.parents[4] / "OpenEmux/src/openemux/ui/assets/images/cartridges/see-through"
+def _desktop_layers():
+    """The see-through/ folder of the OpenEmux checkout next to this repository's main checkout.
+
+    Found from git's common dir, so a worktree (../openemux-android-wt/<name>) finds it too."""
+    root = TOOLS.parents[3]
+    try:
+        common = subprocess.run(["git", "-C", str(TOOLS), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                                check=True, capture_output=True, text=True).stdout.strip()
+        root = Path(common).parent
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    return root.parent / "OpenEmux/src/openemux/ui/assets/images/cartridges/see-through"
+
+
+DESKTOP_LAYERS = _desktop_layers()
 
 #: The swatches the mix runs between and the clear tint (tools/gen-cartridge-colors.py's PALETTE).
 BLACK, WHITE, TINT = "#26262A", "#E8E4DA", "#B9C0C7"
@@ -161,6 +175,8 @@ MIN_SEE_THROUGH = 0.005
 
 def check(console, rects):
     """Problems with the committed Clear shell of ``console``: see-through body, solid label rectangle."""
+    if console not in rects:
+        return [f"{console}: no frame in Console.kt"]
     clear_path, white_path = drawable(console, "clear"), drawable(console, "white")
     if clear_path is None or white_path is None:
         return [f"{console}: no clear or white shell"]

@@ -868,7 +868,7 @@ def bake(console, layers=None):
     """Render one console and write its neutral and colored drawables.
 
     "Clear" is see-through (issue 1281): tools/make-clear-frames.py makes it from the black and white
-    shells just written and the desktop's see-through layers. Without the layers it is left as it is."""
+    shells just written and the desktop's see-through layers."""
     colors = _load_tool("gen-cartridge-colors")
     clear = _load_tool("make-clear-frames")
     img, window, dark, metal = render(console)
@@ -880,11 +880,8 @@ def bake(console, layers=None):
         if color_id == "clear":
             continue
         save(colorize(img, keep, base_hex, r), f"{base}_{color_id}")
-    layers = Path(layers) if layers else clear.DESKTOP_LAYERS
-    if (layers / f"{console}.svg").is_file():
-        clear.make(console, layers, clear.label_rects())
-    else:
-        print(f"{console:6} no see-through layers in {layers}: {base}_clear left as it is", flush=True)
+    # main() made sure the layers are there: a Clear left from older art would no longer fit the shell.
+    clear.make(console, Path(layers) if layers else clear.DESKTOP_LAYERS, clear.label_rects())
     print(f"{console:6} {img.size[0]}x{img.size[1]}  ramp slope={r[0]:.3f} intercept={r[1]:+.3f}", flush=True)
     return console, img
 
@@ -901,6 +898,10 @@ def main(argv=None):
     if unknown:
         ap.error(f"unknown console(s): {' '.join(unknown)}; known: {' '.join(CONSOLES)}")
     consoles = [c.upper() for c in args.consoles] or list(CONSOLES)
+    layers = Path(args.layers) if args.layers else _load_tool("make-clear-frames").DESKTOP_LAYERS
+    missing = [c for c in consoles if not (layers / f"{c}.svg").is_file()]
+    if missing:
+        ap.error(f"no see-through layers for {' '.join(missing)} in {layers} (the Clear shells): pass --layers")
     with ProcessPoolExecutor(max_workers=max(1, min(args.jobs, len(consoles)))) as pool:
         sheet = list(pool.map(bake, consoles, [args.layers] * len(consoles)))
     if args.preview:
