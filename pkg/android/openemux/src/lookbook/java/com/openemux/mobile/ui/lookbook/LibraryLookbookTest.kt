@@ -97,7 +97,7 @@ class LibraryLookbookTest {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cartridge(Console.GB, null, "Moss Kingdom", "white", Modifier.width(96.dp))
                     Cartridge(Console.GB, null, "Moss Kingdom", "clear", Modifier.width(96.dp))
-                    Cartridge(Console.N64, null, "Star Courier", "clear", Modifier.width(150.dp))
+                    Cartridge(Console.N64, null, "Star Run", "clear", Modifier.width(150.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cartridge(Console.GBA, null, "Tide Racer DX", "red", Modifier.width(150.dp))
@@ -110,7 +110,6 @@ class LibraryLookbookTest {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cartridge(Console.GB, null, "Moss Kingdom", "clear", Modifier.width(96.dp))
                     Cartridge(Console.GBA, null, "Tide Racer DX", "clear", Modifier.width(150.dp))
-                    Cartridge(Console.MD, null, "Star Courier", "clear", Modifier.width(110.dp))
                 }
             }
         }
