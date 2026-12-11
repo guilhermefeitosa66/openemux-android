@@ -216,6 +216,59 @@ class ShareLoopbackTest {
     }
 
     @Test
+    fun `several addresses are tried in turn and the one that answers is kept`() {
+        // Issue 1365: a computer's first advertised address can be a bridge nothing answers on.
+        val client = ShareClient(listOf("127.0.0.2", "127.0.0.1"), port, receiver.fingerprint)
+        assertEquals(receiver.id, client.info().id)
+        assertEquals("127.0.0.1", client.host)
+        assertEquals(receiver.id, client.info().id)
+    }
+
+    @Test
+    fun `no address answering is unreachable`() {
+        val free = ServerSocket(0).use { it.localPort }
+        val client = ShareClient(listOf("127.0.0.2", "127.0.0.3"), free, receiver.fingerprint)
+        assertEquals(ErrorCode.UNREACHABLE, assertThrows(ShareError::class.java) { client.info() }.code)
+        assertEquals("127.0.0.2", client.host)
+    }
+
+    @Test
+    fun `another certificate on one address is reported when none answers`() {
+        val other = ShareServer(sender, preferredPort = port, bindAddress = InetSocketAddress(InetAddress.getByName("127.0.0.2"), 0))
+        assertEquals(port, other.start())
+        try {
+            val client = ShareClient(listOf("127.0.0.2", "127.0.0.3"), port, receiver.fingerprint)
+            assertEquals(ErrorCode.FINGERPRINT_MISMATCH, assertThrows(ShareError::class.java) { client.info() }.code)
+        } finally {
+            other.stop()
+        }
+    }
+
+    @Test
+    fun `the likely and the last address get the full timeout, the rest a short one, within a budget`() {
+        assertEquals(10_000, ShareClient.attemptTimeout(0, 5, 0))
+        assertEquals(3_000, ShareClient.attemptTimeout(1, 5, 10_000))
+        assertEquals(3_000, ShareClient.attemptTimeout(3, 5, 12_000))
+        assertEquals(1_000, ShareClient.attemptTimeout(4, 5, 15_000))
+        assertNull(ShareClient.attemptTimeout(2, 5, 16_000))
+        assertEquals(10_000, ShareClient.attemptTimeout(1, 2, 0))
+    }
+
+    @Test
+    fun `a spent budget stops trying and says unreachable`() {
+        val times = ArrayDeque(listOf(0L, 16_000L))
+        val client = ShareClient(listOf("127.0.0.1", "127.0.0.2"), port, receiver.fingerprint, clock = { times.removeFirst() })
+        val error = assertThrows(ShareError::class.java) { client.info() }
+        assertEquals(ErrorCode.UNREACHABLE, error.code)
+        assertEquals(0, server.requestCount.get())
+    }
+
+    @Test
+    fun `a client needs an address`() {
+        assertEquals(ErrorCode.UNREACHABLE, assertThrows(ShareError::class.java) { ShareClient(emptyList(), port) }.code)
+    }
+
+    @Test
     fun `nothing listening is unreachable`() {
         val free = ServerSocket(0).use { it.localPort }
         assertEquals(ErrorCode.UNREACHABLE, assertThrows(ShareError::class.java) { ShareClient("127.0.0.1", free, null).info() }.code)

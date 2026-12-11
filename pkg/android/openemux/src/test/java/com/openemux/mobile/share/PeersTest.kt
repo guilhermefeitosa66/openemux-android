@@ -42,6 +42,17 @@ class PeersTest {
     }
 
     @Test
+    fun `addresses follow the path priority, whichever path answered first`() {
+        // Issue 1365: mDNS lists every address a computer has; the beacon's source reached us.
+        list.seen(PeerPath.MDNS, announcement(), "192.168.122.1")
+        list.seen(PeerPath.MDNS, announcement(), "192.168.1.127")
+        list.seen(PeerPath.BEACON, announcement(), "192.168.1.127")
+        list.seen(PeerPath.BEACON, announcement(), "10.0.0.9")
+        list.seen(PeerPath.MANUAL, announcement(), "192.168.1.200")
+        assertEquals(listOf("192.168.1.200", "192.168.1.127", "10.0.0.9", "192.168.122.1"), list.peers().single().addresses)
+    }
+
+    @Test
     fun `the beacon path expires after 7 s while mdns keeps the entry`() {
         list.seen(PeerPath.MDNS, announcement())
         list.seen(PeerPath.BEACON, announcement(), "192.168.0.5")

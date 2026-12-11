@@ -30,13 +30,41 @@ class ShareServiceTest {
         dir.deleteRecursively()
     }
 
-    private fun service(sdk: Int, probe: SpaceProbe = NioSpaceProbe) = ShareService(
+    private fun service(
+        sdk: Int,
+        probe: SpaceProbe = NioSpaceProbe,
+        networks: () -> List<AddressOrder.Network> = { AddressOrder.localNetworks() },
+    ) = ShareService(
         sdk,
         { storesMade++; IdentityStore(dir, backend) { IdentityStore.Defaults("Pixel", "phone") } },
         { ownId, onPeers -> discoveries++; Discovery(NoLock, emptyList(), PeerList(ownId, onChange = onPeers)) },
         { ShareServer(it, preferredPort = 0, bindAddress = loopback) },
         probe,
+        networks,
     )
+
+    @Test
+    fun `a discovered peer's client tries every address, the phone's own subnet first`() {
+        // Issue 1365: the computer's first address was a libvirt bridge the phone could not reach.
+        val home = AddressOrder.Network(AddressOrder.literal("127.0.0.0")!!, 8)
+        val service = service(34, networks = { listOf(home) })
+        val other = TestCerts.identity(name = "Den PC", platform = "desktop")
+        val otherServer = ShareServer(other, preferredPort = 0, bindAddress = loopback)
+        val otherPort = otherServer.start()
+        try {
+            val peer = Peer(
+                other.id, other.fingerprint, "Den PC", "desktop", VersionRange(1, 1), otherPort,
+                listOf("192.168.122.1", "127.0.0.1"), setOf(PeerPath.MDNS),
+            )
+            val client = service.client(peer)
+            assertEquals("127.0.0.1", client.host)
+            assertEquals(other.id, client.info().id)
+            val none = peer.copy(addresses = emptyList())
+            assertEquals(ErrorCode.UNREACHABLE, assertThrows(ShareError::class.java) { service.client(none) }.code)
+        } finally {
+            otherServer.stop()
+        }
+    }
 
     private object NoLock : MulticastLockHandle {
         override val isHeld = false

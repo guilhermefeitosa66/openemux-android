@@ -36,11 +36,34 @@ interface OfferClient {
  * `unreachable` for any other connection or TLS failure.
  */
 class ShareClient(
-    private val host: String,
+    hosts: List<String>,
     private val port: Int = ShareProtocol.SERVER_PORT,
     expectedFingerprint: String? = null,
     private val socketFactory: (PinningTrustManager) -> SSLSocketFactory = { Tls.clientContext(it).socketFactory },
+    /** Milliseconds, for the time spent across a peer's addresses. */
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : OfferClient {
+    constructor(
+        host: String,
+        port: Int = ShareProtocol.SERVER_PORT,
+        expectedFingerprint: String? = null,
+        socketFactory: (PinningTrustManager) -> SSLSocketFactory = { Tls.clientContext(it).socketFactory },
+    ) : this(listOf(host), port, expectedFingerprint, socketFactory)
+
+    /**
+     * Issue 1365: a peer found by discovery comes with every address it has, and
+     * only some of them reach it from here (a computer's Docker and VM bridges).
+     * They are tried in order until one completes the handshake, and that one
+     * is kept for every later request.
+     */
+    private val hosts: List<String> = hosts.ifEmpty { throw ShareError(ErrorCode.UNREACHABLE, "no address") }
+
+    /** The address in use: the first until one answered, then the one that did. */
+    @Volatile var host: String = this.hosts.first()
+        private set
+
+    @Volatile private var settled = this.hosts.size == 1
+
     @Volatile var peerFingerprint: String? = expectedFingerprint
         private set
 
@@ -92,19 +115,7 @@ class ShareClient(
         length: Long,
         writeBody: (OutputStream) -> Unit,
     ): Pair<Int, JSONObject?> {
-        val pin = PinningTrustManager(peerFingerprint)
-        val socket = socketFactory(pin).createSocket() as SSLSocket
-        try {
-            Tls.restrict(socket)
-            socket.soTimeout = ShareProtocol.CONNECT_TIMEOUT_MS
-            socket.connect(InetSocketAddress(host, port), ShareProtocol.CONNECT_TIMEOUT_MS)
-            // The pin is checked in here: on a mismatch no byte of HTTP is ever written.
-            socket.startHandshake()
-        } catch (e: IOException) {
-            socket.close()
-            if (pin.mismatch) throw ShareError(ErrorCode.FINGERPRINT_MISMATCH, "the device presented a different certificate")
-            throw ShareError(ErrorCode.UNREACHABLE, e.message ?: e.javaClass.simpleName)
-        }
+        val (socket, pin) = connect()
         val response = try {
             socket.use {
                 peerFingerprint = pin.observed
@@ -123,6 +134,44 @@ class ShareClient(
         val json = response.json()
         if (response.status >= 400) throw ShareError.fromEnvelope(response.status, json)
         return response.status to json
+    }
+
+    /** A handshaken socket to the receiver: [host] once settled, otherwise each address in turn (spec §6). */
+    private fun connect(): Pair<SSLSocket, PinningTrustManager> {
+        if (settled) return connectTo(host, ShareProtocol.CONNECT_TIMEOUT_MS)
+        var mismatch: ShareError? = null
+        var last: ShareError? = null
+        val started = clock()
+        for ((index, candidate) in hosts.withIndex()) {
+            val timeout = attemptTimeout(index, hosts.size, clock() - started) ?: break
+            try {
+                val connected = connectTo(candidate, timeout)
+                host = candidate
+                settled = true
+                return connected
+            } catch (e: ShareError) {
+                if (e.code == ErrorCode.FINGERPRINT_MISMATCH) mismatch = e
+                last = e
+            }
+        }
+        throw mismatch ?: last ?: ShareError(ErrorCode.UNREACHABLE, "no address answered in time")
+    }
+
+    private fun connectTo(candidate: String, timeoutMs: Int): Pair<SSLSocket, PinningTrustManager> {
+        val pin = PinningTrustManager(peerFingerprint)
+        val socket = socketFactory(pin).createSocket() as SSLSocket
+        try {
+            Tls.restrict(socket)
+            socket.soTimeout = timeoutMs
+            socket.connect(InetSocketAddress(candidate, port), timeoutMs)
+            // The pin is checked in here: on a mismatch no byte of HTTP is ever written.
+            socket.startHandshake()
+        } catch (e: IOException) {
+            socket.close()
+            if (pin.mismatch) throw ShareError(ErrorCode.FINGERPRINT_MISMATCH, "the device presented a different certificate")
+            throw ShareError(ErrorCode.UNREACHABLE, e.message ?: e.javaClass.simpleName)
+        }
+        return socket to pin
     }
 
     /** The receiver's `/info`; `incompatible_version` when no version is shared. */
@@ -164,7 +213,20 @@ class ShareClient(
         request("POST", "/cancel/$offerId")
     }
 
-    private companion object {
-        const val UPLOAD_CHUNK = 256 * 1024
+    companion object {
+        private const val UPLOAD_CHUNK = 256 * 1024
+
+        /**
+         * How long to give a peer's address [index] of [count], [elapsedMs] into
+         * trying them; null once the budget is spent (spec §6). The first is the
+         * likely one and the last the final chance: both get the full connect
+         * timeout. Those in between get [ShareProtocol.FALLBACK_CONNECT_TIMEOUT_MS].
+         */
+        fun attemptTimeout(index: Int, count: Int, elapsedMs: Long): Int? {
+            val remaining = ShareProtocol.CONNECT_BUDGET_MS - elapsedMs
+            if (remaining <= 0) return null
+            val nominal = if (index == 0 || index == count - 1) ShareProtocol.CONNECT_TIMEOUT_MS else ShareProtocol.FALLBACK_CONNECT_TIMEOUT_MS
+            return minOf(nominal.toLong(), remaining).toInt()
+        }
     }
 }
