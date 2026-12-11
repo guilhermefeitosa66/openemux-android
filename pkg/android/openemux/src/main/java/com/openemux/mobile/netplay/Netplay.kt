@@ -3,6 +3,7 @@ package com.openemux.mobile.netplay
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.CoreDef
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.security.SecureRandom
 
 /**
@@ -174,6 +175,12 @@ data class NetplayAddress(val host: String, val port: Int = Netplay.PORT) {
     companion object {
         /** Where a joiner over the internet connects its RetroArch: its own bridge into the relay (issue 1278). */
         const val LOOPBACK = "127.0.0.1"
+
+        /**
+         * [LOOPBACK] as an address to bind or connect, never `InetAddress.getLoopbackAddress()`: on Android that is
+         * `::1`, where RetroArch, told `127.0.0.1`, does not look (issue 1342). Numeric, so no lookup.
+         */
+        fun loopbackInet(): InetAddress = InetAddress.getByName(LOOPBACK)
         private val HOST = Regex("""[A-Za-z0-9.\-]{1,253}""")
 
         /** The typed address, or null when it is not one: `192.168.1.20`, `192.168.1.20:55435`, a host name. */

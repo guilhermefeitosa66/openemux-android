@@ -307,8 +307,11 @@ class LocalBridge(
         private set
     @Volatile private var thread: Thread? = null
 
+    /** Where [start] listens: the address RetroArch is given, [NetplayAddress.LOOPBACK]; null before [start]. */
+    val localAddress: InetAddress? get() = listener?.inetAddress
+
     fun start(): Int {
-        val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+        val server = ServerSocket(0, 1, NetplayAddress.loopbackInet())
         server.soTimeout = Relay.POLL_MS
         listener = server
         thread = Thread({ run(server) }, "netplay-local").apply { isDaemon = true; start() }

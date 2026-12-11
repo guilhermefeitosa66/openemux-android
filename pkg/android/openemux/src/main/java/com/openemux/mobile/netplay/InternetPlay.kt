@@ -7,7 +7,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 
@@ -123,7 +122,7 @@ class InternetHost(
 
         fun connectLoopback(port: Int, timeoutMs: Int): Socket = Socket().apply {
             try {
-                connect(InetSocketAddress(InetAddress.getLoopbackAddress(), port), timeoutMs)
+                connect(InetSocketAddress(NetplayAddress.loopbackInet(), port), timeoutMs)
             } catch (e: IOException) {
                 close()
                 throw e
