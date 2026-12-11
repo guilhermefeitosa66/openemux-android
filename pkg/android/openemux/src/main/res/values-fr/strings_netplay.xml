@@ -121,4 +121,5 @@
     <string name="netplay_scan_settings">Ouvrir les paramètres</string>
     <string name="netplay_qr_label">Code QR pour rejoindre cette partie</string>
     <string name="netplay_qr_hint">Un autre téléphone peut le scanner avec OpenEmux.</string>
+    <string name="netplay_scan_address">L’adresse de ce code n’est pas utilisable sur ce téléphone. Saisissez l’adresse affichée par l’hôte.</string>
 </resources>

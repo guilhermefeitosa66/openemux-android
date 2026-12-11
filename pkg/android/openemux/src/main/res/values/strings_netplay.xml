@@ -121,4 +121,5 @@
     <string name="netplay_scan_settings">Open settings</string>
     <string name="netplay_qr_label">QR code to join this game</string>
     <string name="netplay_qr_hint">Another phone can scan this with OpenEmux.</string>
+    <string name="netplay_scan_address">This code’s address can’t be used on this phone. Type the address the host shows instead.</string>
 </resources>

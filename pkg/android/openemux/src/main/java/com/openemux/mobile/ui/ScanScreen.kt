@@ -72,6 +72,7 @@ fun ScanDialog(onFound: (JoinLink.Target) -> Unit, onCancel: () -> Unit) {
                     when (val outcome = judge.onText(text)) {
                         is ScanOutcome.Fill -> onFound(outcome.target)
                         is ScanOutcome.Wrong -> message = scanMessage(outcome.reason)
+                        ScanOutcome.Unusable -> message = R.string.netplay_scan_address
                         null -> Unit
                     }
                 },
@@ -157,6 +158,7 @@ private fun CameraFrames(onText: (String) -> Unit, onFailed: () -> Unit) {
         val decoder = Executors.newSingleThreadExecutor()
         val main = ContextCompat.getMainExecutor(context)
         var provider: ProcessCameraProvider? = null
+        var imageAnalysis: ImageAnalysis? = null
         var gone = false
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
@@ -178,13 +180,18 @@ private fun CameraFrames(onText: (String) -> Unit, onFailed: () -> Unit) {
                 val selector = if (cameras.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA
                     else CameraSelector.DEFAULT_FRONT_CAMERA
                 cameras.unbindAll()
-                cameras.bindToLifecycle(owner, selector, preview, analysis)
+                imageAnalysis = analysis
+                val camera = cameras.bindToLifecycle(owner, selector, preview, analysis)
+                // A camera that fails after binding (in use by another app, disabled by policy) says so here, not by throwing.
+                camera.cameraInfo.cameraState.observe(owner) { state -> if (state.error != null && !gone) failed() }
             } catch (e: Exception) {
                 failed()
             }
         }, main)
         onDispose {
             gone = true
+            // No frame may reach the decoder once it is shut down.
+            imageAnalysis?.clearAnalyzer()
             provider?.unbindAll()
             decoder.shutdown()
         }

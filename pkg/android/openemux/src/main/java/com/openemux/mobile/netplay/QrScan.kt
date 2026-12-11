@@ -41,6 +41,12 @@ sealed interface ScanOutcome {
 
     /** Not one to join with: say why and keep scanning. */
     data class Wrong(val reason: JoinLinkException.Reason) : ScanOutcome
+
+    /**
+     * A join link whose address this phone cannot connect to (an IPv6 literal, a name with `_`, which the join page's
+     * address field does not take): said, never filled, so Join does not answer "bad address" to a code just read.
+     */
+    data object Unusable : ScanOutcome
 }
 
 /**
@@ -51,9 +57,20 @@ class ScanJudge {
     private var lastWrong: String? = null
 
     /** The outcome of reading [text], or null for the wrong code just reported again. */
-    fun onText(text: String): ScanOutcome? = try {
-        ScanOutcome.Fill(JoinLink.read(text)).also { lastWrong = null }
-    } catch (e: JoinLinkException) {
-        if (text == lastWrong) null else ScanOutcome.Wrong(e.reason).also { lastWrong = text }
+    fun onText(text: String): ScanOutcome? {
+        val outcome = try {
+            val target = JoinLink.read(text)
+            if (target is JoinLink.Target.Direct && NetplayAddress.parse(target.address) == null) ScanOutcome.Unusable
+            else ScanOutcome.Fill(target)
+        } catch (e: JoinLinkException) {
+            ScanOutcome.Wrong(e.reason)
+        }
+        if (outcome is ScanOutcome.Fill) {
+            lastWrong = null
+            return outcome
+        }
+        if (text == lastWrong) return null
+        lastWrong = text
+        return outcome
     }
 }

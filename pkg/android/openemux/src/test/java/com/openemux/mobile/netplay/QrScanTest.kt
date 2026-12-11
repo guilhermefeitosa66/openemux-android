@@ -73,4 +73,18 @@ class QrScanTest {
         assertEquals(ScanOutcome.Fill(JoinLink.Target.Direct("192.168.1.20", "K7P4QX")), judge.onText(link))
         assertEquals(ScanOutcome.Fill(JoinLink.Target.Direct("192.168.1.20", "K7P4QX")), judge.onText(link))
     }
+
+    @Test
+    fun `a link whose address this phone cannot join is said, not filled, once`() {
+        val judge = ScanJudge()
+        val v6 = "openemux://play?v=1&address=fe80%3A%3A1&code=K7P4QX"
+        assertEquals(ScanOutcome.Unusable, judge.onText(v6))
+        assertNull(judge.onText(v6))
+        assertEquals(ScanOutcome.Unusable, judge.onText("openemux://play?v=1&address=living_room&code=K7P4QX"))
+        // An invite carries no address to check.
+        assertEquals(
+            ScanOutcome.Fill(JoinLink.Target.Internet("1-MADRID-K7M-Q2P-0082-0C20-A1G7-104G-M2RC")),
+            judge.onText("openemux://play?v=1&invite=1-MADRID-K7M-Q2P-0082-0C20-A1G7-104G-M2RC"),
+        )
+    }
 }

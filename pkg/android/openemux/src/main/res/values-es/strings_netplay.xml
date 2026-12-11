@@ -121,4 +121,5 @@
     <string name="netplay_scan_settings">Abrir ajustes</string>
     <string name="netplay_qr_label">Código QR para unirse a esta partida</string>
     <string name="netplay_qr_hint">Otro teléfono puede escanearlo con OpenEmux.</string>
+    <string name="netplay_scan_address">La dirección de este código no se puede usar en este teléfono. Escribe la dirección que muestra el anfitrión.</string>
 </resources>

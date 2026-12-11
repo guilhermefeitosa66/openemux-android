@@ -1,6 +1,8 @@
 package com.openemux.mobile.game
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -61,7 +63,9 @@ fun NetplayWaitingPanel(address: String, code: String, game: String, joiner: Joi
     OpenEmuxTheme {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp.themed, topEnd = 24.dp.themed))
-                .background(Oe.Sheet).navigationBarsPadding().padding(24.dp),
+                .background(Oe.Sheet)
+                // A short landscape window: Cancel stays reachable, whatever lines the panel gains.
+                .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Tag(stringResource(R.string.netplay_waiting_tag).uppercase(), Oe.AccentSoft, Oe.AccentOnSoft)
@@ -96,8 +100,10 @@ fun HostValues(address: String, code: String) {
             Field(stringResource(R.string.netplay_address), address, spaced = false)
             Field(stringResource(R.string.netplay_code), NetplayCode.format(code), spaced = true)
         }
-        val qr = @Composable { link?.let { QrCode(it, HOST_QR_SIZE, stringResource(R.string.netplay_qr_label)) } }
-        if (maxWidth >= QR_BESIDE_MIN_WIDTH) {
+        val beside = maxWidth >= QR_BESIDE_MIN_WIDTH
+        // Beside the values, about as tall as they are, so a landscape panel grows no taller than before.
+        val qr = @Composable { link?.let { QrCode(it, if (beside) HOST_QR_BESIDE_SIZE else HOST_QR_SIZE, stringResource(R.string.netplay_qr_label)) } }
+        if (beside) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { fields() }
                 qr()
@@ -113,6 +119,9 @@ fun HostValues(address: String, code: String) {
 
 /** The host panel's QR code: big enough for a phone held at arm's length, small enough to sit beside the code. */
 private val HOST_QR_SIZE = 136.dp
+
+/** Beside the address and the code: the box keeps its height in landscape. */
+private val HOST_QR_BESIDE_SIZE = 112.dp
 
 /** Under this width the address at 26 sp and the QR code do not fit side by side. */
 private val QR_BESIDE_MIN_WIDTH = 400.dp

@@ -121,4 +121,5 @@
     <string name="netplay_scan_settings">設定を開く</string>
     <string name="netplay_qr_label">このゲームに参加するための QR コード</string>
     <string name="netplay_qr_hint">別のスマートフォンで OpenEmux を使って読み取れます。</string>
+    <string name="netplay_scan_address">このコードのアドレスはこのスマートフォンでは使えません。ホストに表示されているアドレスを入力してください。</string>
 </resources>

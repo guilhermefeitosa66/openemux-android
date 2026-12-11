@@ -121,4 +121,5 @@
     <string name="netplay_scan_settings">அமைப்புகளைத் திற</string>
     <string name="netplay_qr_label">இந்த விளையாட்டில் சேர QR குறியீடு</string>
     <string name="netplay_qr_hint">மற்றொரு ஃபோன் இதை OpenEmux மூலம் ஸ்கேன் செய்யலாம்.</string>
+    <string name="netplay_scan_address">இந்தக் குறியீட்டின் முகவரியை இந்த ஃபோனில் பயன்படுத்த முடியாது. நடத்துபவர் காட்டும் முகவரியைத் தட்டச்சிடுங்கள்.</string>
 </resources>

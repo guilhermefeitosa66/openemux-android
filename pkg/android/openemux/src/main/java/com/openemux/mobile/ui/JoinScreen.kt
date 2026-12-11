@@ -351,7 +351,14 @@ fun JoinScreen(romKey: String) {
         }
     }
 
-    if (scanning) ScanDialog(onFound = ::fill, onCancel = { scanning = false })
+    if (scanning) {
+        // Restored after the process went (a one-time permission revoked meanwhile): scan only with the camera allowed.
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            ScanDialog(onFound = ::fill, onCancel = { scanning = false })
+        } else {
+            LaunchedEffect(Unit) { scanning = false }
+        }
+    }
 
     if (warning) InternetWarningSheet(
         onAccept = { InternetConsent.accept(context); warning = false; joinInvite() },
