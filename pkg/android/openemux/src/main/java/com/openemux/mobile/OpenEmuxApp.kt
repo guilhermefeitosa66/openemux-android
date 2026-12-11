@@ -251,6 +251,9 @@ class OpenEmuxApp : Application() {
         shareNotifications = ShareNotifications(this).also { it.createChannels() }
         updates = UpdateStore.create(this)
         updates.checkOnce(appScope)
+        // After an app update, a quiet look at whether the buildbot rebuilt the emulators on the device (issue 1361);
+        // it follows the update-check switch, and only "Update" on the sheet downloads anything.
+        if (updates.enabled.value) appScope.launch { setup.checkAfterAppUpdate(BuildConfig.VERSION_CODE) }
         appScope.launch {
             // A provider switched or an account added runs the sync again with them (issue 753). Only
             // what the sync reads counts: reordering or a search-only change must not restart it.
@@ -320,6 +323,19 @@ class OpenEmuxApp : Application() {
     fun startSetup() {
         if (setupJob?.isActive == true) return
         setupJob = appScope.launch { setup.run() }
+    }
+
+    private var updateJob: Job? = null
+
+    /** "Update emulators" (issue 1361): one run at a time, in the app's scope, like [startSetup]. */
+    fun startEmulatorUpdate(items: List<Setup.Update>) {
+        if (updateJob?.isActive == true) return
+        updateJob = appScope.launch { setup.update(items) }
+    }
+
+    /** Cancel on the sheet: the item being downloaded is dropped, what it would replace stays. */
+    fun cancelEmulatorUpdate() {
+        updateJob?.cancel()
     }
 
     /** Memory asked back: the skin miniatures in memory go first (issue 919). */

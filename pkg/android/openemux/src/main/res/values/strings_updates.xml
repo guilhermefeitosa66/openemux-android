@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Update emulators (issue 1361) -->
+    <string name="settings_updates_row">Update emulators</string>
+    <string name="settings_updates_row_idle">Check for newer versions of the emulators on this device</string>
+    <string name="settings_updates_none_installed">No emulators downloaded yet</string>
+    <string name="settings_updates_checking">Checking for updates…</string>
+    <plurals name="settings_updates_found">
+        <item quantity="one">%1$d update · %2$s</item>
+        <item quantity="other">%1$d updates · %2$s</item>
+    </plurals>
+    <string name="settings_updates_current">Everything is up to date</string>
+    <plurals name="settings_updates_done">
+        <item quantity="one">%1$d emulator updated</item>
+        <item quantity="other">%1$d emulators updated</item>
+    </plurals>
+    <string name="settings_updates_running">Updating · %1$d of %2$d</string>
+    <string name="settings_updates_pill">Emulator updates available · %1$d</string>
+    <string name="settings_updates_pill_running">Updating emulators · %1$d of %2$d</string>
+    <string name="settings_updates_pill_failed">The emulator update stopped. Tap for details.</string>
+    <string name="settings_updates_lead">Newer versions of the emulators on this device are available from the libretro buildbot.</string>
+    <string name="settings_updates_total">%1$s in all. Wi-Fi is best.</string>
+    <string name="settings_updates_states_note">Save states made after updating may not load on a device with an older version of the emulator.</string>
+    <string name="settings_updates_update">Update</string>
+    <string name="settings_updates_not_now">Not now</string>
+    <string name="settings_updates_cancel">Cancel</string>
+    <string name="settings_updates_item_system">%1$s system files</string>
+    <string name="settings_updates_item_check">the list of updates</string>
+    <plurals name="settings_updates_unchecked">
+        <item quantity="one">%1$d couldn\'t be checked.</item>
+        <item quantity="other">%1$d couldn\'t be checked.</item>
+    </plurals>
+    <string name="settings_updates_kept_note">What was already updated stays; the rest keeps the version it had.</string>
+    <string name="settings_updates_downloading">Updating %1$s</string>
+    <string name="settings_updates_retry">Try again</string>
+</resources>

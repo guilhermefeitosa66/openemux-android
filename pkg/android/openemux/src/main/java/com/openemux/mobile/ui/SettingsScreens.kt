@@ -338,6 +338,17 @@ private fun SettingsList(picked: SettingsItem?, onRename: () -> Unit, onPick: (S
                 stringResource(R.string.settings_setup_all), subtitle = setupSummary(setupState), divider = true, minHeight = 60.dp,
                 onClick = { a.app.startSetup() }, enabled = setupState !is Setup.State.Running && setupState !is Setup.State.Done,
             )
+            // What is on the device, brought up to the buildbot's builds (issue 1361); counted off the main thread.
+            val updateState by a.app.setup.updates.collectAsState()
+            val anyCore by androidx.compose.runtime.produceState(false, setupState, updateState) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { a.app.setup.anyCoreInstalled() }
+            }
+            var updatesSheet by remember { mutableStateOf(false) }
+            ListRow(
+                stringResource(R.string.settings_updates_row), subtitle = emulatorUpdatesSummary(updateState, anyCore), divider = true, minHeight = 60.dp,
+                onClick = { updatesSheet = true }, enabled = anyCore && setupState !is Setup.State.Running,
+            )
+            if (updatesSheet) EmulatorUpdatesSheet { updatesSheet = false }
             ListRow(
                 stringResource(R.string.captures_states), subtitle = stringResource(R.string.captures_states_desc), divider = true, minHeight = 60.dp,
                 selected = picked == SettingsItem.SaveStates, onClick = { onPick(SettingsItem.SaveStates) },

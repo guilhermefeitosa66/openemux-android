@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Update emulators (issue 1361) -->
+    <string name="settings_updates_row">Actualizar emuladores</string>
+    <string name="settings_updates_row_idle">Buscar versiones más nuevas de los emuladores de este dispositivo</string>
+    <string name="settings_updates_none_installed">Aún no hay emuladores descargados</string>
+    <string name="settings_updates_checking">Buscando actualizaciones…</string>
+    <plurals name="settings_updates_found">
+        <item quantity="one">%1$d actualización · %2$s</item>
+        <item quantity="other">%1$d actualizaciones · %2$s</item>
+    </plurals>
+    <string name="settings_updates_current">Todo está actualizado</string>
+    <plurals name="settings_updates_done">
+        <item quantity="one">%1$d emulador actualizado</item>
+        <item quantity="other">%1$d emuladores actualizados</item>
+    </plurals>
+    <string name="settings_updates_running">Actualizando · %1$d de %2$d</string>
+    <string name="settings_updates_pill">Hay actualizaciones de emuladores · %1$d</string>
+    <string name="settings_updates_pill_running">Actualizando emuladores · %1$d de %2$d</string>
+    <string name="settings_updates_pill_failed">La actualización de los emuladores se detuvo. Toca para ver los detalles.</string>
+    <string name="settings_updates_lead">El buildbot de libretro tiene versiones más nuevas de los emuladores de este dispositivo.</string>
+    <string name="settings_updates_total">%1$s en total. Mejor con Wi-Fi.</string>
+    <string name="settings_updates_states_note">Los estados guardados después de actualizar quizá no carguen en un dispositivo con una versión más antigua del emulador.</string>
+    <string name="settings_updates_update">Actualizar</string>
+    <string name="settings_updates_not_now">Ahora no</string>
+    <string name="settings_updates_cancel">Cancelar</string>
+    <string name="settings_updates_item_system">Archivos de sistema de %1$s</string>
+    <string name="settings_updates_item_check">la lista de actualizaciones</string>
+    <plurals name="settings_updates_unchecked">
+        <item quantity="one">No se pudo comprobar %1$d.</item>
+        <item quantity="other">No se pudieron comprobar %1$d.</item>
+    </plurals>
+    <string name="settings_updates_kept_note">Lo que ya se actualizó se queda; el resto conserva la versión que tenía.</string>
+    <string name="settings_updates_downloading">Actualizando %1$s</string>
+    <string name="settings_updates_retry">Reintentar</string>
+</resources>

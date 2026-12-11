@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Update emulators (issue 1361) -->
+    <string name="settings_updates_row">Mettre à jour les émulateurs</string>
+    <string name="settings_updates_row_idle">Chercher des versions plus récentes des émulateurs de cet appareil</string>
+    <string name="settings_updates_none_installed">Aucun émulateur téléchargé pour l\'instant</string>
+    <string name="settings_updates_checking">Recherche de mises à jour…</string>
+    <plurals name="settings_updates_found">
+        <item quantity="one">%1$d mise à jour · %2$s</item>
+        <item quantity="other">%1$d mises à jour · %2$s</item>
+    </plurals>
+    <string name="settings_updates_current">Tout est à jour</string>
+    <plurals name="settings_updates_done">
+        <item quantity="one">%1$d émulateur mis à jour</item>
+        <item quantity="other">%1$d émulateurs mis à jour</item>
+    </plurals>
+    <string name="settings_updates_running">Mise à jour · %1$d sur %2$d</string>
+    <string name="settings_updates_pill">Mises à jour d\'émulateurs disponibles · %1$d</string>
+    <string name="settings_updates_pill_running">Mise à jour des émulateurs · %1$d sur %2$d</string>
+    <string name="settings_updates_pill_failed">La mise à jour des émulateurs s\'est arrêtée. Touchez pour en savoir plus.</string>
+    <string name="settings_updates_lead">Le buildbot de libretro propose des versions plus récentes des émulateurs de cet appareil.</string>
+    <string name="settings_updates_total">%1$s au total. Le Wi-Fi est préférable.</string>
+    <string name="settings_updates_states_note">Les sauvegardes d\'état créées après la mise à jour peuvent ne pas se charger sur un appareil avec une version plus ancienne de l\'émulateur.</string>
+    <string name="settings_updates_update">Mettre à jour</string>
+    <string name="settings_updates_not_now">Plus tard</string>
+    <string name="settings_updates_cancel">Annuler</string>
+    <string name="settings_updates_item_system">Fichiers système de %1$s</string>
+    <string name="settings_updates_item_check">la liste des mises à jour</string>
+    <plurals name="settings_updates_unchecked">
+        <item quantity="one">%1$d n\'a pas pu être vérifié.</item>
+        <item quantity="other">%1$d n\'ont pas pu être vérifiés.</item>
+    </plurals>
+    <string name="settings_updates_kept_note">Ce qui a déjà été mis à jour le reste ; le reste garde sa version.</string>
+    <string name="settings_updates_downloading">Mise à jour de %1$s</string>
+    <string name="settings_updates_retry">Réessayer</string>
+</resources>
