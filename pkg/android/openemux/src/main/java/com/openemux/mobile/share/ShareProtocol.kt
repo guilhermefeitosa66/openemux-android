@@ -37,6 +37,8 @@ object ShareProtocol {
     const val BODY_MAX_BYTES = 1024 * 1024
     const val OFFER_TTL_MS = 60_000L
     const val CONNECT_TIMEOUT_MS = 10_000
+    /** Each try but the last when a peer has several addresses (spec §6, issue 1365). */
+    const val FALLBACK_CONNECT_TIMEOUT_MS = 3_000
     const val IDLE_TIMEOUT_MS = 30_000
 
     const val MAX_NAME_CHARS = 64

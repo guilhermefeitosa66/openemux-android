@@ -10,7 +10,7 @@ data class Peer(
     val platform: String,
     val versions: VersionRange,
     val port: Int,
-    /** IPv4 first, then IPv6, each once. */
+    /** By path (manual, beacon, mDNS), IPv4 before IPv6, each once (spec §6). */
     val addresses: List<String>,
     val paths: Set<PeerPath>,
 ) {
@@ -108,11 +108,18 @@ class PeerList(
         val info = entry.info
         Peer(
             info.id, info.fp, info.name, info.platform, info.versions, info.port,
-            orderedAddresses(entry.addresses.values.flatten()), entry.seen.keys.toSet(),
+            orderedAddresses(PATH_PRIORITY.flatMap { entry.addresses[it].orEmpty() }), entry.seen.keys.toSet(),
         )
     }.sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
 
     companion object {
+        /**
+         * Issue 1365: the address the user typed, then the beacon's real source
+         * address, then mDNS's list, which carries whatever the other device has
+         * (a computer's Docker and VM bridges included).
+         */
+        val PATH_PRIORITY = listOf(PeerPath.MANUAL, PeerPath.BEACON, PeerPath.MDNS)
+
         fun orderedAddresses(addresses: List<String>): List<String> {
             val unique = addresses.distinct()
             return unique.filter { ':' !in it } + unique.filter { ':' in it }

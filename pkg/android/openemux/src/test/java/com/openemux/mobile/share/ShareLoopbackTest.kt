@@ -216,6 +216,40 @@ class ShareLoopbackTest {
     }
 
     @Test
+    fun `several addresses are tried in turn and the one that answers is kept`() {
+        // Issue 1365: a computer's first advertised address can be a bridge nothing answers on.
+        val client = ShareClient(listOf("127.0.0.2", "127.0.0.1"), port, receiver.fingerprint)
+        assertEquals(receiver.id, client.info().id)
+        assertEquals("127.0.0.1", client.host)
+        assertEquals(receiver.id, client.info().id)
+    }
+
+    @Test
+    fun `no address answering is unreachable`() {
+        val free = ServerSocket(0).use { it.localPort }
+        val client = ShareClient(listOf("127.0.0.2", "127.0.0.3"), free, receiver.fingerprint)
+        assertEquals(ErrorCode.UNREACHABLE, assertThrows(ShareError::class.java) { client.info() }.code)
+        assertEquals("127.0.0.2", client.host)
+    }
+
+    @Test
+    fun `another certificate on one address is reported when none answers`() {
+        val other = ShareServer(sender, preferredPort = port, bindAddress = InetSocketAddress(InetAddress.getByName("127.0.0.2"), 0))
+        assertEquals(port, other.start())
+        try {
+            val client = ShareClient(listOf("127.0.0.2", "127.0.0.3"), port, receiver.fingerprint)
+            assertEquals(ErrorCode.FINGERPRINT_MISMATCH, assertThrows(ShareError::class.java) { client.info() }.code)
+        } finally {
+            other.stop()
+        }
+    }
+
+    @Test
+    fun `a client needs an address`() {
+        assertEquals(ErrorCode.UNREACHABLE, assertThrows(ShareError::class.java) { ShareClient(emptyList(), port) }.code)
+    }
+
+    @Test
     fun `nothing listening is unreachable`() {
         val free = ServerSocket(0).use { it.localPort }
         assertEquals(ErrorCode.UNREACHABLE, assertThrows(ShareError::class.java) { ShareClient("127.0.0.1", free, null).info() }.code)

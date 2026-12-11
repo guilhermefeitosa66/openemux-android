@@ -35,6 +35,8 @@ class ShareService(
     private val newDiscovery: (ownId: String, onPeers: (List<Peer>) -> Unit) -> Discovery,
     private val newServer: (DeviceIdentity) -> ShareServer = { ShareServer(it) },
     private val spaceProbe: SpaceProbe = NioSpaceProbe,
+    /** This phone's own networks, for the order a peer's addresses are tried in (issue 1365). */
+    private val localNetworks: () -> List<AddressOrder.Network> = { AddressOrder.localNetworks() },
 ) {
     private val _identity = MutableStateFlow<DeviceIdentity?>(null)
     val identity: StateFlow<DeviceIdentity?> = _identity.asStateFlow()
@@ -234,7 +236,9 @@ class ShareService(
 
     /** A client for [peer], pinned to its fingerprint. */
     fun client(peer: Peer): ShareClient =
-        ShareClient(peer.addresses.firstOrNull() ?: throw ShareError(ErrorCode.UNREACHABLE, "no address"), peer.port, peer.fp)
+        // Every address, the likely one first: the first alone may be a bridge
+        // on the other computer that no phone can reach (issue 1365).
+        ShareClient(AddressOrder.reachableFirst(peer.addresses, localNetworks()), peer.port, peer.fp)
 
     /** A client for a typed or scanned address; pinned when it carries a fingerprint. */
     fun client(address: ShareAddress): ShareClient = ShareClient(address.host, address.port, address.fp)
