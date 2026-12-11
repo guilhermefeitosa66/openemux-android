@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Update emulators (issue 1361) -->
+    <string name="settings_updates_row">Atualizar emuladores</string>
+    <string name="settings_updates_row_idle">Procurar versões mais novas dos emuladores deste aparelho</string>
+    <string name="settings_updates_none_installed">Nenhum emulador baixado ainda</string>
+    <string name="settings_updates_checking">Procurando atualizações…</string>
+    <plurals name="settings_updates_found">
+        <item quantity="one">%1$d atualização · %2$s</item>
+        <item quantity="many">%1$d atualizações · %2$s</item>
+        <item quantity="other">%1$d atualizações · %2$s</item>
+    </plurals>
+    <string name="settings_updates_current">Tudo está atualizado</string>
+    <plurals name="settings_updates_done">
+        <item quantity="one">%1$d emulador atualizado</item>
+        <item quantity="many">%1$d emuladores atualizados</item>
+        <item quantity="other">%1$d emuladores atualizados</item>
+    </plurals>
+    <string name="settings_updates_running">Atualizando · %1$d de %2$d</string>
+    <string name="settings_updates_pill">Atualizações de emuladores disponíveis · %1$d</string>
+    <string name="settings_updates_pill_running">Atualizando emuladores · %1$d de %2$d</string>
+    <string name="settings_updates_pill_failed">A atualização dos emuladores parou. Toque para ver os detalhes.</string>
+    <string name="settings_updates_lead">Há versões mais novas dos emuladores deste aparelho no buildbot do libretro.</string>
+    <string name="settings_updates_total">%1$s no total. De preferência no Wi-Fi.</string>
+    <string name="settings_updates_states_note">Estados salvos depois da atualização podem não abrir num aparelho com uma versão mais antiga do emulador.</string>
+    <string name="settings_updates_update">Atualizar</string>
+    <string name="settings_updates_not_now">Agora não</string>
+    <string name="settings_updates_cancel">Cancelar</string>
+    <string name="settings_updates_item_system">Arquivos de sistema do %1$s</string>
+    <string name="settings_updates_item_check">a lista de atualizações</string>
+    <plurals name="settings_updates_unchecked">
+        <item quantity="one">%1$d não pôde ser verificado.</item>
+        <item quantity="many">%1$d não puderam ser verificados.</item>
+        <item quantity="other">%1$d não puderam ser verificados.</item>
+    </plurals>
+    <string name="settings_updates_kept_note">O que já foi atualizado fica; o resto continua na versão que tinha.</string>
+    <string name="settings_updates_downloading">Atualizando %1$s</string>
+    <string name="settings_updates_retry">Tentar de novo</string>
+</resources>

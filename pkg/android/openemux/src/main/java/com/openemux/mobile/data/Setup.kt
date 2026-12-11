@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.retroarch.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -13,6 +14,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -34,12 +36,15 @@ import java.util.zip.ZipInputStream
  * games is launched ([ensureCore]), the info files come down on their own at
  * first run ([ensureInfo]), and "Download all emulators" ([run]) fetches the
  * rest, three at a time. What is already installed is skipped, so a retry
- * picks up where it stopped.
+ * picks up where it stopped. "Update emulators" ([checkUpdates], [update], issue 1361) replaces what the buildbot
+ * has rebuilt since, downloading only what changed.
  */
 class Setup(
     private val paths: Paths,
     abis: List<String> = Build.SUPPORTED_ABIS?.toList().orEmpty(),
     extraFetch: CoreFetch = UrlCoreFetch,
+    private val http: BuildbotHttp = UrlBuildbotHttp,
+    private val base: String = BUILDBOT,
 ) {
     enum class Step(@StringRes val label: Int) {
         CORES(R.string.data_setup_step_cores),
@@ -74,8 +79,29 @@ class Setup(
     /** A download that failed, with the words for it: [reason] takes [item] as %1$s and [detail] as %2$s. */
     class SetupException(@StringRes val reason: Int, val item: String, val detail: String, cause: IOException) : IOException(cause.message, cause)
 
+    /** One file of the buildbot newer than the device's copy: [name] null for the core info, [bytes] -1 when unknown. */
+    class Update internal constructor(val step: Step, val name: String?, val bytes: Long, internal val item: Item) {
+        override fun toString() = "Update($step, $name, $bytes)"
+    }
+
+    sealed interface UpdateCheck {
+        /** Not checked yet. */
+        data object Idle : UpdateCheck
+        data object Checking : UpdateCheck
+        /**
+         * Checked: [items] newer on the server (none: everything is current), [unchecked] archives that could not be
+         * compared, [updated] how many the update that just ended replaced.
+         */
+        data class Ready(val items: List<Update>, val unchecked: Int = 0, val updated: Int = 0) : UpdateCheck {
+            val bytes get() = items.sumOf { it.bytes.coerceAtLeast(0) }
+        }
+        data class Running(val done: Int, val total: Int, val item: Update, val bytes: Long) : UpdateCheck
+        /** [name] is null for the check itself; [reason] takes the item's name as %1$s and [detail] as %2$s. */
+        data class Failed(@StringRes val reason: Int, val name: String?, val detail: String, val left: List<Update>) : UpdateCheck
+    }
+
     /** [name] is null for an archive named after its step. */
-    private class Item(val step: Step, val name: String?, val url: String, val installed: () -> Boolean, val install: (File) -> Unit)
+    internal class Item(val step: Step, val name: String?, val url: String, val installed: () -> Boolean, val install: (File) -> Unit)
 
     private val abi = abis.firstOrNull { it in ABIS }
 
@@ -88,6 +114,17 @@ class Setup(
     private val _state = MutableStateFlow<State>(if (needed()) State.Idle(-1) else State.Done)
     val state: StateFlow<State> = _state.asStateFlow()
 
+    private val _updates = MutableStateFlow<UpdateCheck>(UpdateCheck.Idle)
+    val updates: StateFlow<UpdateCheck> = _updates.asStateFlow()
+
+    private val _prompt = MutableStateFlow(false)
+    /** The shelf's "Emulator updates available": found by the check after an app update, until "Not now". */
+    val prompt: StateFlow<Boolean> = _prompt.asStateFlow()
+    private val checkedVersion = File(marks, "updates-checked")
+    /** A check and an update never run at once: one would overwrite the other's state. */
+    private val updating = Mutex()
+    private var checkedAt = 0L
+
     /** One download of a given file at a time: a launch and "Download all" asking for the same core share it. */
     private val downloads = Mutex()
 
@@ -95,17 +132,17 @@ class Setup(
 
     private fun coreItem(abi: String, core: CoreDef): Item {
         val target = File(paths.cores, core.fileName)
-        return Item(Step.CORES, core.name, "$BUILDBOT/nightly/android/latest/$abi/${core.fileName}.zip", { target.length() > 0 }) { zip ->
+        return Item(Step.CORES, core.name, "$base/nightly/android/latest/$abi/${core.fileName}.zip", { target.length() > 0 }) { zip ->
             unzip(zip, paths.cores) { entry -> if (entry == core.fileName) entry else null }
         }
     }
 
-    private val infoItem = marked("info", Step.INFO, null, "$BUILDBOT/assets/frontend/info.zip") { zip ->
-        unzip(zip, paths.info) { entry -> entry.takeIf { it.endsWith(".info") && '/' !in it } }
-    }
+    private val infoEntry: (String) -> String? = { entry -> entry.takeIf { it.endsWith(".info") && '/' !in it } }
+
+    private val infoItem = marked("info", Step.INFO, null, "$base/assets/frontend/info.zip") { zip -> unzip(zip, paths.info, infoEntry) }
 
     private fun systemItem(name: String, file: String) =
-        marked("system-$file", Step.SYSTEM, name, "$BUILDBOT/assets/system/$file.zip") { zip -> unzip(zip, paths.system) { it } }
+        marked("system-$file", Step.SYSTEM, name, "$base/assets/system/$file.zip") { zip -> unzip(zip, paths.system) { it } }
 
     private fun items(abi: String): List<Item> =
         buildbotCores().map { coreItem(abi, it) } + infoItem + SYSTEM_PACKS.map { (name, file) -> systemItem(name, file) }
@@ -183,6 +220,125 @@ class Setup(
             }
         }
         refresh()
+    }
+
+    /** The buildbot's cores on the device, those downloaded only on request included: what an update checks. */
+    private fun installedBuildbotCores() =
+        Console.entries.flatMap { it.cores }.filter { it.source == CoreSource.BUILDBOT }.distinctBy { it.id }.filter { coreInstalled(it) }
+
+    /** Whether any buildbot core is on the device, so "Update emulators" has something to look at. */
+    fun anyCoreInstalled(): Boolean = abi != null && installedBuildbotCores().isNotEmpty()
+
+    /**
+     * Compares what is installed with the buildbot without downloading it (issue 1361): each core's CRC32 with the
+     * core index, and the info files and the system packs the app installed with their archive's zip directory,
+     * read from its last kilobytes. The answer is also [updates]' state. Nothing happens while an update runs.
+     */
+    suspend fun checkUpdates(): UpdateCheck = withContext(Dispatchers.IO) {
+        val now = _updates.value
+        if (now is UpdateCheck.Running || now is UpdateCheck.Checking) return@withContext now
+        val abi = abi ?: return@withContext UpdateCheck.Ready(emptyList()).also { _updates.value = it }
+        _updates.value = UpdateCheck.Checking
+        val result = updating.withLock { try {
+            val found = mutableListOf<Update>()
+            var unchecked = 0
+            val cores = installedBuildbotCores()
+            if (cores.isNotEmpty()) {
+                val index = parseCoreIndex(http.text("$base/nightly/android/latest/$abi/.index-extended"))
+                for (core in cores) {
+                    // A core the index does not list (no longer built) is left as it is.
+                    val remote = index["${core.fileName}.zip"] ?: continue
+                    if (crc32(File(paths.cores, core.fileName)) == remote) continue
+                    val item = coreItem(abi, core)
+                    // A size the server will not give only leaves the size out.
+                    val bytes = try { http.size(item.url) } catch (e: IOException) { -1L }
+                    found += Update(Step.CORES, core.name, bytes, item)
+                }
+            }
+            val archives = listOf(Triple(infoItem, paths.info, infoEntry)) +
+                SYSTEM_PACKS.map { (name, file) -> Triple(systemItem(name, file), paths.system) { entry: String -> entry } }
+            // Only what the app itself installed: its marker says so.
+            for ((item, dir, keep) in archives.filter { it.first.installed() }) {
+                val (outdated, bytes) = archiveOutdated(http, item.url, dir, keep) ?: run { unchecked++; continue }
+                if (outdated) found += Update(item.step, item.name, bytes, item)
+            }
+            UpdateCheck.Ready(found, unchecked)
+        } catch (e: IOException) {
+            val words = downloadFailure(e, "", R.string.data_setup_http)
+            UpdateCheck.Failed(words.reason, null, words.detail, emptyList())
+        } }
+        checkedAt = System.currentTimeMillis()
+        _updates.value = result
+        result
+    }
+
+    /** Whether the sheet should check again on opening: not while busy, nor right after a check that found something. */
+    fun checkIsStale(): Boolean = when (val now = _updates.value) {
+        is UpdateCheck.Running, UpdateCheck.Checking -> false
+        is UpdateCheck.Ready -> now.items.isEmpty() || System.currentTimeMillis() - checkedAt > 60_000
+        // A failed update is shown with what is left to try again; only a failed check is redone.
+        is UpdateCheck.Failed -> now.left.isEmpty()
+        UpdateCheck.Idle -> true
+    }
+
+    /**
+     * Replaces [items], one after the other, each downloaded whole before anything is written: a failure or a
+     * cancellation leaves the item it was on, and everything after it, as it was. [updates] follows.
+     */
+    suspend fun update(items: List<Update>) = withContext(Dispatchers.IO) {
+        if (_updates.value is UpdateCheck.Running || items.isEmpty()) return@withContext
+        updating.withLock { updateLocked(items) }
+    }
+
+    private suspend fun updateLocked(items: List<Update>) {
+        var done = 0
+        try {
+            for (update in items) {
+                _updates.value = UpdateCheck.Running(done, items.size, update, 0)
+                downloads.withLock {
+                    fetch(update.item) { bytes, _ -> _updates.value = UpdateCheck.Running(done, items.size, update, bytes) }
+                }
+                done++
+            }
+            _updates.value = UpdateCheck.Ready(emptyList(), updated = done)
+            _prompt.value = false
+        } catch (e: IOException) {
+            val words = downloadFailure(e, items[done].name ?: "", R.string.data_setup_http)
+            _updates.value = UpdateCheck.Failed(words.reason, items[done].name, words.detail, items.drop(done))
+        } catch (e: CancellationException) {
+            _updates.value = UpdateCheck.Ready(items.drop(done), updated = done)
+            throw e
+        } finally {
+            refresh()
+        }
+    }
+
+    /**
+     * After an app update ([version] new to this device), a quiet check; anything newer on the buildbot raises
+     * [prompt]. A failed check is tried again on the next start; a device with no emulator has nothing to update.
+     */
+    suspend fun checkAfterAppUpdate(version: Int) = withContext(Dispatchers.IO) {
+        if (checkedVersion.isFile && checkedVersion.readText() == version.toString()) return@withContext
+        if (anyCoreInstalled()) {
+            // A check or an update already under way (the sheet opened first) is waited for, not taken as an answer.
+            val result = checkUpdates().let { now ->
+                if (now is UpdateCheck.Ready || now is UpdateCheck.Failed) now
+                else updates.first { it is UpdateCheck.Ready || it is UpdateCheck.Failed }
+            }
+            if (result is UpdateCheck.Failed) {
+                Log.w(TAG, "emulators not checked for updates yet")
+                _updates.value = UpdateCheck.Idle
+                return@withContext
+            }
+            _prompt.value = result is UpdateCheck.Ready && result.items.isNotEmpty()
+        }
+        checkedVersion.parentFile?.mkdirs()
+        checkedVersion.writeText(version.toString())
+    }
+
+    /** "Not now" on the shelf: the pill goes until the next app update. */
+    fun dismissPrompt() {
+        _prompt.value = false
     }
 
     /** Every emulator and its files, three downloads at a time; the state follows for the pill and the sheet. */
@@ -307,9 +463,6 @@ class Setup(
         val SYSTEM_PACKS = listOf("PPSSPP" to "PPSSPP", "Dolphin" to "Dolphin")
     }
 }
-
-/** An answer other than 200. */
-class HttpError(val code: Int) : IOException("HTTP $code")
 
 /** The words for a failed download of [name]; [httpReason] names the server for an [HttpError]. */
 fun downloadFailure(e: IOException, name: String, @StringRes httpReason: Int): Setup.SetupException {

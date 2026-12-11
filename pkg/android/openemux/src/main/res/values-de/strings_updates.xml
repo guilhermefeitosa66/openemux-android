@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Update emulators (issue 1361) -->
+    <string name="settings_updates_row">Emulatoren aktualisieren</string>
+    <string name="settings_updates_row_idle">Nach neueren Versionen der Emulatoren auf diesem Gerät suchen</string>
+    <string name="settings_updates_none_installed">Noch keine Emulatoren heruntergeladen</string>
+    <string name="settings_updates_checking">Suche nach Updates…</string>
+    <plurals name="settings_updates_found">
+        <item quantity="one">%1$d Update · %2$s</item>
+        <item quantity="other">%1$d Updates · %2$s</item>
+    </plurals>
+    <string name="settings_updates_current">Alles ist aktuell</string>
+    <plurals name="settings_updates_done">
+        <item quantity="one">%1$d Emulator aktualisiert</item>
+        <item quantity="other">%1$d Emulatoren aktualisiert</item>
+    </plurals>
+    <string name="settings_updates_running">Aktualisiere · %1$d von %2$d</string>
+    <string name="settings_updates_pill">Emulator-Updates verfügbar · %1$d</string>
+    <string name="settings_updates_pill_running">Emulatoren werden aktualisiert · %1$d von %2$d</string>
+    <string name="settings_updates_pill_failed">Das Emulator-Update wurde unterbrochen. Für Details tippen.</string>
+    <string name="settings_updates_lead">Der libretro-Buildbot hat neuere Versionen der Emulatoren auf diesem Gerät.</string>
+    <string name="settings_updates_total">Insgesamt %1$s. Am besten im WLAN.</string>
+    <string name="settings_updates_states_note">Spielstände, die nach dem Update gespeichert werden, lassen sich auf einem Gerät mit einer älteren Emulator-Version eventuell nicht laden.</string>
+    <string name="settings_updates_update">Aktualisieren</string>
+    <string name="settings_updates_not_now">Jetzt nicht</string>
+    <string name="settings_updates_cancel">Abbrechen</string>
+    <string name="settings_updates_item_system">Systemdateien von %1$s</string>
+    <string name="settings_updates_item_check">die Liste der Updates</string>
+    <plurals name="settings_updates_unchecked">
+        <item quantity="one">%1$d konnte nicht geprüft werden.</item>
+        <item quantity="other">%1$d konnten nicht geprüft werden.</item>
+    </plurals>
+    <string name="settings_updates_kept_note">Was schon aktualisiert wurde, bleibt; der Rest behält seine bisherige Version.</string>
+    <string name="settings_updates_downloading">Aktualisiere %1$s</string>
+    <string name="settings_updates_retry">Erneut versuchen</string>
+</resources>

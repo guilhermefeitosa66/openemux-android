@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Update emulators (issue 1361) -->
+    <string name="settings_updates_row">エミュレーターを更新</string>
+    <string name="settings_updates_row_idle">この端末のエミュレーターの新しいバージョンを確認します</string>
+    <string name="settings_updates_none_installed">まだエミュレーターがダウンロードされていません</string>
+    <string name="settings_updates_checking">更新を確認しています…</string>
+    <plurals name="settings_updates_found">
+        <item quantity="other">%1$d件の更新 · %2$s</item>
+    </plurals>
+    <string name="settings_updates_current">すべて最新です</string>
+    <plurals name="settings_updates_done">
+        <item quantity="other">%1$d個のエミュレーターを更新しました</item>
+    </plurals>
+    <string name="settings_updates_running">更新中 · %2$d件中%1$d件</string>
+    <string name="settings_updates_pill">エミュレーターの更新があります · %1$d</string>
+    <string name="settings_updates_pill_running">エミュレーターを更新中 · %2$d件中%1$d件</string>
+    <string name="settings_updates_pill_failed">エミュレーターの更新が止まりました。タップして詳細を表示。</string>
+    <string name="settings_updates_lead">libretroのbuildbotに、この端末のエミュレーターの新しいバージョンがあります。</string>
+    <string name="settings_updates_total">合計%1$s。Wi-Fiでの更新をおすすめします。</string>
+    <string name="settings_updates_states_note">更新後に作成したステートセーブは、古いバージョンのエミュレーターの端末では読み込めない場合があります。</string>
+    <string name="settings_updates_update">更新</string>
+    <string name="settings_updates_not_now">後で</string>
+    <string name="settings_updates_cancel">キャンセル</string>
+    <string name="settings_updates_item_system">%1$sのシステムファイル</string>
+    <string name="settings_updates_item_check">更新の一覧</string>
+    <plurals name="settings_updates_unchecked">
+        <item quantity="other">%1$d件を確認できませんでした。</item>
+    </plurals>
+    <string name="settings_updates_kept_note">更新済みのものはそのまま残り、残りは以前のバージョンのままです。</string>
+    <string name="settings_updates_downloading">%1$sを更新中</string>
+    <string name="settings_updates_retry">再試行</string>
+</resources>
