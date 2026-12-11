@@ -24,7 +24,9 @@ ones fail. Fix a finding rather than growing the baseline;
 
 The engine job proves that the C code, the OpenEmux hooks included, still
 compiles with NDK 28, and runs the one native test of the engine that CI holds
-(netplay compression). The library it produces is thrown away.
+(netplay compression). The library it produces is thrown away. That test runs on
+the x86_64 runner, so it checks the codec's portable and SSE paths; the NEON
+paths a phone runs (the Adler-32 kernel among them) are reached only on a device.
 
 The OpenEmux pipeline gates on checks from a workflow named `CI Android`, so
 keep that name.

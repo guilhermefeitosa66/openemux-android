@@ -4,7 +4,6 @@ CORE_DIR          = ../../..
 LIBRETRO_COMM_DIR = $(CORE_DIR)/libretro-common
 INCDIRS  := -I$(LIBRETRO_COMM_DIR)/include -I$(CORE_DIR)
 
-CC ?= gcc
 
 # Two peers in one process:
 #  - the Android engine's codec: trans_stream.c built WITHOUT HAVE_ZLIB, so
@@ -30,11 +29,17 @@ ifneq ($(SAN),)
    SANITIZER := $(SAN)
 endif
 ifneq ($(SANITIZER),)
-   CFLAGS  := -fsanitize=$(SANITIZER) -fno-omit-frame-pointer $(CFLAGS)
+   CFLAGS  := -fsanitize=$(SANITIZER) -fno-sanitize-recover=all -fno-omit-frame-pointer $(CFLAGS)
    LDFLAGS := -fsanitize=$(SANITIZER) $(LDFLAGS)
 endif
 
 FRAGMENTS := compression_fragment.h
+
+# The headers the sources share, so an edit to one rebuilds the test.
+HEADERS := \
+	$(LIBRETRO_COMM_DIR)/include/streams/trans_stream.h \
+	$(LIBRETRO_COMM_DIR)/include/encodings/deflate.h \
+	$(LIBRETRO_COMM_DIR)/include/encodings/crc32.h
 
 all: $(TARGET)
 
@@ -42,7 +47,7 @@ compression_fragment.h: $(CORE_DIR)/network/netplay/netplay_private.h
 	sed -n '/===== BEGIN netplay compression =====/,/===== END netplay compression =====/p' $< > $@
 	@grep -q NETPLAY_COMPRESSION_SUPPORTED $@ || { echo "markers missing in netplay_private.h"; rm -f $@; exit 1; }
 
-$(TARGET): $(SOURCES) $(FRAGMENTS)
+$(TARGET): $(SOURCES) $(FRAGMENTS) $(HEADERS)
 	$(CC) $(CFLAGS) -o $@ $(SOURCES) $(LDFLAGS)
 
 check: $(TARGET)

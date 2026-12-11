@@ -77,9 +77,10 @@
  *
  * NETPLAY_COMPRESSION_ZLIB is the zlib stream format (RFC 1950), not the
  * zlib library: trans_stream_get_zlib_deflate_backend() and its inflate
- * twin hand out the built-in DEFLATE codec (encodings/deflate.c) when the
- * library is not compiled in, and that codec reads and writes the same
- * zlib-wrapped stream.  So every build supports it and says so.
+ * twin hand out the built-in DEFLATE codec when the library is not
+ * compiled in (libretro-common/encodings/encoding_deflate.c, through
+ * streams/trans_stream_deflate.c), and that codec reads and writes the
+ * same zlib-wrapped stream.  So every build supports it and says so.
  *
  * Advertising nothing would put both peers on the pipe backend, and stock
  * RetroArch's pipe_trans() (1.22.2 and earlier) writes through the NULL

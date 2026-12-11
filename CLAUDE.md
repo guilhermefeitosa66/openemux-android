@@ -36,7 +36,8 @@ unit tests (`src/test`) run with `./gradlew testDebugUnitTest --no-daemon`, and 
 ### CI
 
 One workflow, `.github/workflows/Android.yml` ("CI Android"): unit tests and lint of the
-app, a compile check of the engine, and an allowlist that fails when an upstream sync
+app, a compile check of the engine with the netplay compression test
+(`samples/network/netplay_compression`), and an allowlist that fails when an upstream sync
 brings RetroArch's workflows back. No APK is built in CI. See `.github/CI.md`, including
 what to do with upstream's workflows after merging `upstream/master`.
 
@@ -77,6 +78,12 @@ what to do with upstream's workflows after merging `upstream/master`.
   password answer of issue 1103 (a client with `netplay_password` set answers the server's
   challenge instead of opening the "Enter netplay server password" dialog) is unused since
   issue 1285, which sets no password: the app's play-together check is the gate.
+  `network/netplay/netplay_private.h` advertises `NETPLAY_COMPRESSION_ZLIB` in every build
+  (issue 1341), served without the zlib library by the built-in codec
+  (`libretro-common/encodings/encoding_deflate.c`, `streams/trans_stream_deflate.c`). Upstream's
+  block advertises nothing without `HAVE_ZLIB`, which puts both peers on the pipe backend, and a
+  stock desktop RetroArch's `pipe_trans()` crashes on it. Keep it on upstream syncs;
+  `samples/network/netplay_compression` (run in CI) fails if it goes.
 - **Patch extras** (`frontend/drivers/platform_unix.c`, `tasks/task_content.c`,
   `retroarch_types.h`, issue 1175): the `PATCH` and `NO_PATCH` intent extras become
   `--ips`/`--bps`/`--ups`/`--xdelta <file>` and `--no-patch`, the way `NETPLAY_CONNECT`
