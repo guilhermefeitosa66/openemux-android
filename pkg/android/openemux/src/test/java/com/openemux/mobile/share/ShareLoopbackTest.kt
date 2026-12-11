@@ -245,6 +245,25 @@ class ShareLoopbackTest {
     }
 
     @Test
+    fun `the likely and the last address get the full timeout, the rest a short one, within a budget`() {
+        assertEquals(10_000, ShareClient.attemptTimeout(0, 5, 0))
+        assertEquals(3_000, ShareClient.attemptTimeout(1, 5, 10_000))
+        assertEquals(3_000, ShareClient.attemptTimeout(3, 5, 12_000))
+        assertEquals(1_000, ShareClient.attemptTimeout(4, 5, 15_000))
+        assertNull(ShareClient.attemptTimeout(2, 5, 16_000))
+        assertEquals(10_000, ShareClient.attemptTimeout(1, 2, 0))
+    }
+
+    @Test
+    fun `a spent budget stops trying and says unreachable`() {
+        val times = ArrayDeque(listOf(0L, 16_000L))
+        val client = ShareClient(listOf("127.0.0.1", "127.0.0.2"), port, receiver.fingerprint, clock = { times.removeFirst() })
+        val error = assertThrows(ShareError::class.java) { client.info() }
+        assertEquals(ErrorCode.UNREACHABLE, error.code)
+        assertEquals(0, server.requestCount.get())
+    }
+
+    @Test
     fun `a client needs an address`() {
         assertEquals(ErrorCode.UNREACHABLE, assertThrows(ShareError::class.java) { ShareClient(emptyList(), port) }.code)
     }

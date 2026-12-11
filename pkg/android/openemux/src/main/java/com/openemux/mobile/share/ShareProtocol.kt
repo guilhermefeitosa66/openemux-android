@@ -39,6 +39,8 @@ object ShareProtocol {
     const val CONNECT_TIMEOUT_MS = 10_000
     /** Each try but the last when a peer has several addresses (spec §6, issue 1365). */
     const val FALLBACK_CONNECT_TIMEOUT_MS = 3_000
+    /** The most a connection may take across all of a peer's addresses (spec §6). */
+    const val CONNECT_BUDGET_MS = 16_000L
     const val IDLE_TIMEOUT_MS = 30_000
 
     const val MAX_NAME_CHARS = 64
