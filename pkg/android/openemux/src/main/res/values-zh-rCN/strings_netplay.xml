@@ -110,4 +110,16 @@
     <string name="netplay_notif_ongoing">正在通过互联网一起玩</string>
     <string name="netplay_notif_ready">%1$s 已准备好</string>
     <string name="netplay_notif_ready_body">返回 OpenEmux 开始游戏。</string>
+    <string name="netplay_scan">扫描二维码</string>
+    <string name="netplay_scan_title">扫描主机的二维码</string>
+    <string name="netplay_scan_hint">将相机对准另一台设备“一起玩”界面上的二维码。</string>
+    <string name="netplay_scan_not_openemux">这不是 OpenEmux 的一起玩代码。</string>
+    <string name="netplay_scan_newer">此代码来自更新版本的 OpenEmux。请在两台设备上更新应用。</string>
+    <string name="netplay_scan_camera_failed">无法打开相机。</string>
+    <string name="netplay_scan_denied_title">未允许使用相机</string>
+    <string name="netplay_scan_denied">OpenEmux 仅使用相机读取主机的二维码。你仍然可以输入地址和代码。</string>
+    <string name="netplay_scan_settings">打开设置</string>
+    <string name="netplay_qr_label">加入此游戏的二维码</string>
+    <string name="netplay_qr_hint">另一部手机可以用 OpenEmux 扫描它。</string>
+    <string name="netplay_scan_address">此代码中的地址无法在这部手机上使用。请输入主机显示的地址。</string>
 </resources>

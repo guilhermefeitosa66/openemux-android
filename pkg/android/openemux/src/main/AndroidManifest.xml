@@ -29,6 +29,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Play together's "Scan QR code" (issue 1355), asked only when the player taps it. The camera is optional:
+         a phone or TV without one installs the app and simply has no Scan button. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- The CAMERA permission alone implies a required back camera with autofocus: both said optional here. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <application
         android:name="com.openemux.mobile.OpenEmuxApp"

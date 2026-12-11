@@ -50,6 +50,7 @@ import com.openemux.mobile.game.joinerMessage
 import com.openemux.mobile.netplay.HostRelayState
 import com.openemux.mobile.netplay.InternetConsent
 import com.openemux.mobile.netplay.InternetSessions
+import com.openemux.mobile.netplay.JoinLink
 import com.openemux.mobile.netplay.JoinStatus
 import com.openemux.mobile.netplay.JoinerReport
 import com.openemux.mobile.netplay.NetplayLaunch
@@ -213,6 +214,13 @@ fun HostInternetBody(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PrimaryButton(stringResource(R.string.netplay_copy), onCopy, Modifier.weight(1f))
                     SecondaryButton(stringResource(R.string.netplay_share), onShare, Modifier.weight(1f).gamepadFocus(corner = 26.dp))
+                }
+                // The invite as a join link (issue 1355): another phone fills its join page by scanning it.
+                remember(state.invite) { JoinLink.host(internet = true, address = null, code = "", invite = state.invite) }?.let { link ->
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QrCode(link, 168.dp, stringResource(R.string.netplay_qr_label))
+                        Text(stringResource(R.string.netplay_qr_hint), style = Type.Small.copy(color = Oe.Muted))
+                    }
                 }
                 Text(stringResource(R.string.netplay_relay_footnote, regionLabel(state.region)), style = Type.Small.copy(color = Oe.Muted))
                 Text(listOf(game, core).joinToString(" · "), style = Type.Small)

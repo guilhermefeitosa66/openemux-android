@@ -1,5 +1,9 @@
 package com.openemux.mobile.game
 
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
 import android.content.BroadcastReceiver
 import android.content.Context
 import com.openemux.mobile.launch.SessionMarks
@@ -314,13 +318,16 @@ class GameActivity : RetroActivityFuture() {
         d.setContentView(ComposeView(d.context).apply {
             setContent {
                 ProvideWindowLayout {
-                    NetplayWaitingPanel(session.address, session.code, game, netplayJoiner.value, intent.getStringExtra(GameExtras.CORE_NAME).orEmpty()) {
-                        closeNetplayPanel()
-                        Thread {
-                            session.leave()
-                            markSession(SessionMarks.QUIT)
-                            RaCommand.send("QUIT")
-                        }.start()
+                    // A short landscape window: the panel scrolls, so Cancel stays reachable (issue 1355's QR made it taller).
+                    Box(Modifier.verticalScroll(rememberScrollState())) {
+                        NetplayWaitingPanel(session.address, session.code, game, netplayJoiner.value, intent.getStringExtra(GameExtras.CORE_NAME).orEmpty()) {
+                            closeNetplayPanel()
+                            Thread {
+                                session.leave()
+                                markSession(SessionMarks.QUIT)
+                                RaCommand.send("QUIT")
+                            }.start()
+                        }
                     }
                 }
             }

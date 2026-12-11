@@ -110,4 +110,16 @@
     <string name="netplay_notif_ongoing">Jugando juntos por internet</string>
     <string name="netplay_notif_ready">%1$s está listo para jugar</string>
     <string name="netplay_notif_ready_body">Vuelve a OpenEmux para empezar la partida.</string>
+    <string name="netplay_scan">Escanear código QR</string>
+    <string name="netplay_scan_title">Escanea el código QR del anfitrión</string>
+    <string name="netplay_scan_hint">Apunta la cámara al código QR de la pantalla Jugar juntos del otro dispositivo.</string>
+    <string name="netplay_scan_not_openemux">Este no es un código de OpenEmux para jugar juntos.</string>
+    <string name="netplay_scan_newer">Este código viene de un OpenEmux más nuevo. Actualiza la app en los dos dispositivos.</string>
+    <string name="netplay_scan_camera_failed">No se pudo abrir la cámara.</string>
+    <string name="netplay_scan_denied_title">Cámara no permitida</string>
+    <string name="netplay_scan_denied">OpenEmux usa la cámara solo para leer el código QR del anfitrión. Puedes seguir escribiendo la dirección y el código.</string>
+    <string name="netplay_scan_settings">Abrir ajustes</string>
+    <string name="netplay_qr_label">Código QR para unirse a esta partida</string>
+    <string name="netplay_qr_hint">Otro teléfono puede escanearlo con OpenEmux.</string>
+    <string name="netplay_scan_address">La dirección de este código no se puede usar en este teléfono. Escribe la dirección que muestra el anfitrión.</string>
 </resources>
