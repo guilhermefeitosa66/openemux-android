@@ -7,11 +7,13 @@
     <string name="settings_updates_checking">Recherche de mises à jour…</string>
     <plurals name="settings_updates_found">
         <item quantity="one">%1$d mise à jour · %2$s</item>
+        <item quantity="many">%1$d mises à jour · %2$s</item>
         <item quantity="other">%1$d mises à jour · %2$s</item>
     </plurals>
     <string name="settings_updates_current">Tout est à jour</string>
     <plurals name="settings_updates_done">
         <item quantity="one">%1$d émulateur mis à jour</item>
+        <item quantity="many">%1$d émulateurs mis à jour</item>
         <item quantity="other">%1$d émulateurs mis à jour</item>
     </plurals>
     <string name="settings_updates_running">Mise à jour · %1$d sur %2$d</string>
@@ -28,6 +30,7 @@
     <string name="settings_updates_item_check">la liste des mises à jour</string>
     <plurals name="settings_updates_unchecked">
         <item quantity="one">%1$d n\'a pas pu être vérifié.</item>
+        <item quantity="many">%1$d n\'ont pas pu être vérifiés.</item>
         <item quantity="other">%1$d n\'ont pas pu être vérifiés.</item>
     </plurals>
     <string name="settings_updates_kept_note">Ce qui a déjà été mis à jour le reste ; le reste garde sa version.</string>

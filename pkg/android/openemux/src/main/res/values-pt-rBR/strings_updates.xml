@@ -7,11 +7,13 @@
     <string name="settings_updates_checking">Procurando atualizações…</string>
     <plurals name="settings_updates_found">
         <item quantity="one">%1$d atualização · %2$s</item>
+        <item quantity="many">%1$d atualizações · %2$s</item>
         <item quantity="other">%1$d atualizações · %2$s</item>
     </plurals>
     <string name="settings_updates_current">Tudo está atualizado</string>
     <plurals name="settings_updates_done">
         <item quantity="one">%1$d emulador atualizado</item>
+        <item quantity="many">%1$d emuladores atualizados</item>
         <item quantity="other">%1$d emuladores atualizados</item>
     </plurals>
     <string name="settings_updates_running">Atualizando · %1$d de %2$d</string>
@@ -28,6 +30,7 @@
     <string name="settings_updates_item_check">a lista de atualizações</string>
     <plurals name="settings_updates_unchecked">
         <item quantity="one">%1$d não pôde ser verificado.</item>
+        <item quantity="many">%1$d não puderam ser verificados.</item>
         <item quantity="other">%1$d não puderam ser verificados.</item>
     </plurals>
     <string name="settings_updates_kept_note">O que já foi atualizado fica; o resto continua na versão que tinha.</string>
