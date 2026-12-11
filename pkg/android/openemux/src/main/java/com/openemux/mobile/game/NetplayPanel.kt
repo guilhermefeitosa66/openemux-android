@@ -1,8 +1,6 @@
 package com.openemux.mobile.game
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -63,9 +61,7 @@ fun NetplayWaitingPanel(address: String, code: String, game: String, joiner: Joi
     OpenEmuxTheme {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp.themed, topEnd = 24.dp.themed))
-                .background(Oe.Sheet)
-                // A short landscape window: Cancel stays reachable, whatever lines the panel gains.
-                .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(24.dp),
+                .background(Oe.Sheet).navigationBarsPadding().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Tag(stringResource(R.string.netplay_waiting_tag).uppercase(), Oe.AccentSoft, Oe.AccentOnSoft)
