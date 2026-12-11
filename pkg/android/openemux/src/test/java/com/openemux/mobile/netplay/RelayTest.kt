@@ -11,6 +11,7 @@ import org.junit.Test
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -274,15 +275,20 @@ class RelayTest {
         val ended = AtomicInteger(0)
         val local = LocalBridge(relay.address, id, { ended.incrementAndGet() })
         cleanup += local::stop
+        assertNull(local.localAddress)
         val port = local.start()
-        val game = Socket(InetAddress.getLoopbackAddress(), port).also { s -> cleanup += { s.close() } }
+        // Where RetroArch is told to connect, not getLoopbackAddress() (::1 on Android, issue 1342).
+        val bound = local.localAddress!!
+        assertTrue(bound is Inet4Address)
+        assertEquals(NetplayAddress.LOOPBACK, bound.hostAddress)
+        val game = Socket(NetplayAddress.LOOPBACK, port).also { s -> cleanup += { s.close() } }
         val hostEnd = links.poll(3, TimeUnit.SECONDS)!!.also { s -> cleanup += { s.close() } }
         game.say("frame")
         assertEquals("frame", hostEnd.hear(5))
         hostEnd.say("ack")
         assertEquals("ack", game.hear(3))
         // Nothing else is accepted on the port.
-        assertThrows(IOException::class.java) { Socket(InetAddress.getLoopbackAddress(), port).use { it.say("x"); it.hear(1) ?: throw IOException("closed") } }
+        assertThrows(IOException::class.java) { Socket(NetplayAddress.LOOPBACK, port).use { it.say("x"); it.hear(1) ?: throw IOException("closed") } }
         hostEnd.close()
         assertTrue(relay.waitFor { ended.get() == 1 })
         assertTrue(local.bridge != null)
@@ -294,7 +300,7 @@ class RelayTest {
         val local = LocalBridge(relay.address, ByteArray(12) { 6 }, { ended += Unit })
         cleanup += local::stop
         val port = local.start()
-        val game = Socket(InetAddress.getLoopbackAddress(), port).also { s -> cleanup += { s.close() } }
+        val game = Socket(NetplayAddress.LOOPBACK, port).also { s -> cleanup += { s.close() } }
         assertTrue(ended.poll(3, TimeUnit.SECONDS) != null)
         assertNull(game.hear(1))
     }
@@ -304,7 +310,7 @@ class RelayTest {
         val ended = LinkedBlockingQueue<Unit>()
         val local = LocalBridge(relay.address, ByteArray(12) { 6 }, { ended += Unit }, join = { _, _ -> throw RelayException("down") })
         val port = local.start()
-        val game = Socket(InetAddress.getLoopbackAddress(), port).also { s -> cleanup += { s.close() } }
+        val game = Socket(NetplayAddress.LOOPBACK, port).also { s -> cleanup += { s.close() } }
         assertTrue(ended.poll(3, TimeUnit.SECONDS) != null)
         assertNull(game.hear(1))
     }
@@ -340,7 +346,7 @@ class RelayTest {
             remote
         })
         val port = local.start()
-        val game = Socket(InetAddress.getLoopbackAddress(), port).also { s -> cleanup += { s.close() } }
+        val game = Socket(NetplayAddress.LOOPBACK, port).also { s -> cleanup += { s.close() } }
         joining.poll(3, TimeUnit.SECONDS)
         local.stop()
         release += Unit

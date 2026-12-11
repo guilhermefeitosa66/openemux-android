@@ -95,6 +95,11 @@ class NetplayTest {
         assertEquals(NetplayAddress("pixel.local", 6000), NetplayAddress.parse("pixel.local:6000"))
         assertEquals(Netplay.PORT + 1, NetplayAddress("h").channelPort)
         assertEquals("10.0.0.2|55435", NetplayAddress("10.0.0.2").connectArg())
+        // The joiner's bridge is bound where RetroArch connects: IPv4, never ::1 (issue 1342).
+        val loopback = NetplayAddress.loopbackInet()
+        assertTrue(loopback is java.net.Inet4Address)
+        assertEquals(NetplayAddress.LOOPBACK, loopback.hostAddress)
+        assertEquals("127.0.0.1|43561", NetplayAddress(NetplayAddress.LOOPBACK, 43561).connectArg())
         assertNull(NetplayAddress.parse(""))
         assertNull(NetplayAddress.parse("host:"))
         assertNull(NetplayAddress.parse("host:0"))

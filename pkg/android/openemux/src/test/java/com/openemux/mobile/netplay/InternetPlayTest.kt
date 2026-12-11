@@ -27,8 +27,8 @@ class InternetPlayTest {
     private val cleanup = mutableListOf<() -> Unit>()
     private val code = "K7MQ2P"
     private val offer = Offer("Game", "FC", "ab".repeat(32), 10, "nestopia_libretro_android.so", "Nestopia", "1.0", "Host")
-    /** The host's RetroArch, listening on loopback. */
-    private val retroarch = ServerSocket(0, 5, InetAddress.getLoopbackAddress()).also { s -> cleanup += { s.close() } }
+    /** The host's RetroArch, listening on IPv4 loopback only, as the engine does. */
+    private val retroarch = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1")).also { s -> cleanup += { s.close() } }
     private val reports = LinkedBlockingQueue<JoinerReport>()
     private val started = LinkedBlockingQueue<String>()
 
@@ -70,7 +70,7 @@ class InternetPlayTest {
 
         // The joiner's RetroArch connects to its loopback bridge; the host's app links it to its own RetroArch.
         val bridge = LocalBridge(address, id).also { b -> cleanup += b::stop }
-        val game = Socket(InetAddress.getLoopbackAddress(), bridge.start()).also { s -> cleanup += { s.close() } }
+        val game = Socket(NetplayAddress.LOOPBACK, bridge.start()).also { s -> cleanup += { s.close() } }
         retroarch.soTimeout = 3_000
         val hostGame = retroarch.accept().also { s -> cleanup += { s.close() } }
         game.say("input")
@@ -199,13 +199,20 @@ class InternetPlayTest {
         val (_, id) = h.open(listOf("madrid" to relay.address), onClosed = {})
         join(id)
         val bridge = LocalBridge(relay.address, id).also { b -> cleanup += b::stop }
-        val game = Socket(InetAddress.getLoopbackAddress(), bridge.start()).also { s -> cleanup += { s.close() } }
+        val game = Socket(NetplayAddress.LOOPBACK, bridge.start()).also { s -> cleanup += { s.close() } }
         retroarch.soTimeout = 3_000
         val hostGame = retroarch.accept().also { s -> cleanup += { s.close() } }
         assertTrue(relay.waitFor { h.game != null })
         h.close()
         assertNull(hostGame.hear(1))
         assertNull(game.hear(1))
+    }
+
+    @Test
+    fun `the loopback connector reaches a game listening on 127_0_0_1 only`() {
+        InternetHost.connectLoopback(retroarch.localPort, 500).use { s ->
+            assertEquals(NetplayAddress.LOOPBACK, s.inetAddress.hostAddress)
+        }
     }
 
     @Test
