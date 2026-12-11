@@ -72,13 +72,22 @@
 #define NETPLAY_QUIRK_ENDIAN_DEPENDENT   (1 << 1)
 #define NETPLAY_QUIRK_PLATFORM_DEPENDENT (1 << 2)
 
-/* Compression protocols supported */
+/* ===== BEGIN netplay compression ===== */
+/* Compression protocols supported.
+ *
+ * NETPLAY_COMPRESSION_ZLIB is the zlib stream format (RFC 1950), not the
+ * zlib library: trans_stream_get_zlib_deflate_backend() and its inflate
+ * twin hand out the built-in DEFLATE codec (encodings/deflate.c) when the
+ * library is not compiled in, and that codec reads and writes the same
+ * zlib-wrapped stream.  So every build supports it and says so.
+ *
+ * Advertising nothing would put both peers on the pipe backend, and stock
+ * RetroArch's pipe_trans() (1.22.2 and earlier) writes through the NULL
+ * err netplay passes it on both savestate paths: the desktop's RetroArch
+ * crashed on every game with an Android engine built without HAVE_ZLIB. */
 #define NETPLAY_COMPRESSION_ZLIB (1<<0)
-#if HAVE_ZLIB
 #define NETPLAY_COMPRESSION_SUPPORTED NETPLAY_COMPRESSION_ZLIB
-#else
-#define NETPLAY_COMPRESSION_SUPPORTED 0
-#endif
+/* ===== END netplay compression ===== */
 
 /* The keys supported by netplay */
 enum netplay_keys

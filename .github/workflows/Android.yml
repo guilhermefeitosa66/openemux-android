@@ -135,6 +135,13 @@ jobs:
     - uses: actions/checkout@v5
       if: steps.scope.outputs.build == 'true'
 
+    # The engine's netplay compression against stock RetroArch's zlib
+    # (OpenEmux issue 1341): a native test on the runner, seconds.
+    - name: Netplay compression interop test
+      if: steps.scope.outputs.build == 'true'
+      working-directory: samples/network/netplay_compression
+      run: make check SAN=address,undefined
+
     - name: Install NDK and ccache
       if: steps.scope.outputs.build == 'true'
       run: |

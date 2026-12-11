@@ -15,15 +15,16 @@ It runs on pull requests to `openemux-mobile`, on pushes to it and by hand
 |---|---|
 | Workflow allowlist | `.github/workflows/` holds only the files on the allowlist (`Android.yml`), and `.gitlab-ci.yml` is absent. |
 | Unit tests and lint | `./gradlew testDebugUnitTest lintDebug` in `pkg/android/openemux/` (JDK 17). |
-| Engine compile check | `ndk-build APP_ABI=arm64-v8a` in `pkg/android/phoenix-common/`, with ccache. Skipped on pull requests that touch only `pkg/android/openemux/`; pushes and manual runs always compile. |
+| Engine compile check | `ndk-build APP_ABI=arm64-v8a` in `pkg/android/phoenix-common/`, with ccache, after `make check` in `samples/network/netplay_compression/` (the engine's netplay compression against stock RetroArch's zlib, under ASan/UBSan; OpenEmux issue 1341). Skipped on pull requests that touch only `pkg/android/openemux/`; pushes and manual runs always run both. |
 
 Lint findings that predate CI (26 errors and 595 warnings, in the app and in
 RetroArch's Java glue) are recorded in `pkg/android/openemux/lint-baseline.xml`, so only new
 ones fail. Fix a finding rather than growing the baseline;
 `./gradlew updateLintBaseline` regenerates it when that is really needed.
 
-The engine job only proves that the C code, the OpenEmux hooks included, still
-compiles with NDK 28. The library it produces is thrown away.
+The engine job proves that the C code, the OpenEmux hooks included, still
+compiles with NDK 28, and runs the one native test of the engine that CI holds
+(netplay compression). The library it produces is thrown away.
 
 The OpenEmux pipeline gates on checks from a workflow named `CI Android`, so
 keep that name.
