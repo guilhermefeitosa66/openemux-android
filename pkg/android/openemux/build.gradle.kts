@@ -177,6 +177,12 @@ dependencies {
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     // Share nearby: the QR code of this device's address (encoding only; Apache-2.0, pure Java).
     implementation("com.google.zxing:core:3.5.3")
+    // Play together's QR scanner (issue 1355): the camera preview and its frames, decoded with zxing above. CameraX is
+    // AndroidX (Apache-2.0, Google Maven) and needs no Google Play services, unlike ML Kit.
+    val camerax = "1.4.2"
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
 
     testImplementation("junit:junit:4.13.2")
     // android.jar's org.json is a stub on the JVM: the archive tests need the real one.

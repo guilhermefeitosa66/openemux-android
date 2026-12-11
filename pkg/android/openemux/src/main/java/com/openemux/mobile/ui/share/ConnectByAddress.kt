@@ -3,8 +3,6 @@ package com.openemux.mobile.ui.share
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -35,11 +32,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -52,7 +46,6 @@ import androidx.compose.ui.unit.sp
 import com.openemux.mobile.share.ConnectOutcome
 import com.openemux.mobile.share.ShareAddress
 import com.openemux.mobile.share.ShareFormat
-import com.openemux.mobile.share.qrBitmap
 import com.openemux.mobile.ui.BackLink
 import com.openemux.mobile.ui.Card
 import com.openemux.mobile.ui.FocusMargin
@@ -61,6 +54,7 @@ import com.openemux.mobile.ui.Icons
 import com.openemux.mobile.ui.LocalActions
 import com.openemux.mobile.ui.MarginFocusScroll
 import com.openemux.mobile.ui.Oe
+import com.openemux.mobile.ui.QrCode
 import com.openemux.mobile.ui.OeTextField
 import com.openemux.mobile.ui.PrimaryButton
 import com.openemux.mobile.ui.SecondaryButton
@@ -116,12 +110,7 @@ fun ConnectByAddressScreen(initial: String) {
                         CircularProgressIndicator(Modifier.size(24.dp), color = Oe.AccentText, strokeWidth = 2.dp)
                     } else {
                         val uri = address.format()
-                        val px = with(LocalDensity.current) { 156.dp.roundToPx() }
-                        val qr = remember(uri, px) { qrBitmap(uri, px) }
-                        val qrLabel = stringResource(R.string.share_address_qr)
-                        Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(12.dp)) {
-                            Image(qr, qrLabel, Modifier.size(156.dp), filterQuality = FilterQuality.None)
-                        }
+                        QrCode(uri, 156.dp, stringResource(R.string.share_address_qr))
                         Text("${address.host}:${address.port}", style = Type.Body.copy(fontFamily = FontFamily.Monospace, fontSize = 20.sp))
                         address.fp?.let { fp ->
                             ShareFormat.fingerprintLines(fp).forEach {

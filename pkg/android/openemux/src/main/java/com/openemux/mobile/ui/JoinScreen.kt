@@ -1,5 +1,13 @@
 package com.openemux.mobile.ui
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.retroarch.R
 import com.openemux.mobile.data.Rom
+import com.openemux.mobile.findActivity
 import com.openemux.mobile.data.Setup
 import com.openemux.mobile.netplay.CheckError
 import com.openemux.mobile.netplay.CheckException
@@ -53,6 +62,7 @@ import com.openemux.mobile.netplay.InternetSessions
 import com.openemux.mobile.netplay.Invite
 import com.openemux.mobile.netplay.InviteException
 import com.openemux.mobile.netplay.RelayClient
+import com.openemux.mobile.netplay.JoinLink
 import com.openemux.mobile.netplay.JoinOutcome
 import com.openemux.mobile.netplay.JoinStatus
 import com.openemux.mobile.netplay.Netplay
@@ -182,6 +192,19 @@ fun JoinScreen(romKey: String) {
     val invite = Invite.looksLikeInvite(address)
     val inviteRegion = if (invite) runCatching { Invite.read(address).region }.getOrNull() else null
     var warning by remember { mutableStateOf(false) }
+    // The QR scanner (issue 1355): open, and what the page says after the camera was refused.
+    val camera = remember { hasCamera(context) }
+    var scanning by rememberSaveable { mutableStateOf(false) }
+    var cameraDenied by remember { mutableStateOf<CameraDenied?>(null) }
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            cameraDenied = null
+            scanning = true
+        } else {
+            val activity = runCatching { context.findActivity() }.getOrNull()
+            cameraDenied = cameraDenied(activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) ?: true)
+        }
+    }
 
     fun judgeWith(): OfferJudge {
         val paths = a.app.library.paths
@@ -306,6 +329,30 @@ fun JoinScreen(romKey: String) {
         }
     }
 
+    /** A scanned join link in the fields: the address and the code, or the invite; the player still presses Join. */
+    fun fill(target: JoinLink.Target) {
+        scanning = false
+        val filled = fillFromLink(target)
+        address = filled.first
+        code = filled.second
+        addressError = false
+        codeError = false
+        problem = null
+        found = null
+    }
+
+    fun scan() {
+        if (checking) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            cameraDenied = null
+            scanning = true
+        } else {
+            askCamera.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    if (scanning) ScanDialog(onFound = ::fill, onCancel = { scanning = false })
+
     if (warning) InternetWarningSheet(
         onAccept = { InternetConsent.accept(context); warning = false; joinInvite() },
         onCancel = { warning = false },
@@ -329,6 +376,15 @@ fun JoinScreen(romKey: String) {
                     clearLabel = stringResource(R.string.netplay_clear_address),
                 )
                 if (addressError) ErrorLine(stringResource(R.string.netplay_bad_address))
+                if (camera) SecondaryButton(stringResource(R.string.netplay_scan), ::scan, Modifier.fillMaxWidth(), icon = Icons.Qr, enabled = !checking)
+                cameraDenied?.let { denied ->
+                    CameraDeniedCard(denied) {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
                 if (inviteRegion != null) Text(stringResource(R.string.netplay_via_relay, regionLabel(inviteRegion)), style = Type.Small.copy(color = Oe.Muted))
                 if (!invite) OeTextField(
                     stringResource(R.string.netplay_code), code, { code = NetplayCode.mask(it); codeError = false; problem = null },
@@ -371,6 +427,37 @@ fun JoinScreen(romKey: String) {
                 }
             }
             Spacer(Modifier.height(28.dp + hintBarInset))
+        }
+    }
+}
+
+/** Why the scanner did not open: the camera was refused, and Android will ask again ([ASK_AGAIN]) or not ([SETTINGS]). */
+enum class CameraDenied { ASK_AGAIN, SETTINGS }
+
+/** After a refusal: [CameraDenied.ASK_AGAIN] when Android would show its question again, else only Settings can. */
+fun cameraDenied(canAskAgain: Boolean): CameraDenied = if (canAskAgain) CameraDenied.ASK_AGAIN else CameraDenied.SETTINGS
+
+/** What a scanned [target] puts in the join page: the address field's text and the code field's. */
+fun fillFromLink(target: JoinLink.Target): Pair<String, String> = when (target) {
+    is JoinLink.Target.Direct -> target.address to NetplayCode.mask(target.code)
+    is JoinLink.Target.Internet -> target.invite to ""
+}
+
+/**
+ * The camera was refused (issue 1355): why the app wanted it, that typing still works, and, when Android will not ask
+ * again, the way to the app's settings ([onSettings]).
+ */
+@Composable
+fun CameraDeniedCard(denied: CameraDenied, onSettings: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp.themed)).background(Oe.Surface).padding(16.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.netplay_scan_denied_title), style = Type.Section)
+        Text(stringResource(R.string.netplay_scan_denied), style = Type.Small)
+        if (denied == CameraDenied.SETTINGS) {
+            SecondaryButton(stringResource(R.string.netplay_scan_settings), onSettings, Modifier.padding(top = 6.dp), compact = true)
         }
     }
 }

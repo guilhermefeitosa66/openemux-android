@@ -2,7 +2,10 @@ package com.openemux.mobile.game
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -10,6 +13,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -21,11 +26,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.retroarch.R
+import com.openemux.mobile.netplay.JoinLink
 import com.openemux.mobile.netplay.JoinStatus
 import com.openemux.mobile.netplay.JoinerReport
 import com.openemux.mobile.netplay.NetplayCode
 import com.openemux.mobile.ui.Oe
 import com.openemux.mobile.ui.OpenEmuxTheme
+import com.openemux.mobile.ui.QrCode
 import com.openemux.mobile.ui.SecondaryButton
 import com.openemux.mobile.ui.Tag
 import com.openemux.mobile.ui.Type
@@ -60,13 +67,7 @@ fun NetplayWaitingPanel(address: String, code: String, game: String, joiner: Joi
             Tag(stringResource(R.string.netplay_waiting_tag).uppercase(), Oe.AccentSoft, Oe.AccentOnSoft)
             Text(stringResource(R.string.netplay_waiting_title), style = Type.Title.copy(fontSize = 22.sp))
             Text(stringResource(R.string.netplay_waiting_body), style = Type.Small)
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp.themed)).background(Oe.Surface2).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Field(stringResource(R.string.netplay_address), address, spaced = false)
-                Field(stringResource(R.string.netplay_code), NetplayCode.format(code), spaced = true)
-            }
+            HostValues(address, code)
             Text(game, style = Type.Small)
             joiner?.let { report ->
                 val (message, args) = joinerMessage(report, core)
@@ -82,6 +83,39 @@ fun NetplayWaitingPanel(address: String, code: String, game: String, joiner: Joi
         }
     }
 }
+
+/**
+ * The address and the code in their box, with the join link's QR code (issue 1355): beside them where the panel is
+ * wide (landscape, tablets), under them on a narrow phone, so the panel over a landscape game grows no taller.
+ */
+@Composable
+fun HostValues(address: String, code: String) {
+    val link = remember(address, code) { JoinLink.host(internet = false, address = address, code = code) }
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp.themed)).background(Oe.Surface2).padding(16.dp)) {
+        val fields = @Composable {
+            Field(stringResource(R.string.netplay_address), address, spaced = false)
+            Field(stringResource(R.string.netplay_code), NetplayCode.format(code), spaced = true)
+        }
+        val qr = @Composable { link?.let { QrCode(it, HOST_QR_SIZE, stringResource(R.string.netplay_qr_label)) } }
+        if (maxWidth >= QR_BESIDE_MIN_WIDTH) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { fields() }
+                qr()
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                fields()
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { qr() }
+            }
+        }
+    }
+}
+
+/** The host panel's QR code: big enough for a phone held at arm's length, small enough to sit beside the code. */
+private val HOST_QR_SIZE = 120.dp
+
+/** Under this width the address at 26 sp and the QR code do not fit side by side. */
+private val QR_BESIDE_MIN_WIDTH = 400.dp
 
 @Composable
 private fun Field(label: String, value: String, spaced: Boolean) {
