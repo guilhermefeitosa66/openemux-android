@@ -14,6 +14,8 @@ import java.util.zip.ZipOutputStream
 class FakeBuildbot : AutoCloseable {
     val files = mutableMapOf<String, ByteArray>()
     val failing = mutableSetOf<String>()
+    /** Paths whose HEAD alone fails (404). */
+    val noHead = mutableSetOf<String>()
     var ignoreRanges = false
     /** Called before a whole file is sent; a test can block here to cancel a download midway. */
     var beforeBody: (String) -> Unit = {}
@@ -29,7 +31,7 @@ class FakeBuildbot : AutoCloseable {
             val body = files[path]
             when {
                 path in failing -> { ex.sendResponseHeaders(500, -1); ex.close() }
-                body == null -> { ex.sendResponseHeaders(404, -1); ex.close() }
+                body == null || (ex.requestMethod == "HEAD" && path in noHead) -> { ex.sendResponseHeaders(404, -1); ex.close() }
                 ex.requestMethod == "HEAD" -> {
                     ex.responseHeaders.add("Content-Length", body.size.toString())
                     ex.sendResponseHeaders(200, -1)

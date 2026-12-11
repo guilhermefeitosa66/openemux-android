@@ -14,6 +14,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -120,6 +121,8 @@ class Setup(
     /** The shelf's "Emulator updates available": found by the check after an app update, until "Not now". */
     val prompt: StateFlow<Boolean> = _prompt.asStateFlow()
     private val checkedVersion = File(marks, "updates-checked")
+    /** A check and an update never run at once: one would overwrite the other's state. */
+    private val updating = Mutex()
     private var checkedAt = 0L
 
     /** One download of a given file at a time: a launch and "Download all" asking for the same core share it. */
@@ -236,7 +239,7 @@ class Setup(
         if (now is UpdateCheck.Running || now is UpdateCheck.Checking) return@withContext now
         val abi = abi ?: return@withContext UpdateCheck.Ready(emptyList()).also { _updates.value = it }
         _updates.value = UpdateCheck.Checking
-        val result = try {
+        val result = updating.withLock { try {
             val found = mutableListOf<Update>()
             var unchecked = 0
             val cores = installedBuildbotCores()
@@ -247,7 +250,9 @@ class Setup(
                     val remote = index["${core.fileName}.zip"] ?: continue
                     if (crc32(File(paths.cores, core.fileName)) == remote) continue
                     val item = coreItem(abi, core)
-                    found += Update(Step.CORES, core.name, http.size(item.url), item)
+                    // A size the server will not give only leaves the size out.
+                    val bytes = try { http.size(item.url) } catch (e: IOException) { -1L }
+                    found += Update(Step.CORES, core.name, bytes, item)
                 }
             }
             val archives = listOf(Triple(infoItem, paths.info, infoEntry)) +
@@ -261,7 +266,7 @@ class Setup(
         } catch (e: IOException) {
             val words = downloadFailure(e, "", R.string.data_setup_http)
             UpdateCheck.Failed(words.reason, null, words.detail, emptyList())
-        }
+        } }
         checkedAt = System.currentTimeMillis()
         _updates.value = result
         result
@@ -271,7 +276,9 @@ class Setup(
     fun checkIsStale(): Boolean = when (val now = _updates.value) {
         is UpdateCheck.Running, UpdateCheck.Checking -> false
         is UpdateCheck.Ready -> now.items.isEmpty() || System.currentTimeMillis() - checkedAt > 60_000
-        else -> true
+        // A failed update is shown with what is left to try again; only a failed check is redone.
+        is UpdateCheck.Failed -> now.left.isEmpty()
+        UpdateCheck.Idle -> true
     }
 
     /**
@@ -280,6 +287,10 @@ class Setup(
      */
     suspend fun update(items: List<Update>) = withContext(Dispatchers.IO) {
         if (_updates.value is UpdateCheck.Running || items.isEmpty()) return@withContext
+        updating.withLock { updateLocked(items) }
+    }
+
+    private suspend fun updateLocked(items: List<Update>) {
         var done = 0
         try {
             for (update in items) {
@@ -309,7 +320,11 @@ class Setup(
     suspend fun checkAfterAppUpdate(version: Int) = withContext(Dispatchers.IO) {
         if (checkedVersion.isFile && checkedVersion.readText() == version.toString()) return@withContext
         if (anyCoreInstalled()) {
-            val result = checkUpdates()
+            // A check or an update already under way (the sheet opened first) is waited for, not taken as an answer.
+            val result = checkUpdates().let { now ->
+                if (now is UpdateCheck.Ready || now is UpdateCheck.Failed) now
+                else updates.first { it is UpdateCheck.Ready || it is UpdateCheck.Failed }
+            }
             if (result is UpdateCheck.Failed) {
                 Log.w(TAG, "emulators not checked for updates yet")
                 _updates.value = UpdateCheck.Idle

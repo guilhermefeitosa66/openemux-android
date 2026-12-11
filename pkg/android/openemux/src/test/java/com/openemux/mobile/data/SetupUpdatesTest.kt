@@ -250,4 +250,48 @@ class SetupUpdatesTest {
         assertTrue(s.checkIsStale())
         assertTrue(s.anyCoreInstalled())
     }
+
+    @Test
+    fun aCoreWhoseSizeTheServerWillNotGiveIsStillOffered() = runBlocking {
+        install(core, oldCore)
+        serveCores("x".toByteArray())
+        bot.noHead += "/nightly/android/latest/x86_64/${core.fileName}.zip"
+        val found = setup().checkUpdates() as UpdateCheck.Ready
+        assertEquals(listOf(core.name), found.items.map { it.name })
+        assertEquals(-1L, found.items.single().bytes)
+        assertEquals(0L, found.bytes)
+    }
+
+    @Test
+    fun aFailedUpdateIsShownAsItIsWhenTheSheetOpens() = runBlocking {
+        install(core, oldCore)
+        serveCores("x".toByteArray())
+        val s = setup()
+        val found = (s.checkUpdates() as UpdateCheck.Ready).items
+        bot.failing += "/nightly/android/latest/x86_64/${core.fileName}.zip"
+        s.update(found)
+        assertTrue(s.updates.value is UpdateCheck.Failed)
+        assertFalse(s.checkIsStale())
+    }
+
+    @Test
+    fun theCheckAfterAnAppUpdateWaitsForAnUpdateAlreadyRunning() = runBlocking {
+        install(core, oldCore)
+        serveCores("x".toByteArray())
+        val big = ByteArray(512 * 1024) { (it * 7).toByte() }
+        bot.files["/nightly/android/latest/x86_64/${core.fileName}.zip"] = FakeBuildbot.zip(mapOf(core.fileName to big))
+        bot.files["/nightly/android/latest/x86_64/.index-extended"] = "2026-12-11 ${FakeBuildbot.crc(big).toString(16).padStart(8, '0')} ${core.fileName}.zip".toByteArray()
+        bot.slowChunk = 32 * 1024
+        val started = CountDownLatch(1)
+        bot.beforeBody = { started.countDown() }
+        val s = setup()
+        val found = (s.checkUpdates() as UpdateCheck.Ready).items
+        val job = async(Dispatchers.IO) { s.update(found) }
+        assertTrue(started.await(10, TimeUnit.SECONDS))
+        withTimeout(20_000) { s.checkAfterAppUpdate(5) }
+        job.await()
+        assertEquals(UpdateCheck.Ready(emptyList(), updated = 1), s.updates.value)
+        assertFalse(s.prompt.value)
+        assertEquals("5", File(paths.internal, "setup/updates-checked").readText())
+    }
 }
