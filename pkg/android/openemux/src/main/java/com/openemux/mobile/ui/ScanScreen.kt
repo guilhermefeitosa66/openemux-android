@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -105,8 +106,12 @@ fun ScanOverlay(message: String?, onCancel: () -> Unit, preview: @Composable () 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(stringResource(R.string.netplay_scan_title), style = Type.Title.copy(color = Color.White))
-            Text(stringResource(R.string.netplay_scan_hint), style = Type.Small.copy(color = Color.White), modifier = Modifier.widthIn(max = 420.dp))
+            Text(stringResource(R.string.netplay_scan_title), style = Type.Title.copy(color = Color.White, textAlign = TextAlign.Center))
+            Text(
+                stringResource(R.string.netplay_scan_hint),
+                style = Type.Small.copy(color = Color.White, textAlign = TextAlign.Center),
+                modifier = Modifier.widthIn(max = 420.dp),
+            )
         }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()

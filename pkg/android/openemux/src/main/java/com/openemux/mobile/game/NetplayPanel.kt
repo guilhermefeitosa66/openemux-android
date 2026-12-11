@@ -112,7 +112,7 @@ fun HostValues(address: String, code: String) {
 }
 
 /** The host panel's QR code: big enough for a phone held at arm's length, small enough to sit beside the code. */
-private val HOST_QR_SIZE = 120.dp
+private val HOST_QR_SIZE = 136.dp
 
 /** Under this width the address at 26 sp and the QR code do not fit side by side. */
 private val QR_BESIDE_MIN_WIDTH = 400.dp
