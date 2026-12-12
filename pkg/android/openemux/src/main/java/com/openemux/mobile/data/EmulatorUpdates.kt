@@ -90,6 +90,32 @@ fun parseCoreIndex(text: String): Map<String, Long> = text.lineSequence().mapNot
     parts[2] to crc
 }.toMap()
 
+/** [crc] as the index writes it: eight hex digits. */
+fun crcHex(crc: Long): String = "%08x".format(crc)
+
+/**
+ * Which entry of the buildbot's core index each core was last updated against (issue 1370): one small file per
+ * core in [dir], holding the index CRC and the installed file's CRC. The index's CRC is not always that of the file
+ * it serves (PPSSPP on arm64-v8a, 2026-12), and comparing the two alone offered the same build forever. The record
+ * counts only while the file is still the one installed then; a new index entry is an update again.
+ */
+class CoreIndexRecords(private val dir: File) {
+    private fun file(core: String) = File(dir, "core-$core.index")
+
+    /** Whether [core], whose file has CRC [local], was installed against the index entry [remote]. */
+    fun matches(core: String, remote: Long, local: Long?): Boolean {
+        if (local == null) return false
+        val words = file(core).takeIf { it.isFile }?.readText()?.trim()?.split(' ') ?: return false
+        return words.size == 2 && words[0].toLongOrNull(16) == remote && words[1].toLongOrNull(16) == local
+    }
+
+    /** Records that [core], now with CRC [local], was installed against the index entry [remote]. */
+    fun record(core: String, remote: Long, local: Long) {
+        dir.mkdirs()
+        file(core).writeText("${crcHex(remote)} ${crcHex(local)}")
+    }
+}
+
 /** The CRC32 of [file], or null when it is not there. */
 fun crc32(file: File): Long? {
     if (!file.isFile) return null

@@ -29,6 +29,24 @@ class EmulatorUpdatesTest {
     }
 
     @Test
+    fun anIndexRecordCountsOnlyForItsEntryAndTheFileInstalledThen() {
+        val records = CoreIndexRecords(File(root, "setup"))
+        assertFalse(records.matches("ppsspp.so", 0x0494dfd7L, 0x5f66908dL))
+        records.record("ppsspp.so", 0x0494dfd7L, 0x5f66908dL)
+        assertEquals("0494dfd7 5f66908d", File(root, "setup/core-ppsspp.so.index").readText())
+        assertTrue(records.matches("ppsspp.so", 0x0494dfd7L, 0x5f66908dL))
+        // A new index entry, a file changed since, no file at all, another core.
+        assertFalse(records.matches("ppsspp.so", 0x12345678L, 0x5f66908dL))
+        assertFalse(records.matches("ppsspp.so", 0x0494dfd7L, 0x1L))
+        assertFalse(records.matches("ppsspp.so", 0x0494dfd7L, null))
+        assertFalse(records.matches("mgba.so", 0x0494dfd7L, 0x5f66908dL))
+        // A record that is not two CRCs counts for nothing.
+        File(root, "setup/core-ppsspp.so.index").writeText("0494dfd7")
+        assertFalse(records.matches("ppsspp.so", 0x0494dfd7L, 0x5f66908dL))
+        assertEquals("0000abcd", crcHex(0xabcdL))
+    }
+
+    @Test
     fun theCoreIndexKeepsWellFormedLinesOnly() {
         val index = parseCoreIndex(
             """
