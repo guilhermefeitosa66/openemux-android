@@ -168,6 +168,19 @@ class SetupUpdatesTest {
     }
 
     @Test
+    fun aRecordThatCannotBeWrittenDoesNotFailTheUpdate() = runBlocking {
+        install(core, oldCore)
+        serveWrongIndex()
+        val s = setup()
+        val found = (s.checkUpdates() as UpdateCheck.Ready).items
+        // A directory where the record goes: writing it throws.
+        File(paths.internal, "setup/core-${core.fileName}.index").mkdirs()
+        s.update(found)
+        assertEquals(UpdateCheck.Ready(emptyList(), updated = 1), s.updates.value)
+        assertArrayEquals(newCore, File(paths.cores, core.fileName).readBytes())
+    }
+
+    @Test
     fun aNewIndexEntryIsOfferedAgain() = runBlocking {
         install(core, oldCore)
         serveWrongIndex()

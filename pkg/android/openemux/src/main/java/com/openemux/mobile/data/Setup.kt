@@ -308,7 +308,10 @@ class Setup(
                 _updates.value = UpdateCheck.Running(done, items.size, update, 0)
                 downloads.withLock {
                     fetch(update.item) { bytes, _ -> _updates.value = UpdateCheck.Running(done, items.size, update, bytes) }
-                    update.indexEntry?.let { (file, remote) -> recordIndexEntry(file, remote) }
+                    // Bookkeeping only: the core is already in place, so a record that cannot be written fails nothing.
+                    update.indexEntry?.let { (file, remote) ->
+                        runCatching { recordIndexEntry(file, remote) }.onFailure { Log.w(TAG, "core index record not written: core=$file", it) }
+                    }
                 }
                 done++
             }
