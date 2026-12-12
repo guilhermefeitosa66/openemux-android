@@ -145,6 +145,52 @@ class SetupUpdatesTest {
         assertTrue(paths.internal.walk().none { it.name.endsWith(".zip") })
     }
 
+    /** The buildbot of issue 1370: its index lists [indexCrc] for [core], but the zip holds [newCore]. */
+    private fun serveWrongIndex(indexCrc: String = "0494dfd7") {
+        bot.files["/nightly/android/latest/x86_64/.index-extended"] = "2026-12-11 $indexCrc ${core.fileName}.zip".toByteArray()
+        bot.files["/nightly/android/latest/x86_64/${core.fileName}.zip"] = FakeBuildbot.zip(mapOf(core.fileName to newCore))
+    }
+
+    @Test
+    fun aCoreUpdatedAgainstAWrongIndexEntryIsNotOfferedAgain() = runBlocking {
+        install(core, oldCore)
+        serveWrongIndex()
+        val s = setup()
+        s.update((s.checkUpdates() as UpdateCheck.Ready).items)
+        assertArrayEquals(newCore, File(paths.cores, core.fileName).readBytes())
+        assertEquals(UpdateCheck.Ready(emptyList()), s.checkUpdates())
+        // The app opened again: a new Setup reads the record from the device.
+        assertEquals(UpdateCheck.Ready(emptyList()), setup().checkUpdates())
+        assertEquals(1, bot.downloads())
+        // Only the date moved: still the same entry.
+        bot.files["/nightly/android/latest/x86_64/.index-extended"] = "2026-12-12 0494dfd7 ${core.fileName}.zip".toByteArray()
+        assertEquals(UpdateCheck.Ready(emptyList()), setup().checkUpdates())
+    }
+
+    @Test
+    fun aNewIndexEntryIsOfferedAgain() = runBlocking {
+        install(core, oldCore)
+        serveWrongIndex()
+        val s = setup()
+        s.update((s.checkUpdates() as UpdateCheck.Ready).items)
+        serveWrongIndex("1234abcd")
+        val found = s.checkUpdates() as UpdateCheck.Ready
+        assertEquals(listOf(core.name), found.items.map { it.name })
+    }
+
+    @Test
+    fun afterAnAppUpdateACoreUpdatedAgainstTheCurrentEntryRaisesNoPrompt() = runBlocking {
+        install(core, oldCore)
+        serveWrongIndex()
+        val s = setup()
+        s.checkAfterAppUpdate(7)
+        assertTrue(s.prompt.value)
+        s.update((s.updates.value as UpdateCheck.Ready).items)
+        val reopened = setup()
+        reopened.checkAfterAppUpdate(8)
+        assertFalse(reopened.prompt.value)
+    }
+
     @Test
     fun aFailedDownloadKeepsTheOldCoreAndWhatIsLeft() = runBlocking {
         install(core, oldCore)

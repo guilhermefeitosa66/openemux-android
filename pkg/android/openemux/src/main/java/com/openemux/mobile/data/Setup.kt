@@ -80,7 +80,14 @@ class Setup(
     class SetupException(@StringRes val reason: Int, val item: String, val detail: String, cause: IOException) : IOException(cause.message, cause)
 
     /** One file of the buildbot newer than the device's copy: [name] null for the core info, [bytes] -1 when unknown. */
-    class Update internal constructor(val step: Step, val name: String?, val bytes: Long, internal val item: Item) {
+    class Update internal constructor(
+        val step: Step,
+        val name: String?,
+        val bytes: Long,
+        internal val item: Item,
+        /** For a core: its file name and the CRC the buildbot's index lists for it, kept once it is installed. */
+        internal val indexEntry: Pair<String, Long>? = null,
+    ) {
         override fun toString() = "Update($step, $name, $bytes)"
     }
 
@@ -110,6 +117,7 @@ class Setup(
     private val abisNamed = abis.joinToString()
     private val stamp = File(paths.internal, "setup.done")
     private val marks = File(paths.internal, "setup")
+    private val indexRecords = CoreIndexRecords(marks)
 
     private val _state = MutableStateFlow<State>(if (needed()) State.Idle(-1) else State.Done)
     val state: StateFlow<State> = _state.asStateFlow()
@@ -248,11 +256,14 @@ class Setup(
                 for (core in cores) {
                     // A core the index does not list (no longer built) is left as it is.
                     val remote = index["${core.fileName}.zip"] ?: continue
-                    if (crc32(File(paths.cores, core.fileName)) == remote) continue
+                    val local = crc32(File(paths.cores, core.fileName))
+                    // Current when it is the build the index lists, or the one installed against this very entry:
+                    // the index's CRC is not always that of the file it serves (issue 1370, PPSSPP on arm64).
+                    if (local == remote || indexRecords.matches(core.fileName, remote, local)) continue
                     val item = coreItem(abi, core)
                     // A size the server will not give only leaves the size out.
                     val bytes = try { http.size(item.url) } catch (e: IOException) { -1L }
-                    found += Update(Step.CORES, core.name, bytes, item)
+                    found += Update(Step.CORES, core.name, bytes, item, core.fileName to remote)
                 }
             }
             val archives = listOf(Triple(infoItem, paths.info, infoEntry)) +
@@ -297,6 +308,7 @@ class Setup(
                 _updates.value = UpdateCheck.Running(done, items.size, update, 0)
                 downloads.withLock {
                     fetch(update.item) { bytes, _ -> _updates.value = UpdateCheck.Running(done, items.size, update, bytes) }
+                    update.indexEntry?.let { (file, remote) -> recordIndexEntry(file, remote) }
                 }
                 done++
             }
@@ -310,6 +322,19 @@ class Setup(
             throw e
         } finally {
             refresh()
+        }
+    }
+
+    /**
+     * Notes that core [fileName] was just installed against the index entry [remote], so the next check takes it as
+     * current while the index lists that entry, whatever the file's own CRC (issue 1370). A file that is not what the
+     * index says is logged with both CRCs.
+     */
+    private fun recordIndexEntry(fileName: String, remote: Long) {
+        val local = crc32(File(paths.cores, fileName)) ?: return
+        indexRecords.record(fileName, remote, local)
+        if (local != remote) {
+            Log.w(TAG, "core does not match the buildbot index: core=$fileName index_crc=${crcHex(remote)} actual_crc=${crcHex(local)}")
         }
     }
 
