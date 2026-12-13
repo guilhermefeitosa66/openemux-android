@@ -35,6 +35,20 @@ fun launchOutcome(started: Boolean, quit: Boolean, elapsedMs: Long, earlyMs: Lon
     else -> null
 }
 
+/** How a session ended ([outcome]), the tail of its [log], and what FinalBurn Neo said was wrong with the set. */
+data class SessionEnd(val outcome: LaunchOutcome, val log: String, val arcade: ArcadeSetProblem? = null)
+
+/**
+ * What the library says about a session that is over (issue 923), or null: a set FinalBurn Neo could not run
+ * ([arcade], issue 1372) never ran, so it is explained however the player left its error screen and however long it
+ * stayed there; any other session as [launchOutcome] has it. [tail] reads the log only when something is said.
+ */
+fun sessionEnd(started: Boolean, quit: Boolean, elapsedMs: Long, arcade: ArcadeSetProblem?, tail: () -> String): SessionEnd? {
+    if (arcade != null) return SessionEnd(LaunchOutcome.NOT_STARTED, tail(), arcade)
+    val outcome = launchOutcome(started, quit, elapsedMs) ?: return null
+    return SessionEnd(outcome, tail())
+}
+
 /** A session shorter than this that ended without Quit is reported. */
 const val EARLY_END_MS = 20_000L
 

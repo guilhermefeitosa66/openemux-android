@@ -26,6 +26,19 @@ class LaunchOutcomeTest {
         assertNull(launchOutcome(started = true, quit = false, elapsedMs = 120_000))
     }
 
+    @Test fun aSetFinalBurnNeoCouldNotRunIsExplainedHoweverTheSessionEnded() {
+        // Issue 1372: Start on its error screen, or the sheet's Quit, after any time on it.
+        val missing = ArcadeSetProblem(ArcadeProblemKind.MISSING, listOf("fighter.zip"))
+        val end = SessionEnd(LaunchOutcome.NOT_STARTED, "log", missing)
+        assertEquals(end, sessionEnd(started = true, quit = false, elapsedMs = 120_000, arcade = missing) { "log" })
+        assertEquals(end, sessionEnd(started = true, quit = true, elapsedMs = 1_000, arcade = missing) { "log" })
+    }
+
+    @Test fun anyOtherSessionIsExplainedAsBeforeAndTheLogReadOnlyThen() {
+        assertEquals(SessionEnd(LaunchOutcome.STOPPED_EARLY, "tail"), sessionEnd(started = true, quit = false, elapsedMs = 5_000, arcade = null) { "tail" })
+        assertNull(sessionEnd(started = true, quit = true, elapsedMs = 5_000, arcade = null) { error("the log is not read") })
+    }
+
     @Test fun theMissingBiosIsTheFirstRequiredOneWithNoneOfItsFiles() {
         val system = Files.createTempDirectory("system").toFile()
         // PlayStation: any one of the listed dumps makes it ready.

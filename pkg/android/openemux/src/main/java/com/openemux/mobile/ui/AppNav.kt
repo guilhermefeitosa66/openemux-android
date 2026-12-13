@@ -121,6 +121,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.openemux.mobile.data.BiosDef
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.launch.ArcadeProblemKind
+import com.openemux.mobile.launch.ArcadeSetProblem
 import com.openemux.mobile.launch.LaunchOutcome
 import com.openemux.mobile.launch.LaunchStage
 import kotlinx.coroutines.CancellationException
@@ -301,7 +303,7 @@ fun OpenEmuxRoot() {
             }
             val ended = withContext(Dispatchers.IO) { app.launcher.sessionOutcome(since) }
             if (ended != null) {
-                problem = LaunchProblem.Ended(last.first, last.second, last.third, ended.first, ((System.currentTimeMillis() - since) / 1000).toInt(), ended.second)
+                problem = LaunchProblem.Ended(last.first, last.second, last.third, ended.outcome, ((System.currentTimeMillis() - since) / 1000).toInt(), ended.log, ended.arcade)
             }
         }
         onPauseOrDispose { }
@@ -745,7 +747,11 @@ private fun LaunchingOverlay(rom: Rom, stage: LaunchStage?, cancellable: Boolean
 sealed interface LaunchProblem {
     data class MissingBios(val rom: Rom, val resume: Boolean, val slot: Int?, val bios: BiosDef) : LaunchProblem
     data class Failed(val rom: Rom, val error: Throwable) : LaunchProblem
-    data class Ended(val rom: Rom, val resume: Boolean, val slot: Int?, val outcome: LaunchOutcome, val seconds: Int, val log: String) : LaunchProblem
+    /** A session that ended on its own; [arcade] is what FinalBurn Neo said was wrong with the set (issue 1372). */
+    data class Ended(
+        val rom: Rom, val resume: Boolean, val slot: Int?, val outcome: LaunchOutcome, val seconds: Int, val log: String,
+        val arcade: ArcadeSetProblem? = null,
+    ) : LaunchProblem
     /** A game together is over (issue 1076): why, in the words of [netplayEndTitle] and [netplayEndBody]. */
     data class NetplayEnded(val reason: EndReason) : LaunchProblem
     /** A patch whose base ROM is not found (issue 1175): the player picks it. */
@@ -809,10 +815,14 @@ private fun LaunchProblemSheet(
                 }
                 is LaunchProblem.Ended -> {
                     Text(stringResource(if (problem.outcome == LaunchOutcome.NOT_STARTED) R.string.launch_died_title else R.string.launch_stopped_title), style = Type.Title.copy(fontSize = 22.sp))
-                    Text(stringResource(R.string.launch_died_body, problem.seconds), style = Type.Small)
+                    val arcade = problem.arcade
+                    Text(if (arcade != null) arcadeProblemText(arcade) else stringResource(R.string.launch_died_body, problem.seconds), style = Type.Small)
                     ProblemDetails(details, problem.log.ifBlank { stringResource(R.string.launch_no_log) }) { details = it }
-                    PrimaryButton(stringResource(R.string.launch_retry), { onRetry(problem.rom, problem.resume, problem.slot) }, Modifier.fillMaxWidth().padding(top = 8.dp).gamepadFocus(corner = 26.dp), icon = Icons.Play)
-                    SecondaryButton(stringResource(R.string.launch_close), onClose, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
+                    // A set FinalBurn Neo cannot run fails the same way again (issue 1372): no "Try again" for it.
+                    if (arcade == null) {
+                        PrimaryButton(stringResource(R.string.launch_retry), { onRetry(problem.rom, problem.resume, problem.slot) }, Modifier.fillMaxWidth().padding(top = 8.dp).gamepadFocus(corner = 26.dp), icon = Icons.Play)
+                    }
+                    SecondaryButton(stringResource(R.string.launch_close), onClose, Modifier.fillMaxWidth().padding(top = if (arcade == null) 0.dp else 8.dp).gamepadFocus(corner = 26.dp))
                 }
             }
         }
@@ -833,6 +843,15 @@ private fun AppErrorSheet(report: AppErrors.Report, onClose: () -> Unit) {
             PrimaryButton(stringResource(R.string.app_error_back), onClose, Modifier.fillMaxWidth().padding(top = 8.dp).gamepadFocus(corner = 26.dp))
         }
     }
+}
+
+/** Why FinalBurn Neo could not run a set (issue 1372), in the desktop's words (issue 1142); names files, never where to get them. */
+@Composable
+private fun arcadeProblemText(problem: ArcadeSetProblem): String = when (problem.kind) {
+    ArcadeProblemKind.UNKNOWN -> stringResource(R.string.launch_arcade_unknown)
+    ArcadeProblemKind.MISSING -> stringResource(R.string.launch_arcade_missing, problem.sets.joinToString(", "))
+    ArcadeProblemKind.MISMATCH -> stringResource(R.string.launch_arcade_mismatch)
+    ArcadeProblemKind.NOT_WORKING -> stringResource(R.string.launch_arcade_not_working)
 }
 
 /** What went wrong, in the user's language when the download of a core did (issue 922). */

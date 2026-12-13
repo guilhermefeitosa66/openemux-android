@@ -202,6 +202,10 @@
     <string name="launch_retry">மீண்டும் முயற்சி</string>
     <string name="launch_close">மூடு</string>
     <string name="launch_no_log">பதிவு எதுவும் எழுதப்படவில்லை.</string>
+    <string name="launch_arcade_unknown">இந்த ROM தொகுப்பு FinalBurn Neo-க்குத் தெரியாது.</string>
+    <string name="launch_arcade_missing">அதன் ROM தொகுப்பு FinalBurn Neo-உடன் பொருந்தவில்லை. இல்லாதவை: %1$s</string>
+    <string name="launch_arcade_mismatch">அதன் ROM தொகுப்பில் சில கோப்புகள் FinalBurn Neo-உடன் பொருந்தவில்லை.</string>
+    <string name="launch_arcade_not_working">இந்த விளையாட்டு இன்னும் FinalBurn Neo-வில் இயங்காது. அதன் நகல்களில் ஒன்று இயங்கலாம்.</string>
     <string name="game_starting">%1$s ஐத் தொடங்குகிறது</string>
     <!-- An error nothing caught (hotfix 1.27.1). -->
     <string name="app_error_title">ஏதோ தவறு நடந்தது</string>

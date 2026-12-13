@@ -203,6 +203,10 @@
     <string name="launch_retry">Tentar de novo</string>
     <string name="launch_close">Fechar</string>
     <string name="launch_no_log">Nenhum log foi gravado.</string>
+    <string name="launch_arcade_unknown">O FinalBurn Neo não conhece este romset.</string>
+    <string name="launch_arcade_missing">O romset não corresponde ao FinalBurn Neo. Faltando: %1$s</string>
+    <string name="launch_arcade_mismatch">Alguns arquivos do romset não correspondem ao FinalBurn Neo.</string>
+    <string name="launch_arcade_not_working">Este jogo ainda não roda no FinalBurn Neo. Talvez um dos clones rode.</string>
     <string name="game_starting">Iniciando %1$s</string>
     <!-- An error nothing caught (hotfix 1.27.1). -->
     <string name="app_error_title">Algo deu errado</string>

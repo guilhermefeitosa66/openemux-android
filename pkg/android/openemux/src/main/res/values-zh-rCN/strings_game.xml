@@ -200,6 +200,10 @@
     <string name="launch_retry">重试</string>
     <string name="launch_close">关闭</string>
     <string name="launch_no_log">没有写入日志。</string>
+    <string name="launch_arcade_unknown">FinalBurn Neo 不认识这个 ROM 集。</string>
+    <string name="launch_arcade_missing">它的 ROM 集与 FinalBurn Neo 不符。缺少：%1$s</string>
+    <string name="launch_arcade_mismatch">它的 ROM 集中有些文件与 FinalBurn Neo 不符。</string>
+    <string name="launch_arcade_not_working">这个游戏目前还不能在 FinalBurn Neo 中运行。它的某个克隆版本也许可以。</string>
     <string name="game_starting">正在启动 %1$s</string>
     <!-- An error nothing caught (hotfix 1.27.1). -->
     <string name="app_error_title">出了点问题</string>
