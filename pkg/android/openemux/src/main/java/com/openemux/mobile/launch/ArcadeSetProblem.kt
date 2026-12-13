@@ -1,5 +1,6 @@
 package com.openemux.mobile.launch
 
+import com.openemux.mobile.netplay.readNBytesCompat
 import java.io.File
 
 /** Why FinalBurn Neo could not run an arcade set (issue 1372), as the desktop reads it (issue 1142). */
@@ -55,6 +56,7 @@ fun arcadeSetProblem(text: String): ArcadeSetProblem? {
 
 /** [arcadeSetProblem] for the first [limit] bytes of the session's log [file]; null without one. Never throws. */
 fun readArcadeSetProblem(file: File, limit: Int = ARCADE_HEAD_BYTES): ArcadeSetProblem? = runCatching {
-    val bytes = file.inputStream().use { it.readNBytes(limit) }
+    // InputStream.readNBytes is API 33; the app runs from 26.
+    val bytes = file.inputStream().use { it.readNBytesCompat(limit) }
     arcadeSetProblem(String(bytes, Charsets.UTF_8))
 }.getOrNull()

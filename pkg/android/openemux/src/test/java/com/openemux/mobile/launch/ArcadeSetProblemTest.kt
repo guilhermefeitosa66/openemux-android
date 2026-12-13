@@ -63,11 +63,15 @@ class ArcadeSetProblemTest {
 
     @Test fun itReadsTheStartOfTheLogAndNothingWithoutOne() {
         val dir = Files.createTempDirectory("arcade").toFile()
-        val log = File(dir, "retroarch.log").apply { writeText(running + "[INFO] noise\n".repeat(5000)) }
-        assertEquals(ArcadeProblemKind.UNKNOWN, readArcadeSetProblem(log)!!.kind)
-        // Only the head is read: a "Running" line past the limit is not seen.
-        File(dir, "late.log").writeText("[INFO] noise\n".repeat(10) + running)
-        assertNull(readArcadeSetProblem(File(dir, "late.log"), limit = 20))
-        assertNull(readArcadeSetProblem(File(dir, "gone.log")))
+        try {
+            val log = File(dir, "retroarch.log").apply { writeText(running + "[INFO] noise\n".repeat(5000)) }
+            assertEquals(ArcadeProblemKind.UNKNOWN, readArcadeSetProblem(log)!!.kind)
+            // Only the head is read: a "Running" line past the limit is not seen.
+            File(dir, "late.log").writeText("[INFO] noise\n".repeat(10) + running)
+            assertNull(readArcadeSetProblem(File(dir, "late.log"), limit = 20))
+            assertNull(readArcadeSetProblem(File(dir, "gone.log")))
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }
