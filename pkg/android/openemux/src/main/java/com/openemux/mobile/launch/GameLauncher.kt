@@ -232,17 +232,19 @@ class GameLauncher(
     /**
      * How the session launched at [startedAt] ended, with the tail of the engine's log, or null when nothing needs
      * saying (issue 923): the markers the game activity leaves next to its config say whether the engine ever drew
-     * and whether the player quit through the sheet. Reads the disk.
+     * and whether the player quit through the sheet, and the log what FinalBurn Neo said of the set (issue 1372).
+     * Reads the disk.
      */
-    fun sessionOutcome(startedAt: Long): Pair<LaunchOutcome, String>? {
+    fun sessionOutcome(startedAt: Long): SessionEnd? {
         val dir = File(paths.launch, "current")
-        val outcome = launchOutcome(
+        val log = File(dir, SessionMarks.LOG)
+        return sessionEnd(
             started = File(dir, SessionMarks.STARTED).exists(), quit = File(dir, SessionMarks.QUIT).exists(),
-            elapsedMs = System.currentTimeMillis() - startedAt,
-        ) ?: return null
-        // The engine's file, else what it said to logcat (the app may read its own lines).
-        val tail = logTail(File(dir, SessionMarks.LOG)).ifBlank { logcatTail() }
-        return outcome to tail
+            elapsedMs = System.currentTimeMillis() - startedAt, arcade = readArcadeSetProblem(log),
+        ) {
+            // The engine's file, else what it said to logcat (the app may read its own lines).
+            logTail(log).ifBlank { logcatTail() }
+        }
     }
 
     /** How the game together launched last ended, as its game screen marked it (issue 1076); null: no word needed. */
@@ -662,6 +664,10 @@ class GameLauncher(
             // RetroArch's own menu, opened from the pause sheet for advanced settings: Close Content quits like the
             // sheet's Quit (auto save, back to the library) instead of leaving an empty menu with no game.
             "quit_on_close_content" to "1",
+            // A core that asks to be shut down (FinalBurn Neo, once Start is pressed on its error screen for a set it
+            // cannot run) ends the session like Quit (issue 1372). The engine's default loads its dummy core instead and
+            // opens its own "No Core" menu, which has no way back to the app.
+            "load_dummy_on_core_shutdown" to "false",
             // Entries that would load other content or cores, update, restart or switch config files: a session the app
             // does not manage. Quit RetroArch stays: it is the sheet's Quit in effect.
             "menu_show_load_core" to "false",
