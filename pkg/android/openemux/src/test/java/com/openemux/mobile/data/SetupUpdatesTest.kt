@@ -455,4 +455,59 @@ class SetupUpdatesTest {
         assertEquals(R.string.data_setup_unsupported, failed.reason)
         assertEquals("armeabi", failed.detail)
     }
+
+    @Test
+    fun everyCoreThatLandsMovesInstalled_whoeverFetchedIt() = runBlocking {
+        serveDownloads()
+        val s = setup()
+        assertEquals(0, s.installed.value)
+        // A launch (issue 1393: the banners heard nothing of it before).
+        s.ensureCore(Console.FC.cores.first()) { _, _ -> }
+        assertEquals(1, s.installed.value)
+        // Already there: nothing moves.
+        s.ensureCore(Console.FC.cores.first()) { _, _ -> }
+        assertEquals(1, s.installed.value)
+        s.installCores(s.downloadableCores(Console.GBA))
+        assertEquals(2, s.installed.value)
+        s.installCores(s.downloadableCores(Console.GBA))
+        assertEquals(2, s.installed.value)
+    }
+
+    @Test
+    fun updatingOneConsolesCoresLeavesTheOthersOnOffer() = runBlocking {
+        install(core, oldCore)
+        install(other, "on the device".toByteArray())
+        serveCores("rebuilt".toByteArray())
+        val s = setup()
+        s.checkAtStart()
+        assertTrue(s.prompt.value)
+        val found = (s.updates.value as UpdateCheck.Ready).items
+        assertEquals(listOf(core.name, other.name), found.map { it.name })
+        // The SNES page updates its own core: the NES one stays on offer, on the shelf and on its page.
+        s.update(found.forConsole(Console.SFC))
+        val after = s.updates.value as UpdateCheck.Ready
+        assertEquals(listOf(core.name), after.items.map { it.name })
+        assertEquals(1, after.updated)
+        assertTrue(s.prompt.value)
+        assertEquals(listOf(core.name), after.items.forConsole(Console.FC).map { it.name })
+        s.update(after.items)
+        assertEquals(UpdateCheck.Ready(emptyList(), updated = 1), s.updates.value)
+        assertFalse(s.prompt.value)
+    }
+
+    @Test
+    fun aRetryAfterAPartlyFailedUpdateOffersNothingAlreadyReplaced() = runBlocking {
+        install(core, oldCore)
+        install(other, "on the device".toByteArray())
+        serveCores("rebuilt".toByteArray())
+        val s = setup()
+        val found = (s.checkUpdates() as UpdateCheck.Ready).items
+        bot.failing += "/nightly/android/latest/x86_64/${other.fileName}.zip"
+        s.update(found)
+        val failed = s.updates.value as UpdateCheck.Failed
+        assertEquals(listOf(other.name), failed.left.map { it.name })
+        bot.failing.clear()
+        s.update(failed.left)
+        assertEquals(UpdateCheck.Ready(emptyList(), updated = 1), s.updates.value)
+    }
 }

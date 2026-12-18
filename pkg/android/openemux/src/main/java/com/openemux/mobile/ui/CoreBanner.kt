@@ -110,8 +110,9 @@ private data class BannerContent(val title: String, val line: String?, val progr
 fun ShelfCoreBanner(consoles: List<Console>, modifier: Modifier = Modifier) {
     val app = LocalActions.current.app
     val state by app.setup.state.collectAsState()
+    val installed by app.setup.installed.collectAsState()
     // Read from the files off the main thread, again whenever a download or a launch changes what is there.
-    val bare by produceState(emptyList<Console>(), consoles, state) {
+    val bare by produceState(emptyList<Console>(), consoles, state, installed) {
         value = withContext(Dispatchers.IO) { app.setup.consolesWithoutEmulator(consoles) }
     }
     val content = coreBannerContent(
@@ -124,13 +125,17 @@ fun ShelfCoreBanner(consoles: List<Console>, modifier: Modifier = Modifier) {
     AnimatedBanner(content, modifier)
 }
 
-/** A console page's banner (issue 1393): its cores still to download, every one it lists, or its cores' updates. */
+/**
+ * A console page's banner (issue 1393): while the console cannot play, every core it lists to download; then its
+ * cores' updates.
+ */
 @Composable
 fun ConsoleCoreBanner(console: Console, modifier: Modifier = Modifier) {
     val app = LocalActions.current.app
     val state by app.setup.state.collectAsState()
-    val missing by produceState(emptyList<CoreDef>(), console, state) {
-        value = withContext(Dispatchers.IO) { app.setup.missingCores(console) }
+    val installed by app.setup.installed.collectAsState()
+    val missing by produceState(emptyList<CoreDef>(), console, state, installed) {
+        value = withContext(Dispatchers.IO) { app.setup.coresToOffer(console) }
     }
     val content = coreBannerContent(
         missing = missing,

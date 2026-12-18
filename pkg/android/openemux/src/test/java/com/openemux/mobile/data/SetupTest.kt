@@ -108,6 +108,16 @@ class SetupTest {
     }
 
     @Test
+    fun aConsolePageOffersItsCoresOnlyWhileItCannotPlay() {
+        val s = setup()
+        assertEquals(listOf("mgba", "gpsp"), s.coresToOffer(Console.GBA).map { it.id })
+        assertEquals(emptyList<CoreDef>(), s.coresToOffer(Console.ARCADE))
+        // One core is enough to play: the others are a choice, not a banner (issue 1393's review).
+        File(paths.cores, PokeDaisy.GBA.fileName).apply { parentFile!!.mkdirs(); writeText("so") }
+        assertEquals(emptyList<CoreDef>(), s.coresToOffer(Console.GBA))
+    }
+
+    @Test
     fun onlyConsolesThatCannotPlayAtAllNeedAnEmulator() {
         val s = setup()
         val consoles = listOf(Console.FC, Console.GBA, Console.ARCADE, Console.PSP)

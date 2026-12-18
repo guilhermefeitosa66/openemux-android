@@ -138,6 +138,19 @@ class Setup(
     private val checkedVersion = File(marks, "updates-checked")
     /** The cores the last download asked for, null for every emulator: what "Try again" repeats. */
     @Volatile private var lastRequest: List<CoreDef>? = null
+    /** What the last check found, so an update of some of it (a console page's) leaves the rest on offer. */
+    @Volatile private var lastFound: List<Update> = emptyList()
+
+    private val _installed = MutableStateFlow(0)
+    /**
+     * Moves each time a core lands on the device, whoever fetched it (a launch, the console's settings, a banner,
+     * an update): the banners read the files again on it (issue 1393).
+     */
+    val installed: StateFlow<Int> = _installed.asStateFlow()
+
+    private fun coresChanged() {
+        _installed.value++
+    }
     /** A check and an update never run at once: one would overwrite the other's state. */
     private val updating = Mutex()
     private var checkedAt = 0L
@@ -185,6 +198,13 @@ class Setup(
 
     /** Which of [console]'s downloadable cores are not on the device; none on a device the buildbot does not build for. */
     fun missingCores(console: Console): List<CoreDef> = if (abi == null) emptyList() else downloadableCores(console).filter { !coreInstalled(it) }
+
+    /**
+     * What a console page offers to download (issue 1393): every downloadable core it lists that is missing, while the
+     * console cannot play at all. Once one of its cores is there, the page offers nothing: the others are a choice.
+     */
+    fun coresToOffer(console: Console): List<CoreDef> =
+        if (consolesWithoutEmulator(listOf(console)).isEmpty()) emptyList() else missingCores(console)
 
     /**
      * Those of [consoles] that cannot play at all: no core of theirs on the device, and one the buildbot has. Arcade,
@@ -236,7 +256,9 @@ class Setup(
         val abi = abi ?: throw SetupException(R.string.data_setup_unsupported, core.name, abisNamed, IOException("unsupported ABI"))
         if (core.source == CoreSource.OPENEMUX_CORES) {
             // Not the buildbot's: its own release, verified, with its own .info (ExtraCores).
+            val had = coreInstalled(core)
             extra.install(core, onProgress)
+            if (!had) coresChanged()
             return
         }
         val wanted = listOfNotNull(
@@ -244,18 +266,21 @@ class Setup(
             infoItem,
             SYSTEM_PACKS.firstOrNull { (name, _) -> core.id.contains(name, ignoreCase = true) }?.let { (name, file) -> systemItem(name, file) },
         )
+        var fetched = false
         for (item in wanted) {
             if (item.installed()) continue
             downloads.withLock {
                 if (item.installed()) return@withLock
                 try {
                     fetch(item, onProgress)
+                    fetched = true
                 } catch (e: IOException) {
                     throw downloadFailure(e, item.name ?: "", R.string.data_setup_http)
                 }
             }
         }
         refresh()
+        if (fetched) coresChanged()
     }
 
     /** The buildbot's cores on the device, those downloaded only on request included: what an update checks. */
@@ -301,6 +326,7 @@ class Setup(
                 val (outdated, bytes) = archiveOutdated(http, item.url, dir, keep) ?: run { unchecked++; continue }
                 if (outdated) found += Update(item.step, item.name, bytes, item)
             }
+            lastFound = found
             UpdateCheck.Ready(found, unchecked)
         } catch (e: IOException) {
             val words = downloadFailure(e, "", R.string.data_setup_http)
@@ -329,7 +355,18 @@ class Setup(
         updating.withLock { updateLocked(items) }
     }
 
+    /** What is still on offer once [done] are replaced: everything the last check found, and what was asked, less them. */
+    private fun leftAfter(done: List<Update>): List<Update> {
+        val left = (lastFound + asked).distinct().filter { it !in done }
+        lastFound = left
+        return left
+    }
+
+    /** The updates the running [update] was asked for, also on offer if it stops. */
+    @Volatile private var asked: List<Update> = emptyList()
+
     private suspend fun updateLocked(items: List<Update>) {
+        asked = items
         var done = 0
         try {
             for (update in items) {
@@ -343,15 +380,20 @@ class Setup(
                 }
                 done++
             }
-            _updates.value = UpdateCheck.Ready(emptyList(), updated = done)
-            _prompt.value = false
+            // A console page updates its own cores only: what the check found for the others stays on offer.
+            val left = leftAfter(items.take(done))
+            _updates.value = UpdateCheck.Ready(left, updated = done)
+            _prompt.value = _prompt.value && left.isNotEmpty()
         } catch (e: IOException) {
+            // What was replaced before the failure is no longer on offer.
+            leftAfter(items.take(done))
             val words = downloadFailure(e, items[done].name ?: "", R.string.data_setup_http)
             _updates.value = UpdateCheck.Failed(words.reason, items[done].name, words.detail, items.drop(done))
         } catch (e: CancellationException) {
-            _updates.value = UpdateCheck.Ready(items.drop(done), updated = done)
+            _updates.value = UpdateCheck.Ready(leftAfter(items.take(done)), updated = done)
             throw e
         } finally {
+            if (done > 0) coresChanged()
             refresh()
         }
     }
@@ -442,6 +484,7 @@ class Setup(
                 }
             }
         } finally {
+            if (done > items.size - todo.size) coresChanged()
             val f = failed
             if (f != null) {
                 _state.value = f
