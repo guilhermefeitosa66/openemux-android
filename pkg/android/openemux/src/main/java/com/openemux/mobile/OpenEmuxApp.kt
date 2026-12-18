@@ -7,6 +7,7 @@ import android.net.Network
 import com.openemux.mobile.ui.trimSkinThumbnails
 import com.retroarch.BuildConfig
 import com.openemux.mobile.data.AchievementsCache
+import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.data.AchievementsLibrary
 import com.openemux.mobile.data.AchievementsStore
 import com.openemux.mobile.data.AccountStore
@@ -251,9 +252,9 @@ class OpenEmuxApp : Application() {
         shareNotifications = ShareNotifications(this).also { it.createChannels() }
         updates = UpdateStore.create(this)
         updates.checkOnce(appScope)
-        // After an app update, a quiet look at whether the buildbot rebuilt the emulators on the device (issue 1361);
-        // it follows the update-check switch, and only "Update" on the sheet downloads anything.
-        if (updates.enabled.value) appScope.launch { setup.checkAfterAppUpdate(BuildConfig.VERSION_CODE) }
+        // At every start, a quiet look at whether the buildbot rebuilt the emulators on the device (issues 1361, 1393);
+        // it follows the update-check switch, and only "Update" downloads anything.
+        if (updates.enabled.value) appScope.launch { setup.checkAtStart() }
         appScope.launch {
             // A provider switched or an account added runs the sync again with them (issue 753). Only
             // what the sync reads counts: reordering or a search-only change must not restart it.
@@ -323,6 +324,18 @@ class OpenEmuxApp : Application() {
     fun startSetup() {
         if (setupJob?.isActive == true) return
         setupJob = appScope.launch { setup.run() }
+    }
+
+    /** The shelf's and a console page's "Download" (issue 1393): [cores] only, sharing [startSetup]'s one run at a time. */
+    fun startCoreDownload(cores: List<CoreDef>) {
+        if (setupJob?.isActive == true) return
+        setupJob = appScope.launch { setup.installCores(cores) }
+    }
+
+    /** "Try again" on a failed download: the same request, whichever asked for it. */
+    fun retrySetup() {
+        if (setupJob?.isActive == true) return
+        setupJob = appScope.launch { setup.retry() }
     }
 
     private var updateJob: Job? = null

@@ -13,9 +13,7 @@
         <item quantity="other">%1$d個のエミュレーターを更新しました</item>
     </plurals>
     <string name="settings_updates_running">更新中 · %2$d件中%1$d件</string>
-    <string name="settings_updates_pill">エミュレーターの更新があります · %1$d</string>
     <string name="settings_updates_pill_running">エミュレーターを更新中 · %2$d件中%1$d件</string>
-    <string name="settings_updates_pill_failed">エミュレーターの更新が止まりました。タップして詳細を表示。</string>
     <string name="settings_updates_lead">libretroのbuildbotに、この端末のエミュレーターの新しいバージョンがあります。</string>
     <string name="settings_updates_total">合計%1$s。Wi-Fiでの更新をおすすめします。</string>
     <string name="settings_updates_states_note">更新後に作成したステートセーブは、古いバージョンのエミュレーターの端末では読み込めない場合があります。</string>
@@ -30,4 +28,23 @@
     <string name="settings_updates_kept_note">更新済みのものはそのまま残り、残りは以前のバージョンのままです。</string>
     <string name="settings_updates_downloading">%1$sを更新中</string>
     <string name="settings_updates_retry">再試行</string>
+    <!-- The emulators' banner on the shelf and on a console page (issue 1393). -->
+    <string name="core_banner_shelf_title">遊ぶためにエミュレーターをダウンロード</string>
+    <plurals name="core_banner_shelf_body">
+        <item quantity="other">ゲームがあるのにエミュレーターがないゲーム機が%2$d台あります。</item>
+    </plurals>
+    <string name="core_banner_console_title">このゲーム機のエミュレーターはダウンロードされていません</string>
+    <plurals name="core_banner_console_body">
+        <item quantity="other">libretroのbuildbotからダウンロードするエミュレーター: %1$d個</item>
+    </plurals>
+    <string name="core_banner_download">ダウンロード</string>
+    <string name="core_banner_updates_title">エミュレーターのアップデートがあります</string>
+    <string name="core_banner_console_updates_title">このゲーム機のエミュレーターのアップデート</string>
+    <plurals name="core_banner_updates_size">
+        <item quantity="other">%1$d件のアップデート · %2$s</item>
+    </plurals>
+    <plurals name="core_banner_updates_count">
+        <item quantity="other">%1$d件のアップデート</item>
+    </plurals>
+    <string name="core_banner_update_all">すべてアップデート</string>
 </resources>

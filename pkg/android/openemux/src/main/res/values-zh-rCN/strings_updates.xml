@@ -13,9 +13,7 @@
         <item quantity="other">已更新 %1$d 个模拟器</item>
     </plurals>
     <string name="settings_updates_running">正在更新 · 第 %1$d 个，共 %2$d 个</string>
-    <string name="settings_updates_pill">有可用的模拟器更新 · %1$d</string>
     <string name="settings_updates_pill_running">正在更新模拟器 · 第 %1$d 个，共 %2$d 个</string>
-    <string name="settings_updates_pill_failed">模拟器更新已停止。轻点查看详情。</string>
     <string name="settings_updates_lead">libretro buildbot 上有此设备模拟器的新版本。</string>
     <string name="settings_updates_total">共 %1$s。建议使用 Wi-Fi。</string>
     <string name="settings_updates_states_note">更新后创建的即时存档可能无法在模拟器版本较旧的设备上读取。</string>
@@ -30,4 +28,23 @@
     <string name="settings_updates_kept_note">已更新的部分会保留；其余部分保持原来的版本。</string>
     <string name="settings_updates_downloading">正在更新 %1$s</string>
     <string name="settings_updates_retry">重试</string>
+    <!-- The emulators' banner on the shelf and on a console page (issue 1393). -->
+    <string name="core_banner_shelf_title">下载模拟器即可开始游戏</string>
+    <plurals name="core_banner_shelf_body">
+        <item quantity="other">有 %2$d 台主机有游戏但还没有模拟器。</item>
+    </plurals>
+    <string name="core_banner_console_title">此主机的模拟器尚未下载</string>
+    <plurals name="core_banner_console_body">
+        <item quantity="other">需从 libretro buildbot 下载 %1$d 个模拟器。</item>
+    </plurals>
+    <string name="core_banner_download">下载</string>
+    <string name="core_banner_updates_title">有可用的模拟器更新</string>
+    <string name="core_banner_console_updates_title">此主机模拟器的更新</string>
+    <plurals name="core_banner_updates_size">
+        <item quantity="other">%1$d 个更新 · %2$s</item>
+    </plurals>
+    <plurals name="core_banner_updates_count">
+        <item quantity="other">%1$d 个更新</item>
+    </plurals>
+    <string name="core_banner_update_all">全部更新</string>
 </resources>

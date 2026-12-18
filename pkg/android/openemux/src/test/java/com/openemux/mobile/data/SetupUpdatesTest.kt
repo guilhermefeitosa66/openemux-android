@@ -192,15 +192,15 @@ class SetupUpdatesTest {
     }
 
     @Test
-    fun afterAnAppUpdateACoreUpdatedAgainstTheCurrentEntryRaisesNoPrompt() = runBlocking {
+    fun atStartACoreUpdatedAgainstTheCurrentEntryRaisesNoPrompt() = runBlocking {
         install(core, oldCore)
         serveWrongIndex()
         val s = setup()
-        s.checkAfterAppUpdate(7)
+        s.checkAtStart()
         assertTrue(s.prompt.value)
         s.update((s.updates.value as UpdateCheck.Ready).items)
         val reopened = setup()
-        reopened.checkAfterAppUpdate(8)
+        reopened.checkAtStart()
         assertFalse(reopened.prompt.value)
     }
 
@@ -253,40 +253,70 @@ class SetupUpdatesTest {
     }
 
     @Test
-    fun afterAnAppUpdateTheCheckRunsOncePerVersionAndRaisesThePrompt() = runBlocking {
+    fun theCheckRunsAtEveryStartAndRaisesThePromptWithTheCoresId() = runBlocking {
         install(core, oldCore)
         serveCores("x".toByteArray())
         val s = setup()
-        s.checkAfterAppUpdate(7)
+        s.checkAtStart()
         assertTrue(s.prompt.value)
+        assertEquals(listOf(core.id), (s.updates.value as UpdateCheck.Ready).items.map { it.coreId })
+        // Every start looks again (issue 1393), not once per app version.
         val asked = bot.requests.size
-        s.checkAfterAppUpdate(7)
-        assertEquals(asked, bot.requests.size)
         s.dismissPrompt()
         assertFalse(s.prompt.value)
-        // An update completed clears it as well.
-        s.checkAfterAppUpdate(8)
+        setup().checkAtStart()
+        assertTrue(bot.requests.size > asked)
+        s.checkAtStart()
         assertTrue(s.prompt.value)
+        // An update completed clears it.
         s.update((s.updates.value as UpdateCheck.Ready).items)
         assertFalse(s.prompt.value)
-        // Nothing newer: no prompt.
-        s.checkAfterAppUpdate(9)
+        // Nothing newer: no prompt, current cores are not downloaded again.
+        val downloads = bot.downloads()
+        s.checkAtStart()
+        assertFalse(s.prompt.value)
+        assertEquals(downloads, bot.downloads())
+    }
+
+    @Test
+    fun atStartOfflineOrWithNoEmulatorNothingIsShownOrKept() = runBlocking {
+        // The per-version record of issue 1361 is dropped.
+        File(paths.internal, "setup/updates-checked").apply { parentFile!!.mkdirs(); writeText("7") }
+        val fresh = setup()
+        fresh.checkAtStart()
+        assertTrue(bot.requests.isEmpty())
+        assertFalse(File(paths.internal, "setup/updates-checked").exists())
+
+        // The buildbot unreachable (404 here, no connection on a device): quiet, and asked again next start.
+        install(core, oldCore)
+        val s = setup()
+        s.checkAtStart()
+        assertEquals(UpdateCheck.Idle, s.updates.value)
         assertFalse(s.prompt.value)
     }
 
     @Test
-    fun afterAnAppUpdateAFailedCheckIsTriedAgainAndAFreshInstallChecksNothing() = runBlocking {
-        val fresh = setup()
-        fresh.checkAfterAppUpdate(7)
-        assertTrue(bot.requests.isEmpty())
-        assertEquals("7", File(paths.internal, "setup/updates-checked").readText())
-
+    fun atStartAnUpdateThatFailsMeanwhileKeepsWhatIsLeft() = runBlocking {
         install(core, oldCore)
+        install(other, "on the device".toByteArray())
+        serveCores("rebuilt".toByteArray())
+        // The first core comes slowly, so the check at start finds the update running; the second fails.
+        val big = ByteArray(512 * 1024) { (it * 7).toByte() }
+        bot.files["/nightly/android/latest/x86_64/${core.fileName}.zip"] = FakeBuildbot.zip(mapOf(core.fileName to big))
+        bot.slowChunk = 32 * 1024
+        val started = CountDownLatch(1)
+        bot.beforeBody = { started.countDown() }
         val s = setup()
-        s.checkAfterAppUpdate(8)
-        assertEquals(UpdateCheck.Idle, s.updates.value)
+        val found = (s.checkUpdates() as UpdateCheck.Ready).items
+        assertEquals(listOf(core.name, other.name), found.map { it.name })
+        bot.failing += "/nightly/android/latest/x86_64/${other.fileName}.zip"
+        val job = async(Dispatchers.IO) { s.update(found) }
+        assertTrue(started.await(10, TimeUnit.SECONDS))
+        withTimeout(20_000) { s.checkAtStart() }
+        job.await()
+        val failed = s.updates.value as UpdateCheck.Failed
+        assertEquals(listOf(other.name), failed.left.map { it.name })
         assertFalse(s.prompt.value)
-        assertEquals("7", File(paths.internal, "setup/updates-checked").readText())
     }
 
     @Test
@@ -334,7 +364,7 @@ class SetupUpdatesTest {
     }
 
     @Test
-    fun theCheckAfterAnAppUpdateWaitsForAnUpdateAlreadyRunning() = runBlocking {
+    fun theCheckAtStartWaitsForAnUpdateAlreadyRunning() = runBlocking {
         install(core, oldCore)
         serveCores("x".toByteArray())
         val big = ByteArray(512 * 1024) { (it * 7).toByte() }
@@ -347,10 +377,82 @@ class SetupUpdatesTest {
         val found = (s.checkUpdates() as UpdateCheck.Ready).items
         val job = async(Dispatchers.IO) { s.update(found) }
         assertTrue(started.await(10, TimeUnit.SECONDS))
-        withTimeout(20_000) { s.checkAfterAppUpdate(5) }
+        withTimeout(20_000) { s.checkAtStart() }
         job.await()
         assertEquals(UpdateCheck.Ready(emptyList(), updated = 1), s.updates.value)
         assertFalse(s.prompt.value)
-        assertEquals("5", File(paths.internal, "setup/updates-checked").readText())
+    }
+
+    /** The info files and a system pack, served as zips, for the downloads of [installCores]. */
+    private fun serveDownloads() {
+        bot.files["/assets/frontend/info.zip"] = FakeBuildbot.zip(mapOf("fceumm_libretro.info" to "v".toByteArray()))
+        bot.files["/assets/system/PPSSPP.zip"] = FakeBuildbot.zip(mapOf("PPSSPP/compat.ini" to "1".toByteArray()))
+        bot.files["/assets/system/Dolphin.zip"] = FakeBuildbot.zip(mapOf("dolphin-emu/a" to "x".toByteArray()))
+        for (def in Console.entries.flatMap { it.cores }.filter { it.source == CoreSource.BUILDBOT }.distinctBy { it.id }) {
+            bot.files["/nightly/android/latest/x86_64/${def.fileName}.zip"] = FakeBuildbot.zip(mapOf(def.fileName to def.id.toByteArray()))
+        }
+    }
+
+    private fun coreGets() = bot.requests.filter { it.startsWith("GET /nightly/") }.map { it.substringAfterLast('/').removeSuffix(".zip") }.toSet()
+
+    @Test
+    fun aConsolesDownloadFetchesExactlyItsCoresTheInfoAndItsSystemPack() = runBlocking {
+        serveDownloads()
+        val s = setup()
+        val cores = s.downloadableCores(Console.PSP) + s.downloadableCores(Console.GBA)
+        s.installCores(cores + PokeDaisy.GBA + Console.ARCADE.cores.single())
+        assertEquals(cores.map { it.fileName }.toSet(), coreGets())
+        assertTrue(cores.all { s.coreInstalled(it) })
+        assertTrue(s.infoInstalled())
+        assertTrue(File(paths.system, "PPSSPP/compat.ini").isFile)
+        assertTrue(bot.requests.none { "Dolphin" in it })
+        assertEquals(emptyList<CoreDef>(), s.missingCores(Console.GBA))
+        // Not everything is there: counted, not done.
+        assertEquals(Setup.State.Idle(s.missingCores()), s.state.value)
+        // Asked again, nothing is downloaded twice.
+        val before = bot.downloads()
+        s.installCores(cores)
+        assertEquals(before, bot.downloads())
+    }
+
+    @Test
+    fun aFailedConsoleDownloadKeepsTheInstalledCoresAndTryAgainRepeatsIt() = runBlocking {
+        serveDownloads()
+        install(core, oldCore)
+        val s = setup()
+        val gba = s.downloadableCores(Console.GBA)
+        bot.failing += "/nightly/android/latest/x86_64/${gba.last().fileName}.zip"
+        s.installCores(gba)
+        val failed = s.state.value as Setup.State.Failed
+        assertEquals(R.string.data_setup_http, failed.reason)
+        assertEquals(gba.last().name, failed.item)
+        assertArrayEquals(oldCore, File(paths.cores, core.fileName).readBytes())
+        assertTrue(paths.cores.walk().none { it.name.endsWith(".part") })
+        bot.failing.clear()
+        s.retry()
+        assertTrue(gba.all { s.coreInstalled(it) })
+        assertEquals(gba.map { it.fileName }.toSet(), coreGets())
+        assertTrue(s.state.value is Setup.State.Idle)
+    }
+
+    @Test
+    fun downloadAllStillFetchesEverythingAndEndsDone() = runBlocking {
+        serveDownloads()
+        val s = setup()
+        s.run()
+        assertEquals(Setup.State.Done, s.state.value)
+        assertEquals(0, s.missingCores())
+        // Try again after "Download all" repeats "Download all".
+        s.retry()
+        assertEquals(Setup.State.Done, s.state.value)
+    }
+
+    @Test
+    fun aDownloadOnAnUnsupportedDeviceFailsWithWords() = runBlocking {
+        val s = setup(listOf("armeabi"))
+        s.installCores(Console.FC.cores)
+        val failed = s.state.value as Setup.State.Failed
+        assertEquals(R.string.data_setup_unsupported, failed.reason)
+        assertEquals("armeabi", failed.detail)
     }
 }

@@ -37,7 +37,8 @@ import java.util.zip.ZipInputStream
  * first run ([ensureInfo]), and "Download all emulators" ([run]) fetches the
  * rest, three at a time. What is already installed is skipped, so a retry
  * picks up where it stopped. "Update emulators" ([checkUpdates], [update], issue 1361) replaces what the buildbot
- * has rebuilt since, downloading only what changed.
+ * has rebuilt since, downloading only what changed. The shelf and a console page offer the cores of the consoles
+ * that have games ([installCores], issue 1393), and the check runs at every start ([checkAtStart]).
  */
 class Setup(
     private val paths: Paths,
@@ -87,6 +88,8 @@ class Setup(
         internal val item: Item,
         /** For a core: its file name and the CRC the buildbot's index lists for it, kept once it is installed. */
         internal val indexEntry: Pair<String, Long>? = null,
+        /** For a core: its id, so a console page offers only its own cores' updates (issue 1393). */
+        val coreId: String? = null,
     ) {
         override fun toString() = "Update($step, $name, $bytes)"
     }
@@ -115,28 +118,32 @@ class Setup(
     /** The cores OpenEmux builds itself (PokeDaisy's), installed only when chosen (issue 1030). */
     val extra = ExtraCores(paths, abi, extraFetch)
     private val abisNamed = abis.joinToString()
-    private val stamp = File(paths.internal, "setup.done")
     private val marks = File(paths.internal, "setup")
     private val indexRecords = CoreIndexRecords(marks)
 
-    private val _state = MutableStateFlow<State>(if (needed()) State.Idle(-1) else State.Done)
+    /**
+     * Counted off the main thread by [refresh]. Never [State.Done] from a stamp alone (issue 1393): a stamp restored
+     * from another device's backup said "every emulator is on the device" on a tablet that had none.
+     */
+    private val _state = MutableStateFlow<State>(State.Idle(-1))
     val state: StateFlow<State> = _state.asStateFlow()
 
     private val _updates = MutableStateFlow<UpdateCheck>(UpdateCheck.Idle)
     val updates: StateFlow<UpdateCheck> = _updates.asStateFlow()
 
     private val _prompt = MutableStateFlow(false)
-    /** The shelf's "Emulator updates available": found by the check after an app update, until "Not now". */
+    /** The shelf's and the console pages' "Emulator updates available": found by the check at start, until "Not now". */
     val prompt: StateFlow<Boolean> = _prompt.asStateFlow()
+    /** What the check once kept per app version (issue 1361), before it ran at every start. */
     private val checkedVersion = File(marks, "updates-checked")
+    /** The cores the last download asked for, null for every emulator: what "Try again" repeats. */
+    @Volatile private var lastRequest: List<CoreDef>? = null
     /** A check and an update never run at once: one would overwrite the other's state. */
     private val updating = Mutex()
     private var checkedAt = 0L
 
     /** One download of a given file at a time: a launch and "Download all" asking for the same core share it. */
     private val downloads = Mutex()
-
-    private fun needed() = !stamp.exists() || stamp.readText() != "$VERSION/$abi"
 
     private fun coreItem(abi: String, core: CoreDef): Item {
         val target = File(paths.cores, core.fileName)
@@ -173,10 +180,31 @@ class Setup(
         return buildbotCores().count { !coreItem(abi, it).installed() }
     }
 
-    /** Counts the cores still to fetch, for the shelf's pill; nothing when a download runs or everything is there. */
+    /** The cores a console's banner downloads (issue 1393): its buildbot ones, but those fetched only on request. */
+    fun downloadableCores(console: Console): List<CoreDef> = console.cores.filter { it.source == CoreSource.BUILDBOT && !it.onRequest }
+
+    /** Which of [console]'s downloadable cores are not on the device; none on a device the buildbot does not build for. */
+    fun missingCores(console: Console): List<CoreDef> = if (abi == null) emptyList() else downloadableCores(console).filter { !coreInstalled(it) }
+
+    /**
+     * Those of [consoles] that cannot play at all: no core of theirs on the device, and one the buildbot has. Arcade,
+     * whose only core is downloaded on request, is never among them.
+     */
+    fun consolesWithoutEmulator(consoles: Collection<Console>): List<Console> =
+        if (abi == null) emptyList() else consoles.filter { c -> downloadableCores(c).isNotEmpty() && c.cores.none { coreInstalled(it) } }
+
+    /**
+     * Counts the cores still to fetch; [State.Done] only when every file of "Download all emulators" is on the device,
+     * read from the files themselves. Nothing changes while a download runs.
+     */
     fun refresh() {
         if (_state.value is State.Running) return
-        _state.value = if (needed()) State.Idle(missingCores()) else State.Done
+        val abi = abi
+        _state.value = when {
+            abi == null -> State.Idle(0)
+            items(abi).all { it.installed() } -> State.Done
+            else -> State.Idle(missingCores())
+        }
     }
 
     /** The core info files, fetched once at first run so the pickers name the cores; quiet, logged on failure. */
@@ -263,7 +291,7 @@ class Setup(
                     val item = coreItem(abi, core)
                     // A size the server will not give only leaves the size out.
                     val bytes = try { http.size(item.url) } catch (e: IOException) { -1L }
-                    found += Update(Step.CORES, core.name, bytes, item, core.fileName to remote)
+                    found += Update(Step.CORES, core.name, bytes, item, core.fileName to remote, core.id)
                 }
             }
             val archives = listOf(Triple(infoItem, paths.info, infoEntry)) +
@@ -342,40 +370,53 @@ class Setup(
     }
 
     /**
-     * After an app update ([version] new to this device), a quiet check; anything newer on the buildbot raises
-     * [prompt]. A failed check is tried again on the next start; a device with no emulator has nothing to update.
+     * At every start (issue 1393), a quiet check; anything newer on the buildbot raises [prompt]. Offline or with the
+     * buildbot down nothing is shown and nothing is kept; a device with no emulator has nothing to update.
      */
-    suspend fun checkAfterAppUpdate(version: Int) = withContext(Dispatchers.IO) {
-        if (checkedVersion.isFile && checkedVersion.readText() == version.toString()) return@withContext
-        if (anyCoreInstalled()) {
-            // A check or an update already under way (the sheet opened first) is waited for, not taken as an answer.
-            val result = checkUpdates().let { now ->
-                if (now is UpdateCheck.Ready || now is UpdateCheck.Failed) now
-                else updates.first { it is UpdateCheck.Ready || it is UpdateCheck.Failed }
-            }
-            if (result is UpdateCheck.Failed) {
-                Log.w(TAG, "emulators not checked for updates yet")
-                _updates.value = UpdateCheck.Idle
-                return@withContext
-            }
-            _prompt.value = result is UpdateCheck.Ready && result.items.isNotEmpty()
+    suspend fun checkAtStart() = withContext(Dispatchers.IO) {
+        checkedVersion.delete()
+        if (!anyCoreInstalled()) return@withContext
+        // A check or an update already under way (the sheet opened first) is waited for, not taken as an answer.
+        val result = checkUpdates().let { now ->
+            if (now is UpdateCheck.Ready || now is UpdateCheck.Failed) now
+            else updates.first { it is UpdateCheck.Ready || it is UpdateCheck.Failed }
         }
-        checkedVersion.parentFile?.mkdirs()
-        checkedVersion.writeText(version.toString())
+        if (result is UpdateCheck.Failed) {
+            // A failed check leaves no banner that cannot work; a failed update keeps what is left to try again.
+            if (result.left.isEmpty()) {
+                Log.w(TAG, "emulators not checked for updates")
+                _updates.value = UpdateCheck.Idle
+            }
+            return@withContext
+        }
+        _prompt.value = result is UpdateCheck.Ready && result.items.isNotEmpty()
     }
 
-    /** "Not now" on the shelf: the pill goes until the next app update. */
+    /** "Not now" on the shelf or a console page: the offer goes until the next start. */
     fun dismissPrompt() {
         _prompt.value = false
     }
 
-    /** Every emulator and its files, three downloads at a time; the state follows for the pill and the sheet. */
-    suspend fun run() = withContext(Dispatchers.IO) {
+    /** Every emulator and its files, three downloads at a time; the state follows for the shelf and the sheet. */
+    suspend fun run() = download(null)
+
+    /**
+     * [cores] and the files their emulators need (the info files, the PSP or GameCube system pack), the way [run]
+     * fetches everything (issue 1393): the shelf's banner asks for the consoles with games and no emulator, a
+     * console page for its own. Those fetched only on request and OpenEmux's own are left out.
+     */
+    suspend fun installCores(cores: List<CoreDef>) = download(cores)
+
+    /** "Try again" after a failed download: the same request. */
+    suspend fun retry() = download(lastRequest)
+
+    private suspend fun download(cores: List<CoreDef>?) = withContext(Dispatchers.IO) {
+        lastRequest = cores
         val abi = abi ?: run {
             _state.value = State.Failed(R.string.data_setup_unsupported, Step.CORES, 0, 0, detail = abisNamed)
             return@withContext
         }
-        val items = items(abi)
+        val items = if (cores == null) items(abi) else itemsFor(abi, cores)
         val todo = items.filter { !it.installed() }
         var done = items.size - todo.size
         if (todo.isNotEmpty()) _state.value = State.Running(todo.first().step, done, items.size, todo.first().name, 0)
@@ -404,13 +445,19 @@ class Setup(
             val f = failed
             if (f != null) {
                 _state.value = f
-            } else if (todo.all { it.installed() }) {
-                stamp.writeText("$VERSION/$abi")
-                _state.value = State.Done
             } else {
+                // Cancelled or done: counted again from the files.
+                _state.value = State.Idle(-1)
                 refresh()
             }
         }
+    }
+
+    /** What [installCores] fetches for [cores]: each buildbot core once, the info files, the system packs they use. */
+    private fun itemsFor(abi: String, cores: List<CoreDef>): List<Item> {
+        val wanted = cores.filter { it.source == CoreSource.BUILDBOT && !it.onRequest }.distinctBy { it.id }
+        return wanted.map { coreItem(abi, it) } + infoItem +
+            SYSTEM_PACKS.filter { (name, _) -> wanted.any { it.id.contains(name, ignoreCase = true) } }.map { (name, file) -> systemItem(name, file) }
     }
 
     /** Downloads and installs [item], reporting the bytes through [onProgress]; the temporary file never stays. */
@@ -482,8 +529,6 @@ class Setup(
     private fun buildbotCores() = Console.entries.flatMap { it.cores }.filter { it.source == CoreSource.BUILDBOT && !it.onRequest }.distinctBy { it.id }
 
     private companion object {
-        // 2: Dreamcast's Flycast joined the downloads (issue 1146).
-        const val VERSION = 2
         const val BUILDBOT = "https://buildbot.libretro.com"
         const val PARALLEL = 3
         const val TAG = "OpenEmuxSetup"
@@ -502,4 +547,10 @@ fun downloadFailure(e: IOException, name: String, @StringRes httpReason: Int): S
         else -> R.string.data_setup_failed to (e.message ?: e.javaClass.simpleName)
     }
     return Setup.SetupException(reason, name, detail, e)
+}
+
+/** The updates a check found for [console]'s own cores (issue 1393): what its page offers. */
+fun List<Setup.Update>.forConsole(console: Console): List<Setup.Update> {
+    val ids = console.cores.mapTo(HashSet()) { it.id }
+    return filter { it.coreId in ids }
 }

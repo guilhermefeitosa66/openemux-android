@@ -7,7 +7,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** "Update emulators" (issue 1361): every string and plural in every locale, translated, placeholders kept. */
+/** "Update emulators" (issue 1361) and the emulators' banner (issue 1393): every string and plural in every locale, translated, placeholders kept. */
 class StringsUpdatesTest {
     private val res = File("src/main/res")
 
@@ -29,7 +29,7 @@ class StringsUpdatesTest {
     @Test
     fun `every locale translates the update strings with their placeholders`() {
         val english = read("values")
-        assertEquals(23, english.size)
+        assertEquals(31, english.size)
         for (locale in listOf("de", "es", "fr", "ja", "pt-rBR", "ta", "zh-rCN")) {
             val other = read("values-$locale")
             assertEquals("keys differ in $locale", english.keys, other.keys)
