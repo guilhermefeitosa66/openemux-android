@@ -270,6 +270,43 @@
    "key": "#44444B"
   }
  ],
+ "N3DS": [
+  {
+   "id": "console",
+   "body": "#2E8FCF",
+   "key": "#2C2D33"
+  },
+  {
+   "id": "dark",
+   "body": "#050506",
+   "key": "#232327"
+  },
+  {
+   "id": "black",
+   "body": "#1E1F24",
+   "key": "#2C2D33"
+  },
+  {
+   "id": "red",
+   "body": "#C8202E",
+   "key": "#2C2D33"
+  },
+  {
+   "id": "pink",
+   "body": "#F0B4C6",
+   "key": "#2C2D33"
+  },
+  {
+   "id": "white",
+   "body": "#ECEDEF",
+   "key": "#2C2D33"
+  },
+  {
+   "id": "purple",
+   "body": "#3B2C5E",
+   "key": "#2C2D33"
+  }
+ ],
  "MD": [
   {
    "id": "console",

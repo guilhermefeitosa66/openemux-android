@@ -53,4 +53,31 @@ class ConsoleOptionsTest {
         assertEquals(Console.PS, Console.forExtension("cue").first())
         assertEquals(listOf(Console.DC), Console.forExtension("gdi"))
     }
+
+    @Test fun theThreeDsPlaysOnAzaharWithItsCStickAndTheGlDriver() {
+        // Issue 1391: the C-stick alone on the right stick, so R3 steps the screens; GL like every other console.
+        assertEquals(
+            "citra_analog_function = \"c_stick\"\ncitra_graphics_api = \"OpenGL\"\n",
+            ConsoleOptions.lines(Console.N3DS, "azahar", emptyMap()),
+        )
+        assertEquals(emptyList<ConsoleOption>(), ConsoleOptions.of(Console.N3DS))
+        val azahar = Console.N3DS.cores.single()
+        assertEquals("azahar", azahar.id)
+        // Azahar's Android build has no _android suffix on the buildbot.
+        assertEquals("azahar_libretro.so", azahar.fileName)
+        assertEquals("desmume_libretro_android.so", Console.NDS.cores.first().fileName)
+        assertEquals(17, Console.N3DS.screenScraperId)
+        assertEquals("Nintendo_-_Nintendo_3DS", Console.N3DS.artworkDir)
+        for (ext in listOf("3ds", "cci", "cxi", "3dsx", "zcci", "zcxi", "z3dsx")) assertEquals(listOf(Console.N3DS), Console.forExtension(ext))
+        // Encrypted installs and bare executables are not games the core opens.
+        for (ext in listOf("cia", "app", "elf", "axf")) assertEquals(false, Console.N3DS in Console.forExtension(ext))
+    }
+
+    @Test fun theThreeDsOffersNoCheatsNetplayOrAchievements() {
+        assertEquals(false, Cheats.offered(Console.N3DS))
+        assertEquals(true, Cheats.offered(Console.NDS))
+        // Off for this console (issue 1391): Azahar has no netplay, and no hash is computed for RetroAchievements.
+        assertEquals(false, com.openemux.mobile.netplay.Netplay.offered(Console.N3DS))
+        assertEquals(false, CheevosHash.isSupported("N3DS"))
+    }
 }

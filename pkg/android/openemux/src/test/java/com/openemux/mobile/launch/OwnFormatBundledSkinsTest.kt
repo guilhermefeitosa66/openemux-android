@@ -1,6 +1,7 @@
 package com.openemux.mobile.launch
 
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.twoScreens
 import com.openemux.mobile.data.KEYPAD_BIND
 import com.openemux.mobile.data.SkinCatalog
 import com.openemux.mobile.data.SkinCluster
@@ -68,7 +69,7 @@ class OwnFormatBundledSkinsTest {
     @Test fun theConsolesShipInTheOwnFormat() {
         val ids = packages(SkinVariant.CONSOLE).map { it.name.removeSuffix(".zip") }
         assertEquals(listOf(
-            "A2600", "A5200", "A7800", "ARCADE", "CV", "DC", "FC", "FDS", "GB", "GBA", "GBC", "GC", "GG", "INTV", "LYNX", "MCD", "MD", "N64",
+            "A2600", "A5200", "A7800", "ARCADE", "CV", "DC", "FC", "FDS", "GB", "GBA", "GBC", "GC", "GG", "INTV", "LYNX", "MCD", "MD", "N3DS", "N64",
             "NDS", "NGP", "O2", "PCE", "PCECD", "PS", "PSP", "S32X", "SATURN", "SFC", "SG1000", "SMS", "VB", "VECTREX", "WS",
         ), ids)
         assertEquals(ids, packages(SkinVariant.DARK).map { it.name.removeSuffix(".zip") })
@@ -89,8 +90,9 @@ class OwnFormatBundledSkinsTest {
             for (v in listed) assertTrue("${v.id}/${file.name}", File(assets, "${v.assetDir}/${file.name}").isFile)
             colors += listed.size - 2
         }
-        // The 33 official colours of the eleven consoles issue 806 moved and the DS's five (issue 808).
-        assertEquals(38, colors)
+        // The 33 official colours of the eleven consoles issue 806 moved, the DS's five (issue 808) and the 3DS's five
+        // (issue 1391).
+        assertEquals(43, colors)
         // And no zip ships that the catalog does not list.
         for ((v, file) in allPackages()) {
             val console = read(file).skin.console
@@ -279,7 +281,7 @@ class OwnFormatBundledSkinsTest {
                 // Issue 806: the consoles that were Delta/Manic packages keep the slow-motion key the app gave those.
                 val slow = if (pkg.skin.console in SLOW_MOTION) listOf("slowMotion") else emptyList()
                 // The DS's strip ends with SCREENS, the step to its next screen layout, as its Delta package's did.
-                val screens = if (pkg.skin.console == Console.NDS) listOf("screens") else emptyList()
+                val screens = if (pkg.skin.console.twoScreens) listOf("screens") else emptyList()
                 assertEquals("${file.name} ${id.id}", listOf("quickSave", "quickLoad", "turbo") + slow + "toggleFastForward" + screens, actions)
                 assertTrue(layout.elements.any { it.bind == "menu" })
                 // SCREENS presses nothing itself: planPage makes it the step to the next page (issue 807).

@@ -91,7 +91,7 @@ class BundledSkinsTest {
                 colors++
             }
         }
-        assertEquals(38, colors)
+        assertEquals(43, colors)
     }
 
     /** No package of any kind but OpenEmux's ships in any variant folder (issue 808: the DS's was the last). */
