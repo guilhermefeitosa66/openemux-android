@@ -308,10 +308,10 @@ class GameFiles(
 
         /**
          * Consoles whose cores keep saves under their own names or folders rather than the game's: the GameCube's
-         * memory cards, the PSP's SAVEDATA and the Saturn's backup RAM. Their saves are exported when the game has
-         * them, never imported.
+         * memory cards, the PSP's SAVEDATA, the Saturn's backup RAM and the 3DS's emulated SD card and NAND (Azahar,
+         * issue 1391). Their saves are exported when the game has them, never imported.
          */
-        private val NO_IMPORT = setOf(Console.GC, Console.PSP, Console.SATURN)
+        private val NO_IMPORT = setOf(Console.GC, Console.PSP, Console.SATURN, Console.N3DS)
 
         fun importSupported(console: Console): Boolean = console !in NO_IMPORT
 

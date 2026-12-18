@@ -1093,6 +1093,12 @@ class GameActivity : RetroActivityFuture() {
             }.start()
             return
         }
+        // The 3DS's plain tabletop page (issue 1391) is drawn for the screens one over the other: the core shows them so
+        // while it is up, and the flat page it goes back to sets its own layout again.
+        if (plainTabletop(name)) {
+            Thread { layouts.stacked.commands.forEach(RaCommand::send) }.start()
+            return
+        }
         val orientation = page?.orientation ?: return
         val layout = layouts.find(orientation, page.layout) ?: return
         loadNdsLayouts()
@@ -1138,6 +1144,12 @@ class GameActivity : RetroActivityFuture() {
     /** The layouts in use: read only while [ndsScreens]. */
     private val layouts: ScreenLayouts get() = screenLayouts ?: NdsLayouts
 
+    /**
+     * Whether [name] is the tabletop overlay of a console with no tabletop layouts (the 3DS, issue 1391): one page,
+     * the screens one over the other, which R3 and the pause sheet leave as it is.
+     */
+    private fun plainTabletop(name: String?): Boolean = name != null && TABLETOP in name && !layouts.tabletop
+
     private fun loadNdsLayouts() {
         if (ndsLayouts.isEmpty()) {
             layouts.load(filesDir).let { (p, l) -> ndsLayouts["portrait"] = p.id; ndsLayouts["landscape"] = l.id }
@@ -1174,6 +1186,7 @@ class GameActivity : RetroActivityFuture() {
      * overlay answering, leaves the core to be set here.
      */
     private fun applyNdsLayout(orientation: String, layout: ScreenLayout): ScreenLayout = synchronized(ndsLayouts) {
+        if (plainTabletop(overlay)) return layouts.stacked
         val shown = overlay?.let(OverlayName::parse)
         ndsLayouts[orientation] = layout.id
         publishNdsShown(orientation, layout.id)

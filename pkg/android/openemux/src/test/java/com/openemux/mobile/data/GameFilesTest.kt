@@ -152,6 +152,8 @@ class GameFilesTest {
         assertTrue(GameFiles.importSupported(Console.GBA))
         assertFalse(GameFiles.importSupported(Console.GC))
         assertFalse(GameFiles.importSupported(Console.PSP))
+        // Azahar keeps the 3DS's saves in its emulated SD card and NAND (issue 1391).
+        assertFalse(GameFiles.importSupported(Console.N3DS))
         assertFalse(GameFiles.importSupported(Console.SATURN))
     }
 
