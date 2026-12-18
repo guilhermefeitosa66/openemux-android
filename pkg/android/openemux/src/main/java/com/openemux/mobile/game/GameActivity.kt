@@ -32,6 +32,7 @@ import com.openemux.mobile.AppLocale
 import com.openemux.mobile.data.AnchorPicks
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.NdsLayouts
+import com.openemux.mobile.data.ScreenLayouts
 import com.openemux.mobile.data.NdsShown
 import com.openemux.mobile.data.ScreenLayout
 import com.openemux.mobile.data.SkinPicks
@@ -39,7 +40,6 @@ import com.openemux.mobile.data.SkinStore
 import com.openemux.mobile.data.SkinVariant
 import com.openemux.mobile.launch.GameSkin
 import com.openemux.mobile.launch.OverlayName
-import com.openemux.mobile.launch.PACKAGE_NDS_LAYOUT
 import com.openemux.mobile.launch.SkinGeometry
 import com.openemux.mobile.launch.SkinRenderer
 import com.openemux.mobile.launch.SkinSize
@@ -483,8 +483,8 @@ class GameActivity : RetroActivityFuture() {
     private fun setNdsScreensFor(drawn: GameSkin.Drawn) {
         if (!ndsScreens || synchronized(ndsLayouts) { overlay?.contains(TABLETOP) == true }) return
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val layout = drawn.ndsLayouts?.let { ndsLaunchLayout(it, landscape).value } ?: PACKAGE_NDS_LAYOUT.takeIf { drawn.packaged } ?: return
-        RaCommand.send("SET_CORE_OPTION desmume_screens_layout $layout")
+        val layout = drawn.ndsLayouts?.let { ndsLaunchLayout(it, landscape) } ?: layouts.stacked.takeIf { drawn.packaged } ?: return
+        layout.commands.forEach(RaCommand::send)
     }
 
     private fun readTabletopSkin(dir: File): TabletopSkin? =
@@ -521,7 +521,7 @@ class GameActivity : RetroActivityFuture() {
                 shown == null -> overlay?.takeIf { it in overlays && !samePage(it, overlays.firstOrNull()) }
                 tabletop?.overlays?.contains(shown) == true -> {
                     // The same tabletop layout around a fold the new window puts elsewhere.
-                    if (ndsScreens) tabletop?.gaps?.get(shown)?.let { gap -> Thread { RaCommand.send("SET_CORE_OPTION desmume_screens_gap $gap") }.start() }
+                    if (ndsScreens && layouts.tabletop) tabletop?.gaps?.get(shown)?.let { gap -> Thread { RaCommand.send("SET_CORE_OPTION desmume_screens_gap $gap") }.start() }
                     shown
                 }
                 else -> {
@@ -1093,8 +1093,14 @@ class GameActivity : RetroActivityFuture() {
             }.start()
             return
         }
+        // The 3DS's plain tabletop page (issue 1391) is drawn for the screens one over the other: the core shows them so
+        // while it is up, and the flat page it goes back to sets its own layout again.
+        if (plainTabletop(name)) {
+            Thread { layouts.stacked.commands.forEach(RaCommand::send) }.start()
+            return
+        }
         val orientation = page?.orientation ?: return
-        val layout = NdsLayouts.find(orientation, page.layout) ?: return
+        val layout = layouts.find(orientation, page.layout) ?: return
         loadNdsLayouts()
         val sameOrientation = orientation == ndsOrientation
         if (!sameOrientation) ndsRestoring = ndsLayouts[orientation]
@@ -1109,35 +1115,50 @@ class GameActivity : RetroActivityFuture() {
         }
         ndsRestoring = null
         // R3 pressed again before the engine showed the first switch: the newer one lands next.
-        if (NdsLayouts.superseded(ndsAsked, orientation, layout.id)) return
+        if (layouts.superseded(ndsAsked, orientation, layout.id)) return
         if (ndsAsked?.orientation == orientation) ndsAsked = null
         // The skin's screens key steps the overlay: name the layout it landed on, as R3 does.
-        if (NdsLayouts.announce(sameOrientation, ndsLayouts[orientation], layout.id)) runOnUiThread { showLayoutToast(layout) }
+        if (layouts.announce(sameOrientation, ndsLayouts[orientation], layout.id)) runOnUiThread { showLayoutToast(layout) }
         ndsLayouts[orientation] = layout.id
         publishNdsShown(orientation, layout.id)
         // One per half puts the fold in the gap between the screens; every other layout has none.
-        val gap = tabletopSkin?.let { it.gaps[name] ?: 0 }
+        val gap = tabletopSkin?.takeIf { layouts.tabletop }?.let { it.gaps[name] ?: 0 }
         Thread {
-            NdsLayouts.save(filesDir, orientation, layout)
+            layouts.save(filesDir, orientation, layout)
             gap?.let { RaCommand.send("SET_CORE_OPTION desmume_screens_gap $it") }
-            RaCommand.send("SET_CORE_OPTION desmume_screens_layout ${layout.value}")
+            layout.commands.forEach(RaCommand::send)
         }.start()
     }
 
-    /** NDS on DeSmuME: the skin and the pause sheet switch its screen layout. */
-    private val ndsScreens by lazy {
-        intent.getStringExtra(GameExtras.CONSOLE) == "NDS" && "desmume" in intent.getStringExtra("LIBRETRO").orEmpty()
+    /**
+     * A two-screen console on the core that switches its screens (the DS on DeSmuME, the 3DS on Azahar, issue 1391):
+     * the skin and the pause sheet switch its screen layout. Null for every other game.
+     */
+    private val screenLayouts: ScreenLayouts? by lazy {
+        ScreenLayouts.switched(Console.byId(intent.getStringExtra(GameExtras.CONSOLE)), intent.getStringExtra("LIBRETRO"))
     }
+
+    /** Whether the game's screen layouts switch: [screenLayouts] is set. */
+    private val ndsScreens: Boolean get() = screenLayouts != null
+
+    /** The layouts in use: read only while [ndsScreens]. */
+    private val layouts: ScreenLayouts get() = screenLayouts ?: NdsLayouts
+
+    /**
+     * Whether [name] is the tabletop overlay of a console with no tabletop layouts (the 3DS, issue 1391): one page,
+     * the screens one over the other, which R3 and the pause sheet leave as it is.
+     */
+    private fun plainTabletop(name: String?): Boolean = name != null && TABLETOP in name && !layouts.tabletop
 
     private fun loadNdsLayouts() {
         if (ndsLayouts.isEmpty()) {
-            NdsLayouts.load(filesDir).let { (p, l) -> ndsLayouts["portrait"] = p.id; ndsLayouts["landscape"] = l.id }
-            ndsLayouts[TABLETOP] = NdsLayouts.loadTabletop(filesDir).id
+            layouts.load(filesDir).let { (p, l) -> ndsLayouts["portrait"] = p.id; ndsLayouts["landscape"] = l.id }
+            if (layouts.tabletop) ndsLayouts[TABLETOP] = layouts.loadTabletop(filesDir).id
         }
     }
 
     /** The orientation whose NDS layouts apply now: the tabletop overlay's when it is shown, else the window's. */
-    private fun shownNdsOrientation(): String = NdsLayouts.orientation(
+    private fun shownNdsOrientation(): String = layouts.orientation(
         tabletopShown = overlay?.let(OverlayName::parse)?.tabletop == true,
         landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
     )
@@ -1146,7 +1167,7 @@ class GameActivity : RetroActivityFuture() {
     private fun currentNdsShown(): NdsShown = synchronized(ndsLayouts) {
         loadNdsLayouts()
         val orientation = shownNdsOrientation()
-        NdsShown(orientation, (NdsLayouts.find(orientation, ndsLayouts[orientation]) ?: NdsLayouts.default(orientation)).id)
+        NdsShown(orientation, (layouts.find(orientation, ndsLayouts[orientation]) ?: layouts.default(orientation)).id)
     }
 
     /**
@@ -1156,7 +1177,7 @@ class GameActivity : RetroActivityFuture() {
     private fun nextNdsLayout(): ScreenLayout = synchronized(ndsLayouts) {
         loadNdsLayouts()
         val orientation = shownNdsOrientation()
-        applyNdsLayout(orientation, NdsLayouts.next(orientation, ndsLayouts[orientation], gamepad = true))
+        applyNdsLayout(orientation, layouts.next(orientation, ndsLayouts[orientation], gamepad = true))
     }
 
     /**
@@ -1165,13 +1186,14 @@ class GameActivity : RetroActivityFuture() {
      * overlay answering, leaves the core to be set here.
      */
     private fun applyNdsLayout(orientation: String, layout: ScreenLayout): ScreenLayout = synchronized(ndsLayouts) {
+        if (plainTabletop(overlay)) return layouts.stacked
         val shown = overlay?.let(OverlayName::parse)
         ndsLayouts[orientation] = layout.id
         publishNdsShown(orientation, layout.id)
         // Supersedes a switch still waiting for the engine, which would land on the old layout.
         ++postureSeq
         val name = shown?.takeIf { it.layout != null && it.orientation == orientation }?.copy(layout = layout.id)?.toString()
-        val gap = if (orientation == TABLETOP) tabletopSkin?.gaps?.get(name ?: "$TABLETOP@${layout.id}") ?: 0 else null
+        val gap = if (orientation == TABLETOP && layouts.tabletop) tabletopSkin?.gaps?.get(name ?: "$TABLETOP@${layout.id}") ?: 0 else null
         // The overlay already shown (its own layout picked again) is selected without a word from the engine: no
         // switch is coming to wait for, and a stale wait would swallow the skin's next screens key.
         val asked = NdsShown(orientation, layout.id).takeIf { name != null && name != overlay }
@@ -1181,9 +1203,9 @@ class GameActivity : RetroActivityFuture() {
             if (reply == null || "no overlay is loaded" in reply) {
                 // No overlay switch is coming: nothing to wait for.
                 synchronized(ndsLayouts) { if (ndsAsked == asked) ndsAsked = null }
-                NdsLayouts.save(filesDir, orientation, layout)
+                layouts.save(filesDir, orientation, layout)
                 gap?.let { RaCommand.send("SET_CORE_OPTION desmume_screens_gap $it") }
-                RaCommand.send("SET_CORE_OPTION desmume_screens_layout ${layout.value}")
+                layout.commands.forEach(RaCommand::send)
             }
         }
         layout
@@ -1456,6 +1478,7 @@ class GameActivity : RetroActivityFuture() {
                             shown = ndsShown,
                             cycles = ndsCycles,
                             pick = { layout -> applyNdsLayout(ndsShown.value.orientation, layout) },
+                            layouts = layouts,
                         ) else null,
                         skins = gameSkins(),
                         onSpeed = { speedWanted = it },

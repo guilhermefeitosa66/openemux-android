@@ -56,6 +56,7 @@
     <string name="data_core_parallel_n64">Alternativa, para jogos que falham no outro.</string>
     <string name="data_core_desmume">Compatível e estável.</string>
     <string name="data_core_melonds">Preciso. Aceita BIOS e firmware oficiais.</string>
+    <string name="data_core_azahar">Precisa de um dump descriptografado. Roda melhor num celular recente.</string>
     <string name="data_core_pokedaisy_gb">mGBA com o companheiro ao vivo do PokeDaisy: time, mochila, Pokédex, mapa e batalhas. Baixado quando você escolhe.</string>
     <string name="data_core_pokedaisy_gba">armGBA com o companheiro ao vivo do PokeDaisy: time, mochila, Pokédex, mapa e batalhas. Baixado quando você escolhe.</string>
     <string name="data_core_pokedaisy_ds">DSperate com o companheiro ao vivo do PokeDaisy: time, mochila, Pokédex, mapa e batalhas. Baixado quando você escolhe.</string>

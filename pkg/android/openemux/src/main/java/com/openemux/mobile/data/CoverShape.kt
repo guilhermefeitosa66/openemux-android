@@ -28,6 +28,8 @@ val COVER_ASPECTS: Map<Console, Float> = mapOf(
     Console.NGP to 0.87f,
     Console.N64 to 1.37f,
     Console.NDS to 1.11f,
+    // Measured on 60 of libretro-thumbnails' 3DS covers (issue 1391): 1.12 to 1.14, the case's front.
+    Console.N3DS to 1.13f,
     Console.GC to 0.71f,
     Console.O2 to 0.73f,
     Console.SG1000 to 0.73f,

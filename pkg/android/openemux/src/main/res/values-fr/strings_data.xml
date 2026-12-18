@@ -62,6 +62,7 @@
     <string name="data_core_parallel_n64">Une alternative, pour les jeux qui ne passent pas avec l’autre.</string>
     <string name="data_core_desmume">Compatible et stable.</string>
     <string name="data_core_melonds">Précis. Utilise le BIOS et le firmware officiels.</string>
+    <string name="data_core_azahar">Nécessite un dump déchiffré. Fonctionne mieux sur un téléphone récent.</string>
     <string name="data_core_pokedaisy_gb">mGBA avec le compagnon en direct de PokeDaisy : équipe, sac, Pokédex, carte et combats. Téléchargé quand vous le choisissez.</string>
     <string name="data_core_pokedaisy_gba">armGBA avec le compagnon en direct de PokeDaisy : équipe, sac, Pokédex, carte et combats. Téléchargé quand vous le choisissez.</string>
     <string name="data_core_pokedaisy_ds">DSperate avec le compagnon en direct de PokeDaisy : équipe, sac, Pokédex, carte et combats. Téléchargé quand vous le choisissez.</string>

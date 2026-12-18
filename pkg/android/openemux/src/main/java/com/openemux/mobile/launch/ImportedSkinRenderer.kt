@@ -16,6 +16,7 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.graphics.PathParser
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.twoScreens
 import com.openemux.mobile.data.ScreenLayout
 import com.openemux.mobile.data.SkinFormat
 import com.openemux.mobile.data.SkinStore
@@ -89,7 +90,7 @@ class ImportedSkinRenderer {
             Log.i(TAG, "importing ${info.optString("name")} (${info.optString("identifier")})")
             val reps = info.getJSONObject("representations")
             val own = mapOf("portrait" to representation(reps, "portrait", tablet), "landscape" to representation(reps, "landscape", tablet))
-            val nds = ndsLayouts?.takeIf { console == Console.NDS && own.values.all(::hasNdsLayouts) }
+            val nds = ndsLayouts?.takeIf { console.twoScreens && own.values.all(::hasNdsLayouts) }
             wroteNdsLayouts = nds != null
             val pages = packagePages(nds, tablet, first)
 

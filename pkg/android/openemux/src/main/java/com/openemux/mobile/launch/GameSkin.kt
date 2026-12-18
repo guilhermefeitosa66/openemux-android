@@ -3,7 +3,7 @@ package com.openemux.mobile.launch
 import android.content.Context
 import android.util.Log
 import com.openemux.mobile.data.Console
-import com.openemux.mobile.data.NdsLayouts
+import com.openemux.mobile.data.ScreenLayouts
 import com.openemux.mobile.data.ScreenLayout
 import com.openemux.mobile.data.SkinFormat
 import com.openemux.mobile.data.SkinPackage
@@ -46,11 +46,13 @@ object GameSkin {
         gamepad: Boolean = false, variant: SkinVariant = SkinVariant.CONSOLE, custom: String? = null,
     ): Drawn {
         val tablet = SkinGeometry.tablet(size.short, size.long, density)
-        val ndsTabletop = if (console == Console.NDS) NdsLayouts.loadTabletop(context.filesDir) else null
-        val ndsLayouts = if (console == Console.NDS) NdsLayouts.load(context.filesDir) else null
-        // A package's page per layout only on DeSmuME, the core the activity sets to the page shown: melonDS keeps
-        // the screens one over the other, which the package's own art draws.
-        val packageNds = ndsLayouts?.takeIf { "desmume" in coreId.orEmpty() }
+        // A two-screen console's layouts (the DS's, the 3DS's, issue 1391); the tabletop page only the DS has.
+        val screens = ScreenLayouts.of(console)
+        val ndsTabletop = screens?.takeIf { it.tabletop }?.loadTabletop(context.filesDir)
+        val ndsLayouts = screens?.load(context.filesDir)
+        // A package's page per layout only on the core the activity sets to the page shown (DeSmuME, Azahar): melonDS
+        // keeps the screens one over the other, which the package's own art draws.
+        val packageNds = ndsLayouts?.takeIf { screens.switchedBy(coreId) }
         val importer = ImportedSkinRenderer()
         // Whether a skin in OpenEmux's own format drew one page per NDS screen layout.
         var ownNds = false

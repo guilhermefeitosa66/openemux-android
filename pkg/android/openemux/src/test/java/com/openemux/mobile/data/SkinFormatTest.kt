@@ -651,6 +651,9 @@ class SkinFormatTest {
         // On any other console the key is refused, wherever it is.
         val gba = json(ds).apply { put("console", "GBA"); layout().put("screens", JSONArray().put(layout().getJSONArray("screens").get(0))) }
         refusedText(SkinError.SCREEN_LAYOUTS_NOT_NDS, pages) { gba.toString() }
+        // The 3DS has two screens too (issue 1391): its skins take the same pages.
+        val n3ds = ds.copy(console = Console.N3DS)
+        assertEquals(n3ds, SkinFormat.parse(SkinFormat.toJson(n3ds)))
         // The page's ids and images are its own: the layout's "a" again is no clash.
         assertEquals("a", SkinFormat.parse(json(ds).toString()).layouts.getValue(SkinLayoutId.PHONE_PORTRAIT).screenLayouts.getValue("side").elements[0].id)
     }

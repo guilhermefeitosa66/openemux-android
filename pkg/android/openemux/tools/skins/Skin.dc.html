@@ -27,7 +27,7 @@ body{margin:0}
 </sc-for>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"console":{"editor":"enum","options":["FC","SFC","N64","GC","GB","GBC","GBA","NDS","MD","SMS","PS","PSP"],"default":"GBA"},"device":{"editor":"enum","options":["phone","tablet"],"default":"phone"},"orient":{"editor":"enum","options":["portrait","landscape"],"default":"portrait"},"variant":{"editor":"enum","options":["console","dark","red","purple","grey","black","blue","green","yellow","gold","white","clear","teal","clear-blue","clear-pink","silver","orange","turquoise","pink"],"default":"console"},"showTouch":{"editor":"boolean","default":false},"$preview":{"width":360,"height":746}}'>
+<script type="text/x-dc" data-dc-script data-props='{"console":{"editor":"enum","options":["FC","SFC","N64","GC","GB","GBC","GBA","NDS","N3DS","MD","SMS","PS","PSP"],"default":"GBA"},"device":{"editor":"enum","options":["phone","tablet"],"default":"phone"},"orient":{"editor":"enum","options":["portrait","landscape"],"default":"portrait"},"variant":{"editor":"enum","options":["console","dark","red","purple","grey","black","blue","green","yellow","gold","white","clear","teal","clear-blue","clear-pink","silver","orange","turquoise","pink"],"default":"console"},"showTouch":{"editor":"boolean","default":false},"$preview":{"width":360,"height":746}}'>
 // ENGINE START
 const OE = (() => {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -123,6 +123,22 @@ const OE = (() => {
       face: { kind: 'diamond', color: '#44444B', ink: '#D2D3D8', map: {
         top: { input: 'x', label: 'X' }, left: { input: 'y', label: 'Y' }, right: { input: 'a', label: 'A' }, bottom: { input: 'b', label: 'B' } } },
       shoulders: [[{ input: 'l', label: 'L' }], [{ input: 'r', label: 'R' }]], center: SELECT_START,
+    },
+    // The 3DS (issue 1391) in its launch colour, Aqua Blue: the Circle Pad over the D-pad, the New 3DS's C-stick under
+    // the face buttons, ZL and ZR inside L and R. Its two screens differ: the top one 400 x 240, the bottom one
+    // 320 x 240, so each page lists its screens' aspects (pageAspects); one over the other they are as tall, the bottom
+    // one centred under the top one, as Azahar draws them (its picture is the box around both).
+    N3DS: {
+      name: 'Nintendo 3DS', res: '400 × 240', aspect: 5 / 3, screens: 2,
+      pageAspects: { stacked: [5 / 3, 4 / 3], top: [5 / 3], bottom: [4 / 3], side: [5 / 3, 4 / 3] },
+      body: '#2E8FCF', bezel: '#141518', bar: '#23729F', barIcon: '#E4F1FA',
+      dpad: '#26272C', dpadMark: '#6A6B72', shoulder: '#2878B0', shoulderInk: '#E4F1FA', pill: '#1F2024', labelInk: '#E4F1FA', brandInk: '#E4F1FA',
+      leftMain: 'stick', stick: { knob: '#3A3B42' },
+      face: { kind: 'diamond', color: '#2C2D33', ink: '#D2D3D8', map: {
+        top: { input: 'x', label: 'X' }, left: { input: 'y', label: 'Y' }, right: { input: 'a', label: 'A' }, bottom: { input: 'b', label: 'B' } } },
+      shoulders: [[{ input: 'l', label: 'L' }, { input: 'l2', label: 'ZL' }], [{ input: 'r2', label: 'ZR' }, { input: 'r', label: 'R' }]],
+      secondary: [{ pos: 'left', kind: 'dpad' }, { pos: 'right', kind: 'stick', right: true, knob: '#3A3B42', label: 'C', ink: '#D2D3D8', size: 64 }],
+      center: SELECT_START,
     },
     MD: {
       name: 'Mega Drive', res: '320 × 224', aspect: 4 / 3, body: '#26262A', bezel: '#121214', bar: '#1A1A1D', barIcon: '#9A9AA2',
@@ -404,6 +420,14 @@ const OE = (() => {
       turquoise: { label: 'Turquoise', body: '#4FB0C0' },
       pink: { label: 'Pink', body: '#EE9DBE' },
     },
+    // Cosmo Black, Flame Red, Pearl Pink, Ice White and Midnight Purple; the skin's own is Aqua Blue, the launch colour.
+    N3DS: {
+      black: { label: 'Black', body: '#1E1F24' },
+      red: { label: 'Red', body: '#C8202E' },
+      pink: { label: 'Pink', body: '#F0B4C6' },
+      white: { label: 'White', body: '#ECEDEF' },
+      purple: { label: 'Purple', body: '#3B2C5E' },
+    },
     // Jet Black, Platinum and Spice; the skin's own colours are Indigo.
     GC: {
       black: { label: 'Black', body: '#1E1E22', controls: '#3A3A40', pill: '#55555C' },
@@ -598,6 +622,25 @@ const OE = (() => {
       sh = maxH / rows; sw = sh * S.aspect;
       if (cols * sw > maxW) { sw = maxW / cols; sh = sw / S.aspect; }
     }
+    // Screens of different widths (the 3DS's): as tall as each other, the box around them as large as the same room
+    // allows, one over the other centred, or side by side.
+    const aspects = nds && S.pageAspects ? S.pageAspects[shown] : null;
+    if (aspects) {
+      const boxAspect = rows === 2 ? Math.max(...aspects) / 2 : aspects.reduce((a, b) => a + b, 0);
+      let boxW, boxH;
+      if (port) {
+        boxW = W - 2 * m - 2 * pad; boxH = boxW / boxAspect;
+        const maxH = H * (rows === 2 ? (fold ? 0.5 : tab ? 0.6 : 0.56) : (fold ? 0.4 : tab ? 0.5 : 0.42));
+        if (boxH > maxH) { boxH = maxH; boxW = boxH * boxAspect; }
+      } else {
+        const minSide = fold ? 190 : tab ? 240 : 150;
+        boxH = H - 2 * m - pad - chin; boxW = boxH * boxAspect;
+        const maxW = W - 2 * minSide - 2 * pad;
+        if (boxW > maxW) { boxW = maxW; boxH = boxW / boxAspect; }
+      }
+      // sw, sh: the box's columns and rows as one screen's, which the chin and the controls below read.
+      sw = boxW / cols; sh = boxH / rows;
+    }
     const bw = cols * sw + 2 * pad, bh = rows * sh + pad + chin;
     const bx = (W - bw) / 2;
     const by = port ? m : (H - bh) / 2;
@@ -605,10 +648,16 @@ const OE = (() => {
     kind = 'frame';
     add(box(bx, by, bw, bh) + `border-radius:${bezelRadius}px;background:${S.bezel};box-shadow:inset 0 1px 0 ${alpha('#ffffff', 0.06)}, 0 1px 0 ${alpha('#ffffff', S.dark ? 0.05 : 0.2)};`);
     kind = 'screen';
+    let along = 0;
     for (let i = 0; i < rows * cols; i++) {
-      const sx = bx + pad + (i % cols) * sw, sy = by + pad + Math.floor(i / cols) * sh;
-      screens.push({ x: r1(sx), y: r1(sy), width: r1(sw), height: r1(sh) });
-      add(box(sx, sy, sw, sh) + center + `border-radius:2px;background:#0B0C0E;`,
+      let sx = bx + pad + (i % cols) * sw, sy = by + pad + Math.floor(i / cols) * sh, w = sw;
+      if (aspects) {
+        // Each screen [sh] tall and as wide as its aspect: side by side from the left, one over the other centred.
+        w = sh * aspects[i];
+        if (cols === 2) { sx = bx + pad + along; along += w; } else sx = bx + pad + (cols * sw - w) / 2;
+      }
+      screens.push({ x: r1(sx), y: r1(sy), width: r1(w), height: r1(sh) });
+      add(box(sx, sy, w, sh) + center + `border-radius:2px;background:#0B0C0E;`,
         opts.export ? {} : lbl(S.res, 'rgba(255,255,255,.28)', tab ? 14 : 11, '.12em'));
     }
     kind = 'body';

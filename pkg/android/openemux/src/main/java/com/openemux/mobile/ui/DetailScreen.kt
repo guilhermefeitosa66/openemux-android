@@ -1,5 +1,6 @@
 package com.openemux.mobile.ui
 
+import com.openemux.mobile.data.Cheats
 import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.data.CorePicks
 import android.widget.Toast
@@ -314,9 +315,10 @@ fun RomDetail(
             skinValue(skinList)?.text() ?: "OpenEmux ${rom.console.short}", false,
             if (skinList?.shown == true) ({ sheet = Sheet.Skin }) else null,
         ),
-        // The game's cheats (issue 1043): what is on, or that hardcore leaves them out.
-        Setting(stringResource(R.string.detail_cheats), cheatsSummary(rom, hardcore), false) { a.nav.navigate(Routes.cheats(rom.key)) },
-    )
+        // The game's cheats (issue 1043): what is on, or that hardcore leaves them out. None on a console whose core
+        // takes none (the 3DS, issue 1391).
+        if (Cheats.offered(rom.console)) Setting(stringResource(R.string.detail_cheats), cheatsSummary(rom, hardcore), false) { a.nav.navigate(Routes.cheats(rom.key)) } else null,
+    ).filterNotNull()
     val settingsCard: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
             Card {

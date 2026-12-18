@@ -46,10 +46,12 @@ when the content closes, and the library must survive that.
    in `input/drivers/android_input.c`, `android_app_external_menu_input()`
    in `frontend/drivers/platform_unix.c`.
 4. **Overlay shown.** When the overlay changes (a skin key, or turning the
-   phone), the activity's `onOverlayChanged()` gets its name. The NDS skin
-   has one overlay per screen layout (`portrait@side`...): the activity sets
-   DeSmuME's `desmume_screens_layout` to match through `SET_CORE_OPTION`
-   and keeps each orientation's last layout. `android_app_overlay_changed()`
+   phone), the activity's `onOverlayChanged()` gets its name. The NDS and
+   3DS skins have one overlay per screen layout (`portrait@side`...): the
+   activity sets the core's layout options to match through `SET_CORE_OPTION`
+   (DeSmuME's `desmume_screens_layout`; Azahar's `citra_layout_option` and
+   `citra_swap_screen`, issue 1391; `ScreenLayouts` in `data/Skin.kt`) and
+   keeps each orientation's last layout. `android_app_overlay_changed()`
    in `frontend/drivers/platform_unix.c`, called from `CMD_EVENT_OVERLAY_NEXT`
    in `retroarch.c`. A video reinit reloads the overlay pack (DeSmuME asks
    for one when a screen gap or layout changes its geometry); the reloaded
@@ -216,7 +218,9 @@ own format instead (`docs/skin-format.md`: `assets/skins/<console>.zip`,
 six layouts with a foldable's among them, and for the last four a keypad
 page per layout that their KEYPAD key opens), drawn by
 `launch/OpenEmuxSkinRenderer.kt` like a user's skin in that format. The NDS skin draws its two screens one over the other, and DeSmuME is
-set to that layout. An item bound to turbo or toggle fast forward gets the
+set to that layout. The Nintendo 3DS (issue 1391) ships in that format from the start, with the DS's screen-layout
+pages: its two screens differ in width (400 and 320 by 240), so each page's screens keep their own aspects, and
+Azahar draws the bottom one centred under the top one. An item bound to turbo or toggle fast forward gets the
 same lit `nul` desc as the drawn strip: the accent pill over the item's
 frame, with the skin's own glyph lifted off the art (what differs from the
 colour around it) and drawn on it in white, so a user's skin lights up too.
@@ -351,8 +355,9 @@ screen until it finishes. `tools/bake-frames.py` turns the desktop's cartridge
 SVGs into the PNGs in `res/drawable-nodpi`, except for the consoles
 `tools/render-cartridge-frames.py` renders procedurally (GB, GBC, FC, VB, SMS, GG,
 SG1000, S32X, A2600, A5200, A7800, LYNX, PCE, CV, INTV, NGP, O2, VECTREX, WS,
-N64, GBA, MD, NDS),
-whose WebP frames come from that generator.
+N64, GBA, MD, NDS, N3DS),
+whose WebP frames come from that generator. The consoles OpenEmu has no icon for are drawn in its style by
+`tools/gen-console-dc-arcade.py` (Dreamcast, arcade) and `tools/gen-console-n3ds.py` (Nintendo 3DS).
 
 Data lives in `Android/data/com.openemux.mobile/files/` (`roms/<console>`,
 `states`, `saves`, `system` for BIOS, `screenshots`).

@@ -75,6 +75,12 @@ object Cheats {
         Console.PSP to listOf("CWCheat"),
     )
 
+    /** Consoles whose cores take no cheats at all: the 3DS's Azahar (issue 1391). Their games list no "Cheats". */
+    private val NO_CHEATS = setOf(Console.N3DS)
+
+    /** Whether [console]'s games offer cheats. */
+    fun offered(console: Console): Boolean = console !in NO_CHEATS
+
     /** The code formats [console]'s cores accept, or empty when unknown. */
     fun codeFormats(console: Console): List<String> = CODE_FORMATS[console].orEmpty()
 

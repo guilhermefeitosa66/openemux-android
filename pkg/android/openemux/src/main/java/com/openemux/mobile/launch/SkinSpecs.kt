@@ -2,6 +2,7 @@ package com.openemux.mobile.launch
 
 import com.openemux.mobile.data.NDS_LAYOUTS
 import com.openemux.mobile.data.NdsLayouts
+import com.openemux.mobile.data.ScreenLayouts
 import com.openemux.mobile.data.ScreenLayout
 import com.openemux.mobile.game.available
 
@@ -33,7 +34,10 @@ class OverlaySpec(
 
 /** The page [page]'s NDS layout key steps to, from its [layout], in the [gamepad] or touch cycle. */
 private fun ndsNext(page: OverlayName, layout: ScreenLayout, gamepad: Boolean, tablet: Boolean): String =
-    page.copy(layout = NdsLayouts.next(page.orientation, layout.id, gamepad, tablet).id).toString()
+    page.copy(layout = layoutsOf(layout).next(page.orientation, layout.id, gamepad, tablet).id).toString()
+
+/** The layouts [layout] is one of: its console's (the DS's, the 3DS's). */
+private fun layoutsOf(layout: ScreenLayout): ScreenLayouts = ScreenLayouts.of(layout.console) ?: NdsLayouts
 
 /**
  * The NDS's flat touch pages, one per layout and orientation, each orientation from its saved layout ([nds]: portrait,
@@ -45,7 +49,7 @@ fun ndsFlatSpecs(nds: Pair<ScreenLayout, ScreenLayout>, tablet: Boolean = false)
     val (port, land) = nds
     val specs = mutableListOf<OverlaySpec>()
     for (orient in listOf("portrait", "landscape")) {
-        val layouts = NDS_LAYOUTS.getValue(orient)
+        val layouts = layoutsOf(port).of(orient)
         val saved = layouts.indexOfFirst { it.id == (if (orient == "portrait") port else land).id }.coerceAtLeast(0)
         val other = if (orient == "portrait") "landscape@${land.id}" else "portrait@${port.id}"
         (layouts.drop(saved) + layouts.take(saved)).forEach { l ->
@@ -77,8 +81,10 @@ fun withAppModes(touch: List<OverlaySpec>, collapsible: Boolean = true): List<Ov
 fun packageSpecs(
     gameAspect: Float, nds: Boolean, tabletop: List<OverlaySpec>,
     ndsLayouts: Pair<ScreenLayout, ScreenLayout>? = null, tablet: Boolean = false, keypad: Boolean = false,
+    // The picture of a two-screen package without layout pages, the screens one over the other: the 3DS's is 400 x 480.
+    ndsAspect: Float = PACKAGE_NDS_ASPECT,
 ): List<OverlaySpec> {
-    val aspect = if (nds) PACKAGE_NDS_ASPECT else gameAspect
+    val aspect = if (nds) ndsAspect else gameAspect
     val flat = ndsLayouts?.takeIf { nds }?.let { ndsFlatSpecs(it, tablet) }
         ?: (listOf(OverlaySpec("portrait", true, aspect, "landscape"), OverlaySpec("landscape", false, aspect, "portrait")) +
             if (keypad) keypadSpecs(aspect) else emptyList())
@@ -107,7 +113,10 @@ fun overlaySpecs(
     if (nds != null) {
         // One overlay per NDS layout and orientation, and the activity sets the core to match the one shown.
         specs += ndsFlatSpecs(nds, tablet)
-        if (tabletop) specs += ndsTabletopSpecs(ndsTabletop, "landscape@${nds.second.id}", tablet)
+        // The DS's tabletop pages put the fold between its screens; the 3DS (issue 1391) has the plain tabletop page,
+        // its picture as the core shows it above the fold.
+        if (tabletop && layoutsOf(nds.first).tabletop) specs += ndsTabletopSpecs(ndsTabletop, "landscape@${nds.second.id}", tablet)
+        else if (tabletop) specs += OverlaySpec(TABLETOP, true, gameAspect, "landscape@${nds.second.id}", tabletop = true)
         return specs
     }
     specs += OverlaySpec("portrait", true, gameAspect, "landscape")

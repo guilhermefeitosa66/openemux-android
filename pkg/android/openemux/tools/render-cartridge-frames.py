@@ -678,6 +678,31 @@ def nintendo_ds():
     return build
 
 
+def nintendo_3ds():
+    def build():
+        cv = Canvas(196, 200)
+        # The 3DS game card (issue 1391), as ScreenScraper's picture of it shows the shape (looked at, never kept): the
+        # DS card's size, the tab that keeps it out of a DS sticking out at the top right, the left edge stepping out
+        # low down, the large rounded bottom-left corner and the step at the bottom right.
+        body = cv.rpoly([(5, 5.3), (191.7, 5.3), (191.7, 37.5), (181.3, 39.5), (181.3, 176.8), (182, 177.6),
+                         (182, 193.3), (4.3, 193.3), (4.3, 166.2), (5, 165.4)],
+                        [3, 3, 2.2, 3, 0.4, 0.4, 2.5, 15, 0.4, 0.4])
+        # The label window, measured on the same picture, with its chamfered corner at the bottom left; its aspect is
+        # the support-texture labels' (0.90 on five games).
+        window = cv.rpoly([(22.7, 21.7), (163.3, 21.7), (163.3, 177.3), (32.3, 177.3), (22.7, 167.7)],
+                          [2.5, 2.5, 2.5, 0, 0])
+        recess = cv.rpoly([(20.3, 19.3), (165.7, 19.3), (165.7, 179.7), (31.3, 179.7), (20.3, 168.7)],
+                          [3.2, 3.2, 3.2, 0.6, 0.6])
+        layers = [
+            (cv.rrect((-10, -10, 210, 8.8, 0)), -0.15, 0.70),                       # top edge rolls off
+            (cv.rrect((180, -10, 210, 41, 0)), -0.25, 0.60),                        # the tab, a step down from the face
+            (recess, -0.45, 0.35),                                                   # label recess
+            (cv.rrect((-10, 185, 210, 210, 0)), -0.15, 0.80),                       # bottom edge rolls off
+        ]
+        return Frame(cv, body, window, layers, DARK_PLASTIC)
+    return build
+
+
 CONSOLES = {
     "GBC": game_boy((0.80, 0.80, 0.815)),
     "GB": game_boy((0.90, 0.90, 0.905)),
@@ -702,6 +727,7 @@ CONSOLES = {
     "GBA": game_boy_advance(),
     "MD": mega_drive(),
     "NDS": nintendo_ds(),
+    "N3DS": nintendo_3ds(),
 }
 
 

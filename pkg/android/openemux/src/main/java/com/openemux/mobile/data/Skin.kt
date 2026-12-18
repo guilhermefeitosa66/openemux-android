@@ -283,6 +283,22 @@ val Console.skin: Skin
             standard(Slots.DIAMOND, buttons(DIAMOND_LABELS, listOf(0xFF41424C), listOf(0xFFE8E8EE))),
             left = SHOULDER_L, right = SHOULDER_R,
         )
+        // Nintendo 3DS (issue 1391): the Circle Pad over the D-pad, the diamond over the New 3DS's C-stick, and ZL/ZR
+        // inside L/R. Azahar takes ZL and ZR on L2 and R2, the C-stick on the right stick.
+        Console.N3DS -> skin(
+            "NINTENDO 3DS", SkinFamily.DUAL,
+            DARK.with(
+                body = 0xFF1E3550, strip = 0xFF152539, ink = 0xFFA9C2DE, dpad = 0xFF15171B, shoulder = 0xFF2B4766,
+                shoulderInk = 0xFFD8E4F0, stick = 0xFF15171B, knob = 0xFF3A3D45, pill = 0xFF2B4766, menu = 0xFF152539,
+            ),
+            listOf(
+                SkinCluster.Stick(SkinSide.LEFT, SkinRow.UPPER, 112f, "analog_left"),
+                SkinCluster.DPad(SkinSide.LEFT, SkinRow.LOWER, 84f),
+                SkinCluster.Face(SkinSide.RIGHT, SkinRow.UPPER, Slots.DIAMOND, buttons(DIAMOND_LABELS, listOf(0xFF2B2E36), listOf(0xFFE8E8EE))),
+                SkinCluster.Stick(SkinSide.RIGHT, SkinRow.LOWER, 64f, "analog_right", label = "C"),
+            ),
+            left = keys("L" to "l", "ZL" to "l2"), right = keys("ZR" to "r2", "R" to "r"),
+        )
         Console.GC -> skin(
             "GAMECUBE", SkinFamily.ANALOG,
             DARK.with(
@@ -472,18 +488,36 @@ fun Skin.forCore(coreId: String?): Skin {
     )
 }
 
-/** A DeSmuME screen layout: its id in overlay names, its core option value, the picture's aspect and its name. */
-class ScreenLayout(val id: String, val value: String, val aspect: Float, @StringRes val label: Int)
+/**
+ * A two-screen console's screen layout: its id in overlay names, the core options that show it, the picture's aspect
+ * and its name. [console] is the console whose layouts it is one of ([ScreenLayouts.of]).
+ */
+class ScreenLayout(
+    val id: String,
+    val options: List<Pair<String, String>>,
+    val aspect: Float,
+    @StringRes val label: Int,
+    val console: Console = Console.NDS,
+) {
+    /** The `SET_CORE_OPTION` commands that switch the core to this layout. */
+    val commands: List<String> get() = options.map { (key, value) -> "SET_CORE_OPTION $key $value" }
 
-private val NDS_TOP = ScreenLayout("top", "top only", 256f / 192f, R.string.game_screens_top)
-private val NDS_BOTTOM = ScreenLayout("bottom", "bottom only", 256f / 192f, R.string.game_screens_bottom)
+    /** The core options file's lines for it. */
+    val optionLines: String get() = options.joinToString("") { (key, value) -> "$key = \"$value\"\n" }
+}
 
-private val NDS_STACKED = ScreenLayout("stacked", "top/bottom", 256f / 384f, R.string.game_screens_stacked)
-private val NDS_SIDE = ScreenLayout("side", "left/right", 512f / 192f, R.string.game_screens_side)
+/** DeSmuME's layout option. */
+private fun desmume(value: String) = listOf("desmume_screens_layout" to value)
+
+private val NDS_TOP = ScreenLayout("top", desmume("top only"), 256f / 192f, R.string.game_screens_top)
+private val NDS_BOTTOM = ScreenLayout("bottom", desmume("bottom only"), 256f / 192f, R.string.game_screens_bottom)
+
+private val NDS_STACKED = ScreenLayout("stacked", desmume("top/bottom"), 256f / 384f, R.string.game_screens_stacked)
+private val NDS_SIDE = ScreenLayout("side", desmume("left/right"), 512f / 192f, R.string.game_screens_side)
 
 // Half open with the fold across: the stacked layout with a gap over the fold, one screen per half. It is what one
 // above the other is on a fold, so tabletop lists it instead.
-private val NDS_HALVES = ScreenLayout("halves", "top/bottom", 256f / 384f, R.string.game_screens_halves)
+private val NDS_HALVES = ScreenLayout("halves", desmume("top/bottom"), 256f / 384f, R.string.game_screens_halves)
 
 /**
  * Every NDS layout each orientation offers, in the pause menu's order: all of them, whatever the orientation (the quick
@@ -501,12 +535,31 @@ private val NDS_DEFAULT = mapOf("portrait" to NDS_STACKED, "landscape" to NDS_ST
 /** The screen gaps DeSmuME takes (desmume_screens_gap), in core pixels: one per half puts the fold in the gap. */
 val NDS_SCREEN_GAPS = (0..100).toList()
 
+/** Azahar's layout options (issue 1391): its layout, and which screen a single-screen layout shows. */
+private fun azahar(layout: String, screen: String = "Top") = listOf("citra_layout_option" to layout, "citra_swap_screen" to screen)
+
+// Azahar's pictures: the top screen is 400 x 240, the bottom one 320 x 240. One over the other it draws them with
+// no gap, the bottom one centred under the top (400 x 480); side by side, the top one on the left (720 x 240).
+private val N3DS_TOP = ScreenLayout("top", azahar("single_screen"), 400f / 240f, R.string.game_screens_top, Console.N3DS)
+private val N3DS_BOTTOM = ScreenLayout("bottom", azahar("single_screen", "Bottom"), 320f / 240f, R.string.game_screens_bottom, Console.N3DS)
+private val N3DS_STACKED = ScreenLayout("stacked", azahar("default"), 400f / 480f, R.string.game_screens_stacked, Console.N3DS)
+private val N3DS_SIDE = ScreenLayout("side", azahar("side_by_side"), 720f / 240f, R.string.game_screens_side, Console.N3DS)
+
 /**
- * The layout each orientation opens in, remembered across games (the file holds "portrait=id", "landscape=id" and
- * "portrait-tabletop=id" lines; a file from before tabletop has no third and opens it on its default).
+ * A two-screen console's layouts on the core that switches them: every layout each orientation offers ([layouts], in
+ * the pause menu's order), the one each opens in ([defaults]), and the file under the app's files that remembers the
+ * player's ([fileName]: "portrait=id", "landscape=id" and, with a tabletop page, "portrait-tabletop=id" lines; a
+ * file from before tabletop has no third and opens it on its default). [cores]: the cores, by a part of their id,
+ * that take the layouts' options; on another (melonDS) the skin draws the screens one over the other.
  */
-object NdsLayouts {
-    private fun file(filesDir: java.io.File) = java.io.File(filesDir, "nds-layout")
+open class ScreenLayouts(
+    val console: Console,
+    private val fileName: String,
+    private val layouts: Map<String, List<ScreenLayout>>,
+    private val defaults: Map<String, ScreenLayout>,
+    private val cores: List<String>,
+) {
+    private fun file(filesDir: java.io.File) = java.io.File(filesDir, fileName)
 
     private fun saved(filesDir: java.io.File) = runCatching { file(filesDir).readLines() }.getOrDefault(emptyList())
         .mapNotNull { line -> line.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
@@ -514,8 +567,17 @@ object NdsLayouts {
     /** A saved layout the orientation no longer has falls back to its default. */
     private fun pick(saved: Map<String, String>, orientation: String) = find(orientation, saved[orientation]) ?: default(orientation)
 
+    /** Whether the core [coreId] switches these layouts. */
+    fun switchedBy(coreId: String?): Boolean = cores.any { it in coreId.orEmpty() }
+
+    /** Whether the half-open fold has a page of its own (the DS's, which puts the fold in the gap between the screens). */
+    val tabletop: Boolean get() = TABLETOP in layouts
+
+    /** The layout that shows both screens one over the other, which a skin without layout pages draws. */
+    val stacked: ScreenLayout get() = default("portrait")
+
     /** The layout [orientation] opens in when nothing is saved for it. */
-    fun default(orientation: String): ScreenLayout = NDS_DEFAULT.getValue(orientation)
+    fun default(orientation: String): ScreenLayout = defaults.getValue(orientation)
 
     fun load(filesDir: java.io.File): Pair<ScreenLayout, ScreenLayout> {
         val saved = saved(filesDir)
@@ -523,14 +585,14 @@ object NdsLayouts {
     }
 
     /** The layout the tabletop posture opens in. */
-    fun loadTabletop(filesDir: java.io.File): ScreenLayout = pick(saved(filesDir), "portrait-tabletop")
+    fun loadTabletop(filesDir: java.io.File): ScreenLayout = pick(saved(filesDir), TABLETOP)
 
     /** The saved file as it is, "" for none: a skin cache key carries it (issue 917). */
     fun savedText(filesDir: java.io.File): String = runCatching { file(filesDir).readText() }.getOrDefault("")
 
     fun save(filesDir: java.io.File, orientation: String, layout: ScreenLayout) {
         val saved = saved(filesDir)
-        val text = NDS_LAYOUTS.keys.joinToString("") { o -> "$o=${if (o == orientation) layout.id else pick(saved, o).id}\n" }
+        val text = layouts.keys.joinToString("") { o -> "$o=${if (o == orientation) layout.id else pick(saved, o).id}\n" }
         runCatching { file(filesDir).writeText(text) }
     }
 
@@ -539,11 +601,8 @@ object NdsLayouts {
      * it has room, in landscape with a [gamepad] (no virtual buttons beside the picture) or on a [tablet], whose side
      * columns leave it as much room as one above the other. The full list is the pause menu's.
      */
-    fun cycle(orientation: String, gamepad: Boolean, tablet: Boolean): List<ScreenLayout> = when (orientation) {
-        TABLETOP -> listOf(NDS_TOP, NDS_BOTTOM, NDS_HALVES)
-        "landscape" -> listOfNotNull(NDS_TOP, NDS_BOTTOM, NDS_STACKED, NDS_SIDE.takeIf { gamepad || tablet })
-        else -> listOf(NDS_TOP, NDS_BOTTOM, NDS_STACKED)
-    }
+    fun cycle(orientation: String, gamepad: Boolean, tablet: Boolean): List<ScreenLayout> =
+        of(orientation).filter { it.id != SIDE || (orientation == "landscape" && (gamepad || tablet)) }
 
     /** The layout after [current] in [cycle]; the cycle's first when [current] is not in it (picked from the list). */
     fun step(cycle: List<ScreenLayout>, current: String?): ScreenLayout =
@@ -553,15 +612,15 @@ object NdsLayouts {
     fun next(orientation: String, current: String?, gamepad: Boolean = false, tablet: Boolean = false): ScreenLayout =
         step(cycle(orientation, gamepad, tablet), current)
 
-    /** The layouts [orientation] offers, in the menu's order; none for an orientation the DS has no layouts for. */
-    fun of(orientation: String): List<ScreenLayout> = NDS_LAYOUTS[orientation].orEmpty()
+    /** The layouts [orientation] offers, in the menu's order; none for an orientation the console has no layouts for. */
+    fun of(orientation: String): List<ScreenLayout> = layouts[orientation].orEmpty()
 
     /** [orientation]'s layout called [id], or null when it has none by that id. */
     fun find(orientation: String, id: String?): ScreenLayout? = of(orientation).firstOrNull { it.id == id }
 
-    /** The orientation whose layouts apply: the tabletop overlay when it is shown, else the window's. */
+    /** The orientation whose layouts apply: the tabletop overlay when it is shown (and the console has one), else the window's. */
     fun orientation(tabletopShown: Boolean, landscape: Boolean): String = when {
-        tabletopShown -> TABLETOP
+        tabletopShown && tabletop -> TABLETOP
         landscape -> "landscape"
         else -> "portrait"
     }
@@ -580,7 +639,41 @@ object NdsLayouts {
      */
     fun superseded(asked: NdsShown?, orientation: String, shown: String): Boolean =
         asked != null && asked.orientation == orientation && asked.layout != shown
+
+    companion object {
+        private const val SIDE = "side"
+
+        /** The two-screen layouts of [console], or null for a console with one screen. */
+        fun of(console: Console?): ScreenLayouts? = when (console) {
+            Console.NDS -> NdsLayouts
+            Console.N3DS -> N3dsLayouts
+            else -> null
+        }
+
+        /** The two-screen layouts of [console] when [coreId] switches them, else null. */
+        fun switched(console: Console?, coreId: String?): ScreenLayouts? = of(console)?.takeIf { it.switchedBy(coreId) }
+    }
 }
+
+/** The DS's layouts on DeSmuME, remembered in `nds-layout`; its tabletop page puts the fold between the screens. */
+object NdsLayouts : ScreenLayouts(Console.NDS, "nds-layout", NDS_LAYOUTS, NDS_DEFAULT, listOf("desmume"))
+
+/**
+ * The 3DS's layouts on Azahar (issue 1391), remembered in `n3ds-layout`. No tabletop page: Azahar has no gap between
+ * its screens to put the fold in.
+ */
+object N3dsLayouts : ScreenLayouts(
+    Console.N3DS, "n3ds-layout",
+    mapOf(
+        "portrait" to listOf(N3DS_TOP, N3DS_BOTTOM, N3DS_STACKED, N3DS_SIDE),
+        "landscape" to listOf(N3DS_TOP, N3DS_BOTTOM, N3DS_STACKED, N3DS_SIDE),
+    ),
+    mapOf("portrait" to N3DS_STACKED, "landscape" to N3DS_STACKED),
+    listOf("azahar"),
+)
+
+/** Whether [this] console has two screens. */
+val Console.twoScreens: Boolean get() = ScreenLayouts.of(this) != null
 
 /** The NDS screens the activity shows: the [orientation] in use and its [layout]'s id. */
 data class NdsShown(val orientation: String, val layout: String)

@@ -31,7 +31,7 @@ import com.openemux.mobile.data.ConsoleOptions
 import com.openemux.mobile.data.Covers
 import com.openemux.mobile.data.Labels
 import com.openemux.mobile.data.Library
-import com.openemux.mobile.data.NdsLayouts
+import com.openemux.mobile.data.ScreenLayouts
 import com.openemux.mobile.data.PatchLaunch
 import com.openemux.mobile.data.PointSandbox
 import com.openemux.mobile.data.Rom
@@ -313,7 +313,7 @@ class GameLauncher(
             "console=${console.id}", "size=$size", "density=$density", "hardcore=$hardcore", "core=$coreId", "first=$first",
             "fold=$fold", "gamepad=$gamepad", "variant=${variant.id}",
             "custom=$custom:${SkinCache.signature(custom?.let { SkinStore(paths.base).file(console, it) })}",
-            "nds=${if (console == Console.NDS) NdsLayouts.savedText(context.filesDir) else ""}",
+            "nds=${ScreenLayouts.of(console)?.savedText(context.filesDir).orEmpty()}",
             "app=$appVersion",
         ).joinToString("\n"),
     )
@@ -431,7 +431,7 @@ class GameLauncher(
             // A package skin opens on its page for the orientation the game starts in (the NDS's saved layout there).
             val first = "landscape".takeIf { landscape }
             val key = skinKey(rom.console, size, density, skinHardcore, core.id, first, upright, gamepad, skinVariant, customSkin)
-            val kept = skinCache.lookup(key) { orientation, id -> NdsLayouts.find(orientation, id) }
+            val kept = skinCache.lookup(key) { orientation, id -> ScreenLayouts.of(rom.console)?.find(orientation, id) }
             val drawn = kept ?: skinCache.render(key) { outDir ->
                 Trace.beginSection("OpenEmux skin")
                 try {
@@ -469,8 +469,9 @@ class GameLauncher(
                     "picodrive_input1 = \"6 button pad\"\n" +
                     // The skin opens on the saved layout of the orientation the game starts in (the engine turns to the
                     // landscape page at once), so the first frame is drawn right; the activity follows the overlay from there.
-                    (ndsLayouts?.let { "desmume_screens_layout = \"${ndsLaunchLayout(it, landscape).value}\"\n" } ?: "") +
-                    (if (rom.console == Console.NDS && drawn.packaged && ndsLayouts == null) "desmume_screens_layout = \"$PACKAGE_NDS_LAYOUT\"\n" else "") +
+                    (ndsLayouts?.let { ndsLaunchLayout(it, landscape).optionLines } ?: "") +
+                    // A package without layout pages draws the two screens one over the other (the DS's and the 3DS's).
+                    (ScreenLayouts.switched(rom.console, core.id)?.takeIf { drawn.packaged && ndsLayouts == null }?.stacked?.optionLines ?: "") +
                     // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
                     ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options) +
                     gcIpl

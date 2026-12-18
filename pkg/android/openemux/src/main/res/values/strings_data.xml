@@ -62,6 +62,7 @@
     <string name="data_core_parallel_n64">An alternative, for games that fail on the other one.</string>
     <string name="data_core_desmume">Compatible and stable.</string>
     <string name="data_core_melonds">Accurate. Takes the official BIOS and firmware.</string>
+    <string name="data_core_azahar">Needs a decrypted dump. Plays best on a recent phone.</string>
     <string name="data_core_pokedaisy_gb">mGBA with PokeDaisy\'s live companion: party, bag, Pokédex, map and battles. Downloaded when you choose it.</string>
     <string name="data_core_pokedaisy_gba">armGBA with PokeDaisy\'s live companion: party, bag, Pokédex, map and battles. Downloaded when you choose it.</string>
     <string name="data_core_pokedaisy_ds">DSperate with PokeDaisy\'s live companion: party, bag, Pokédex, map and battles. Downloaded when you choose it.</string>

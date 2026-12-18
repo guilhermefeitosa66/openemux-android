@@ -33,8 +33,13 @@ data class CoreDef(
      * or a launch. FinalBurn Neo (issue 1146, the desktop's issue 1142), whose license allows non-commercial use only.
      */
     val onRequest: Boolean = false,
+    /**
+     * The core's file on the buildbot and on the device when it is not `<id>_libretro_android.so`: Azahar's Android
+     * build is published as `azahar_libretro.so` (issue 1391).
+     */
+    val file: String? = null,
 ) {
-    val fileName: String get() = "${id}_libretro_android.so"
+    val fileName: String get() = file ?: "${id}_libretro_android.so"
 
     /** The core's file name without the platform suffix, as its `.info` and openemux-cores' manifest name it. */
     val stem: String get() = "${id}_libretro"
@@ -244,6 +249,15 @@ enum class Console(
         ),
         "sharp", 4, 15,
     ),
+    // Nintendo 3DS (issue 1391): Azahar, Citra's maintained successor, on decrypted dumps only. Its default picture is
+    // the two screens one over the other, 400 x 480.
+    N3DS(
+        "N3DS", "Nintendo 3DS", "3DS", setOf("3ds", "cci", "cxi", "3dsx", "zcci", "zcxi", "z3dsx"), "Nintendo_-_Nintendo_3DS",
+        frame("cart_n3ds", 196f, 200f, 21.9f, 20.9f, 142.4f, 157.5f),
+        Color(0xFF3A5A8A), 5f / 6f,
+        listOf(CoreDef("azahar", "Azahar", R.string.data_core_azahar, file = "azahar_libretro.so")),
+        "sharp", 4, 17,
+    ),
     GC(
         "GC", "Nintendo GameCube", "GC", setOf("iso", "gcm", "ciso", "rvz"), "Nintendo_-_GameCube", null,
         Color(0xFF4A3A7A), 4f / 3f, listOf(core("dolphin", "Dolphin", R.string.data_core_dolphin)), "geom", 4, 13,
@@ -425,6 +439,8 @@ enum class Console(
             "NGP" to R.drawable.console_ngp,
             "N64" to R.drawable.console_n64,
             "NDS" to R.drawable.console_nds,
+            // Drawn in OpenEmu's style by tools/gen-console-n3ds.py (issue 1391).
+            "N3DS" to R.drawable.console_n3ds,
             "GC" to R.drawable.console_gc,
             "O2" to R.drawable.console_o2,
             "SG1000" to R.drawable.console_sg1000,

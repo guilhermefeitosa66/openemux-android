@@ -176,6 +176,16 @@
                 <data android:pathPattern=".*\\..*\\..*\\.32x" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.32x" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.32x" />
+                <data android:pathPattern=".*\\.3ds" />
+                <data android:pathPattern=".*\\..*\\.3ds" />
+                <data android:pathPattern=".*\\..*\\..*\\.3ds" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.3ds" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.3ds" />
+                <data android:pathPattern=".*\\.3dsx" />
+                <data android:pathPattern=".*\\..*\\.3dsx" />
+                <data android:pathPattern=".*\\..*\\..*\\.3dsx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.3dsx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.3dsx" />
                 <data android:pathPattern=".*\\.a26" />
                 <data android:pathPattern=".*\\..*\\.a26" />
                 <data android:pathPattern=".*\\..*\\..*\\.a26" />
@@ -196,6 +206,11 @@
                 <data android:pathPattern=".*\\..*\\..*\\.bps" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.bps" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.bps" />
+                <data android:pathPattern=".*\\.cci" />
+                <data android:pathPattern=".*\\..*\\.cci" />
+                <data android:pathPattern=".*\\..*\\..*\\.cci" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.cci" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.cci" />
                 <data android:pathPattern=".*\\.cdi" />
                 <data android:pathPattern=".*\\..*\\.cdi" />
                 <data android:pathPattern=".*\\..*\\..*\\.cdi" />
@@ -226,6 +241,11 @@
                 <data android:pathPattern=".*\\..*\\..*\\.cue" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.cue" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.cue" />
+                <data android:pathPattern=".*\\.cxi" />
+                <data android:pathPattern=".*\\..*\\.cxi" />
+                <data android:pathPattern=".*\\..*\\..*\\.cxi" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.cxi" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.cxi" />
                 <data android:pathPattern=".*\\.fds" />
                 <data android:pathPattern=".*\\..*\\.fds" />
                 <data android:pathPattern=".*\\..*\\..*\\.fds" />
@@ -391,11 +411,26 @@
                 <data android:pathPattern=".*\\..*\\..*\\.xdelta" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.xdelta" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.xdelta" />
+                <data android:pathPattern=".*\\.z3dsx" />
+                <data android:pathPattern=".*\\..*\\.z3dsx" />
+                <data android:pathPattern=".*\\..*\\..*\\.z3dsx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.z3dsx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.z3dsx" />
                 <data android:pathPattern=".*\\.z64" />
                 <data android:pathPattern=".*\\..*\\.z64" />
                 <data android:pathPattern=".*\\..*\\..*\\.z64" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.z64" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.z64" />
+                <data android:pathPattern=".*\\.zcci" />
+                <data android:pathPattern=".*\\..*\\.zcci" />
+                <data android:pathPattern=".*\\..*\\..*\\.zcci" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.zcci" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.zcci" />
+                <data android:pathPattern=".*\\.zcxi" />
+                <data android:pathPattern=".*\\..*\\.zcxi" />
+                <data android:pathPattern=".*\\..*\\..*\\.zcxi" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.zcxi" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.zcxi" />
                 <!-- rom-path-patterns:end -->
             </intent-filter>
         </activity>

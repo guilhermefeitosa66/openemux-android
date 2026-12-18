@@ -361,6 +361,32 @@ Template: [`NDS-template.zip`](NDS-template.zip).
 | `select` | button | `select` | SELECT | `select.png` |
 | `start` | button | `start` | START | `start.png` |
 
+## N3DS: Nintendo 3DS
+
+Template: [`N3DS-template.zip`](N3DS-template.zip).
+
+| Element | Type | Bind | Label | Images |
+|---|---|---|---|---|
+| `save` | action | `quickSave` |  | `save.png` |
+| `load` | action | `quickLoad` |  | `load.png` |
+| `turbo` | action | `turbo` |  | `turbo.png` |
+| `fast-forward` | action | `toggleFastForward` |  | `fast-forward.png` |
+| `screens` | action | `screens` |  | `screens.png` |
+| `l` | button | `l` | L | `l.png` |
+| `l2` | button | `l2` | ZL | `l2.png` |
+| `r2` | button | `r2` | ZR | `r2.png` |
+| `r` | button | `r` | R | `r.png` |
+| `menu` | button | `menu` | ☰ | `menu.png` |
+| `stick` | stick | `analogStick` |  | `stick-base.png`, `stick-knob.png` |
+| `x` | button | `x` | X | `x.png` |
+| `y` | button | `y` | Y | `y.png` |
+| `a` | button | `a` | A | `a.png` |
+| `b` | button | `b` | B | `b.png` |
+| `dpad` | dpad | `dpad` |  | `dpad.png`, `dpad-ball.png` |
+| `stick2` | stick | `rightAnalogStick` | C | `stick2-base.png`, `stick2-knob.png` |
+| `select` | button | `select` | SELECT | `select.png` |
+| `start` | button | `start` | START | `start.png` |
+
 ## GC: Nintendo GameCube
 
 Template: [`GC-template.zip`](GC-template.zip).

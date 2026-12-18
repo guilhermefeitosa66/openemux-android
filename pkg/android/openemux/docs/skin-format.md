@@ -30,7 +30,7 @@ my-skin/
 │       ├── background.png
 │       ├── key-1.png
 │       └── …
-│   └── top/, bottom/, side/  NDS, optional: the layout's screen-layout pages (below)
+│   └── top/, bottom/, side/  NDS and N3DS, optional: the layout's screen-layout pages (below)
 │       ├── background.png
 │       ├── frame.png
 │       └── …
@@ -150,12 +150,12 @@ UTF-8 JSON, one object, at most 1 MiB. Keys the app does not know are ignored (a
 | Key | Type | Required | Meaning |
 |---|---|---|---|
 | `size` | object | yes | `width`, `height`: whole numbers above 0. The layout's pixel space: every rect below is in these units, and the images are at this scale. The renderer scales the layout to the screen. |
-| `screens` | array of rects | yes | Where the game's picture goes. Exactly one rect; exactly two for `NDS` (top screen first). |
+| `screens` | array of rects | yes | Where the game's picture goes. Exactly one rect; exactly two for `NDS` and `N3DS` (top screen first). The 3DS's screens differ in width (400 and 320 by 240): one over the other, the bottom one is centred under the top one, as Azahar draws them. |
 | `background` | object | no | `color` (colour) and `image` (base name, default `background`). |
 | `frame` | object | no | The bezel around the game screen: a rect (`x`, `y`, `width`, `height`), `radius` (how round its corners are when it is drawn from its colour; left out: square), `colors` and `image` (base name, default `frame`). |
 | `elements` | array | no | The controls (below). Empty or left out: a layout with only the picture. |
 | `keypad` | object | no | The layout's keypad page (below). |
-| `screenLayouts` | object | no | NDS only: the layout's screen-layout pages (below). |
+| `screenLayouts` | object | no | `NDS` and `N3DS` only: the layout's screen-layout pages (below). |
 | `combos` | array | no | Where the skin's combo buttons are on this layout (below). |
 
 The frame's `colors`:
@@ -188,9 +188,9 @@ it has a `background`); the frame's image stays the layout's. Errors in it are r
 
 ### Screen-layout pages
 
-An NDS layout draws the two screens one over the other. It may also have one page per other way the DS screens can be
-shown, so the skin's `screens` key steps through them and the core's screens follow, as with the DS skins the app
-ships: `screenLayouts` holds `top` (the top screen only), `bottom` (the bottom screen only) and `side` (both, side by
+An NDS or N3DS layout draws the two screens one over the other. It may also have one page per other way the screens can
+be shown, so the skin's `screens` key steps through them and the core's screens follow, as with the DS and 3DS skins the
+app ships: `screenLayouts` holds `top` (the top screen only), `bottom` (the bottom screen only) and `side` (both, side by
 side), **all three or none**. The layout itself stays the default page, the screens one over the other.
 
 ```json
@@ -390,7 +390,7 @@ The console's own names mean the console's own buttons: on N64 `a` and `b` are t
 (and the 32X, the Mega-CD and the Saturn) `a`, `b`, `c`, `x`, `y`, `z` its six buttons, on GameCube `l`, `r` the analog triggers and `z` the Z button, on the Neo Geo Pocket `a` its A (on the left) and `b` its B.
 
 **`action`**: `quickSave`, `quickLoad`, `turbo`, `slowMotion`, `fastForward` (held), `toggleFastForward`,
-`screenshot`, `menu`, `restart` (also `reset`), `screens` (NDS: the next screen layout). In RetroAchievements hardcore
+`screenshot`, `menu`, `restart` (also `reset`), `screens` (NDS, N3DS: the next screen layout). In RetroAchievements hardcore
 the speed keys (`slowMotion`, `fastForward`, `toggleFastForward`) are drawn dimmed and do nothing.
 
 **`stick`**: `analogStick` (the left stick), `rightAnalogStick`.
@@ -427,9 +427,9 @@ A skin the app cannot draw is refused as a whole, with the kind of error and whe
 | `BAD_COLOR` | A colour that is not `#RRGGBB` or `#RRGGBBAA`. |
 | `UNKNOWN_COLOR_PART` | A colour part the element's type (or the frame) does not have. |
 | `BAD_SHAPE` | A `shape` other than `circle`, `pill`, `rect` (`triangle` is a combo's alone). |
-| `BAD_SCREENS` | Not one screen (two for NDS); on a screen-layout page, not one (`top`, `bottom`) or two (`side`). |
+| `BAD_SCREENS` | Not one screen (two for NDS and N3DS); on a screen-layout page, not one (`top`, `bottom`) or two (`side`). |
 | `UNKNOWN_SCREEN_LAYOUT` | A key of `screenLayouts` other than `top`, `bottom` and `side`. |
-| `SCREEN_LAYOUTS_NOT_NDS` | `screenLayouts` in a skin for a console other than `NDS`. |
+| `SCREEN_LAYOUTS_NOT_NDS` | `screenLayouts` in a skin for a console with one screen (any but `NDS` and `N3DS`). |
 | `INCOMPLETE_SCREEN_LAYOUTS` | `screenLayouts` without all three of `top`, `bottom` and `side`. |
 
 ## How the app draws it
@@ -449,7 +449,7 @@ the app cannot draw falls back to the drawn skin.
   instead (then the drawn skin), and logs which layout was missing (logcat tag `OpenEmuxSkin`). A skin that cannot be
   read falls back the same way.
 - **Scaling.** Each layout is scaled to the window keeping its proportions and centred; the space left around it takes
-  the background colour. The game's picture goes in `screens`; with two (NDS), in the box around both, the core showing
+  the background colour. The game's picture goes in `screens`; with two (NDS, N3DS), in the box around both, the core showing
   the screens one over the other: put the two screens one over the other.
 - **Images.** A button, keypad key or quick action image is stretched over the element's rect, a stick base over the
   stick's rect. The D-pad ball is drawn 55% as wide as its travel (the D-pad's face, its rect without the relief,
@@ -477,9 +477,9 @@ the app cannot draw falls back to the drawn skin.
   window changing size) opens on it again.
 - **Cores.** A control presses the RetroPad button the drawn skin presses on the console, as the core in use reads
   it: Gearcoleco reads the ColecoVision's buttons and keypad elsewhere than blueMSX, and gets them there.
-- **Screen-layout pages.** On DeSmuME, when both layouts of the window's form have screen-layout pages, the skin has
+- **Screen-layout pages.** On DeSmuME (DS) and Azahar (3DS), when both layouts of the window's form have screen-layout pages, the skin has
   one page per screen layout and orientation (`portrait@stacked`, `portrait@top`, … `landscape@side`), named, linked
-  and remembered as with the DS skin the app ships: the `screens` key steps to the next one (upright: top, bottom, one
+  and remembered as with the DS and 3DS skins the app ships: the `screens` key steps to the next one (upright: top, bottom, one
   over the other; sideways side by side too on a tablet), the pause menu's choice switches to its page, the core shows
   the screens as the page does, and the next game opens on the layout used last. Otherwise (melonDS, or a layout
   without pages) the skin draws the screens one over the other.

@@ -42,7 +42,7 @@ CHROME = shutil.which("google-chrome") or shutil.which("google-chrome-stable")
 # Issue 806 the eleven single-screen consoles that were Delta/Manic packages, in every variant they had: their colour
 # variants' images in WebP (see PNG_VARIANTS). Issue 808 the DS, the last that was a Delta package, each layout with
 # its screen-layout pages (<layout>/<page>/, see screen_page).
-OWN_FORMAT = ["NDS", "FC", "SFC", "N64", "GBC", "GBA", "MD", "GB", "GC", "SMS", "PS", "PSP",
+OWN_FORMAT = ["NDS", "N3DS", "FC", "SFC", "N64", "GBC", "GBA", "MD", "GB", "GC", "SMS", "PS", "PSP",
               "GG", "SG1000", "S32X", "MCD", "SATURN", "PCE", "PCECD", "FDS",
               "A2600", "A7800", "LYNX", "NGP", "WS", "VECTREX", "VB",
               "A5200", "CV", "INTV", "O2", "DC", "ARCADE"]
@@ -60,7 +60,7 @@ SHOT_SECONDS = 90
 RENDER = "render.html"
 # Consoles with two screens get one art per screen layout: the layout itself draws the two one over the other, and
 # each other screen layout is one of its "screenLayouts" pages (issue 807), in <layout>/<page>/ (screen_page).
-SCREEN_LAYOUTS = {"NDS": ["top", "bottom", "side"]}
+SCREEN_LAYOUTS = {"NDS": ["top", "bottom", "side"], "N3DS": ["top", "bottom", "side"]}
 # The palettes whose art stays PNG: the console's own colours and Dark (issue 718). Every other variant is one
 # of the console's official colours (issue 720), its art in lossy WebP: quality 90 and the alpha lossless, so the
 # screens' cut-outs keep their exact edges.

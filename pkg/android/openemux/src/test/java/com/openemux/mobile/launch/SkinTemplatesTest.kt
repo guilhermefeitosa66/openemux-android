@@ -190,11 +190,18 @@ class SkinTemplatesTest {
 
     /** Issue 807: the NDS template has every layout's screen-layout pages, each image there at its size. */
     @Test fun theNdsTemplateHasEveryLayoutsScreenLayoutPages() {
-        val pkg = template("NDS")
+        // The DS's and, since issue 1391, the 3DS's.
+        for (console in listOf("NDS", "N3DS")) twoScreenTemplateHasEveryLayoutsScreenLayoutPages(console)
+        // No other template has any.
+        for (id in bundled().keys - "NDS" - "N3DS") assertTrue(id, template(id).skin.layouts.values.all { it.screenLayouts.isEmpty() })
+    }
+
+    private fun twoScreenTemplateHasEveryLayoutsScreenLayoutPages(console: String) {
+        val pkg = template(console)
         for ((layoutId, layout) in pkg.skin.layouts) {
             assertEquals(layoutId.id, SkinScreenPage.IDS, layout.screenLayouts.keys.toList())
             for ((page, p) in layout.screenLayouts) {
-                val where = "${layoutId.id} $page"
+                val where = "$console ${layoutId.id} $page"
                 assertEquals(where, layout.size.width to layout.size.height, pngSize(pkg, pkg.screenBackground(layoutId, page)!!))
                 assertEquals(where, p.frame!!.rect.width.toInt() to p.frame!!.rect.height.toInt(), pngSize(pkg, pkg.screenFrame(layoutId, page)!!))
                 assertEquals(where, SkinScreenPage.SCREENS.getValue(page), p.screens.size)
@@ -207,9 +214,7 @@ class SkinTemplatesTest {
             }
         }
         // Played on a phone, both phone layouts have them: the game draws them.
-        assertTrue(ndsPages(pkg.skin, LayoutChoice.Use(SkinLayoutId.PHONE_PORTRAIT, SkinLayoutId.PHONE_LANDSCAPE)))
-        // No other template has any.
-        for (id in bundled().keys - "NDS") assertTrue(id, template(id).skin.layouts.values.all { it.screenLayouts.isEmpty() })
+        assertTrue(console, ndsPages(pkg.skin, LayoutChoice.Use(SkinLayoutId.PHONE_PORTRAIT, SkinLayoutId.PHONE_LANDSCAPE)))
     }
 
     /** The first element's image size on [page], and the size its rect gives. */

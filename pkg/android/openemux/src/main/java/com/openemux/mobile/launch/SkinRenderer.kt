@@ -18,6 +18,8 @@ import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.KEYPAD_BIND
 import com.openemux.mobile.data.NDS_SCREEN_GAPS
 import com.openemux.mobile.data.ScreenLayout
+import com.openemux.mobile.data.ScreenLayouts
+import com.openemux.mobile.data.twoScreens
 import com.openemux.mobile.data.Skin
 import com.openemux.mobile.data.SkinCluster
 import com.openemux.mobile.data.SkinColors
@@ -125,13 +127,15 @@ class SkinRenderer(private val context: Context) {
             }
         } else {
             // A package skin opened on its own [first] already (ImportedSkinRenderer): these go after.
-            val nds = console == Console.NDS
+            val nds = console.twoScreens
             val tabletop = if (band != null) {
-                packageTabletopSpecs(console.gameAspect, nds, ndsTabletop, ndsLayouts?.second, tablet, keypad, packageKeypad = "keypad-landscape" in flat)
+                // The DS's tabletop pages; a 3DS (issue 1391) has the plain one, as a one-screen console.
+                val ndsTabletopPages = nds && ScreenLayouts.of(console)?.tabletop == true
+                packageTabletopSpecs(console.gameAspect, ndsTabletopPages, ndsTabletop, ndsLayouts?.second, tablet, keypad, packageKeypad = "keypad-landscape" in flat)
             } else {
                 emptyList()
             }
-            packageSpecs(console.gameAspect, nds, tabletop, ndsLayouts, tablet, keypad)
+            packageSpecs(console.gameAspect, nds, tabletop, ndsLayouts, tablet, keypad, ndsAspect = console.gameAspect)
         }
         val gaps = mutableMapOf<String, Int>()
         val cfg = StringBuilder()

@@ -62,6 +62,7 @@
     <string name="data_core_parallel_n64">もう一方で動かないゲーム向けの代替。</string>
     <string name="data_core_desmume">互換性が高く安定。</string>
     <string name="data_core_melonds">高精度。公式 BIOS とファームウェアを使えます。</string>
+    <string name="data_core_azahar">復号済みのダンプが必要です。新しめのスマートフォンで快適に動きます。</string>
     <string name="data_core_pokedaisy_gb">mGBA に PokeDaisy のライブコンパニオン付き: 手持ち、バッグ、図鑑、マップ、バトル。選んだときにダウンロードします。</string>
     <string name="data_core_pokedaisy_gba">armGBA に PokeDaisy のライブコンパニオン付き: 手持ち、バッグ、図鑑、マップ、バトル。選んだときにダウンロードします。</string>
     <string name="data_core_pokedaisy_ds">DSperate に PokeDaisy のライブコンパニオン付き: 手持ち、バッグ、図鑑、マップ、バトル。選んだときにダウンロードします。</string>
