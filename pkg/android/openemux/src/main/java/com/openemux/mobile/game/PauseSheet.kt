@@ -116,6 +116,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.NdsLayouts
+import com.openemux.mobile.data.ScreenLayouts
 import com.openemux.mobile.data.NdsShown
 import com.openemux.mobile.data.SHADERS
 import com.openemux.mobile.data.SaveSlots
@@ -304,6 +305,8 @@ class NdsScreens(
     val shown: State<NdsShown>,
     val cycles: State<Int>,
     val pick: (ScreenLayout) -> Unit,
+    /** The console's layouts: the DS's, or the 3DS's (issue 1391). */
+    val layouts: ScreenLayouts = NdsLayouts,
 )
 
 @Composable
@@ -456,7 +459,7 @@ fun PauseSheet(
         val cyclesAtOpen = remember { cycles }
         LaunchedEffect(cycles) {
             if (cycles != cyclesAtOpen && screens != null) {
-                screenLayout(screens.shown.value)?.let { toast = context.getString(R.string.game_toast_screens_layout, context.getString(it.label)) }
+                screenLayout(screens.layouts, screens.shown.value)?.let { toast = context.getString(R.string.game_toast_screens_layout, context.getString(it.label)) }
             }
         }
         // The page a sub-page's back leads to; null on the main page.
@@ -677,7 +680,7 @@ fun PauseSheet(
                                 }
                             }
                         }
-                        Page.Screens -> if (screens != null) ScreensPage(screens.shown.value) { layout ->
+                        Page.Screens -> if (screens != null) ScreensPage(screens.layouts, screens.shown.value) { layout ->
                             screens.pick(layout)
                             page = Page.Main
                             toast = context.getString(R.string.game_toast_screens_layout, context.getString(layout.label))
@@ -1233,7 +1236,7 @@ private fun StateDeletePage(st: PauseSession.State, onCancel: () -> Unit, onConf
 }
 
 /** The layout [shown] names, or null when its orientation has no such layout. */
-private fun screenLayout(shown: NdsShown): ScreenLayout? = NdsLayouts.find(shown.orientation, shown.layout)
+private fun screenLayout(layouts: ScreenLayouts, shown: NdsShown): ScreenLayout? = layouts.find(shown.orientation, shown.layout)
 
 /** The Screens page's subtitle: the orientation the choice is remembered for. */
 @StringRes
@@ -1245,10 +1248,10 @@ private fun rememberedFor(orientation: String?): Int = when (orientation) {
 
 /** The NDS layouts of the orientation [shown] is in, the one in use checked and focused first; [onPick] applies one. */
 @Composable
-private fun ScreensPage(shown: NdsShown, onPick: (ScreenLayout) -> Unit) {
+private fun ScreensPage(layouts: ScreenLayouts, shown: NdsShown, onPick: (ScreenLayout) -> Unit) {
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val focused = remember { mutableStateOf<String?>(null) }
-        NdsLayouts.of(shown.orientation).forEach { layout ->
+        layouts.of(shown.orientation).forEach { layout ->
             val current = layout.id == shown.layout
             Box(Modifier.restorableFocus(layout.id, focused, initial = current)) {
                 RadioCard(

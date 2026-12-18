@@ -1,6 +1,7 @@
 package com.openemux.mobile.launch
 
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.twoScreens
 import com.openemux.mobile.data.OpenEmuxSkin
 import com.openemux.mobile.data.SkinElement
 import com.openemux.mobile.data.SkinElementType
@@ -206,10 +207,10 @@ fun keypadPages(skin: OpenEmuxSkin, layouts: LayoutChoice.Use): Boolean =
     listOf(layouts.portrait, layouts.landscape).all { skin.layouts[it]?.keypad?.closable == true }
 
 /**
- * Whether an NDS skin drawn with [layouts] has screen-layout pages: both layouts have all of them. Otherwise it plays
+ * Whether a two-screen console's skin (NDS, N3DS) drawn with [layouts] has screen-layout pages: both layouts have all of them. Otherwise it plays
  * with the screens one over the other, its screens key pressing nothing.
  */
-fun ndsPages(skin: OpenEmuxSkin, layouts: LayoutChoice.Use): Boolean = skin.console == Console.NDS &&
+fun ndsPages(skin: OpenEmuxSkin, layouts: LayoutChoice.Use): Boolean = skin.console.twoScreens &&
     listOf(layouts.portrait, layouts.landscape).all { skin.layouts[it]?.screenLayouts?.keys?.containsAll(SkinScreenPage.IDS) == true }
 
 /**

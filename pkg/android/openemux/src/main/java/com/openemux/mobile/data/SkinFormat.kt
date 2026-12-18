@@ -331,7 +331,7 @@ object SkinFormat {
         val sizeJson = json.obj("size", "$path.size")
         val size = SkinSize(sizeJson.int("width", "$path.size.width"), sizeJson.int("height", "$path.size.height"))
         if (size.width <= 0 || size.height <= 0) throw SkinFormatException(SkinError.BAD_SIZE, "$path.size")
-        val screens = screens(json, path, size, if (console == Console.NDS) 2 else 1)
+        val screens = screens(json, path, size, if (console.twoScreens) 2 else 1)
         val background = background(json, path) ?: SkinBackground()
         val frame = json.optObj("frame", "$path.frame")?.let { frame(it, "$path.frame", size) }
         val elements = elements(json.optArray("elements", "$path.elements") ?: JSONArray(), path, size)
@@ -355,9 +355,12 @@ object SkinFormat {
         return (0 until screensJson.length()).map { rect(screensJson.obj(it, "$path.screens[$it]"), "$path.screens[$it]", size) }
     }
 
-    /** An NDS layout's screen-layout pages: all of `top`, `bottom` and `side`, in that order, and no other. */
+    /**
+     * A two-screen console's (NDS, N3DS) layout's screen-layout pages: all of `top`, `bottom` and `side`, in that
+     * order, and no other.
+     */
     private fun screenLayouts(json: JSONObject, path: String, size: SkinSize, console: Console): Map<String, SkinScreenPage> {
-        if (console != Console.NDS) throw SkinFormatException(SkinError.SCREEN_LAYOUTS_NOT_NDS, path, console.id)
+        if (!console.twoScreens) throw SkinFormatException(SkinError.SCREEN_LAYOUTS_NOT_NDS, path, console.id)
         val keys = json.keys().asSequence().toList()
         keys.firstOrNull { it !in SkinScreenPage.SCREENS }?.let { throw SkinFormatException(SkinError.UNKNOWN_SCREEN_LAYOUT, "$path.$it", it) }
         SkinScreenPage.IDS.firstOrNull { it !in keys }?.let { throw SkinFormatException(SkinError.INCOMPLETE_SCREEN_LAYOUTS, "$path.$it", "missing") }

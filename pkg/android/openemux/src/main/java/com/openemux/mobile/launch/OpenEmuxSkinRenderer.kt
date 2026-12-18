@@ -21,6 +21,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withRotation
 import androidx.core.graphics.withSave
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.twoScreens
 import com.openemux.mobile.data.ScreenLayout
 import com.openemux.mobile.data.SkinArt
 import com.openemux.mobile.data.isCombo
@@ -88,7 +89,7 @@ class OpenEmuxSkinRenderer(context: Context) {
         outDir.mkdirs()
         val portraitW = minOf(width, height)
         val portraitH = maxOf(width, height) - cutout
-        val nds = ndsLayouts?.takeIf { console == Console.NDS && ndsPages(pkg.skin, layouts) }
+        val nds = ndsLayouts?.takeIf { console.twoScreens && ndsPages(pkg.skin, layouts) }
         wroteNdsLayouts = nds != null
         val keypad = nds == null && keypadPages(pkg.skin, layouts)
         val kind = if (nds != null) ", screen-layout pages" else if (keypad) ", keypad pages" else ""

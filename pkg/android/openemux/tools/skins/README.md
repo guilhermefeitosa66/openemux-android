@@ -51,11 +51,12 @@ show them.
 | GBC | Red (Berry), Purple (Grape), Green (Kiwi), Yellow (Dandelion), Teal; the skin's own is Atomic Purple | <https://en.wikipedia.org/wiki/Game_Boy_Color> |
 | GBA | White (Arctic), Black, Clear blue (Glacier), Clear pink (Fuchsia), Silver (Platinum), Orange; the skin's own is Indigo | <https://en.wikipedia.org/wiki/Game_Boy_Advance> |
 | NDS | Blue (Electric Blue), Black (Graphite), White (Pure White), Turquoise, Pink (Candy Pink); the skin's own is Titanium | <https://en.wikipedia.org/wiki/Nintendo_DS> |
+| N3DS | Black (Cosmo Black), Red (Flame Red), Pink (Pearl Pink), White (Ice White), Purple (Midnight Purple); the skin's own is Blue (Aqua Blue, the launch colour) | <https://en.wikipedia.org/wiki/Nintendo_3DS> |
 | GC | Black (Jet Black), Silver (Platinum), Orange (Spice); the skin's own is Indigo | <https://en.wikipedia.org/wiki/GameCube> |
 | PSP | White (Ceramic White), Silver, Blue (Metallic Blue); the skin's own is Piano Black | <https://en.wikipedia.org/wiki/PlayStation_Portable>, <https://av.watch.impress.co.jp/docs/20061101/sce.htm> |
 | PS, MD, SMS | none: one retail colour each | <https://en.wikipedia.org/wiki/PlayStation_(console)>, <https://en.wikipedia.org/wiki/Sega_Genesis>, <https://en.wikipedia.org/wiki/Master_System> |
 
-A console with two screens (the DS, `SCREEN_LAYOUTS` in `build.py`) gets one
+A console with two screens (the DS and the 3DS, `SCREEN_LAYOUTS` in `build.py`) gets one
 page per screen layout: each layout itself shows the two one over the other,
 and its `screenLayouts` (issue 807, `screen_page`) hold the `top`, `bottom`
 and `side` ones, each with its own art, screens, bezel and controls, so the

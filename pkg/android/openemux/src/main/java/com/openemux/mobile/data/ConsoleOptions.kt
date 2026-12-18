@@ -58,6 +58,10 @@ object ConsoleOptions {
      */
     val FIXED: Map<Pair<Console, String>, Map<String, String>> = mapOf(
         (Console.DC to Dreamcast.CORE) to mapOf(Dreamcast.OPTION to Dreamcast.VALUE),
+        // Azahar (issue 1391): the right stick is the New 3DS's C-stick alone, so R3 is free to step the screen
+        // layout as on the DS (its default also drives a touch pointer with it, R3 touching); and the GL driver
+        // every other console plays on, where Auto would ask RetroArch for Vulkan under the skin.
+        (Console.N3DS to "azahar") to mapOf("citra_analog_function" to "c_stick", "citra_graphics_api" to "OpenGL"),
     )
 
     /** The core options file's lines for a game of [console] played with [core], from the console's saved [values]. */

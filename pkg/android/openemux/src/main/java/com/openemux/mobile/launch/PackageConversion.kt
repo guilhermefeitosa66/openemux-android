@@ -1,6 +1,7 @@
 package com.openemux.mobile.launch
 
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.twoScreens
 import com.openemux.mobile.data.OpenEmuxSkin
 import com.openemux.mobile.data.SkinBackground
 import com.openemux.mobile.data.SkinElement
@@ -216,7 +217,7 @@ object PackageConversion {
             when (val inputs = item.opt("inputs")) {
                 is JSONArray -> {
                     val bind = (0 until inputs.length()).map { inputs.optString(it) }.firstOrNull { it in SkinFormat.BUTTON_BINDS } ?: continue
-                    if (bind == ImportedSkinRenderer.SCREENS_INPUT && console != Console.NDS) continue
+                    if (bind == ImportedSkinRenderer.SCREENS_INPUT && !console.twoScreens) continue
                     // A key slow motion made room among takes its narrower cell, its art centred in it.
                     val cell = slow?.moved?.get(i)?.let { rect(it, s).clamp(artW, artH) } ?: frame
                     if (i == ff && slow != null) {

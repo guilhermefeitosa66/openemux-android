@@ -1,6 +1,7 @@
 package com.openemux.mobile.launch
 
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.twoScreens
 import com.openemux.mobile.data.KEYPAD_BIND
 import com.openemux.mobile.data.OpenEmuxSkin
 import com.openemux.mobile.data.Skin
@@ -160,8 +161,9 @@ object DrawnSkinCopy {
             val all = listOf(
                 SkinElement("menu", SkinElementType.BUTTON, "menu", rect(menu), group = "menu", shape = SkinShape.PILL),
             ) + actions() + elements.map { (e, b) -> e.copy(rect = rect(b)) }
-            // The NDS's two screens one over the other, as the core shows them in the picture's box.
-            val screens = if (console == Console.NDS) listOf(picture.copy(h = picture.h / 2f), picture.copy(y = picture.y + picture.h / 2f, h = picture.h / 2f))
+            // A two-screen console's screens one over the other, as the core shows them in the picture's box (the 3DS's
+            // bottom one centred in its half, with the core's black sides).
+            val screens = if (console.twoScreens) listOf(picture.copy(h = picture.h / 2f), picture.copy(y = picture.y + picture.h / 2f, h = picture.h / 2f))
             else listOf(picture)
             SkinLayout(
                 size, screens.map(::rect), SkinBackground(skin.colors.body),
