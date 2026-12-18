@@ -17,9 +17,7 @@
         <item quantity="other">%1$d émulateurs mis à jour</item>
     </plurals>
     <string name="settings_updates_running">Mise à jour · %1$d sur %2$d</string>
-    <string name="settings_updates_pill">Mises à jour d\'émulateurs disponibles · %1$d</string>
     <string name="settings_updates_pill_running">Mise à jour des émulateurs · %1$d sur %2$d</string>
-    <string name="settings_updates_pill_failed">La mise à jour des émulateurs s\'est arrêtée. Touchez pour en savoir plus.</string>
     <string name="settings_updates_lead">Le buildbot de libretro propose des versions plus récentes des émulateurs de cet appareil.</string>
     <string name="settings_updates_total">%1$s au total. Le Wi-Fi est préférable.</string>
     <string name="settings_updates_states_note">Les sauvegardes d\'état créées après la mise à jour peuvent ne pas se charger sur un appareil avec une version plus ancienne de l\'émulateur.</string>
@@ -36,4 +34,31 @@
     <string name="settings_updates_kept_note">Ce qui a déjà été mis à jour le reste ; le reste garde sa version.</string>
     <string name="settings_updates_downloading">Mise à jour de %1$s</string>
     <string name="settings_updates_retry">Réessayer</string>
+    <!-- The emulators' banner on the shelf and on a console page (issue 1393). -->
+    <string name="core_banner_shelf_title">Téléchargez les émulateurs pour jouer</string>
+    <plurals name="core_banner_shelf_body">
+        <item quantity="one">%1$s a des jeux, mais pas encore d\'émulateur.</item>
+        <item quantity="many">%2$d consoles avec des jeux n\'ont pas encore d\'émulateur.</item>
+        <item quantity="other">%2$d consoles avec des jeux n\'ont pas encore d\'émulateur.</item>
+    </plurals>
+    <string name="core_banner_console_title">Les émulateurs de cette console ne sont pas téléchargés</string>
+    <plurals name="core_banner_console_body">
+        <item quantity="one">%1$d émulateur à télécharger, depuis le buildbot de libretro.</item>
+        <item quantity="many">%1$d émulateurs à télécharger, depuis le buildbot de libretro.</item>
+        <item quantity="other">%1$d émulateurs à télécharger, depuis le buildbot de libretro.</item>
+    </plurals>
+    <string name="core_banner_download">Télécharger</string>
+    <string name="core_banner_updates_title">Mises à jour des émulateurs disponibles</string>
+    <string name="core_banner_console_updates_title">Mises à jour des émulateurs de cette console</string>
+    <plurals name="core_banner_updates_size">
+        <item quantity="one">%1$d mise à jour · %2$s</item>
+        <item quantity="many">%1$d mises à jour · %2$s</item>
+        <item quantity="other">%1$d mises à jour · %2$s</item>
+    </plurals>
+    <plurals name="core_banner_updates_count">
+        <item quantity="one">%1$d mise à jour</item>
+        <item quantity="many">%1$d mises à jour</item>
+        <item quantity="other">%1$d mises à jour</item>
+    </plurals>
+    <string name="core_banner_update_all">Tout mettre à jour</string>
 </resources>

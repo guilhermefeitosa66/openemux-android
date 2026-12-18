@@ -254,8 +254,7 @@ fun ShelfScreen() {
                     }
                     UpdateBanner(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp))
                     ArtworkSyncPill(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp))
-                    SetupPill(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp))
-                    EmulatorUpdatesPill(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp))
+                    ShelfCoreBanner(present, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp))
                 }
             }
             if (content == ShelfContent.Empty) {
@@ -550,8 +549,9 @@ private fun TabletShelfHeader(spec: ShelfSpec, roms: List<Rom>, known: Boolean) 
         }
         UpdateBanner(Modifier.padding(top = 16.dp))
         ArtworkSyncPill(Modifier.padding(top = 16.dp))
-        SetupPill(Modifier.padding(top = 16.dp))
-        EmulatorUpdatesPill(Modifier.padding(top = 16.dp))
+        // The consoles with games, for the emulators' banner (issue 1393).
+        val present = remember(roms) { roms.mapTo(LinkedHashSet()) { it.console }.toList() }
+        ShelfCoreBanner(present, Modifier.padding(top = 16.dp))
     }
 }
 
@@ -1220,6 +1220,8 @@ fun LibraryScreen(filter: String, entry: NavBackStackEntry? = null) {
                     Text(countString(R.plurals.library_games_count, list.size, list.size), style = Type.Small.copy(fontSize = 14.sp), modifier = Modifier.padding(bottom = 4.dp))
                 }
                 ArtworkSyncPill(Modifier.padding(top = 16.dp))
+                // A console's emulators still to download, or its updates (issue 1393): not on All, Favorites or Search.
+                if (console != null) ConsoleCoreBanner(console, Modifier.padding(top = 16.dp))
                 if (!tabletop) {
                     consoleFilter(Modifier.padding(top = 14.dp))
                     FlagChips(flagsNow, facetCounts, Modifier.padding(top = 10.dp), toggleFlag, clearFlags)

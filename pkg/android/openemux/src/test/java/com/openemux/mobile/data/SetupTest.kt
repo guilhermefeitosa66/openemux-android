@@ -66,14 +66,78 @@ class SetupTest {
     }
 
     @Test
-    fun theStampFromAFullDownloadMeansDone() {
+    fun aStampWithoutItsCoresIsNotDone_theTabletRestoredFromABackup() {
+        // Issue 1393: Android's backup brought a phone's stamp onto a tablet with no core on it.
         File(paths.internal, "setup.done").apply { parentFile!!.mkdirs(); writeText("2/x86_64") }
-        assertEquals(Setup.State.Done, setup().state.value)
-        File(paths.internal, "setup.done").writeText("2/arm64-v8a")
-        assertEquals(Setup.State.Idle(-1), setup().state.value)
-        // A stamp from before Flycast joined the downloads (issue 1146) asks for them again.
-        File(paths.internal, "setup.done").writeText("1/x86_64")
-        assertEquals(Setup.State.Idle(-1), setup().state.value)
+        val s = setup()
+        assertEquals(Setup.State.Idle(-1), s.state.value)
+        s.refresh()
+        assertEquals(Setup.State.Idle(allCores.size), s.state.value)
+    }
+
+    @Test
+    fun everyFileOnTheDeviceMeansDone_noStampNeeded() {
+        allCores.forEach { File(paths.cores, it.fileName).apply { parentFile!!.mkdirs(); writeText("so") } }
+        val s = setup()
+        s.refresh()
+        // The info files and the system packs are still missing.
+        assertEquals(Setup.State.Idle(0), s.state.value)
+        listOf("info", "system-PPSSPP", "system-Dolphin").forEach { File(paths.internal, "setup/$it.ok").apply { parentFile!!.mkdirs(); writeText("") } }
+        s.refresh()
+        assertEquals(Setup.State.Done, s.state.value)
+        assertFalse(File(paths.internal, "setup.done").exists())
+    }
+
+    @Test
+    fun anUnsupportedDeviceCountsNothingAndOffersNothing() {
+        val s = Setup(paths, listOf("armeabi"))
+        s.refresh()
+        assertEquals(Setup.State.Idle(0), s.state.value)
+        assertEquals(emptyList<CoreDef>(), s.missingCores(Console.FC))
+        assertEquals(emptyList<Console>(), s.consolesWithoutEmulator(listOf(Console.FC)))
+    }
+
+    @Test
+    fun aConsoleDownloadsItsBuildbotCoresButNotThoseOnRequestOrOpenEmuxsOwn() {
+        val s = setup()
+        assertEquals(listOf("mgba", "gpsp"), s.downloadableCores(Console.GBA).map { it.id })
+        assertEquals(emptyList<CoreDef>(), s.downloadableCores(Console.ARCADE))
+        assertEquals(listOf("mgba", "gpsp"), s.missingCores(Console.GBA).map { it.id })
+        File(paths.cores, Console.GBA.cores.first().fileName).apply { parentFile!!.mkdirs(); writeText("so") }
+        assertEquals(listOf("gpsp"), s.missingCores(Console.GBA).map { it.id })
+    }
+
+    @Test
+    fun aConsolePageOffersItsCoresOnlyWhileItCannotPlay() {
+        val s = setup()
+        assertEquals(listOf("mgba", "gpsp"), s.coresToOffer(Console.GBA).map { it.id })
+        assertEquals(emptyList<CoreDef>(), s.coresToOffer(Console.ARCADE))
+        // One core is enough to play: the others are a choice, not a banner (issue 1393's review).
+        File(paths.cores, PokeDaisy.GBA.fileName).apply { parentFile!!.mkdirs(); writeText("so") }
+        assertEquals(emptyList<CoreDef>(), s.coresToOffer(Console.GBA))
+    }
+
+    @Test
+    fun onlyConsolesThatCannotPlayAtAllNeedAnEmulator() {
+        val s = setup()
+        val consoles = listOf(Console.FC, Console.GBA, Console.ARCADE, Console.PSP)
+        // Arcade's only core comes on request: never offered here.
+        assertEquals(listOf(Console.FC, Console.GBA, Console.PSP), s.consolesWithoutEmulator(consoles))
+        File(paths.cores, Console.FC.cores.last().fileName).apply { parentFile!!.mkdirs(); writeText("so") }
+        // PokeDaisy alone plays the Game Boy Advance.
+        File(paths.cores, PokeDaisy.GBA.fileName).writeText("so")
+        assertEquals(listOf(Console.PSP), s.consolesWithoutEmulator(consoles))
+    }
+
+    @Test
+    fun aCheckFindsUpdatesForAConsolesOwnCoresOnly() {
+        val fc = Console.FC.cores.first()
+        val gba = Console.GBA.cores.first()
+        fun update(core: CoreDef?) = Setup.Update(Setup.Step.CORES, core?.name, 1, Setup.Item(Setup.Step.CORES, core?.name, "", { true }) {}, null, core?.id)
+        val found = listOf(update(fc), update(gba), update(null))
+        assertEquals(listOf(gba.name), found.forConsole(Console.GBA).map { it.name })
+        assertEquals(listOf(fc.name), found.forConsole(Console.FC).map { it.name })
+        assertEquals(emptyList<Setup.Update>(), found.forConsole(Console.PSP))
     }
 
     @Test

@@ -1,14 +1,7 @@
 package com.openemux.mobile.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,49 +42,9 @@ import com.openemux.mobile.ui.share.sizeText
 import com.retroarch.R
 import kotlinx.coroutines.launch
 
-/**
- * "Update emulators" (issue 1361): the shelf's pill after an app update found something newer, the settings row's
- * second line, and the sheet both open, which checks, lists what changed with its size, and updates on the tap.
- */
-@Composable
-fun EmulatorUpdatesPill(modifier: Modifier = Modifier) {
-    val app = LocalActions.current.app
-    val state by app.setup.updates.collectAsState()
-    val prompt by app.setup.prompt.collectAsState()
-    var sheet by remember { mutableStateOf(false) }
-    val running = state as? UpdateCheck.Running
-    val failed = (state as? UpdateCheck.Failed)?.takeIf { it.left.isNotEmpty() }
-    val ready = (state as? UpdateCheck.Ready)?.takeIf { it.items.isNotEmpty() && prompt }
-    AnimatedVisibility(running != null || failed != null || ready != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-        UpdatesPillFace(
-            when {
-                running != null -> stringResource(R.string.settings_updates_pill_running, running.done + 1, running.total)
-                failed != null -> stringResource(R.string.settings_updates_pill_failed)
-                else -> stringResource(R.string.settings_updates_pill, ready?.items?.size ?: 0)
-            },
-            running?.let { (it.done.toFloat() / it.total.coerceAtLeast(1)) }, failed != null, modifier,
-        ) { sheet = true }
-    }
-    if (sheet) EmulatorUpdatesSheet { sheet = false }
-}
-
-/** The pill's look, [SetupPill]'s: [progress] null when nothing runs. */
-@Composable
-fun UpdatesPillFace(text: String, progress: Float?, failed: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).gamepadFocus(corner = 14.dp, background = if (failed) Oe.WarnBg else Oe.Surface).clip(RoundedCornerShape(14.dp))
-            .border(1.dp, if (failed) Oe.Warn else Oe.Border, RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (progress != null) CircularProgressIndicator(Modifier.size(18.dp), color = Oe.AccentBright, trackColor = Oe.Raised, strokeWidth = 2.dp)
-            else Icon(if (failed) Icons.Alert else Icons.Download, if (failed) Oe.Warn else Oe.AccentText, 18.dp)
-            Text(text, style = Type.BodyMedium, modifier = Modifier.weight(1f), maxLines = 2)
-            Icon(Icons.Chevron, Oe.Chevron, 18.dp)
-        }
-        if (progress != null) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(progress).height(3.dp).background(Oe.AccentBright))
-    }
-}
+// "Update emulators" (issue 1361): the settings row's second line and the sheet it opens, which checks, lists what
+// changed with its size, and updates on the tap. The shelf and the console pages offer the updates in their
+// emulators' banner (CoreBanner.kt, issue 1393).
 
 /** The settings row's second line; [installed] false when no emulator is on the device yet. */
 @Composable

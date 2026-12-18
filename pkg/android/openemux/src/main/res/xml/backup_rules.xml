@@ -5,7 +5,10 @@
      issue 1041); so do the
      ScreenScraper accounts (screenscraper.xml, issue 753). So does the Share
      nearby identity: its key lives in the Keystore and never leaves the phone,
-     and a restored id would clone this device onto another. -->
+     and a restored id would clone this device onto another. Nor the emulators
+     (issue 1393): the cores, their info files, the download markers and the old
+     setup.done stamp are fetched again from the buildbot, for this device's ABI;
+     a stamp restored without its cores hid the way to download them. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="cheevos.xml" />
     <exclude domain="sharedpref" path="screenscraper.xml" />
@@ -14,4 +17,8 @@
     <exclude domain="file" path="achievements" />
     <exclude domain="file" path=".restore-staging" />
     <exclude domain="external" path=".restore-staging" />
+    <exclude domain="file" path="cores" />
+    <exclude domain="file" path="info" />
+    <exclude domain="file" path="setup" />
+    <exclude domain="file" path="setup.done" />
 </full-backup-content>

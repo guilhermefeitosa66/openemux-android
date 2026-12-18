@@ -15,9 +15,7 @@
         <item quantity="other">%1$d Emulatoren aktualisiert</item>
     </plurals>
     <string name="settings_updates_running">Aktualisiere · %1$d von %2$d</string>
-    <string name="settings_updates_pill">Emulator-Updates verfügbar · %1$d</string>
     <string name="settings_updates_pill_running">Emulatoren werden aktualisiert · %1$d von %2$d</string>
-    <string name="settings_updates_pill_failed">Das Emulator-Update wurde unterbrochen. Für Details tippen.</string>
     <string name="settings_updates_lead">Der libretro-Buildbot hat neuere Versionen der Emulatoren auf diesem Gerät.</string>
     <string name="settings_updates_total">Insgesamt %1$s. Am besten im WLAN.</string>
     <string name="settings_updates_states_note">Spielstände, die nach dem Update gespeichert werden, lassen sich auf einem Gerät mit einer älteren Emulator-Version eventuell nicht laden.</string>
@@ -33,4 +31,27 @@
     <string name="settings_updates_kept_note">Was schon aktualisiert wurde, bleibt; der Rest behält seine bisherige Version.</string>
     <string name="settings_updates_downloading">Aktualisiere %1$s</string>
     <string name="settings_updates_retry">Erneut versuchen</string>
+    <!-- The emulators' banner on the shelf and on a console page (issue 1393). -->
+    <string name="core_banner_shelf_title">Emulatoren zum Spielen herunterladen</string>
+    <plurals name="core_banner_shelf_body">
+        <item quantity="one">%1$s hat Spiele, aber noch keinen Emulator.</item>
+        <item quantity="other">%2$d Konsolen mit Spielen haben noch keinen Emulator.</item>
+    </plurals>
+    <string name="core_banner_console_title">Die Emulatoren dieser Konsole sind nicht heruntergeladen</string>
+    <plurals name="core_banner_console_body">
+        <item quantity="one">%1$d Emulator zum Herunterladen, vom libretro-Buildbot.</item>
+        <item quantity="other">%1$d Emulatoren zum Herunterladen, vom libretro-Buildbot.</item>
+    </plurals>
+    <string name="core_banner_download">Herunterladen</string>
+    <string name="core_banner_updates_title">Emulator-Updates verfügbar</string>
+    <string name="core_banner_console_updates_title">Updates für die Emulatoren dieser Konsole</string>
+    <plurals name="core_banner_updates_size">
+        <item quantity="one">%1$d Update · %2$s</item>
+        <item quantity="other">%1$d Updates · %2$s</item>
+    </plurals>
+    <plurals name="core_banner_updates_count">
+        <item quantity="one">%1$d Update</item>
+        <item quantity="other">%1$d Updates</item>
+    </plurals>
+    <string name="core_banner_update_all">Alle aktualisieren</string>
 </resources>

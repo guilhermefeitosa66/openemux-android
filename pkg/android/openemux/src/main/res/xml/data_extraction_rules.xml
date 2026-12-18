@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and newer: see backup_rules.xml. -->
+<!-- Android 12 and newer: see backup_rules.xml (the emulators stay out too, issue 1393). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="cheevos.xml" />
@@ -8,6 +8,10 @@
         <exclude domain="file" path="share" />
         <exclude domain="file" path="achievements" />
         <exclude domain="file" path=".restore-staging" />
+        <exclude domain="file" path="cores" />
+        <exclude domain="file" path="info" />
+        <exclude domain="file" path="setup" />
+        <exclude domain="file" path="setup.done" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="cheevos.xml" />
@@ -16,5 +20,9 @@
         <exclude domain="file" path="share" />
         <exclude domain="file" path="achievements" />
         <exclude domain="file" path=".restore-staging" />
+        <exclude domain="file" path="cores" />
+        <exclude domain="file" path="info" />
+        <exclude domain="file" path="setup" />
+        <exclude domain="file" path="setup.done" />
     </device-transfer>
 </data-extraction-rules>
