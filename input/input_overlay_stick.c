@@ -82,7 +82,12 @@ bool input_overlay_stick_taken(const struct overlay_desc *desc,
       int old_touch_idx)
 {
    uint32_t held = desc->old_touch_mask & STICK_POINTERS;
-   if (desc->stick_travel <= 0.0f || !held)
+   if (desc->stick_travel <= 0.0f)
+      return false;
+   /* Two fingers that land on one poll: the first has it. */
+   if (desc->touch_mask & STICK_POINTERS)
+      return true;
+   if (!held)
       return false;
    return old_touch_idx < 0 || !(held & (1u << old_touch_idx));
 }

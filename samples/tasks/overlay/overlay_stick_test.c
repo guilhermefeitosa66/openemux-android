@@ -168,11 +168,16 @@ static void test_taken(void)
    struct overlay_desc d = stick_at(500.0f, 1000.0f);
 
    printf("second finger\n");
+   d.touch_mask = 0;
    check(!input_overlay_stick_taken(&d, -1), "a free stick takes a new finger");
    d.old_touch_mask = 1u << 1;
    check( input_overlay_stick_taken(&d, -1), "a held one does not");
    check( input_overlay_stick_taken(&d, 0),  "nor a finger that was elsewhere");
    check(!input_overlay_stick_taken(&d, 1),  "the holding finger keeps it");
+   d.old_touch_mask = 0;
+   d.touch_mask     = 1u << 0;
+   check( input_overlay_stick_taken(&d, -1), "of two that land at once, the first");
+   d.touch_mask     = 1u << OVERLAY_MAX_TOUCH;
    d.old_touch_mask = 1u << OVERLAY_MAX_TOUCH;
    check(!input_overlay_stick_taken(&d, -1), "a shown input is no finger");
    d.old_touch_mask = 1u << 1;

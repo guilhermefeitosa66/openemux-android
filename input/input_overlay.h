@@ -687,7 +687,8 @@ bool input_overlay_corner_contains(uint8_t corner, float dx, float dy);
 uint8_t input_overlay_arrow_parse(const char *name);
 
 /* Whether another pointer than the one that was @old_touch_idx on the
- * last poll (-1: a new one) holds the stick: it keeps it. */
+ * last poll (-1: a new one) holds the stick, or took it on this one: it
+ * keeps it. */
 bool input_overlay_stick_taken(const struct overlay_desc *desc,
       int old_touch_idx);
 

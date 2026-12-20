@@ -127,6 +127,20 @@ when the content closes, and the library must survive that.
    `tasks/task_overlay.c`; reproduced in
    `samples/tasks/overlay/overlay_corner_test.c`
    (`make -f Makefile.corner check`).
+11. **Sticks past their well.** An analog desc with
+   `overlayN_descM_stick_travel = <t>` moves its knob up to `t` times its
+   range from its centre, in a circle, and its value peaks there (sooner
+   towards a screen edge too close for that, where the knob stops before
+   it is cut). A touch that lands near the centre is the neutral point; the
+   finger that holds the stick keeps it, whatever another finger does. A
+   desc with `overlayN_descM_arrow = analog_left` (or `analog_right`) is an
+   image turned to that stick's push and drawn beside its knob, hidden while
+   the stick is at rest; it takes no touch. The video drivers turn it
+   through the overlay interface's optional `vertex_quad` (gl, glcore,
+   vulkan; any other driver shows no arrow). `input/input_overlay_stick.c`,
+   called from `input_driver.c` and parsed in `tasks/task_overlay.c`;
+   reproduced in `samples/tasks/overlay/overlay_stick_test.c`
+   (`make -f Makefile.stick check`). With neither key, a stick is upstream's.
 
 Upstream behaviour is kept: the base `RetroActivityCommon` returns false
 from the first two and from `autoSaveOnPause()`, and ignores the overlay
@@ -233,8 +247,13 @@ fast forward's colour; a lone fast-forward button is split in two. In
 RetroAchievements hardcore both speed keys are drawn at 0.45 with no touch
 area.
 `launch/OverlayWriter.kt` writes the overlays and their images for both
-renderers, each stick's movable knob (`<overlay>-knob<N>.png`) and its
-widened touch zone included.
+renderers, each stick's movable knob (`<overlay>-knob<N>.png`), its widened
+touch zone and its direction arrow included. A stick's knob goes past its well
+(`launch/StickTravel.kt`: 1.2 times the well's radius, at least 48 dp) and the
+value peaks at the end of that travel; the knobs are drawn over the other
+controls and the arrows over the knobs. The arrow is the app's own drawing, so
+every skin has it and no skin file names it. A stick with no knob image is
+written as before, with neither.
 
 OpenEmux also has a skin format of its own, the one the skin editor and the
 templates use: a folder (zipped to move it around) with a `skin.json` and up

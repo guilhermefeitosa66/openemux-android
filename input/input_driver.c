@@ -5440,7 +5440,9 @@ static bool input_overlay_add_inputs_inner(overlay_desc_t *desc,
                    ol_state->analog[index_offset]
                  | ol_state->analog[index_offset + 1]) << OVERLAY_MAX_TOUCH;
          }
-         else
+         /* OpenEmux: a knob under a finger is where the finger took it,
+          * past its range (input_overlay_stick_move) */
+         else if (desc->stick_travel <= 0.0f || !desc->touch_mask)
          {
             unsigned index        = (desc->type == OVERLAY_TYPE_ANALOG_RIGHT)
                ? RETRO_DEVICE_INDEX_ANALOG_RIGHT
