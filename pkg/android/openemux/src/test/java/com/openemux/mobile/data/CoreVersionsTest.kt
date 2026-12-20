@@ -98,6 +98,21 @@ class CoreVersionsTest {
     }
 
     @Test
+    fun aReadOverlappingAnInvalidateIsNotKept() {
+        val file = info(core, "display_version = \"1.0\"\n")
+        lateinit var versions: CoreVersions
+        var first = true
+        versions = CoreVersions(paths) { f ->
+            val text = f.readText()
+            // An update lands while this read is under way: the new .info is written and the cache cleared.
+            if (first) { first = false; file.writeText("display_version = \"1.1\"\n"); versions.invalidate() }
+            text
+        }
+        assertEquals("${core.name} v1.0", versions.label(core))
+        assertEquals("${core.name} v1.1", versions.label(core))
+    }
+
+    @Test
     fun theInfoPackComingDownAtFirstRunRefreshesTheLabels() = runBlocking {
         val s = Setup(paths, listOf("x86_64"), base = bot.base)
         assertEquals(core.name, s.versions.label(core))

@@ -25,20 +25,30 @@ fun coreLabel(name: String, version: String): String {
  * Each core's `display_version`, from its libretro `.info` in [Paths.info], read once and kept until [invalidate]:
  * [Setup] calls it whenever a core or the info files change, so a label follows an update without a restart.
  */
-class CoreVersions(private val paths: Paths) {
+class CoreVersions(private val paths: Paths, private val read: (File) -> String = File::readText) {
     private val versions = ConcurrentHashMap<String, String>()
 
+    /** Moves on every [invalidate]: a read that began before one is not kept, so an update's version is never lost. */
+    private var generation = 0L
+
     /** [core]'s version, "" when its `.info` is missing, unreadable or has none. */
-    fun versionOf(core: CoreDef): String = versions.getOrPut(core.id) {
-        try {
-            parseCoreInfo(File(paths.info, "${core.stem}.info").readText()).version
+    fun versionOf(core: CoreDef): String {
+        versions[core.id]?.let { return it }
+        val started = synchronized(this) { generation }
+        val version = try {
+            parseCoreInfo(read(File(paths.info, "${core.stem}.info"))).version
         } catch (_: IOException) {
             ""
         }
+        synchronized(this) { if (started == generation) versions.putIfAbsent(core.id, version) }
+        return version
     }
 
     /** [core]'s name with its version, as [coreLabel] writes it. */
     fun label(core: CoreDef): String = coreLabel(core.name, versionOf(core))
 
-    fun invalidate() = versions.clear()
+    fun invalidate() = synchronized(this) {
+        generation++
+        versions.clear()
+    }
 }
