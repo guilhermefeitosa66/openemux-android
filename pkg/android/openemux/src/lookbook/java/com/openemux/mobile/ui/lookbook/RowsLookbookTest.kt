@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.coreLabel
 import com.openemux.mobile.ui.Card
 import com.openemux.mobile.ui.Icon
 import com.openemux.mobile.ui.Icons
@@ -113,6 +116,9 @@ class RowsLookbookTest {
         shot("radio-card", "RadioCard", src) { Radios() }
         shot("radio-card", "RadioCard", src, state = "pad", pad = true, focus = "Light") { Radios() }
 
+        // A console's "Default core" list (issue 1406): each core named with its version, the narrowest phone.
+        shot("core-picker", "RadioCard", "ui/SettingsScreens.kt", width = 320.dp) { CorePicker() }
+
         shot("section-header", "SectionHeader", "ui/SettingsScreens.kt", padding = PaddingValues(bottom = 16.dp)) {
             Column {
                 SectionHeader("Appearance")
@@ -136,4 +142,20 @@ private fun Radios() = Column(Modifier.fillMaxWidth(), verticalArrangement = Arr
     RadioCard(true, "System", "Follows the phone's light or dark mode", {}, badge = "Default")
     RadioCard(false, "Light", "Always light", {})
     RadioCard(false, "Dark", "Always dark", {})
+}
+
+/**
+ * The Game Boy Advance's cores as its "Default core" list shows them, with versions as `.info` files give them:
+ * numeric, none (no `.info` yet), already with a "v", and a long git build cut short.
+ */
+@androidx.compose.runtime.Composable
+private fun CorePicker() = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val versions = listOf("0.10.5", "", "v1.6.2.2")
+    Console.GBA.cores.forEachIndexed { i, core ->
+        RadioCard(
+            i == 0, coreLabel(core.name, versions[i]), stringResource(core.description), {},
+            badge = if (core.recommended) "Recommended" else null,
+        )
+    }
+    RadioCard(false, coreLabel("mGBA", "0.11-dev-a1b2c3d4e5f6"), "A nightly build: its version is cut short", {})
 }

@@ -575,7 +575,7 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             console.cores.forEach { c ->
                 RadioCard(
-                    settings.core == c.id, c.name, corePickProgress(picks, coreTarget, c) ?: stringResource(c.description),
+                    settings.core == c.id, coreLabel(c), corePickProgress(picks, coreTarget, c) ?: stringResource(c.description),
                     // A PokeDaisy core is downloaded before it becomes the default (issue 1030).
                     onClick = { pickCore(context, picks, coreTarget, c) { lib.updateConsole(console) { it.copy(core = c.id) } } },
                     badge = if (c.recommended) stringResource(R.string.settings_recommended) else null,
@@ -666,7 +666,7 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
                 Text(stringResource(R.string.settings_own_core_title), style = Type.Title.copy(fontSize = 22.sp))
                 Spacer(Modifier.height(12.dp))
                 own.forEach { rom ->
-                    ListRow(rom.title, value = lib.effectiveCore(rom).name, onClick = { ownSheet = false; a.nav.navigate(Routes.rom(rom.key)) })
+                    ListRow(rom.title, value = coreLabel(lib.effectiveCore(rom)), onClick = { ownSheet = false; a.nav.navigate(Routes.rom(rom.key)) })
                 }
             }
         }

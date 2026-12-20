@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.openemux.mobile.data.CoreDef
@@ -29,6 +30,17 @@ fun corePickMessage(context: Context, result: CorePicks.Result): String? = when 
         context.getString(result.error.reason, result.error.item, result.error.detail),
     )
     is CorePicks.Result.Superseded -> null
+}
+
+/**
+ * [core]'s name with its version, "melonDS v1.1" (issue 1406): read again whenever a core or the info files change,
+ * so a picker on screen follows an update.
+ */
+@Composable
+fun coreLabel(core: CoreDef): String {
+    val setup = LocalActions.current.app.setup
+    val changed by setup.installed.collectAsState()
+    return remember(core.id, changed) { setup.versions.label(core) }
 }
 
 /** "Downloading… 3.1 MB / 9.8 MB" while [core] downloads for [target]; null otherwise. */

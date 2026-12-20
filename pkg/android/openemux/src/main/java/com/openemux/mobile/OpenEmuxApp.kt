@@ -245,7 +245,7 @@ class OpenEmuxApp : Application() {
             setup.ensureInfo()
             setup.refresh()
             // A PokeDaisy core the release has rebuilt is replaced, verified like the first time; quiet on failure.
-            if (setup.extra.anyInstalled()) setup.extra.updateInstalled()
+            setup.updateExtraCores()
         }
         backup = BackupManager(this, library)
         carryOver = CarryOverManager(contentResolver, library)
