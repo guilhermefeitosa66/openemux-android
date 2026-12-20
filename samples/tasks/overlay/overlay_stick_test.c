@@ -163,26 +163,63 @@ static void test_edge(void)
    check(near(size(a), 0.5f, 0.001f), "nor is its value all or nothing");
 }
 
+static void at(float *p, float x, float y)
+{
+   p[0] = x / W;
+   p[1] = y / H;
+}
+
 static void test_taken(void)
 {
    struct overlay_desc d = stick_at(500.0f, 1000.0f);
+   float now[2][2], was[2][2];
+   int   old[2];
 
    printf("second finger\n");
-   d.touch_mask = 0;
-   check(!input_overlay_stick_taken(&d, -1), "a free stick takes a new finger");
+   /* Touch 1 held the stick, touch 0 a button; both moved a little. */
    d.old_touch_mask = 1u << 1;
-   check( input_overlay_stick_taken(&d, -1), "a held one does not");
-   check( input_overlay_stick_taken(&d, 0),  "nor a finger that was elsewhere");
-   check(!input_overlay_stick_taken(&d, 1),  "the holding finger keeps it");
+   at(was[0], 900.0f, 1400.0f);
+   at(was[1], 600.0f, 1000.0f);
+   at(now[0], 905.0f, 1400.0f);
+   at(now[1], 640.0f, 1000.0f);
+   old[0] = 0;
+   old[1] = 1;
+   input_overlay_stick_track(&d, old, now, was, 2, 3u);
+   check(d.stick_holder == 1 && !input_overlay_stick_taken(&d, 1), "the holding finger keeps it");
+   check(input_overlay_stick_taken(&d, 0), "another does not take it");
+
+   /* The button's finger lifts as another lands nearer to the stick. */
+   at(now[0], 660.0f, 1100.0f);
+   old[0] = 1;
+   input_overlay_stick_track(&d, old, now, was, 2, 3u);
+   check(d.stick_holder == 1, "of two matched to it, the nearest holds");
+
+   /* The thumb lifts as another finger lands across the screen. */
+   at(now[0], 990.0f, 1900.0f);
+   input_overlay_stick_track(&d, old, now, was, 1, 2u);
+   check(d.stick_holder == -1 && !input_overlay_stick_taken(&d, 0), "a jump is a new finger");
+
+   /* A thumb rolls off a button, over nothing, and by the stick. */
    d.old_touch_mask = 0;
-   d.touch_mask     = 1u << 0;
-   check( input_overlay_stick_taken(&d, -1), "of two that land at once, the first");
-   d.touch_mask     = 1u << OVERLAY_MAX_TOUCH;
+   d.stick_barred   = 0;
+   at(was[0], 800.0f, 1000.0f);
+   at(now[0], 760.0f, 1000.0f);
+   old[0] = 0;
+   input_overlay_stick_track(&d, old, now, was, 1, 1u);
+   check(input_overlay_stick_taken(&d, 0), "one off a button does not take it");
+   input_overlay_stick_track(&d, old, now, was, 1, 0);
+   check(input_overlay_stick_taken(&d, 0), "nor later, until it lifts");
+   old[0] = -1;
+   input_overlay_stick_track(&d, old, now, was, 1, 0);
+   check(!input_overlay_stick_taken(&d, 0), "a new finger does");
+   old[0] = 0;
+   input_overlay_stick_track(&d, old, now, was, 1, 0);
+   check(!input_overlay_stick_taken(&d, 0), "and one that slides in from nothing");
    d.old_touch_mask = 1u << OVERLAY_MAX_TOUCH;
-   check(!input_overlay_stick_taken(&d, -1), "a shown input is no finger");
-   d.old_touch_mask = 1u << 1;
-   d.stick_travel   = 0.0f;
-   check(!input_overlay_stick_taken(&d, -1), "a plain stick is as it was");
+   input_overlay_stick_track(&d, old, now, was, 1, d.old_touch_mask);
+   check(d.stick_holder == -1 && !input_overlay_stick_taken(&d, 0), "a shown input is no finger");
+   d.stick_holder = 0;
+   check(input_overlay_stick_taken(&d, 1), "of two that land at once, the first");
 }
 
 static void test_arrow(void)

@@ -5765,6 +5765,51 @@ static bool input_overlay_coords_inside_hitbox(const struct overlay_desc *desc,
    return false;
 }
 
+/* A touch's coordinate (-0x7fff to 0x7fff) in the page's space. */
+static float input_overlay_page_coord(int16_t norm, float mod, float size,
+      float touch_scale)
+{
+   return ((float)(norm + 0x7fff) / 0xffff - mod) / size * touch_scale;
+}
+
+/* OpenEmux: which touch holds each stick on this poll, once the touches
+ * are matched to the last poll's and before any of them is polled. */
+static void input_overlay_poll_sticks(input_overlay_t *ol,
+      const input_overlay_state_t *state,
+      const input_overlay_state_t *old_state, float touch_scale)
+{
+   float now[OVERLAY_MAX_TOUCH][2];
+   float was[OVERLAY_MAX_TOUCH][2];
+   const struct overlay *page = ol->active;
+   uint32_t busy              = 0;
+   size_t i;
+   int t;
+
+   for (t = 0; t < state->touch_count; t++)
+   {
+      now[t][0] = input_overlay_page_coord(VIDEO_POS_X(state->touch[t]),
+            page->mod_x, page->mod_w, touch_scale);
+      now[t][1] = input_overlay_page_coord(VIDEO_POS_Y(state->touch[t]),
+            page->mod_y, page->mod_h, touch_scale);
+   }
+   for (t = 0; t < old_state->touch_count; t++)
+   {
+      was[t][0] = input_overlay_page_coord(VIDEO_POS_X(old_state->touch[t]),
+            page->mod_x, page->mod_w, touch_scale);
+      was[t][1] = input_overlay_page_coord(VIDEO_POS_Y(old_state->touch[t]),
+            page->mod_y, page->mod_h, touch_scale);
+   }
+
+   for (i = 0; i < page->size; i++)
+      busy |= page->descs[i].old_touch_mask;
+
+   for (i = 0; i < page->size; i++)
+      if (page->descs[i].stick_travel > 0.0f)
+         input_overlay_stick_track(&page->descs[i],
+               input_driver_st.old_touch_index_lut, now, was,
+               state->touch_count, busy);
+}
+
 /**
  * input_overlay_poll:
  * @out                   : Polled output data.
@@ -5792,20 +5837,16 @@ static bool input_overlay_poll(
    unsigned int highest_prio  = 0;
    bool any_hitbox_pressed    = false;
    bool use_range_mod;
+   /* OpenEmux: the stick this pointer already holds */
+   const struct overlay_desc *held_stick = NULL;
    float screen[4];
 
    /* norm_x and norm_y is in [-0x7fff, 0x7fff] range,
     * like RETRO_DEVICE_POINTER. */
-   float x = (float)(norm_x + 0x7fff) / 0xffff;
-   float y = (float)(norm_y + 0x7fff) / 0xffff;
-
-   x -= ol->active->mod_x;
-   y -= ol->active->mod_y;
-   x /= ol->active->mod_w;
-   y /= ol->active->mod_h;
-
-   x *= touch_scale;
-   y *= touch_scale;
+   float x = input_overlay_page_coord(norm_x, ol->active->mod_x,
+         ol->active->mod_w, touch_scale);
+   float y = input_overlay_page_coord(norm_y, ol->active->mod_y,
+         ol->active->mod_h, touch_scale);
 
    /* OpenEmux: the screen's edges in the same space, for the sticks */
    screen[0] = -ol->active->mod_x / ol->active->mod_w;
@@ -5814,22 +5855,35 @@ static bool input_overlay_poll(
    screen[3] = (1.0f - ol->active->mod_y) / ol->active->mod_h;
 
    for (i = 0; i < ol->active->size; i++)
+      if (descs[i].stick_travel > 0.0f && descs[i].stick_holder == touch_idx)
+         held_stick = &descs[i];
+
+   for (i = 0; i < ol->active->size; i++)
    {
       float x_dist, y_dist;
       unsigned int base         = 0;
       unsigned int desc_prio    = 0;
       struct overlay_desc *desc = &descs[i];
 
+      /* OpenEmux: a finger on a stick is on nothing it passes over */
+      if (held_stick && desc != held_stick)
+         continue;
+
       /* Use range_mod if this touch pointer contributed
        * to desc's touch_mask in the previous poll */
       use_range_mod = (old_touch_idx != -1)
             && BIT32_GET(desc->old_touch_mask, old_touch_idx);
 
-      if (!input_overlay_coords_inside_hitbox(desc, x, y, use_range_mod))
-         continue;
+      /* OpenEmux: the finger holding a stick keeps it, and one that
+       * slides by does not take it (input_overlay_poll_sticks) */
+      if (desc->stick_travel > 0.0f)
+      {
+         if (input_overlay_stick_taken(desc, touch_idx))
+            continue;
+         use_range_mod = desc->stick_holder == touch_idx;
+      }
 
-      /* OpenEmux: the finger holding a stick keeps it */
-      if (input_overlay_stick_taken(desc, old_touch_idx))
+      if (!input_overlay_coords_inside_hitbox(desc, x, y, use_range_mod))
          continue;
 
       /* Check for exclusive hitbox, which blocks other input.
@@ -5848,11 +5902,12 @@ static bool input_overlay_poll(
          memset(out, 0, sizeof(*out));
          for (j = 0; j < i; j++)
          {
-            /* OpenEmux: nor does this pointer push a stick it passes */
-            if (     descs[j].stick_travel > 0.0f
-                  && BIT32_GET(descs[j].touch_mask, touch_idx))
-               input_overlay_stick_rest(&descs[j]);
+            bool touched = BIT32_GET(descs[j].touch_mask, touch_idx) != 0;
             BIT32_CLEAR(descs[j].touch_mask, touch_idx);
+            /* OpenEmux: nor does this pointer move a knob or a D-pad's
+             * ball it does not have */
+            if (touched && !descs[j].touch_mask)
+               input_overlay_stick_rest(&descs[j]);
          }
       }
 
@@ -5895,7 +5950,10 @@ static bool input_overlay_poll(
             if (desc->stick_travel > 0.0f)
             {
                if (!use_range_mod)
+               {
                   input_overlay_stick_grab(desc, x, y);
+                  desc->stick_holder = touch_idx;
+               }
                input_overlay_stick_move(desc, x, y, screen,
                      &out->analog[base]);
                break;
@@ -6581,8 +6639,18 @@ void input_overlay_next_move_touch_masks(input_overlay_t *ol)
                /* OpenEmux: an anchored button stays anchored */
                desc2->old_anchor_mask = desc->old_anchor_mask;
                /* OpenEmux: a held stick's push counts from the same point */
-               desc2->stick_x         = desc->stick_x;
-               desc2->stick_y         = desc->stick_y;
+               if (desc->stick_travel > 0.0f)
+               {
+                  desc2->stick_x      = desc->stick_x;
+                  desc2->stick_y      = desc->stick_y;
+                  desc2->stick_barred = desc->stick_barred;
+               }
+               else
+               {
+                  desc2->stick_x      = desc2->x_shift;
+                  desc2->stick_y      = desc2->y_shift;
+                  desc2->stick_barred = 0;
+               }
             }
          }
 
@@ -7328,6 +7396,7 @@ INPUT_NOINLINE static void input_poll_overlay(
 
       /* Update lookup table of new to old touch indexes */
       input_overlay_track_touch_inputs(ol_state, &old_ol_state);
+      input_overlay_poll_sticks(ol, ol_state, &old_ol_state, touch_scale);
 
       /* Poll overlay */
       for (i = 0; i < ol_state->touch_count; i++)

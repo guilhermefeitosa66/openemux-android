@@ -132,8 +132,9 @@ when the content closes, and the library must survive that.
    range from its centre, in a circle, and its value peaks there (sooner
    towards a screen edge too close for that, where the knob stops before
    it is cut). A touch that lands near the centre is the neutral point; the
-   finger that holds the stick keeps it, whatever another finger does. A
-   desc with `overlayN_descM_arrow = analog_left` (or `analog_right`) is an
+   finger that holds the stick keeps it, whatever another finger does, and
+   is on nothing else it passes over; one that slides off another control
+   does not take the stick. A desc with `overlayN_descM_arrow = analog_left` (or `analog_right`) is an
    image turned to that stick's push and drawn beside its knob, hidden while
    the stick is at rest; it takes no touch. The video drivers turn it
    through the overlay interface's optional `vertex_quad` (gl, glcore,

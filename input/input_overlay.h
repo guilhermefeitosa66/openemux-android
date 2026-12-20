@@ -325,6 +325,10 @@ struct overlay_desc
    float stick_travel;
    float stick_x, stick_y;
    float aim_x, aim_y;
+   /* The touch that holds it on this poll (-1: none), and the touches
+    * that came from another control, which do not take it. */
+   int stick_holder;
+   uint32_t stick_barred;
    float x;
    float y;
    /* These are 'raw' x/y values shifted
@@ -686,11 +690,20 @@ bool input_overlay_corner_contains(uint8_t corner, float dx, float dy);
  * analog_right), or OVERLAY_ARROW_NONE for one it does not know. */
 uint8_t input_overlay_arrow_parse(const char *name);
 
-/* Whether another pointer than the one that was @old_touch_idx on the
- * last poll (-1: a new one) holds the stick, or took it on this one: it
- * keeps it. */
+/* Finds which of this poll's @count touches holds the stick: the one
+ * nearest to where its touch was. @old_index is each one's touch on the
+ * last poll (-1: a new one), @now and @was where the touches are and
+ * were, in the page's space, and @busy the last poll's touches that were
+ * on any control. A touch that jumped further than a thumb goes in one
+ * poll is another finger. */
+void input_overlay_stick_track(struct overlay_desc *desc,
+      const int *old_index, float (*now)[2], float (*was)[2], int count,
+      uint32_t busy);
+
+/* Whether the touch @touch_idx may not have the stick: another holds it,
+ * or this one slid off another control. */
 bool input_overlay_stick_taken(const struct overlay_desc *desc,
-      int old_touch_idx);
+      int touch_idx);
 
 /* A touch lands on the stick at (@x, @y), in the page's space: sets
  * where its push counts from. */

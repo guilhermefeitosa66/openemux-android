@@ -46,6 +46,9 @@
 /* The least push, as a share of the travel, that shows the arrow. */
 #define STICK_ARROW_PUSH  0.12f
 
+/* The furthest a held touch goes between two polls, in travels. */
+#define STICK_JUMP        2.0f
+
 /* The pointers of a touch mask, without the bit a shown input sets. */
 #define STICK_POINTERS    ((1u << OVERLAY_MAX_TOUCH) - 1)
 
@@ -78,18 +81,50 @@ uint8_t input_overlay_arrow_parse(const char *name)
    return OVERLAY_ARROW_NONE;
 }
 
-bool input_overlay_stick_taken(const struct overlay_desc *desc,
-      int old_touch_idx)
+void input_overlay_stick_track(struct overlay_desc *desc,
+      const int *old_index, float (*now)[2], float (*was)[2], int count,
+      uint32_t busy)
 {
-   uint32_t held = desc->old_touch_mask & STICK_POINTERS;
-   if (desc->stick_travel <= 0.0f)
-      return false;
-   /* Two fingers that land on one poll: the first has it. */
-   if (desc->touch_mask & STICK_POINTERS)
-      return true;
-   if (!held)
-      return false;
-   return old_touch_idx < 0 || !(held & (1u << old_touch_idx));
+   uint32_t held   = desc->old_touch_mask & STICK_POINTERS;
+   uint32_t barred = 0;
+   float nearest   = desc->stick_travel * STICK_JUMP;
+   float jump      = nearest;
+   int i;
+
+   desc->stick_holder = -1;
+   for (i = 0; i < count; i++)
+   {
+      int old = old_index[i];
+      float dx, dy, d;
+
+      if (old < 0)
+         continue;
+      dx = (now[i][0] - was[old][0]) / desc->range_x;
+      dy = (now[i][1] - was[old][1]) / desc->range_y;
+      d  = (float)sqrt(dx * dx + dy * dy);
+      if (d > jump)
+         continue;
+
+      if (held & (1u << old))
+      {
+         if (desc->stick_holder < 0 || d < nearest)
+         {
+            desc->stick_holder = i;
+            nearest            = d;
+         }
+      }
+      else if ((desc->stick_barred | busy) & (1u << old))
+         barred |= 1u << i;
+   }
+   desc->stick_barred = barred;
+}
+
+bool input_overlay_stick_taken(const struct overlay_desc *desc,
+      int touch_idx)
+{
+   if (desc->stick_holder >= 0)
+      return desc->stick_holder != touch_idx;
+   return (desc->stick_barred & (1u << touch_idx)) != 0;
 }
 
 void input_overlay_stick_grab(struct overlay_desc *desc, float x, float y)
