@@ -5724,7 +5724,7 @@ static bool input_overlay_coords_inside_hitbox(const struct overlay_desc *desc,
    float range_x, range_y;
 
    /* OpenEmux: a button's pressed look is a picture, not a button */
-   if (desc->lit_by == OVERLAY_LIT_BY_PRESS)
+   if (desc->lit_by == OVERLAY_LIT_BY_PRESS || desc->arrow)
       return false;
 
    if (use_range_mod)
@@ -5790,6 +5790,7 @@ static bool input_overlay_poll(
    unsigned int highest_prio  = 0;
    bool any_hitbox_pressed    = false;
    bool use_range_mod;
+   float screen[4];
 
    /* norm_x and norm_y is in [-0x7fff, 0x7fff] range,
     * like RETRO_DEVICE_POINTER. */
@@ -5804,6 +5805,12 @@ static bool input_overlay_poll(
    x *= touch_scale;
    y *= touch_scale;
 
+   /* OpenEmux: the screen's edges in the same space, for the sticks */
+   screen[0] = -ol->active->mod_x / ol->active->mod_w;
+   screen[1] = -ol->active->mod_y / ol->active->mod_h;
+   screen[2] = (1.0f - ol->active->mod_x) / ol->active->mod_w;
+   screen[3] = (1.0f - ol->active->mod_y) / ol->active->mod_h;
+
    for (i = 0; i < ol->active->size; i++)
    {
       float x_dist, y_dist;
@@ -5817,6 +5824,10 @@ static bool input_overlay_poll(
             && BIT32_GET(desc->old_touch_mask, old_touch_idx);
 
       if (!input_overlay_coords_inside_hitbox(desc, x, y, use_range_mod))
+         continue;
+
+      /* OpenEmux: the finger holding a stick keeps it */
+      if (input_overlay_stick_taken(desc, old_touch_idx))
          continue;
 
       /* Check for exclusive hitbox, which blocks other input.
@@ -5834,7 +5845,13 @@ static bool input_overlay_poll(
          highest_prio = desc_prio;
          memset(out, 0, sizeof(*out));
          for (j = 0; j < i; j++)
+         {
+            /* OpenEmux: nor does this pointer push a stick it passes */
+            if (     descs[j].stick_travel > 0.0f
+                  && BIT32_GET(descs[j].touch_mask, touch_idx))
+               input_overlay_stick_rest(&descs[j]);
             BIT32_CLEAR(descs[j].touch_mask, touch_idx);
+         }
       }
 
       BIT32_SET(desc->touch_mask, touch_idx);
@@ -5872,13 +5889,27 @@ static bool input_overlay_poll(
             base = 2;
             /* fall-through */
          default:
+            /* OpenEmux: a knob that goes past its well */
+            if (desc->stick_travel > 0.0f)
+            {
+               if (!use_range_mod)
+                  input_overlay_stick_grab(desc, x, y);
+               input_overlay_stick_move(desc, x, y, screen,
+                     &out->analog[base]);
+               break;
+            }
             input_overlay_get_analog_state(
                   out, desc, base, x, y,
                   &x_dist, &y_dist, !use_range_mod);
             break;
       }
 
-      if (desc->flags & OVERLAY_DESC_MOVABLE)
+      if (desc->stick_travel > 0.0f)
+      {
+         desc->delta_x *= ol->active->mod_w;
+         desc->delta_y *= ol->active->mod_h;
+      }
+      else if (desc->flags & OVERLAY_DESC_MOVABLE)
       {
          desc->delta_x = clamp_float(x_dist, -desc->range_x, desc->range_x)
             * ol->active->mod_w;
@@ -5923,6 +5954,31 @@ static void input_overlay_update_desc_geom(input_overlay_t *ol,
 
    desc->delta_x = 0.0f;
    desc->delta_y = 0.0f;
+}
+
+/* OpenEmux: each stick's arrow, shown beside its knob while the stick is
+ * pushed (input_overlay_stick_arrow). Before the alpha pass, which hides
+ * the others, and before the knobs' offsets are used up. */
+static void input_overlay_update_arrows(input_overlay_t *ol)
+{
+   size_t i;
+
+   for (i = 0; i < ol->active->size; i++)
+   {
+      float quad[8];
+      struct overlay_desc *desc = &ol->active->descs[i];
+
+      if (!desc->arrow)
+         continue;
+      desc->flags &= ~OVERLAY_DESC_ARROW_SHOWN;
+      if (     !ol->iface->vertex_quad
+            || !OVERLAY_HAS_IMAGE(&desc->image)
+            || !input_overlay_stick_arrow(ol->active->descs,
+                  ol->active->size, desc, quad))
+         continue;
+      desc->flags |= OVERLAY_DESC_ARROW_SHOWN;
+      ol->iface->vertex_quad(ol->iface_data, desc->image_index, quad);
+   }
 }
 
 
@@ -6166,6 +6222,8 @@ static void input_overlay_post_poll(
       settings->bools.input_overlay_anchor =
             !settings->bools.input_overlay_anchor;
    }
+
+   input_overlay_update_arrows(ol);
 
    input_overlay_alpha_pass(ol, opacity, show_input, opacity,
          input_overlay_states(),
@@ -6520,6 +6578,9 @@ void input_overlay_next_move_touch_masks(input_overlay_t *ol)
                desc2->old_touch_mask  = desc->old_touch_mask;
                /* OpenEmux: an anchored button stays anchored */
                desc2->old_anchor_mask = desc->old_anchor_mask;
+               /* OpenEmux: a held stick's push counts from the same point */
+               desc2->stick_x         = desc->stick_x;
+               desc2->stick_y         = desc->stick_y;
             }
          }
 
@@ -6543,6 +6604,7 @@ static void input_overlay_poll_clear(
 
    ol->flags &= ~INPUT_OVERLAY_BLOCKED;
 
+   input_overlay_update_arrows(ol);
    input_overlay_set_alpha_mod(ol, opacity);
 
    for (i = 0; i < ol->active->size; i++)

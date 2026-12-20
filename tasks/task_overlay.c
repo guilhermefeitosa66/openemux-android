@@ -1029,6 +1029,33 @@ static bool task_overlay_load_desc(
       }
    }
 
+   /* OpenEmux: a stick whose knob goes past its range, that many
+    * ranges, and the arrow that shows a stick's push. */
+   strlcpy_lit(conf_key + _len, "_stick_travel", sizeof(conf_key) - _len);
+   desc->stick_travel = 0.0f;
+   desc->aim_x        = 0.0f;
+   desc->aim_y        = 0.0f;
+   if (     (  desc->type == OVERLAY_TYPE_ANALOG_LEFT
+            || desc->type == OVERLAY_TYPE_ANALOG_RIGHT)
+         && desc->range_x > 0.0f && desc->range_y > 0.0f
+         && config_get_float(conf, conf_key, &tmp_float)
+         && tmp_float > 0.0f)
+      desc->stick_travel = tmp_float;
+
+   strlcpy_lit(conf_key + _len, "_arrow", sizeof(conf_key) - _len);
+   desc->arrow  = OVERLAY_ARROW_NONE;
+   desc->flags &= ~OVERLAY_DESC_ARROW_SHOWN;
+   {
+      char arrow[32];
+      if (config_get_array(conf, conf_key, arrow, sizeof(arrow)))
+      {
+         desc->arrow = input_overlay_arrow_parse(arrow);
+         if (!desc->arrow)
+            RARCH_WARN("[Overlay] Unknown stick \"%s\" in %s.\n",
+                  arrow, conf_key);
+      }
+   }
+
    strlcpy_lit(conf_key + _len, "_reach_up", sizeof(conf_key) - _len);
    if (config_get_float(conf, conf_key, &tmp_float))
       desc->reach_up = tmp_float;

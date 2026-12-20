@@ -1319,6 +1319,21 @@ static bool video_thread_handle_packet(
          video_thread_reply(thr, &pkt);
          break;
 
+      /* OpenEmux: a stick's arrow; nothing is drawn of it on a driver
+       * that cannot turn it */
+      case CMD_OVERLAY_VERTEX_QUAD:
+         if (thr->driver_data && thr->overlay)
+         {
+            if (thr->overlay->vertex_quad)
+               thr->overlay->vertex_quad(thr->driver_data,
+                     pkt.data.quad.index, pkt.data.quad.xy);
+            else if (thr->overlay->vertex_geom)
+               thr->overlay->vertex_geom(thr->driver_data,
+                     pkt.data.quad.index, 0.0f, 0.0f, 0.0f, 0.0f);
+         }
+         video_thread_reply(thr, &pkt);
+         break;
+
       case CMD_OVERLAY_FULL_SCREEN:
          if (thr->driver_data && thr->overlay && thr->overlay->full_screen)
             thr->overlay->full_screen(thr->driver_data, pkt.data.b);
@@ -4690,6 +4705,25 @@ static void thread_overlay_vertex_geom(void *data,
    }
 }
 
+static void thread_overlay_vertex_quad(void *data,
+      unsigned idx, const float *xy)
+{
+   thread_video_t *thr = (thread_video_t*)data;
+
+   if (thr)
+   {
+      thread_packet_t pkt;
+      pkt.type            = CMD_OVERLAY_VERTEX_QUAD;
+      pkt.data.quad.index = idx;
+      memcpy(pkt.data.quad.xy, xy, sizeof(pkt.data.quad.xy));
+
+      /* Nothing comes back from this, so it does not wait for the
+       * video thread: queued, and run before the next frame. */
+      if (!video_thread_defer_packet(thr, &pkt))
+         video_thread_send_and_wait_user_to_thread(thr, &pkt);
+   }
+}
+
 static void thread_overlay_full_screen(void *data, bool enable)
 {
    thread_video_t *thr = (thread_video_t*)data;
@@ -4731,6 +4765,7 @@ static const video_overlay_interface_t thread_overlay = {
    thread_overlay_vertex_geom,
    thread_overlay_full_screen,
    thread_overlay_set_alpha,
+   thread_overlay_vertex_quad,
 };
 
 static void video_thread_get_overlay_interface(void *data,

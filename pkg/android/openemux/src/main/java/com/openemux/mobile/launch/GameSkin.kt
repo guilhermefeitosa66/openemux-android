@@ -73,7 +73,7 @@ object GameSkin {
         val packaged = own ?: shipped ?: pkg?.let {
             runCatching {
                 // The page in [first]'s orientation (and NDS layout, when the package draws one page per layout) opens.
-                importer.render(it, console, size.short, size.long, outDir, size.cutout, tablet, hardcore, first, packageNds)
+                importer.render(it, console, size.short, size.long, outDir, density, size.cutout, tablet, hardcore, first, packageNds)
             }.onFailure { e -> Log.e("ImportedSkin", "falling back to the built-in skin", e) }.getOrNull()
         }
         if (packaged != null) {

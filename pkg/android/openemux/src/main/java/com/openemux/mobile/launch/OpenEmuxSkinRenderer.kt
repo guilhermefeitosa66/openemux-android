@@ -109,12 +109,13 @@ class OpenEmuxSkinRenderer(context: Context) {
             val image = "$prefix.png"
             val bitmap = page(pkg, id, layout, plan, w, h, page.keypad, page.screen)
             val elements = layout.elements(page.keypad)
-            val descs = plan.elements.flatMap { descs(pkg, id, layout, elements[it.index], it, page.keypad, page.screen, pressed = true) }
+            val descs = plan.elements.flatMap { descs(pkg, id, layout, elements[it.index], it, page.keypad, page.screen, pressed = true) }.let(OverlayWriter::staged)
             OverlayWriter.saveImages(outDir, image, bitmap, descs, prefix)
             bitmap.recycle()
             val viewport = plan.viewport.rect()
             OverlayWriter.write(
                 cfg, i, page.name, page.rotate, image, descs, w, h, viewport, grow = 1f, clear = listOf(viewport), gap = plan.gap,
+                density = density,
                 prefix = prefix,
             )
         }
