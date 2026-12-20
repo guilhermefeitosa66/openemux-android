@@ -58,6 +58,20 @@ class OverlayLinesTest {
     }
 
     @Test
+    fun aHeldStickWithAKnobFollowsTheFingerOverTheWholeScreen() {
+        val cfg = StringBuilder()
+        OverlayLines.stickZone(cfg, "k", floatArrayOf(1f, 1f, 1f, 1f), held = OverlayLines.WHOLE_SCREEN)
+        assertEquals(listOf("k_range_mod = 20.0"), cfg.lines().filter { it.startsWith("k_range_mod =") })
+    }
+
+    @Test
+    fun aKnobsTravelIsInHalvesOfItsBox() {
+        val cfg = StringBuilder()
+        OverlayLines.travel(cfg, "k", 1.2f / 0.65f)
+        assertEquals("k_stick_travel = 1.8462\n", cfg.toString())
+    }
+
+    @Test
     fun knobIsAMovableImage() {
         val cfg = StringBuilder()
         OverlayLines.knob(cfg, "overlay1_desc7", "landscape-knob7.png")

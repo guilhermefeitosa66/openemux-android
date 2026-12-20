@@ -191,9 +191,9 @@ class OpenEmuxSkinLayoutsTest {
         assertEquals(listOf("up", "down", "left", "right"), OpenEmuxBinds.dpad(Console.VB, "dpad"))
     }
 
-    @Test fun aSticksKnobIsHalfTheWellAndTravelsWithinIt() {
+    @Test fun aSticksKnobIsHalfTheWellInABoxWithRoomAroundIt() {
         val s = plan(Console.PS, element(SkinElementType.STICK, "analogStick", 100f, 1000f, 200f, 240f)).single() as ElementPlan.Stick
-        val range = 100f * OverlayWriter.KNOB_TRAVEL
+        val range = 100f * OverlayWriter.KNOB_BOX
         assertEquals("analog_left", s.bind)
         assertEquals(SkinBox(200f - range, 1120f - range, 2f * range, 2f * range), s.range)
         assertEquals(100f, s.knob, 0f)

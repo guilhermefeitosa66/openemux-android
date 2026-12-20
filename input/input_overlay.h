@@ -153,6 +153,16 @@ enum overlay_lit_by
    OVERLAY_LIT_BY_PRESS        = 5
 };
 
+/* OpenEmux: the stick an arrow's image shows the push of
+ * (overlayN_descM_arrow). Such a desc is a picture, hidden while that
+ * stick is not pushed. */
+enum overlay_arrow
+{
+   OVERLAY_ARROW_NONE  = 0,
+   OVERLAY_ARROW_LEFT  = 1,
+   OVERLAY_ARROW_RIGHT = 2
+};
+
 /* OpenEmux: the corner a triangular desc's square corner points at
  * (overlayN_descM_triangle). The desc is a right triangle inside its
  * rect hitbox: its legs on the two edges that meet at that corner,
@@ -193,7 +203,9 @@ enum OVERLAY_DESC_FLAGS
    OVERLAY_DESC_ANCHOR_TOGGLE       = (1 << 3),
    /* OpenEmux: a button of face buttons, shoulders or triggers only,
     * which anchor mode may hold */
-   OVERLAY_DESC_ANCHORABLE          = (1 << 4)
+   OVERLAY_DESC_ANCHORABLE          = (1 << 4),
+   /* OpenEmux: an arrow whose stick is pushed this poll (_arrow) */
+   OVERLAY_DESC_ARROW_SHOWN         = (1 << 5)
 };
 
 enum overlay_lightgun_action
@@ -254,6 +266,11 @@ typedef struct video_overlay_interface
          float x, float y, float w, float h);
    void (*full_screen)(void *data, bool enable);
    void (*set_alpha)(void *data, unsigned image, float mod);
+   /* OpenEmux: as vertex_geom, with the image's corners anywhere: top
+    * left, top right, bottom left and bottom right of the image, as x
+    * and y of the screen's [0, 1] space, y down. Optional: without it
+    * a stick's arrow is not shown. */
+   void (*vertex_quad)(void *data, unsigned image, const float *xy);
 } video_overlay_interface_t;
 
 typedef struct overlay_eightway_config
@@ -301,6 +318,17 @@ struct overlay_desc
    float range_x_mod, range_y_mod;
    float mod_x, mod_y, mod_w, mod_h;
    float delta_x, delta_y;
+   /* OpenEmux: a stick whose knob goes past its range
+    * (input_overlay_stick.c): how far its centre goes, in ranges (0: a
+    * plain stick), where the held touch counts from, and its push (a
+    * vector no longer than 1, y down). */
+   float stick_travel;
+   float stick_x, stick_y;
+   float aim_x, aim_y;
+   /* The touch that holds it on this poll (-1: none), and the touches
+    * that came from another control, which do not take it. */
+   int stick_holder;
+   uint32_t stick_barred;
    float x;
    float y;
    /* These are 'raw' x/y values shifted
@@ -347,6 +375,8 @@ struct overlay_desc
    /* OpenEmux: enum overlay_corner, for a triangular rect desc
     * (input_overlay_corner.c). */
    uint8_t corner;
+   /* OpenEmux: enum overlay_arrow (input_overlay_stick.c). */
+   uint8_t arrow;
    uint8_t flags;
 };
 
@@ -652,6 +682,48 @@ uint8_t input_overlay_corner_parse(const char *name);
  * triangle whose square corner is @corner; OVERLAY_CORNER_NONE takes
  * the whole rect. */
 bool input_overlay_corner_contains(uint8_t corner, float dx, float dy);
+
+/* OpenEmux: sticks whose knob leaves the well (input_overlay_stick.c).
+ * A desc with a stick_travel. */
+
+/* The overlay_arrow value a pack's _arrow string names (analog_left,
+ * analog_right), or OVERLAY_ARROW_NONE for one it does not know. */
+uint8_t input_overlay_arrow_parse(const char *name);
+
+/* Finds which of this poll's @count touches holds the stick: the one
+ * nearest to where its touch was. @old_index is each one's touch on the
+ * last poll (-1: a new one), @now and @was where the touches are and
+ * were, in the page's space, and @busy the last poll's touches that were
+ * on any control. A touch that jumped further than a thumb goes in one
+ * poll is another finger. */
+void input_overlay_stick_track(struct overlay_desc *desc,
+      const int *old_index, float (*now)[2], float (*was)[2], int count,
+      uint32_t busy);
+
+/* Whether the touch @touch_idx may not have the stick: another holds it,
+ * or this one slid off another control. */
+bool input_overlay_stick_taken(const struct overlay_desc *desc,
+      int touch_idx);
+
+/* A touch lands on the stick at (@x, @y), in the page's space: sets
+ * where its push counts from. */
+void input_overlay_stick_grab(struct overlay_desc *desc, float x, float y);
+
+/* The held touch is at (@x, @y): sets the push, the knob's offset
+ * (delta_x, delta_y, in the page's space) and the two axes of @analog.
+ * @screen is the screen's left, top, right and bottom in that space. */
+void input_overlay_stick_move(struct overlay_desc *desc, float x, float y,
+      const float *screen, int16_t *analog);
+
+/* The stick is not pushed after all: no push, the knob at rest. */
+void input_overlay_stick_rest(struct overlay_desc *desc);
+
+/* Where @arrow is drawn this poll, as vertex_quad() takes it: beside
+ * the knob of its stick on the page, turned to the push, inside the
+ * screen. False, and @quad untouched, while that stick is not pushed.
+ * delta_x and delta_y of the sticks are in the screen's space by now. */
+bool input_overlay_stick_arrow(const struct overlay_desc *descs,
+      size_t size, const struct overlay_desc *arrow, float *quad);
 
 /* OpenEmux: anchor mode (input_overlay_anchor.c). */
 

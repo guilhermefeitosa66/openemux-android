@@ -71,12 +71,13 @@ class ImportedSkinRenderer {
      * [tablet] picks the skin's iPad art over its iPhone art; [hardcore] leaves fast forward and slow motion out
      * (drawn dimmed, with no touch area).
      * [first] (a page's name) is the overlay RetroArch opens on: a skin redrawn in game keeps the one shown.
+     * [density] is the screen's pixels per dp.
      * [ndsLayouts] (the saved portrait and landscape NDS layouts) draws one page per layout and orientation when the
      * package has the art for them (the app's own DS skin: each representation's "layouts", tools/skins), named and
      * linked as the drawn skin's (ndsFlatSpecs); [wroteNdsLayouts] says whether it did.
      */
     fun render(
-        skinFile: File, console: Console, width: Int, height: Int, outDir: File,
+        skinFile: File, console: Console, width: Int, height: Int, outDir: File, density: Float,
         cutout: Int = 0, tablet: Boolean = false, hardcore: Boolean = false, first: String? = null,
         ndsLayouts: Pair<ScreenLayout, ScreenLayout>? = null,
     ): File {
@@ -108,7 +109,7 @@ class ImportedSkinRenderer {
                 // The skin's own extended edges already widen the touch areas.
                 OverlayWriter.write(
                     cfg, i, page.name, page.rotate, image, drawn.descs, w, h, drawn.viewport, grow = 1f, clear = drawn.clear, gap = drawn.gap,
-                    prefix = page.name.replace('@', '-'),
+                    density = density, prefix = page.name.replace('@', '-'),
                 )
             }
             return File(outDir, "skin.cfg").apply { writeText(cfg.toString()) }
@@ -253,14 +254,15 @@ class ImportedSkinRenderer {
                 }
             }
         }
-        OverlayWriter.saveImages(outDir, image, bitmap, descs, prefix)
+        val staged = OverlayWriter.staged(descs)
+        OverlayWriter.saveImages(outDir, image, bitmap, staged, prefix)
         // A whole-device skin keeps the game's picture clear of the D-pads' and sticks' zones; one over the game cannot.
-        return Drawn(descs, viewport, listOfNotNull(viewport.takeIf { screen != null }), 2f * place.s)
+        return Drawn(staged, viewport, listOfNotNull(viewport.takeIf { screen != null }), 2f * place.s)
     }
 
     /**
      * A stick's knob ([thumbstick], the item's knob image at its own size in mapping units) as an image the size
-     * of the knob's travel, centred on the stick's [frame], or null when the image cannot be read.
+     * of the knob's box, centred on the stick's [frame], or null when the image cannot be read.
      */
     private fun knob(zip: ZipFile, thumbstick: JSONObject, frame: RectF, place: Placement, paint: Paint): OverlayDesc? {
         val name = thumbstick.optString("name").ifEmpty { return null }
@@ -268,11 +270,11 @@ class ImportedSkinRenderer {
         // A knob with no size given is half the well's.
         val kw = thumbstick.optDouble("width", 0.0).toFloat().let { if (it > 0f) it * place.s else r }
         val kh = thumbstick.optDouble("height", 0.0).toFloat().let { if (it > 0f) it * place.s else r }
-        // The engine stretches the image over the stick's range: the range is the travel, unless the knob is
-        // larger, and then the value still peaks at the travel. The app's own skins export the knob at the travel's size.
-        val travel = r * OverlayWriter.KNOB_TRAVEL
+        // The engine stretches the image over the stick's range: the box the app's own skins export the knob in, unless
+        // the knob is larger.
+        val box = r * OverlayWriter.KNOB_BOX
         val half = maxOf(kw, kh) / 2f
-        val range = if (half > travel * 1.02f) half else travel
+        val range = if (half > box * 1.02f) half else box
         val side = Math.round(2f * range).coerceAtLeast(1)
         val target = RectF((side - kw) / 2f, (side - kh) / 2f, (side + kw) / 2f, (side + kh) / 2f)
         val image = try {
@@ -286,7 +288,7 @@ class ImportedSkinRenderer {
         image.recycle()
         val cx = frame.centerX()
         val cy = frame.centerY()
-        return OverlayDesc("", RectF(cx - range, cy - range, cx + range, cy + range), radial = true, well = frame, knob = bitmap, saturate = travel / range)
+        return OverlayDesc("", RectF(cx - range, cy - range, cx + range, cy + range), radial = true, well = frame, knob = bitmap)
     }
 
     /**
@@ -414,7 +416,7 @@ class ImportedSkinRenderer {
         descs: MutableList<OverlayDesc>,
     ) {
         fun stick(name: String) =
-            knob?.let { OverlayDesc(name, it.rect, radial = true, well = it.well, knob = it.knob, saturate = it.saturate) }
+            knob?.let { OverlayDesc(name, it.rect, radial = true, well = it.well, knob = it.knob) }
                 ?: OverlayDesc(name, box, radial = true)
         val names = listOf("up", "down", "left", "right").map { inputs.optString(it) }
         if (names.any { it.startsWith("rightAnalogStick") || it.startsWith("cStick") }) {

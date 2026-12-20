@@ -3,6 +3,7 @@ package com.openemux.mobile.launch
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import java.io.File
 import java.util.Locale
@@ -10,8 +11,9 @@ import java.util.Locale
 /**
  * One touch area of an overlay, in pixels: [radial] marks an analog stick, whose rect is its range; [next] is the
  * overlay an overlay_next switches to; [lit] is a toggle's "on" image, drawn over its rect only while the engine has
- * that state on. A stick with a [well] (the circle drawn around it) has the knob's travel for its rect, [knob] the
- * image the engine moves with the thumb and [saturate] where along the travel the value peaks. [dpad] makes it an
+ * that state on. A stick with a [well] (the circle drawn around it) has its knob's box at rest for its rect and [knob]
+ * the image over it, which the engine moves with the thumb, past the well ([StickTravel]). [arrowOf] makes it the arrow
+ * beside the knob of the stick with that bind, pointing right in its [image]. [dpad] makes it an
  * eight-way D-pad area with those up, down, left, right binds, whose rect is the travel of its circle ([knob]), and
  * which is touched at least [reach] times its half-size on each side of its centre (left, top, right, bottom). [image] is
  * drawn over its rect all the time (an app control drawn apart from the page's image, which its collapsed twin shares).
@@ -21,9 +23,10 @@ import java.util.Locale
  */
 internal class OverlayDesc(
     val name: String, val rect: RectF, val radial: Boolean = false, val next: String? = null, val lit: OverlayLit? = null,
-    val well: RectF? = null, val knob: Bitmap? = null, val saturate: Float = 1f,
+    val well: RectF? = null, val knob: Bitmap? = null,
     val dpad: List<String>? = null, val reach: FloatArray = floatArrayOf(1f, 1f, 1f, 1f),
     val image: Bitmap? = null, val corner: String? = null, val press: Boolean = false,
+    val arrowOf: String? = null,
 )
 
 /** The image of a desc lit by an engine state (overlayN_descM_lit_by: fast_forward, turbo, slow_motion or anchor). */
@@ -36,8 +39,12 @@ internal object OverlayWriter {
     const val ACCENT = 0xFF7C3AED.toInt()
     const val ACCENT_RING = 0xFFD4C4FF.toInt()
 
-    /** How far a stick's knob travels from the well's centre, as a share of the well's radius. */
-    const val KNOB_TRAVEL = 0.65f
+    /** Half the side of the box a stick's knob is drawn in, half the well across and room for its shadow, as a share of the well's radius. */
+    const val KNOB_BOX = 0.65f
+
+    /** A stick's arrow and its outline. */
+    private const val ARROW = 0xEBFFFFFF.toInt()
+    private const val ARROW_OUTLINE = 0x99000000.toInt()
 
     /** The engine state each toggle hotkey lights its button with. */
     val LIT_BY = mapOf(
@@ -57,6 +64,50 @@ internal object OverlayWriter {
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT_RING; style = Paint.Style.STROKE; strokeWidth = ring },
         )
         return bitmap
+    }
+
+    /**
+     * [descs] in the order the page is drawn: the sticks' knobs over every other control, which a held one passes over,
+     * and their arrows over the knobs. What [saveImages] and [write] are both given, as each desc's images are named after
+     * its place.
+     */
+    fun staged(descs: List<OverlayDesc>, arrow: (OverlayDesc) -> OverlayDesc = ::arrow): List<OverlayDesc> {
+        val (sticks, others) = descs.partition { it.radial && it.knob != null }
+        return others + sticks + sticks.map(arrow)
+    }
+
+    /**
+     * The arrow of [stick], at rest where the stick is: a white arrowhead pointing right, outlined so that it reads on a
+     * light skin too. The engine shows it beside the knob, turned to the push, while the stick is held off its centre.
+     */
+    private fun arrow(stick: OverlayDesc): OverlayDesc {
+        val well = stick.well ?: stick.rect
+        val half = minOf(well.width(), well.height()) / 2f * StickTravel.ARROW_HALF
+        val side = Math.round(2f * half).coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val h = side / 2f
+        val head = Path().apply {
+            moveTo(h + 0.8f * h, h)
+            lineTo(h - 0.7f * h, h + 0.72f * h)
+            lineTo(h - 0.35f * h, h)
+            lineTo(h - 0.7f * h, h - 0.72f * h)
+            close()
+        }
+        Canvas(bitmap).apply {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = ARROW_OUTLINE
+                style = Paint.Style.STROKE
+                strokeWidth = 0.3f * h
+                strokeJoin = Paint.Join.ROUND
+            }
+            drawPath(head, paint)
+            paint.style = Paint.Style.FILL
+            paint.color = ARROW
+            drawPath(head, paint)
+        }
+        val cx = stick.rect.centerX()
+        val cy = stick.rect.centerY()
+        return OverlayDesc("nul", RectF(cx - half, cy - half, cx + half, cy + half), image = bitmap, arrowOf = stick.name)
     }
 
     /**
@@ -95,13 +146,14 @@ internal object OverlayWriter {
      * circle, which RetroArch stretches over its desc's range (a D-pad's touch area grows through its reach). A
      * D-pad's or a stick's zone reaches past what is drawn up to the other controls and the [clear] areas, [gap] short of them.
      * [hidden] is where the auto-rotate switch sits, as a fraction of the height: off the fold on a tabletop overlay.
+     * [density] is the screen's pixels per dp, for the least a stick's knob travels.
      * A null [image] writes a page with no image of its own; the descs' images are named after [prefix], as
      * [saveImages] wrote them.
      */
     fun write(
         cfg: StringBuilder, index: Int, name: String, other: String, image: String?,
         descs: List<OverlayDesc>, w: Int, h: Int, picture: RectF, grow: Float, clear: List<RectF>, gap: Float,
-        hidden: Float = 0.5f, prefix: String = image!!.removeSuffix(".png"),
+        density: Float, hidden: Float = 0.5f, prefix: String = image!!.removeSuffix(".png"),
     ) {
         fun touch(d: OverlayDesc) = touchArea(d, grow)
         val p = "overlay$index"
@@ -129,7 +181,7 @@ internal object OverlayWriter {
                 )
             )
             when {
-                d.radial -> stick(cfg, p, i, d, prefix, startReach(descs, i, grow, clear, gap, w, h))
+                d.radial -> stick(cfg, p, i, d, prefix, density, startReach(descs, i, grow, clear, gap, w, h))
                 d.dpad != null -> {
                     OverlayLines.dpad(cfg, "${p}_desc$i", d.dpad, startReach(descs, i, grow, clear, gap, w, h))
                     if (d.knob != null) OverlayLines.knob(cfg, "${p}_desc$i", knobImage(prefix, i))
@@ -137,6 +189,7 @@ internal object OverlayWriter {
             }
             if (d.image != null) cfg.append("${p}_desc${i}_overlay = \"${ownImage(prefix, i)}\"\n")
             d.corner?.let { cfg.append("${p}_desc${i}_triangle = \"$it\"\n") }
+            d.arrowOf?.let { cfg.append("${p}_desc${i}_arrow = \"$it\"\n") }
             if (d.press) cfg.append("${p}_desc${i}_lit_by = \"press\"\n")
             d.next?.let { cfg.append("${p}_desc${i}_next_target = \"$it\"\n") }
             if (d.name == ANCHOR_ACTION) cfg.append("${p}_desc${i}_anchor_toggle = true\n")
@@ -189,19 +242,21 @@ internal object OverlayWriter {
     }
 
     /**
-     * Stick [d] at desc [i], whose rect is its knob's travel: the value saturates where the knob stops (or sooner, at
-     * its [OverlayDesc.saturate]; a stick with no well and so no knob's travel, over its whole frame, at 0.65), its
-     * knob is the image the engine moves with the thumb, and a touch on it starts as far as [reach] goes.
+     * Stick [d] at desc [i]: a touch on it starts as far as [reach] goes. With a knob, its rect is the knob's box at
+     * rest and the engine moves the knob with the thumb, past the well, the value peaking where it stops. One with no
+     * knob (a skin with no image for it) steers over its frame and peaks at 0.65 of it.
      */
-    private fun stick(cfg: StringBuilder, p: String, i: Int, d: OverlayDesc, prefix: String, reach: FloatArray) {
-        val pct = when {
-            d.well == null -> "0.65"
-            d.saturate == 1f -> "1.0"
-            else -> String.format(Locale.US, "%.3f", d.saturate)
+    private fun stick(cfg: StringBuilder, p: String, i: Int, d: OverlayDesc, prefix: String, density: Float, reach: FloatArray) {
+        val key = "${p}_desc$i"
+        val well = d.well
+        if (d.knob == null || well == null) {
+            cfg.append("${key}_saturate_pct = 0.65\n")
+            OverlayLines.stickZone(cfg, key, reach)
+            return
         }
-        cfg.append("${p}_desc${i}_saturate_pct = $pct\n")
-        if (d.knob != null) OverlayLines.knob(cfg, "${p}_desc$i", knobImage(prefix, i))
-        OverlayLines.stickZone(cfg, "${p}_desc$i", reach)
+        OverlayLines.knob(cfg, key, knobImage(prefix, i))
+        OverlayLines.travel(cfg, key, StickTravel.travel(minOf(well.width(), well.height()) / 2f, density) / (d.rect.width() / 2f))
+        OverlayLines.stickZone(cfg, key, reach, held = OverlayLines.WHOLE_SCREEN)
     }
 
     /**
@@ -227,7 +282,7 @@ internal object OverlayWriter {
 
     /**
      * The least movement control [d] is touched over, whatever crowds it: a D-pad's rect and all it takes of the
-     * screen, a stick's knob travel and the square inside its circle ([TouchZones.inscribed]).
+     * screen, a stick's knob and the square inside its circle ([TouchZones.inscribed]).
      */
     private fun startFloor(d: OverlayDesc, grow: Float): RectF {
         if (d.dpad != null) return RectF(d.rect).apply { union(footprint(d, grow)) }

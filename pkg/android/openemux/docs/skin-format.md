@@ -454,7 +454,9 @@ the app cannot draw falls back to the drawn skin.
 - **Images.** A button, keypad key or quick action image is stretched over the element's rect, a stick base over the
   stick's rect. The D-pad ball is drawn 55% as wide as its travel (the D-pad's face, its rect without the relief,
   times 44/60), the stick knob half as wide as the stick, both centred (the ball on the face), and both move with the
-  thumb. A missing or unreadable image is drawn from the element's colours.
+  thumb. The knob goes past the stick's rect, over the controls around it, by 1.2 times half the stick's width (at least
+  48dp), and while the stick is pushed the app draws a small arrow beside it that points the way: neither is set in the
+  skin, and the page needs no room for them. A missing or unreadable image is drawn from the element's colours.
 - **From its colours.** A button, a key or the D-pad with no image is its face over its relief: the same shape
   `depth` units lower, in the `relief` colour, showing under the face. With a relief the face is shaded from its one
   colour the way the bundled art is (lit from above); with none it is flat. The D-pad gets an arrow near the tip of

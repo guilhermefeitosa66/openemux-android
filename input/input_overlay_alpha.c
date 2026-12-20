@@ -133,6 +133,17 @@ bool input_overlay_image_hidden(const input_overlay_t *ol,
    if (!ol || !ol->active)
       return false;
 
+   /* OpenEmux: a stick's arrow, while the stick is pushed */
+   for (i = 0; i < ol->active->size; i++)
+   {
+      const struct overlay_desc *desc = &ol->active->descs[i];
+      if (     desc->arrow
+            && desc->image_index == image
+            && OVERLAY_HAS_IMAGE(&desc->image)
+            && !(desc->flags & OVERLAY_DESC_ARROW_SHOWN))
+         return true;
+   }
+
    if (ol->flags & INPUT_OVERLAY_HAS_LIT_BY)
    {
       for (i = 0; i < ol->active->size; i++)

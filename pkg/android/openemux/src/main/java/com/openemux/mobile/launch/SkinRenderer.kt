@@ -170,7 +170,7 @@ class SkinRenderer(private val context: Context) {
                 tablet -> layout.tabletLandscape(w, h)
                 spec.portrait -> layout.portrait(h)
                 else -> layout.landscape(w)
-            }
+            }.let(OverlayWriter::staged)
             OverlayWriter.saveImages(outDir, image.takeIf { fresh }, bitmap.takeIf { fresh }, descs, prefix)
             bitmap.recycle()
             // Touch areas a little larger than what is drawn: thumbs are wide. A D-pad's or stick's zone keeps clear of the game
@@ -182,7 +182,7 @@ class SkinRenderer(private val context: Context) {
             }
             OverlayWriter.write(
                 cfg, i, spec.name, spec.rotate, image, descs, w, h, layout.picture, grow = TOUCH_GROW,
-                clear = clear, gap = 2f * unit, hidden = if (spec.tabletop) 0.002f else 0.5f, prefix = prefix,
+                clear = clear, gap = 2f * unit, density = density, hidden = if (spec.tabletop) 0.002f else 0.5f, prefix = prefix,
             )
             if (spec.layout != null && spec.tabletop) gaps[spec.name] = layout.gap
         }
@@ -575,23 +575,23 @@ class SkinRenderer(private val context: Context) {
             paint.strokeWidth = r * 0.08f
             paint.color = 0x40000000
             c.drawCircle(box.centerX(), box.centerY() + r * 0.03f, r * 0.94f, paint)
-            // The knob is not painted into the skin: it is an image of its own, the size of its travel
-            // (the engine stretches it over the range), which the engine moves with the thumb.
-            val travel = r * OverlayWriter.KNOB_TRAVEL
-            val side = Math.round(2f * travel).coerceAtLeast(1)
+            // The knob is not painted into the skin: it is an image of its own, with room for its
+            // shadow (the engine stretches it over the range), which the engine moves with the thumb.
+            val half = r * OverlayWriter.KNOB_BOX
+            val side = Math.round(2f * half).coerceAtLeast(1)
             val knob = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
             val k = side / 2f
             val kr = r * 0.5f
             Canvas(knob).apply {
                 drawCircle(k, k, kr, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = cl.knob ?: colors.knob
-                    // Inside the margin the travel leaves around the knob, so the image's edge stays clear.
+                    // Inside the margin the box leaves around the knob, so the image's edge stays clear.
                     setShadowLayer(r * 0.09f, 0f, r * 0.05f, 0x73000000)
                 })
                 // On the knob, which would hide it on the well.
                 if (cl.label.isNotEmpty()) text(this, cl.label, RectF(0f, 0f, side.toFloat(), side.toFloat()), 0xFF3B2F7A.toInt(), s(13f), grotesk)
             }
-            val range = RectF(box.centerX() - travel, box.centerY() - travel, box.centerX() + travel, box.centerY() + travel)
+            val range = RectF(box.centerX() - half, box.centerY() - half, box.centerX() + half, box.centerY() + half)
             descs += OverlayDesc(cl.bind, range, radial = true, well = box, knob = knob)
         }
 

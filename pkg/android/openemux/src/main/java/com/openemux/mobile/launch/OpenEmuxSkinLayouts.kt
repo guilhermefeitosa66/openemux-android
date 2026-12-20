@@ -227,12 +227,12 @@ private fun dpad(i: Int, box: SkinBox, face: SkinBox, binds: List<String>?): Ele
 }
 
 /**
- * A stick in the well [box]: the knob, half the well across, travels [OverlayWriter.KNOB_TRAVEL] of the well's radius,
- * and that travel is the range (the knob's half never passes it), where the value peaks.
+ * A stick in the well [box]: the knob is half the well across, in a box ([OverlayWriter.KNOB_BOX]) that leaves room
+ * around it. The box is the range of the engine's desc, the knob at rest; how far it goes is [StickTravel]'s.
  */
 private fun stick(i: Int, box: SkinBox, bind: String): ElementPlan.Stick {
     val r = minOf(box.w, box.h) / 2f
-    val range = r * OverlayWriter.KNOB_TRAVEL
+    val range = r * OverlayWriter.KNOB_BOX
     val cx = box.x + box.w / 2f
     val cy = box.y + box.h / 2f
     return ElementPlan.Stick(i, box, bind, SkinBox(cx - range, cy - range, 2f * range, 2f * range), knob = r)

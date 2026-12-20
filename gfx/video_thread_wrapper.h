@@ -66,6 +66,7 @@ enum thread_cmd
    CMD_OVERLAY_LOAD_TEXTURES,
    CMD_OVERLAY_TEX_GEOM,
    CMD_OVERLAY_VERTEX_GEOM,
+   CMD_OVERLAY_VERTEX_QUAD, /* OpenEmux */
    CMD_OVERLAY_FULL_SCREEN,
 
    CMD_POKE_SET_VIDEO_MODE,
@@ -143,6 +144,13 @@ typedef struct thread_packet
          unsigned index;
          float x, y, w, h;
       } rect;
+
+      /* OpenEmux: an overlay image's four corners */
+      struct
+      {
+         unsigned index;
+         float xy[8];
+      } quad;
 
       struct
       {

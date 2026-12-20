@@ -2271,6 +2271,30 @@ static void gl3_overlay_vertex_geom(void *data,
    vertex[7]       = y + h;
 }
 
+/* OpenEmux: the image's corners anywhere (video_overlay_interface) */
+static void gl3_overlay_vertex_quad(void *data,
+      unsigned image, const float *xy)
+{
+   unsigned i;
+   GLfloat *vertex = NULL;
+   gl3_t *gl       = (gl3_t*)data;
+
+   if (!gl || !gl->overlay_vertex_coord)
+      return;
+
+   if (image >= gl->overlays)
+      return;
+
+   vertex          = (GLfloat*)&gl->overlay_vertex_coord[image * 8];
+
+   /* Flipped, so we preserve top-down semantics. */
+   for (i = 0; i < 4; i++)
+   {
+      vertex[2 * i]     = xy[2 * i];
+      vertex[2 * i + 1] = 1.0f - xy[2 * i + 1];
+   }
+}
+
 static void gl3_overlay_tex_geom(void *data,
       unsigned image,
       GLfloat x, GLfloat y,
@@ -4451,6 +4475,7 @@ static const video_overlay_interface_t gl3_overlay_interface = {
    gl3_overlay_vertex_geom,
    gl3_overlay_full_screen,
    gl3_overlay_set_alpha,
+   gl3_overlay_vertex_quad,
 };
 
 static void gl3_get_overlay_interface(void *data,

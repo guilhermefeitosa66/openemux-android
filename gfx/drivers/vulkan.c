@@ -16243,6 +16243,28 @@ static void vulkan_overlay_vertex_geom(void *data, unsigned image,
    pv[3].y = y + h;
 }
 
+/* OpenEmux: the image's corners anywhere (video_overlay_interface) */
+static void vulkan_overlay_vertex_quad(void *data, unsigned image,
+      const float *xy)
+{
+   /* The strip's corners: top left, bottom left, top right, bottom
+    * right. */
+   static const uint8_t from[4] = { 0, 2, 1, 3 };
+   unsigned i;
+   struct vk_vertex *pv = NULL;
+   vk_t             *vk = (vk_t*)data;
+   if (!vk || !vk->overlay.vertex || image >= vk->overlay.count)
+      return;
+
+   pv = &vk->overlay.vertex[4 * image];
+
+   for (i = 0; i < 4; i++)
+   {
+      pv[i].x = xy[2 * from[i]];
+      pv[i].y = xy[2 * from[i] + 1];
+   }
+}
+
 static void vulkan_overlay_tex_geom(void *data, unsigned image,
       float x, float y,
       float w, float h)
@@ -16380,6 +16402,7 @@ static const video_overlay_interface_t vulkan_overlay_interface = {
    vulkan_overlay_vertex_geom,
    vulkan_overlay_full_screen,
    vulkan_overlay_set_alpha,
+   vulkan_overlay_vertex_quad,
 };
 
 static void vulkan_get_overlay_interface(void *data,
