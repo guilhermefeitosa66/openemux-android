@@ -306,7 +306,7 @@ fun RomDetail(
     // The game's settings: label, value, whether the console's default applies, and what a tap opens.
     val info = romMeta?.info.orEmpty()
     val settings = listOf(
-        Setting(stringResource(R.string.detail_core), core.name, romMeta?.core == null) { sheet = Sheet.Core },
+        Setting(stringResource(R.string.detail_core), coreLabel(core), romMeta?.core == null) { sheet = Sheet.Core },
         Setting(stringResource(R.string.detail_shader), shader.name(), romMeta?.shader == null) { sheet = Sheet.Shader },
         // The way into the artwork manager (issue 746): the art the game shows, and where it came from.
         Setting(stringResource(R.string.artwork_title), artSource?.let { stringResource(it) } ?: "", false) { a.nav.navigate(Routes.artwork(rom.key)) },
@@ -705,7 +705,7 @@ private fun CoreSheet(rom: Rom, onClose: () -> Unit) {
             Spacer(Modifier.height(18.dp))
             RadioCard(
                 choice == null, stringResource(R.string.detail_console_default),
-                stringResource(R.string.detail_core_default_desc, defaultCore.name, rom.console.short),
+                stringResource(R.string.detail_core_default_desc, coreLabel(defaultCore), rom.console.short),
                 onClick = { picks.choose(target) { lib.updateRom(rom.key) { it.copy(core = null) } } },
                 background = Oe.Raised,
             )
@@ -716,9 +716,9 @@ private fun CoreSheet(rom: Rom, onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 rom.console.cores.forEach { c ->
                     RadioCard(
-                        choice == c.id, c.name,
+                        choice == c.id, coreLabel(c),
                         corePickProgress(picks, target, c)
-                            ?: if (c.id == defaultCore.id) stringResource(R.string.detail_core_pinned_desc, c.name) else stringResource(c.description),
+                            ?: if (c.id == defaultCore.id) stringResource(R.string.detail_core_pinned_desc, coreLabel(c)) else stringResource(c.description),
                         // A PokeDaisy core is downloaded before it is pinned (issue 1030).
                         onClick = { pickCore(context, picks, target, c) { lib.updateRom(rom.key) { it.copy(core = c.id) } } },
                         background = Oe.Raised,
@@ -732,7 +732,7 @@ private fun CoreSheet(rom: Rom, onClose: () -> Unit) {
                 ) {
                     Icon(Icons.Warn, Oe.WarnText, 18.dp)
                     Text(
-                        countString(R.plurals.detail_core_states_warning, states.size, states.size, lib.effectiveCore(rom).name),
+                        countString(R.plurals.detail_core_states_warning, states.size, states.size, coreLabel(lib.effectiveCore(rom))),
                         style = Type.Small.copy(color = Oe.WarnText),
                     )
                 }
@@ -889,14 +889,14 @@ private fun WrongCoreSheet(rom: Rom, core: CoreDef, onClose: () -> Unit) {
     val a = LocalActions.current
     val context = LocalContext.current
     val suggested = Netplay.suggestedCore(rom.console) { a.app.setup.coreInstalled(it) } ?: return
-    val allowed = Netplay.allowedCores(rom.console).joinToString(", ") { it.name }
+    val allowed = Netplay.allowedCores(rom.console).map { coreLabel(it) }.joinToString(", ")
     OeSheet(onClose) {
         SheetBarIcons()
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.netplay_play_together), style = Type.Title.copy(fontSize = 22.sp))
-            Text(stringResource(R.string.netplay_wrong_core_body, rom.console.displayName, allowed, core.name), style = Type.Small)
+            Text(stringResource(R.string.netplay_wrong_core_body, rom.console.displayName, allowed, coreLabel(core)), style = Type.Small)
             PrimaryButton(
-                stringResource(R.string.netplay_use_core, suggested.name),
+                stringResource(R.string.netplay_use_core, coreLabel(suggested)),
                 {
                     pickCore(context, a.app.corePicks, CorePicks.rom(rom.key), suggested) { a.app.library.updateRom(rom.key) { it.copy(core = suggested.id) } }
                     onClose()

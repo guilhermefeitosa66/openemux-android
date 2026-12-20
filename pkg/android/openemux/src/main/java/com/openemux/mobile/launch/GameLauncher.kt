@@ -536,7 +536,8 @@ class GameLauncher(
                 putExtra(GameExtras.ANCHOR_PICKS, paths.anchorPicks.absolutePath)
                 putExtra(GameExtras.PAUSE_COMBO, pauseCombo)
                 putExtra(GameExtras.SKIN_DIR, skin.parentFile!!.absolutePath)
-                putExtra(GameExtras.CORE_NAME, core.name)
+                // The name the pause sheet, the splash and the netplay panel show, with its version (issue 1406).
+                putExtra(GameExtras.CORE_NAME, setup.versions.label(core))
                 putExtra(GameExtras.HARDCORE, hardcore)
                 putExtra(GameExtras.LAUNCH_DIR, dir.absolutePath)
                 putExtra(GameExtras.SKIN_SIZE, size.toString())

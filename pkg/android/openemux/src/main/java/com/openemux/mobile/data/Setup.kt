@@ -117,6 +117,9 @@ class Setup(
 
     /** The cores OpenEmux builds itself (PokeDaisy's), installed only when chosen (issue 1030). */
     val extra = ExtraCores(paths, abi, extraFetch)
+
+    /** Each core's version, as its pickers show it (issue 1406); read again after every change [installed] marks. */
+    val versions = CoreVersions(paths)
     private val abisNamed = abis.joinToString()
     private val marks = File(paths.internal, "setup")
     private val indexRecords = CoreIndexRecords(marks)
@@ -149,6 +152,7 @@ class Setup(
     val installed: StateFlow<Int> = _installed.asStateFlow()
 
     private fun coresChanged() {
+        versions.invalidate()
         _installed.value++
     }
     /** A check and an update never run at once: one would overwrite the other's state. */
@@ -230,7 +234,19 @@ class Setup(
     /** The core info files, fetched once at first run so the pickers name the cores; quiet, logged on failure. */
     suspend fun ensureInfo() = withContext(Dispatchers.IO) {
         if (infoItem.installed()) return@withContext
-        runCatching { fetch(infoItem) { _, _ -> } }.onFailure { Log.w(TAG, "core info not fetched yet", it) }
+        runCatching { fetch(infoItem) { _, _ -> } }
+            // The info files carry each core's version: a picker already on screen shows it now (issue 1406).
+            .onSuccess { coresChanged() }
+            .onFailure { Log.w(TAG, "core info not fetched yet", it) }
+    }
+
+    /**
+     * Replaces the PokeDaisy cores the release has rebuilt ([ExtraCores.updateInstalled], at start, quiet); one that
+     * was replaced counts as a core change, so its new version shows at once (issue 1406).
+     */
+    suspend fun updateExtraCores() {
+        if (!extra.anyInstalled()) return
+        if (extra.updateInstalled() > 0) coresChanged()
     }
 
     /**
