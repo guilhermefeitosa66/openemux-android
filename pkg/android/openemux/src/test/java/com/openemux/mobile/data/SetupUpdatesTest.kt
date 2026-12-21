@@ -10,6 +10,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -349,6 +350,28 @@ class SetupUpdatesTest {
         assertTrue(s.checkUpdates() is UpdateCheck.Failed)
         assertEquals(asked, bot.requests.size)
         assertFalse(schedule.due(CheckSchedule.CORE_INDEX))
+    }
+
+    @Test
+    fun aWaitAskedOnACoresSizeFailsTheCheckAndHoldsIt() = runBlocking {
+        install(core, oldCore)
+        bot.files["/nightly/android/latest/x86_64/.index-extended"] =
+            "2026-01-01 ${crcHex(FakeBuildbot.crc(newCore))} ${core.fileName}.zip\n".toByteArray()
+        bot.rateLimited["/nightly/android/latest/x86_64/${core.fileName}.zip"] = "3600"
+        val schedule = CheckSchedule(File(root, "online_checks.json"))
+        val s = Setup(paths, listOf("x86_64"), base = bot.base, schedule = schedule)
+        val first = s.checkUpdates() as UpdateCheck.Failed
+        assertEquals(R.string.data_setup_http, first.reason)
+        assertEquals("429", first.detail)
+        assertNotNull(schedule.blockedUntil(CheckSchedule.CORE_INDEX))
+        // Refused before asking, in the same words, and no run is counted.
+        val ran = schedule.lastRun(CheckSchedule.CORE_INDEX)
+        val asked = bot.requests.size
+        val second = s.checkUpdates() as UpdateCheck.Failed
+        assertEquals(R.string.data_setup_http, second.reason)
+        assertEquals("429", second.detail)
+        assertEquals(asked, bot.requests.size)
+        assertEquals(ran, schedule.lastRun(CheckSchedule.CORE_INDEX))
     }
 
     @Test

@@ -50,7 +50,7 @@ object UrlBuildbotHttp : BuildbotHttp {
             val code = conn.responseCode
             // A server that ignores the range sends the whole archive: not read, the item is left unchecked.
             if (code == 200) return null
-            if (code != 206) throw HttpError(code)
+            if (code != 206) throw httpError(conn)
             val total = conn.getHeaderField("Content-Range")?.substringAfterLast('/')?.toLongOrNull() ?: return null
             val out = ByteArrayOutputStream()
             conn.inputStream.use { input ->
@@ -71,7 +71,7 @@ object UrlBuildbotHttp : BuildbotHttp {
     override fun size(url: String): Long {
         val conn = open(url, "HEAD")
         try {
-            if (conn.responseCode != 200) throw HttpError(conn.responseCode)
+            if (conn.responseCode != 200) throw httpError(conn)
             return conn.contentLengthLong
         } finally {
             conn.disconnect()

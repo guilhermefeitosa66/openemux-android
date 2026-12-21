@@ -338,8 +338,11 @@ class Setup(
                     // the index's CRC is not always that of the file it serves (issue 1370, PPSSPP on arm64).
                     if (local == remote || indexRecords.matches(core.fileName, remote, local)) continue
                     val item = coreItem(abi, core)
-                    // A size the server will not give only leaves the size out.
-                    val bytes = try { http.size(item.url) } catch (e: IOException) { -1L }
+                    // A size the server will not give only leaves the size out; a server asking to wait fails the check.
+                    val bytes = try { http.size(item.url) } catch (e: IOException) {
+                        if (retryAfterSeconds(e) != null) throw e
+                        -1L
+                    }
                     found += Update(Step.CORES, core.name, bytes, item, core.fileName to remote, core.id)
                 }
             }
@@ -664,6 +667,8 @@ fun downloadFailure(e: IOException, name: String, @StringRes httpReason: Int): S
         is UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException -> R.string.data_setup_no_internet to ""
         is SocketTimeoutException -> R.string.data_setup_timeout to ""
         is HttpError -> httpReason to e.code.toString()
+        // Refused before asking, under the server's Retry-After: the words of the 429 that set it.
+        is CheckSchedule.RateLimitedException -> httpReason to "429"
         is ExtraCores.MismatchException -> R.string.data_setup_mismatch to ""
         else -> R.string.data_setup_failed to (e.message ?: e.javaClass.simpleName)
     }

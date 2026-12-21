@@ -87,17 +87,27 @@ class CheckScheduleTest {
         } catch (e: CheckSchedule.RateLimitedException) {
             assertTrue(e.message!!.contains("retry after"))
         }
-        // A refusal made before asking keeps the wait.
+        // A refusal made before asking is no run: it keeps the wait and leaves the week where it was.
+        val answered = schedule.lastRun(app)
         schedule.record(app, CheckSchedule.RateLimitedException(now + 3_600_000))
+        assertEquals(answered, schedule.lastRun(app))
         assertFalse(schedule.due(app))
         now += 3_600_000
-        // The wait is over; the refusal counted as a run, so the next automatic check is a week after it.
         schedule.ensureAllowed(app)
-        assertFalse(schedule.due(app))
+        assertTrue(schedule.due(app))
+        // A failure with no wait of its own keeps the one it was under.
+        schedule.record(app, HttpError(429, "600"))
+        schedule.record(app, java.net.UnknownHostException("offline"))
+        assertEquals(now + 600_000, schedule.blockedUntil(app))
         // A good check clears what is left of one.
         schedule.record(app, HttpError(429, "60"))
         schedule.record(app)
         assertNull(schedule.blockedUntil(app))
+    }
+
+    @Test fun githubsSecondaryRateLimitIsA403WithAWait() {
+        assertEquals(60L, retryAfterSeconds(HttpError(403, "60"), now))
+        assertNull(retryAfterSeconds(HttpError(403), now))
     }
 
     @Test fun aWaitTooLongToBeTrueIsCapped() {

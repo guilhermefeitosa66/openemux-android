@@ -71,6 +71,9 @@ class CheckSchedule(private val file: File, private val clock: () -> Long = Syst
      * one more check next time.
      */
     fun record(name: String, error: Throwable? = null, result: String? = null, keepResult: Boolean = false) {
+        // A refusal made before asking is no run: a player's check refused under a wait must not push the next
+        // automatic one back.
+        if (error is RateLimitedException) return
         val now = clock()
         val wait = retryAfterSeconds(error, now)
         update(name) { entry ->
@@ -78,7 +81,7 @@ class CheckSchedule(private val file: File, private val clock: () -> Long = Syst
             entry.put("ok", error == null)
             when {
                 wait != null && wait > 0 -> entry.put("retry_until", now + minOf(wait * 1000, MAX_RETRY_AFTER_MS))
-                // A failure keeps the wait it was under: a refusal made before asking must not erase it.
+                // A failure without a wait of its own keeps the one it was under.
                 error == null -> entry.remove("retry_until")
             }
             if (!keepResult) {
@@ -150,7 +153,8 @@ fun parseRetryAfter(value: String?, now: Long = System.currentTimeMillis()): Lon
     }
 }
 
-private val RETRY_AFTER_STATUSES = setOf(429, 503)
+// GitHub answers its secondary rate limit with a 403 that carries one.
+private val RETRY_AFTER_STATUSES = setOf(403, 429, 503)
 
 /**
  * Runs a start-up online check so it can never take the app down (issue 1423): whatever it throws, but a
