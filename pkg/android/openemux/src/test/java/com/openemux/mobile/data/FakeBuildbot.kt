@@ -14,6 +14,8 @@ import java.util.zip.ZipOutputStream
 class FakeBuildbot : AutoCloseable {
     val files = mutableMapOf<String, ByteArray>()
     val failing = mutableSetOf<String>()
+    /** Paths answered with a 429 carrying this `Retry-After` (issue 1423). */
+    val rateLimited = mutableMapOf<String, String>()
     /** Paths whose HEAD alone fails (404). */
     val noHead = mutableSetOf<String>()
     var ignoreRanges = false
@@ -31,6 +33,11 @@ class FakeBuildbot : AutoCloseable {
             val body = files[path]
             when {
                 path in failing -> { ex.sendResponseHeaders(500, -1); ex.close() }
+                path in rateLimited -> {
+                    ex.responseHeaders.add("Retry-After", rateLimited.getValue(path))
+                    ex.sendResponseHeaders(429, -1)
+                    ex.close()
+                }
                 body == null || (ex.requestMethod == "HEAD" && path in noHead) -> { ex.sendResponseHeaders(404, -1); ex.close() }
                 ex.requestMethod == "HEAD" -> {
                     ex.responseHeaders.add("Content-Length", body.size.toString())

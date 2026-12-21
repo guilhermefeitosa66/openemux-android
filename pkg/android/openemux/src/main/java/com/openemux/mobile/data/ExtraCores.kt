@@ -33,7 +33,7 @@ object UrlCoreFetch : CoreFetch {
         conn.readTimeout = 30000
         conn.setRequestProperty("User-Agent", "OpenEmux")
         try {
-            if (conn.responseCode != 200) throw HttpError(conn.responseCode)
+            if (conn.responseCode != 200) throw httpError(conn)
             val total = conn.contentLengthLong.coerceAtLeast(0)
             var read = 0L
             var shown = 0L
@@ -68,6 +68,8 @@ class ExtraCores(
     private val abi: String?,
     private val fetch: CoreFetch = UrlCoreFetch,
     private val base: String = BASE,
+    /** The online-check record (issue 1423): the weekly start-up check and GitHub's `Retry-After`. */
+    private val schedule: CheckSchedule? = null,
 ) {
     /** One `cores[]` entry of the manifest: the build of [core] (a stem) for [os] / [arch], released as [asset]. */
     data class Entry(val core: String, val os: String, val arch: String, val asset: String, val sha256: String)
@@ -89,10 +91,19 @@ class ExtraCores(
 
     private fun lockFor(id: String) = synchronized(locks) { locks.getOrPut(id) { Mutex() } }
 
-    /** The latest release's manifest; an [IOException] when it cannot be fetched or read. */
+    /**
+     * The latest release's manifest; an [IOException] when it cannot be fetched or read. Not while GitHub's
+     * `Retry-After` holds, even for a core the player asked for; a 429 that carries one is recorded (issue 1423).
+     */
     suspend fun manifest(): Manifest = withContext(Dispatchers.IO) {
+        schedule?.ensureAllowed(CheckSchedule.OPTIONAL_CORES)
         val out = ByteArrayOutputStream()
-        fetch.fetch("$base/releases/latest/download/manifest.json", out) { _, _ -> }
+        try {
+            fetch.fetch("$base/releases/latest/download/manifest.json", out) { _, _ -> }
+        } catch (e: IOException) {
+            if (schedule != null && retryAfterSeconds(e) != null) schedule.record(CheckSchedule.OPTIONAL_CORES, e)
+            throw e
+        }
         parse(out.toString(Charsets.UTF_8.name()))
     }
 
@@ -120,18 +131,22 @@ class ExtraCores(
 
     /**
      * Replaces each recorded core whose build the latest release has changed (start-up, quiet): a core that can no
-     * longer be fetched stays as it is. Returns how many were replaced.
+     * longer be fetched stays as it is. At most once a week (issue 1423), the run recorded failed or not. Returns
+     * how many were replaced.
      */
     suspend fun updateInstalled(): Int = withContext(Dispatchers.IO) {
         val abi = abi ?: return@withContext 0
         val installed = readRecord().filterKeys { id -> File(paths.cores, "${id}_libretro_android.so").length() > 0 }
         if (installed.isEmpty()) return@withContext 0
+        if (schedule != null && !schedule.due(CheckSchedule.OPTIONAL_CORES)) return@withContext 0
         val manifest = try {
             manifest()
         } catch (e: IOException) {
             Log.w(TAG, "extra cores not checked for updates", e)
+            schedule?.record(CheckSchedule.OPTIONAL_CORES, e)
             return@withContext 0
         }
+        schedule?.record(CheckSchedule.OPTIONAL_CORES)
         var replaced = 0
         for ((id, sha) in installed) {
             val core = CORES.firstOrNull { it.id == id } ?: continue
