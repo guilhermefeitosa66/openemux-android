@@ -29,10 +29,24 @@ data class BiosDef(
      * pcsx2 lists every file in `pcsx2/bios` and boots the one that is a BIOS (issue 1414).
      */
     val folder: String? = null,
+    /**
+     * The names a [folder] entry is known by, shown so the player knows what to look for (issue 1414). Shown only:
+     * presence and import still go by what the folder holds, under any name, and Share nearby does not carry them.
+     */
+    val shownNames: List<String> = emptyList(),
 ) {
+    /** The names the screens show for this entry: its files, or the names a folder entry is known by. */
+    val names: List<String> get() = if (folder != null) shownNames else files.map { it.substringAfterLast('/') }
+
     @Composable
-    fun fileName(): String = if (folder != null) stringResource(R.string.data_bios_any_in, "$folder/")
-    else files.map { it.substringAfterLast('/') }.joinToString(stringResource(R.string.data_bios_or))
+    fun fileName(): String {
+        val named = names.joinToString(stringResource(R.string.data_bios_or))
+        return when {
+            folder == null -> named
+            named.isEmpty() -> stringResource(R.string.data_bios_any_in, "$folder/")
+            else -> stringResource(R.string.data_bios_named_or_any_in, named, "$folder/")
+        }
+    }
 
     /** Whether [systemDir] satisfies the entry: one of its files, or any file in its folder (hidden ones aside). */
     fun presentIn(systemDir: File): Boolean = if (folder != null) {
@@ -87,8 +101,10 @@ val KNOWN_BIOS = listOf(
     bios(Console.GC, false, "IPL.bin"),
     // Flycast boots most games with its own BIOS; it uses this one when it is there (issue 1146). Never supplied.
     bios(Console.DC, false, "dc/dc_boot.bin"),
-    // pcsx2 takes a BIOS under any name in its folder (issue 1414): the player's own, never named, linked or supplied.
-    BiosDef(Console.PS2, emptyList(), true, folder = PS2_BIOS_FOLDER),
+    // pcsx2 takes a BIOS under any name in its folder (issue 1414): the player's own, never linked or supplied. The
+    // screens name the regional dumps it is usually kept as (libretro-database's System.dat), so the player knows
+    // what to look for; any other file pcsx2 would boot counts the same.
+    BiosDef(Console.PS2, emptyList(), true, folder = PS2_BIOS_FOLDER, shownNames = PS2_BIOS_NAMES),
 )
 
 private val DISC_SHEETS = setOf("cue", "chd", "pbp", "iso", "cso", "rvz", "gcm", "ciso", "gdi")

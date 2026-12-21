@@ -30,6 +30,8 @@
 
     <string name="data_bios_or">" ou "</string>
     <string name="data_bios_any_in">qualquer arquivo em %1$s</string>
+    <string name="data_bios_named_or_any_in">%1$s, ou outro arquivo de BIOS seu em %2$s</string>
+    <string name="data_bios_any_other_in">outro arquivo de BIOS seu em %1$s</string>
 
     <!-- Console keys on the controller skin, drawn in capitals. -->
     <string name="data_skin_keypad">Teclado</string>

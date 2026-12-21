@@ -34,6 +34,8 @@
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" または "</string>
     <string name="data_bios_any_in">%1$s 内の任意のファイル</string>
+    <string name="data_bios_named_or_any_in">%1$s、または %2$s 内のほかの自分の BIOS ファイル</string>
+    <string name="data_bios_any_other_in">%1$s 内のほかの自分の BIOS ファイル</string>
 
     <!-- Save-state button drawn on the on-screen controller (landscape). -->
     <!-- Console keys on the controller skin, drawn in capitals. -->

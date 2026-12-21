@@ -34,6 +34,8 @@
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" oder "</string>
     <string name="data_bios_any_in">eine beliebige Datei in %1$s</string>
+    <string name="data_bios_named_or_any_in">%1$s oder eine andere eigene BIOS-Datei in %2$s</string>
+    <string name="data_bios_any_other_in">eine andere eigene BIOS-Datei in %1$s</string>
 
     <!-- Save-state button drawn on the on-screen controller (landscape). -->
     <!-- Console keys on the controller skin, drawn in capitals. -->
