@@ -351,6 +351,34 @@ class ExtraCoresTest {
     }
 
     @Test
+    fun theStartUpUpdateAsksAtMostOnceAWeekAndHonoursRetryAfter() = runBlocking {
+        extra(fetch()).install(core) { _, _ -> }
+        var now = 1_797_854_400_000L
+        val schedule = CheckSchedule(File(root, "online_checks.json")) { now }
+        val f = fetch()
+        assertEquals(0, ExtraCores(paths, "x86_64", f, schedule = schedule).updateInstalled())
+        assertEquals(0, ExtraCores(paths, "x86_64", f, schedule = schedule).updateInstalled())
+        assertEquals(1, f.asked.count { it.endsWith("manifest.json") })
+        // A week later GitHub answers 429 with Retry-After: recorded, and nothing goes out before it, not even for
+        // a core the player picks.
+        now += CheckSchedule.INTERVAL_MS
+        val limited = FakeFetch().apply { routes["manifest.json"] = HttpError(429, "3600") }
+        assertEquals(0, ExtraCores(paths, "x86_64", limited, schedule = schedule).updateInstalled())
+        val later = fetch()
+        try {
+            ExtraCores(paths, "x86_64", later, schedule = schedule).manifest()
+            fail("expected the wait to hold")
+        } catch (_: CheckSchedule.RateLimitedException) {
+        }
+        assertTrue(later.asked.isEmpty())
+        // A failure without Retry-After is only a failed run.
+        now += 3_600_000 + CheckSchedule.INTERVAL_MS
+        val offline = FakeFetch().apply { routes["manifest.json"] = UnknownHostException("github.com") }
+        assertEquals(0, ExtraCores(paths, "x86_64", offline, schedule = schedule).updateInstalled())
+        assertFalse(schedule.due(CheckSchedule.OPTIONAL_CORES))
+    }
+
+    @Test
     fun aDamagedRecordCountsAsNothingInstalled() {
         paths.cores.mkdirs()
         File(paths.cores, ExtraCores.RECORD).writeText("{")

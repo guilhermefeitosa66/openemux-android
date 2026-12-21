@@ -14,7 +14,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.CoroutineContext
@@ -64,17 +63,26 @@ sealed interface UpdateState {
     data class Available(val release: Release) : UpdateState
 }
 
+/** What one request to GitHub read: the latest [release], or the [error] that stopped it. */
+data class UpdateRead(val release: Release?, val error: Throwable?)
+
 /** Asks GitHub for the latest release. Never throws: every failure means "nothing to show". */
 class UpdateChecker(private val current: String, private val fetch: suspend () -> String? = ::httpFetch) {
-    suspend fun check(): UpdateState = try {
-        when (val release = fetch()?.let(::parseRelease)) {
-            null -> UpdateState.Unknown
-            else -> if (UpdateVersion.isNewer(release.version, current)) UpdateState.Available(release) else UpdateState.UpToDate
-        }
+    suspend fun check(): UpdateState = stateOf(read().release)
+
+    /** The latest release, or why there is none to read; only a cancellation is thrown. */
+    suspend fun read(): UpdateRead = try {
+        UpdateRead(fetch()?.let(::parseRelease), null)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        UpdateState.Unknown
+        UpdateRead(null, e)
+    }
+
+    /** What [release] means for this version: no release read is [UpdateState.Unknown]. */
+    fun stateOf(release: Release?): UpdateState = when (release) {
+        null -> UpdateState.Unknown
+        else -> if (UpdateVersion.isNewer(release.version, current)) UpdateState.Available(release) else UpdateState.UpToDate
     }
 }
 
@@ -87,6 +95,8 @@ class UpdateStore(
     private val persist: (Boolean) -> Unit,
     private val checker: UpdateChecker,
     private val dispatcher: CoroutineContext = Dispatchers.IO,
+    /** The online-check record (issue 1423): GitHub is asked at most once a week. */
+    private val schedule: CheckSchedule? = null,
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Unknown)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -101,15 +111,24 @@ class UpdateStore(
     private var started = false
     private var job: Job? = null
 
-    /** Starts the check unless it is off or already ran in this process; null when nothing started. */
+    /**
+     * Starts the check unless it is off or already ran in this process; null when nothing started. Within a week of
+     * the last check (issue 1423) GitHub is not asked: the state is what that check read.
+     */
     fun checkOnce(scope: CoroutineScope): Job? {
         if (!_enabled.value || started) return null
         started = true
+        if (schedule != null && !schedule.due(CheckSchedule.APP_UPDATE)) {
+            _state.value = checker.stateOf(schedule.result(CheckSchedule.APP_UPDATE)?.let(::parseKept))
+            return null
+        }
         return scope.launch(dispatcher) {
             Log.i(TAG, "update: checking for a newer release")
-            val found = checker.check()
+            val read = checker.read()
+            // A failed check keeps what the last good one read.
+            schedule?.record(CheckSchedule.APP_UPDATE, read.error, read.release?.let(::kept), keepResult = read.error != null)
             // Turned off while the request was out: show nothing.
-            if (_enabled.value) _state.value = found
+            if (_enabled.value) _state.value = checker.stateOf(read.release)
         }.also { job = it }
     }
 
@@ -133,34 +152,46 @@ class UpdateStore(
         private const val TAG = "OpenEmuxUpdate"
 
         /** The store over the app's "openemux" preferences, checked against the installed version. */
-        fun create(context: Context): UpdateStore {
+        fun create(context: Context, schedule: CheckSchedule? = null): UpdateStore {
             val prefs = context.getSharedPreferences("openemux", Context.MODE_PRIVATE)
             return UpdateStore(
                 prefs.getBoolean(PREF, true),
                 { prefs.edit().putBoolean(PREF, it).apply() },
                 UpdateChecker(BuildConfig.VERSION_NAME),
+                schedule = schedule,
             )
+        }
+
+        /** A release as the record keeps it: one JSON object. */
+        internal fun kept(release: Release): String = JSONObject().put("version", release.version).put("url", release.url).toString()
+
+        /** The release [text] keeps, or null for anything else. */
+        internal fun parseKept(text: String): Release? = try {
+            val obj = JSONObject(text)
+            val version = obj.optString("version").takeIf { it.isNotBlank() } ?: return null
+            Release(version, obj.optString("url").takeIf { it.startsWith("https://github.com/") } ?: DEFAULT_RELEASE_URL)
+        } catch (_: JSONException) {
+            null
         }
     }
 }
 
 private const val TIMEOUT_MS = 8_000
 
-/** The reply body, or null on any non-200 (a 403 is the rate limit) or network failure. */
+/**
+ * The reply body; an [HttpError] for any non-200 (a 403 or 429 is the rate limit, with its `Retry-After`) and an
+ * [IOException] for a network failure, which [UpdateChecker.read] turns into "nothing to show".
+ */
 private suspend fun httpFetch(): String? = withContext(Dispatchers.IO) {
+    val connection = URL(UPDATE_API_URL).openConnection() as HttpURLConnection
     try {
-        val connection = URL(UPDATE_API_URL).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            connection.setRequestProperty("User-Agent", "OpenEmux/${BuildConfig.VERSION_NAME}")
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) null
-            else connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    } catch (e: IOException) {
-        null
+        connection.connectTimeout = TIMEOUT_MS
+        connection.readTimeout = TIMEOUT_MS
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("User-Agent", "OpenEmux/${BuildConfig.VERSION_NAME}")
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) throw httpError(connection)
+        connection.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        connection.disconnect()
     }
 }

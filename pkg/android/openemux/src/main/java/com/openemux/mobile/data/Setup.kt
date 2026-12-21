@@ -21,6 +21,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -38,7 +41,8 @@ import java.util.zip.ZipInputStream
  * rest, three at a time. What is already installed is skipped, so a retry
  * picks up where it stopped. "Update emulators" ([checkUpdates], [update], issue 1361) replaces what the buildbot
  * has rebuilt since, downloading only what changed. The shelf and a console page offer the cores of the consoles
- * that have games ([installCores], issue 1393), and the check runs at every start ([checkAtStart]).
+ * that have games ([installCores], issue 1393), and the check runs at start at most once a week ([checkAtStart],
+ * issue 1423), the days in between showing what it found.
  */
 class Setup(
     private val paths: Paths,
@@ -46,6 +50,8 @@ class Setup(
     extraFetch: CoreFetch = UrlCoreFetch,
     private val http: BuildbotHttp = UrlBuildbotHttp,
     private val base: String = BUILDBOT,
+    /** The online-check record (issue 1423): the weekly start-up checks and the servers' `Retry-After`. */
+    private val schedule: CheckSchedule? = null,
 ) {
     enum class Step(@StringRes val label: Int) {
         CORES(R.string.data_setup_step_cores),
@@ -116,7 +122,7 @@ class Setup(
     private val abi = abis.firstOrNull { it in ABIS }
 
     /** The cores OpenEmux builds itself (PokeDaisy's), installed only when chosen (issue 1030). */
-    val extra = ExtraCores(paths, abi, extraFetch)
+    val extra = ExtraCores(paths, abi, extraFetch, schedule = schedule)
 
     /** Each core's version, as its pickers show it (issue 1406); read again after every change [installed] marks. */
     val versions = CoreVersions(paths)
@@ -317,6 +323,8 @@ class Setup(
         val abi = abi ?: return@withContext UpdateCheck.Ready(emptyList()).also { _updates.value = it }
         _updates.value = UpdateCheck.Checking
         val result = updating.withLock { try {
+            // Not while the buildbot's Retry-After holds, even when the player opened the sheet (issue 1423).
+            schedule?.ensureAllowed(CheckSchedule.CORE_INDEX)
             val found = mutableListOf<Update>()
             var unchecked = 0
             val cores = installedBuildbotCores()
@@ -330,8 +338,11 @@ class Setup(
                     // the index's CRC is not always that of the file it serves (issue 1370, PPSSPP on arm64).
                     if (local == remote || indexRecords.matches(core.fileName, remote, local)) continue
                     val item = coreItem(abi, core)
-                    // A size the server will not give only leaves the size out.
-                    val bytes = try { http.size(item.url) } catch (e: IOException) { -1L }
+                    // A size the server will not give only leaves the size out; a server asking to wait fails the check.
+                    val bytes = try { http.size(item.url) } catch (e: IOException) {
+                        if (retryAfterSeconds(e) != null) throw e
+                        -1L
+                    }
                     found += Update(Step.CORES, core.name, bytes, item, core.fileName to remote, core.id)
                 }
             }
@@ -343,8 +354,10 @@ class Setup(
                 if (outdated) found += Update(item.step, item.name, bytes, item)
             }
             lastFound = found
+            schedule?.record(CheckSchedule.CORE_INDEX, result = encodeUpdates(found))
             UpdateCheck.Ready(found, unchecked)
         } catch (e: IOException) {
+            schedule?.record(CheckSchedule.CORE_INDEX, e, keepResult = true)
             val words = downloadFailure(e, "", R.string.data_setup_http)
             UpdateCheck.Failed(words.reason, null, words.detail, emptyList())
         } }
@@ -409,6 +422,8 @@ class Setup(
             _updates.value = UpdateCheck.Ready(leftAfter(items.take(done)), updated = done)
             throw e
         } finally {
+            // What is still on offer is what the days until the next check show (issue 1423).
+            schedule?.keep(CheckSchedule.CORE_INDEX, encodeUpdates(lastFound))
             if (done > 0) coresChanged()
             refresh()
         }
@@ -428,12 +443,23 @@ class Setup(
     }
 
     /**
-     * At every start (issue 1393), a quiet check; anything newer on the buildbot raises [prompt]. Offline or with the
-     * buildbot down nothing is shown and nothing is kept; a device with no emulator has nothing to update.
+     * At start (issue 1393), a quiet check; anything newer on the buildbot raises [prompt]. Offline or with the
+     * buildbot down nothing is shown; a device with no emulator has nothing to update. At most once a week (issue
+     * 1423): in between, what the last check found and is still outdated is offered again, without asking.
      */
     suspend fun checkAtStart() = withContext(Dispatchers.IO) {
         checkedVersion.delete()
         if (!anyCoreInstalled()) return@withContext
+        if (schedule != null && !schedule.due(CheckSchedule.CORE_INDEX)) {
+            val abi = abi ?: return@withContext
+            val kept = decodeUpdates(schedule.result(CheckSchedule.CORE_INDEX), abi)
+            if (kept.isNotEmpty() && _updates.value is UpdateCheck.Idle) {
+                lastFound = kept
+                _updates.value = UpdateCheck.Ready(kept)
+                _prompt.value = true
+            }
+            return@withContext
+        }
         // A check or an update already under way (the sheet opened first) is waited for, not taken as an answer.
         val result = checkUpdates().let { now ->
             if (now is UpdateCheck.Ready || now is UpdateCheck.Failed) now
@@ -448,6 +474,45 @@ class Setup(
             return@withContext
         }
         _prompt.value = result is UpdateCheck.Ready && result.items.isNotEmpty()
+    }
+
+    /** [updates] as the record keeps them (issue 1423): a core by its id and index CRC, an archive by its step. */
+    private fun encodeUpdates(updates: List<Update>): String = JSONArray().apply {
+        for (u in updates) {
+            val entry = JSONObject().put("bytes", u.bytes)
+            val core = u.coreId
+            val index = u.indexEntry
+            if (core != null && index != null) entry.put("core", core).put("remote", index.second)
+            else entry.put("step", u.step.name).put("name", u.name ?: JSONObject.NULL)
+            put(entry)
+        }
+    }.toString()
+
+    /**
+     * The updates [text] keeps that still apply: a core still installed and still not the build the index listed
+     * (nor the one installed against that entry), an archive the app still has. Anything unreadable is dropped.
+     */
+    private fun decodeUpdates(text: String?, abi: String): List<Update> {
+        val array = try { JSONArray(text ?: return emptyList()) } catch (_: JSONException) { return emptyList() }
+        val cores = Console.entries.flatMap { it.cores }.filter { it.source == CoreSource.BUILDBOT }.associateBy { it.id }
+        return (0 until array.length()).mapNotNull { i ->
+            val entry = array.optJSONObject(i) ?: return@mapNotNull null
+            val bytes = entry.optLong("bytes", -1)
+            val core = cores[entry.optString("core")]
+            if (core != null) {
+                val remote = entry.optLong("remote", -1).takeIf { it >= 0 } ?: return@mapNotNull null
+                val local = crc32(File(paths.cores, core.fileName)) ?: return@mapNotNull null
+                if (local == remote || indexRecords.matches(core.fileName, remote, local)) return@mapNotNull null
+                return@mapNotNull Update(Step.CORES, core.name, bytes, coreItem(abi, core), core.fileName to remote, core.id)
+            }
+            val name = if (entry.isNull("name")) null else entry.optString("name")
+            val item = when (entry.optString("step")) {
+                Step.INFO.name -> infoItem
+                Step.SYSTEM.name -> SYSTEM_PACKS.firstOrNull { it.first == name }?.let { (n, file) -> systemItem(n, file) }
+                else -> null
+            } ?: return@mapNotNull null
+            if (item.installed()) Update(item.step, item.name, bytes, item) else null
+        }
     }
 
     /** "Not now" on the shelf or a console page: the offer goes until the next start. */
@@ -602,6 +667,8 @@ fun downloadFailure(e: IOException, name: String, @StringRes httpReason: Int): S
         is UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException -> R.string.data_setup_no_internet to ""
         is SocketTimeoutException -> R.string.data_setup_timeout to ""
         is HttpError -> httpReason to e.code.toString()
+        // Refused before asking, under the server's Retry-After: the words of the 429 that set it.
+        is CheckSchedule.RateLimitedException -> httpReason to "429"
         is ExtraCores.MismatchException -> R.string.data_setup_mismatch to ""
         else -> R.string.data_setup_failed to (e.message ?: e.javaClass.simpleName)
     }

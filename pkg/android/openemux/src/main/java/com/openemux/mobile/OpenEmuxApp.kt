@@ -30,8 +30,10 @@ import com.openemux.mobile.data.Library
 import com.openemux.mobile.data.Rom
 import com.openemux.mobile.data.Paths
 import com.openemux.mobile.data.CorePicks
+import com.openemux.mobile.data.CheckSchedule
 import com.openemux.mobile.data.Setup
 import com.openemux.mobile.data.UpdateStore
+import com.openemux.mobile.data.runQuietly
 import com.openemux.mobile.launch.GameLauncher
 import android.content.Intent
 import android.os.StrictMode
@@ -234,7 +236,9 @@ class OpenEmuxApp : Application() {
                 if (loaded) dumps.refresh(roms)
             }
         }
-        setup = Setup(library.paths)
+        // When each automatic online check last ran (issue 1423): GitHub and the buildbot are asked at most weekly.
+        val checks = CheckSchedule.forPaths(library.paths)
+        setup = Setup(library.paths, schedule = checks)
         corePicks = CorePicks(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), setup::coreInstalled) { core, progress ->
             setup.ensureCore(core, progress)
         }
@@ -244,17 +248,18 @@ class OpenEmuxApp : Application() {
         appScope.launch {
             setup.ensureInfo()
             setup.refresh()
-            // A PokeDaisy core the release has rebuilt is replaced, verified like the first time; quiet on failure.
-            setup.updateExtraCores()
+            // A PokeDaisy core the release has rebuilt is replaced, verified like the first time; quiet on failure,
+            // and nothing it throws reaches the app (issue 1423).
+            runQuietly("optional core update") { setup.updateExtraCores() }
         }
         backup = BackupManager(this, library)
         carryOver = CarryOverManager(contentResolver, library)
         shareNotifications = ShareNotifications(this).also { it.createChannels() }
-        updates = UpdateStore.create(this)
+        updates = UpdateStore.create(this, checks)
         updates.checkOnce(appScope)
-        // At every start, a quiet look at whether the buildbot rebuilt the emulators on the device (issues 1361, 1393);
-        // it follows the update-check switch, and only "Update" downloads anything.
-        if (updates.enabled.value) appScope.launch { setup.checkAtStart() }
+        // At start, at most once a week, a quiet look at whether the buildbot rebuilt the emulators on the device
+        // (issues 1361, 1393, 1423); it follows the update-check switch, and only "Update" downloads anything.
+        if (updates.enabled.value) appScope.launch { runQuietly("emulator update check") { setup.checkAtStart() } }
         appScope.launch {
             // A provider switched or an account added runs the sync again with them (issue 753). Only
             // what the sync reads counts: reordering or a search-only change must not restart it.

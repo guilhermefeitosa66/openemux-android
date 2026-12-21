@@ -189,4 +189,40 @@ class UpdateStoreTest {
         store.checkOnce(this)!!.join()
         assertSame(UpdateState.Unknown, store.state.value)
     }
+
+    @Test fun atMostOnceAWeekWithTheLastReleaseInBetween() = runBlocking {
+        val root = java.nio.file.Files.createTempDirectory("updates").toFile()
+        try {
+            var now = 1_797_854_400_000L
+            val schedule = CheckSchedule(java.io.File(root, "online_checks.json")) { now }
+            fun weekly(fetches: Fetches) = UpdateStore(true, {}, UpdateChecker("1.17.0", fetches.fetch), Dispatchers.Unconfined, schedule)
+            val first = Fetches()
+            weekly(first).checkOnce(this)!!.join()
+            assertEquals(1, first.count)
+            // A restart within the week: GitHub is not asked, and the banner still shows what it read.
+            val second = Fetches()
+            val restarted = weekly(second)
+            assertNull(restarted.checkOnce(this))
+            assertEquals(0, second.count)
+            assertEquals(newer, restarted.state.value)
+            // A week later it asks again; a failure keeps the last release and waits another week.
+            now += CheckSchedule.INTERVAL_MS
+            val failing = Fetches()
+            val broken = UpdateStore(true, {}, UpdateChecker("1.17.0") { failing.count++; throw HttpError(429, "60") }, Dispatchers.Unconfined, schedule)
+            broken.checkOnce(this)!!.join()
+            assertEquals(1, failing.count)
+            assertSame(UpdateState.Unknown, broken.state.value)
+            assertEquals(newer, weekly(Fetches()).also { assertNull(it.checkOnce(this)) }.state.value)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun whatTheRecordKeeps() {
+        val release = Release("1.18.0", "https://github.com/o/r")
+        assertEquals(release, UpdateStore.parseKept(UpdateStore.kept(release)))
+        assertEquals(Release("1.18.0", DEFAULT_RELEASE_URL), UpdateStore.parseKept("""{"version":"1.18.0","url":"https://evil.example"}"""))
+        assertNull(UpdateStore.parseKept("""{"url":"x"}"""))
+        assertNull(UpdateStore.parseKept("not json"))
+    }
 }
