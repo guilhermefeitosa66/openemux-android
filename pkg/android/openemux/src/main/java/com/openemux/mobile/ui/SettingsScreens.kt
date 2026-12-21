@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -680,7 +681,8 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
 @Composable
 fun BiosScreen(embedded: Boolean = false, console: String? = null) {
     if (!embedded) {
-        GamepadButtons(hints = listOf("A" to stringResource(R.string.settings_hint_import), "B" to stringResource(R.string.settings_hint_back)))
+        // A opens or folds a console's card; Import is a button inside it (issue 1422).
+        GamepadButtons(hints = listOf("A" to stringResource(R.string.settings_hint_choose), "B" to stringResource(R.string.settings_hint_back)))
         ReturnToSplit(LocalWindowLayout.current.splitSettings, Routes.SETTINGS, SettingsItem.Bios.key)
     }
     // Opened for [console] from a launch that found its BIOS missing (issue 923): scrolled to its card once.
@@ -696,6 +698,9 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
     var working by remember { mutableStateOf<Console?>(null) }
     // The console the picker was opened for, kept across a process death while the picker is up.
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    // The consoles whose card is open (issue 1422): none, or the one the screen was opened for. For this visit only.
+    var openIds by rememberSaveable(console) { mutableStateOf(openAtStart(console).toList()) }
+    val open = openIds.toSet()
     val revision by importer.biosRevision.collectAsState()
     // Each console's Import button, so closing the summary puts the pad's focus back on the one that was used.
     val importTargets = remember { mutableMapOf<Console, PadFocusTarget>() }
@@ -712,6 +717,8 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
         val console = pending?.let { name -> Console.entries.firstOrNull { it.name == name } }
         pending = null
         if (console != null && uris.isNotEmpty()) {
+            // The card imported into stays open, showing its new state.
+            openIds = (open + console.id).toList()
             working = console
             scope.launch {
                 report = runCatching { importer.importBios(console, uris) }.getOrElse {
@@ -752,27 +759,29 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
                     val top = (coords.positionInRoot().y - columnTop + scroll.value - 80 * density).toInt().coerceAtLeast(0)
                     scope.launch { scroll.animateScrollTo(top); refocus(c) }
                 } else Modifier
-                Card(target) {
-                    ListRow(
-                        c.fullName, minHeight = 60.dp, leading = { ConsoleIcon(c) },
-                        subtitle = stringResource(R.string.settings_count_of, defs.count { it.second }, defs.size),
-                        trailing = {
-                            val label = stringResource(R.string.settings_bios_import_a11y, c.fullName)
-                            SecondaryButton(
-                                stringResource(R.string.settings_bios_import),
-                                {
-                                    if (working == null) {
-                                        pending = c.name
-                                        picker.launch(arrayOf("*/*"))
-                                    }
-                                },
-                                Modifier.focusRequester(importTargets.getOrPut(c) { PadFocusTarget() }.requester)
-                                    .semantics { contentDescription = label },
-                                icon = Icons.Download, compact = true, busy = working == c,
-                            )
-                        },
-                    )
+                val consoleReady = defs.none { (d, present) -> d.required && !present }
+                CollapsibleCard(
+                    c.fullName, expanded = c.id in open, onToggle = { openIds = toggledSection(open, c.id).toList() }, modifier = target,
+                    subtitle = stringResource(R.string.settings_count_of, defs.count { it.second }, defs.size),
+                    leading = { ConsoleIcon(c) },
+                    trailing = { Icon(if (consoleReady) Icons.Check else Icons.Alert, if (consoleReady) Oe.Ok else Oe.Warn, 18.dp, stroke = 2.4f) },
+                ) {
                     defs.forEach { (def, present) -> BiosEntryRow(def, present) }
+                    HorizontalDivider(color = Oe.Divider, thickness = 1.dp)
+                    val label = stringResource(R.string.settings_bios_import_a11y, c.fullName)
+                    SecondaryButton(
+                        stringResource(R.string.settings_bios_import),
+                        {
+                            if (working == null) {
+                                pending = c.name
+                                picker.launch(arrayOf("*/*"))
+                            }
+                        },
+                        Modifier.padding(14.dp).fillMaxWidth()
+                            .focusRequester(importTargets.getOrPut(c) { PadFocusTarget() }.requester)
+                            .semantics { contentDescription = label },
+                        height = 44.dp, icon = Icons.Download, busy = working == c,
+                    )
                 }
             }
         }

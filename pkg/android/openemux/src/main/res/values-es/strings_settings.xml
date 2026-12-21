@@ -125,6 +125,9 @@
     <string name="settings_bios_tag_required">Obligatorio</string>
     <string name="settings_bios_tag_optional">Opcional</string>
     <string name="settings_bios_footer">Las consolas que no aparecen aquí funcionan sin BIOS.</string>
+    <!-- A collapsible card's state, read by TalkBack (issue 1422). -->
+    <string name="settings_section_expanded">Desplegado</string>
+    <string name="settings_section_collapsed">Plegado</string>
 
     <!-- Import -->
     <string name="settings_import_ext_title">Archivos .%1$s</string>

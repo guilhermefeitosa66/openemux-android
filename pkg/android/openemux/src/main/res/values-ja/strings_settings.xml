@@ -113,6 +113,9 @@
     <string name="settings_bios_tag_required">必須</string>
     <string name="settings_bios_tag_optional">任意</string>
     <string name="settings_bios_footer">ここにないコンソールは BIOS なしで動きます。</string>
+    <!-- A collapsible card's state, read by TalkBack (issue 1422). -->
+    <string name="settings_section_expanded">展開</string>
+    <string name="settings_section_collapsed">折りたたみ</string>
 
     <!-- Import -->
     <string name="settings_import_ext_title">.%1$s ファイル</string>

@@ -119,6 +119,9 @@
     <string name="settings_bios_tag_required">தேவை</string>
     <string name="settings_bios_tag_optional">விருப்பம்</string>
     <string name="settings_bios_footer">இங்கே பட்டியலிடப்படாத கன்சோல்கள் BIOS இல்லாமலேயே இயங்கும்.</string>
+    <!-- A collapsible card's state, read by TalkBack (issue 1422). -->
+    <string name="settings_section_expanded">விரிக்கப்பட்டது</string>
+    <string name="settings_section_collapsed">சுருக்கப்பட்டது</string>
 
     <!-- Import -->
     <string name="settings_import_ext_title">.%1$s கோப்புகள்</string>
