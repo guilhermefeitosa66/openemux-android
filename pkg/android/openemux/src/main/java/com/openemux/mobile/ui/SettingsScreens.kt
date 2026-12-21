@@ -612,6 +612,8 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
                 val present = remember(bios, biosRevision) { a.app.importer.biosPresent(bios) }
                 ListRow(
                     "BIOS", subtitle = "${bios.fileName()} · ${stringResource(if (bios.required) R.string.settings_bios_required else R.string.settings_bios_optional)}",
+                    // Wraps, so a long list of names still shows the folder and whether it is required (issue 1414).
+                    subtitleLines = 8,
                     onClick = { onOpenBios?.invoke() ?: a.nav.navigate(Routes.BIOS) },
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
