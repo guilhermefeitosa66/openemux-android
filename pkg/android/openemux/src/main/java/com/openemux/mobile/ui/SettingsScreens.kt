@@ -706,6 +706,8 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
     val importTargets = remember { mutableMapOf<Console, PadFocusTarget>() }
     val padScope = LocalPadScope.current
     fun refocus(c: Console) {
+        // Its Import is inside the card: folded while the import ran, the card opens again, so the focus has a target.
+        openIds = (openIds.toSet() + c.id).toList()
         scope.launch {
             // After the sheet's own hand-back (posted when its window goes), so this one is the last word.
             withFrameNanos { }
@@ -718,7 +720,7 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
         pending = null
         if (console != null && uris.isNotEmpty()) {
             // The card imported into stays open, showing its new state.
-            openIds = (open + console.id).toList()
+            openIds = (openIds.toSet() + console.id).toList()
             working = console
             scope.launch {
                 report = runCatching { importer.importBios(console, uris) }.getOrElse {
@@ -761,7 +763,7 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
                 } else Modifier
                 val consoleReady = defs.none { (d, present) -> d.required && !present }
                 CollapsibleCard(
-                    c.fullName, expanded = c.id in open, onToggle = { openIds = toggledSection(open, c.id).toList() }, modifier = target,
+                    c.fullName, expanded = c.id in open, onToggle = { openIds = toggledSection(openIds.toSet(), c.id).toList() }, modifier = target,
                     subtitle = stringResource(R.string.settings_count_of, defs.count { it.second }, defs.size),
                     leading = { ConsoleIcon(c) },
                     trailing = { Icon(if (consoleReady) Icons.Check else Icons.Alert, if (consoleReady) Oe.Ok else Oe.Warn, 18.dp, stroke = 2.4f) },
