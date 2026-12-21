@@ -36,7 +36,7 @@ object UrlBuildbotHttp : BuildbotHttp {
     override fun text(url: String): String {
         val conn = open(url)
         try {
-            if (conn.responseCode != 200) throw HttpError(conn.responseCode)
+            if (conn.responseCode != 200) throw httpError(conn)
             return conn.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
         } finally {
             conn.disconnect()
@@ -199,5 +199,8 @@ fun archiveOutdated(http: BuildbotHttp, url: String, dir: File, keep: (String) -
 
 private const val FIRST_TAIL = 64L * 1024
 
-/** An answer other than 200. */
-class HttpError(val code: Int) : IOException("HTTP $code")
+/** An answer other than 200; [retryAfter] is its `Retry-After` header, if any (issue 1423). */
+class HttpError(val code: Int, val retryAfter: String? = null) : IOException("HTTP $code")
+
+/** The [HttpError] for [conn]'s answer, with its `Retry-After`. */
+fun httpError(conn: HttpURLConnection): HttpError = conn.responseCode.let { HttpError(it, conn.getHeaderField("Retry-After")) }

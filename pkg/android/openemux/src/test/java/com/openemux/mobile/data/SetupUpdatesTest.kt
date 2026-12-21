@@ -279,6 +279,79 @@ class SetupUpdatesTest {
     }
 
     @Test
+    fun atStartTheCheckRunsAtMostOnceAWeekAndOffersWhatItFoundInBetween() = runBlocking {
+        install(core, oldCore)
+        serveCores("x".toByteArray())
+        mark("system-PPSSPP")
+        File(paths.system, "PPSSPP").mkdirs()
+        File(paths.system, "PPSSPP/compat.ini").writeText("1.20")
+        bot.files["/assets/system/PPSSPP.zip"] = FakeBuildbot.zip(mapOf("PPSSPP/compat.ini" to "2.0".toByteArray()))
+        var now = 1_797_854_400_000L
+        val schedule = CheckSchedule(File(root, "online_checks.json")) { now }
+        fun weekly() = Setup(paths, listOf("x86_64"), base = bot.base, schedule = schedule)
+        weekly().checkAtStart()
+        val asked = bot.requests.size
+        // A restart within the week: nothing asked, the same offer raised from the record.
+        val restarted = weekly()
+        restarted.checkAtStart()
+        assertEquals(asked, bot.requests.size)
+        assertTrue(restarted.prompt.value)
+        val kept = (restarted.updates.value as UpdateCheck.Ready).items
+        assertEquals(listOf(Setup.Step.CORES to core.name, Setup.Step.SYSTEM to "PPSSPP"), kept.map { it.step to it.name })
+        assertEquals(listOf(core.id, null), kept.map { it.coreId })
+        // Updating the core from the record leaves only the pack on offer, also for the next restart.
+        restarted.update(kept.take(1))
+        assertArrayEquals(newCore, File(paths.cores, core.fileName).readBytes())
+        val again = weekly()
+        again.checkAtStart()
+        assertEquals(listOf(Setup.Step.SYSTEM), (again.updates.value as UpdateCheck.Ready).items.map { it.step })
+        // A week later the buildbot is asked again.
+        now += CheckSchedule.INTERVAL_MS
+        weekly().checkAtStart()
+        assertTrue(bot.requests.size > asked)
+    }
+
+    @Test
+    fun aKeptOfferThatNoLongerAppliesIsDropped() = runBlocking {
+        install(core, oldCore)
+        val schedule = CheckSchedule(File(root, "online_checks.json"))
+        schedule.record(CheckSchedule.CORE_INDEX, result = org.json.JSONArray()
+            // The core is now the build the index listed; an unknown core; an archive never installed; junk.
+            .put(org.json.JSONObject().put("core", core.id).put("remote", FakeBuildbot.crc(oldCore)))
+            .put(org.json.JSONObject().put("core", "nope").put("step", "CORES"))
+            .put(org.json.JSONObject().put("core", core.id))
+            .put(org.json.JSONObject().put("step", "INFO").put("name", org.json.JSONObject.NULL))
+            .put(org.json.JSONObject().put("step", "SYSTEM").put("name", "Dolphin"))
+            .put(org.json.JSONObject().put("step", "SYSTEM").put("name", "Nothing"))
+            .put("not an object")
+            .toString())
+        val s = Setup(paths, listOf("x86_64"), base = bot.base, schedule = schedule)
+        s.checkAtStart()
+        assertFalse(s.prompt.value)
+        assertEquals(UpdateCheck.Idle, s.updates.value)
+        // Unreadable, or no record at all: nothing offered, nothing asked.
+        schedule.keep(CheckSchedule.CORE_INDEX, "not json")
+        s.checkAtStart()
+        schedule.keep(CheckSchedule.CORE_INDEX, null)
+        s.checkAtStart()
+        assertEquals(UpdateCheck.Idle, s.updates.value)
+        assertTrue(bot.requests.isEmpty())
+    }
+
+    @Test
+    fun theBuildbotsRetryAfterHoldsTheSheetsCheckToo() = runBlocking {
+        install(core, oldCore)
+        bot.rateLimited["/nightly/android/latest/x86_64/.index-extended"] = "3600"
+        val schedule = CheckSchedule(File(root, "online_checks.json"))
+        val s = Setup(paths, listOf("x86_64"), base = bot.base, schedule = schedule)
+        assertTrue(s.checkUpdates() is UpdateCheck.Failed)
+        val asked = bot.requests.size
+        assertTrue(s.checkUpdates() is UpdateCheck.Failed)
+        assertEquals(asked, bot.requests.size)
+        assertFalse(schedule.due(CheckSchedule.CORE_INDEX))
+    }
+
+    @Test
     fun atStartOfflineOrWithNoEmulatorNothingIsShownOrKept() = runBlocking {
         // The per-version record of issue 1361 is dropped.
         File(paths.internal, "setup/updates-checked").apply { parentFile!!.mkdirs(); writeText("7") }
