@@ -154,6 +154,8 @@ class GameFilesTest {
         assertFalse(GameFiles.importSupported(Console.PSP))
         // Azahar keeps the 3DS's saves in its emulated SD card and NAND (issue 1391).
         assertFalse(GameFiles.importSupported(Console.N3DS))
+        // pcsx2's memory cards are its own 8 MB files, never a `.srm` (issue 1414).
+        assertFalse(GameFiles.importSupported(Console.PS2))
         assertFalse(GameFiles.importSupported(Console.SATURN))
     }
 

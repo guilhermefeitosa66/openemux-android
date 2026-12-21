@@ -591,7 +591,7 @@ fun RomDetail(
  */
 @Composable
 private fun showsNoArt(rom: Rom): Boolean =
-    if (rom.console.frame != null) labelFor(rom) == null && !labelPending(rom) else coverFor(rom) == null
+    if (rom.console.usesLabels) labelFor(rom) == null && !labelPending(rom) else coverFor(rom) == null
 
 /**
  * Where the art the game shows came from (the label on a cartridge console, the cover on the

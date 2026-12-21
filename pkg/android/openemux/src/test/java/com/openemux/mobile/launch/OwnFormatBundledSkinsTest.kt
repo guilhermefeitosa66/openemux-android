@@ -70,7 +70,7 @@ class OwnFormatBundledSkinsTest {
         val ids = packages(SkinVariant.CONSOLE).map { it.name.removeSuffix(".zip") }
         assertEquals(listOf(
             "A2600", "A5200", "A7800", "ARCADE", "CV", "DC", "FC", "FDS", "GB", "GBA", "GBC", "GC", "GG", "INTV", "LYNX", "MCD", "MD", "N3DS", "N64",
-            "NDS", "NGP", "O2", "PCE", "PCECD", "PS", "PSP", "S32X", "SATURN", "SFC", "SG1000", "SMS", "VB", "VECTREX", "WS",
+            "NDS", "NGP", "O2", "PCE", "PCECD", "PS", "PS2", "PSP", "S32X", "SATURN", "SFC", "SG1000", "SMS", "VB", "VECTREX", "WS",
         ), ids)
         assertEquals(ids, packages(SkinVariant.DARK).map { it.name.removeSuffix(".zip") })
         // Issue 808: no Delta/Manic package is left in any variant folder, the DS's moved last.

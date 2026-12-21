@@ -75,8 +75,11 @@ object Cheats {
         Console.PSP to listOf("CWCheat"),
     )
 
-    /** Consoles whose cores take no cheats at all: the 3DS's Azahar (issue 1391). Their games list no "Cheats". */
-    private val NO_CHEATS = setOf(Console.N3DS)
+    /**
+     * Consoles whose games list no "Cheats": the 3DS's Azahar takes none (issue 1391), and the PS2's pcsx2 reads only
+     * its own patch files, with no code list for RetroArch to send (issue 1414).
+     */
+    private val NO_CHEATS = setOf(Console.N3DS, Console.PS2)
 
     /** Whether [console]'s games offer cheats. */
     fun offered(console: Console): Boolean = console !in NO_CHEATS

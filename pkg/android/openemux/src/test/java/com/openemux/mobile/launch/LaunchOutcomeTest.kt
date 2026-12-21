@@ -54,6 +54,24 @@ class LaunchOutcomeTest {
         assertEquals("grom.bin", missingBios(Console.INTV, system)!!.files.first())
     }
 
+    @Test fun thePs2NeedsAnyFileInItsBiosFolder() {
+        // Issue 1414: pcsx2 boots whichever file in pcsx2/bios is a BIOS, under any name.
+        val system = Files.createTempDirectory("system").toFile()
+        assertEquals("pcsx2/bios", missingBios(Console.PS2, system)!!.folder)
+        val folder = File(system, "pcsx2/bios").apply { mkdirs() }
+        assertEquals("pcsx2/bios", missingBios(Console.PS2, system)!!.folder)
+        // A hidden file or a folder is not a BIOS.
+        File(folder, ".nomedia").writeText("")
+        File(folder, "sub").mkdirs()
+        assertEquals("pcsx2/bios", missingBios(Console.PS2, system)!!.folder)
+        File(folder, "my-console.bin").writeText("bios")
+        assertNull(missingBios(Console.PS2, system))
+        // A file of that name straight in the system folder does not count.
+        val other = Files.createTempDirectory("system").toFile()
+        File(other, "my-console.bin").writeText("bios")
+        assertEquals("pcsx2/bios", missingBios(Console.PS2, other)!!.folder)
+    }
+
     @Test fun theLogTailIsTheLastLinesOrNothing() {
         val dir = Files.createTempDirectory("log").toFile()
         assertEquals("", logTail(File(dir, "none.log")))

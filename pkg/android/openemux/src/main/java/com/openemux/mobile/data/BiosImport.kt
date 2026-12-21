@@ -56,6 +56,15 @@ fun biosFilesIn(systemDir: File, console: Console): List<Pair<String, File>> {
     return found.map { (name, file) -> name to file }
 }
 
+/** Where the PS2's BIOS goes, under any name (issue 1414): pcsx2's own folder in the system directory. */
+const val PS2_BIOS_FOLDER = "pcsx2/bios"
+
+/** The folder of the system directory where [console] takes a BIOS under any name, or null (issue 1414). */
+fun biosFolderFor(console: Console): String? = KNOWN_BIOS.firstOrNull { it.console == console && it.folder != null }?.folder
+
+/** A PS2 BIOS dump is 4 MB; a file in a BIOS folder larger than this is not one. */
+const val BIOS_FOLDER_MAX_BYTES = 16L * 1024 * 1024
+
 /** The known MD5s of [console]'s entries, to the name the file is saved under. */
 fun biosHashesFor(console: Console): Map<String, String> =
     KNOWN_BIOS.filter { it.console == console }.flatMap { def -> def.md5.map { it to def.files.first() } }.toMap()
@@ -73,6 +82,7 @@ fun importBiosFiles(
     maxBytes: Long = BIOS_MAX_BYTES,
     hashCap: Long = BIOS_HASH_CAP,
     hashes: Map<String, String> = biosHashesFor(console),
+    folder: String? = biosFolderFor(console),
 ): BiosImportReport {
     val names = biosNamesFor(console)
     val imported = mutableListOf<BiosImportReport.Imported>()
@@ -80,7 +90,7 @@ fun importBiosFiles(
     systemDir.mkdirs()
     for (source in sources) {
         val outcome = try {
-            importOne(source, names, hashes, systemDir, maxBytes, hashCap)
+            if (folder != null) importToFolder(source, folder, systemDir) else importOne(source, names, hashes, systemDir, maxBytes, hashCap)
         } catch (e: IOException) {
             BiosImportReport.Reason.IO
         } catch (e: SecurityException) {
@@ -95,6 +105,33 @@ fun importBiosFiles(
 }
 
 private class TooLarge : IOException()
+
+/**
+ * A file for a console that takes any name in [folder] (issue 1414): kept under its own name there, up to
+ * [BIOS_FOLDER_MAX_BYTES]. A name with no letters or digits, or a hidden one, is refused: it is not a dump.
+ */
+private fun importToFolder(source: BiosSource, folder: String, systemDir: File): BiosImportReport.Outcome {
+    val name = source.name.substringAfterLast('/').trim()
+    if (name.startsWith(".") || name.none { it.isLetterOrDigit() }) return BiosImportReport.Reason.WRONG_NAME
+    if (source.size > BIOS_FOLDER_MAX_BYTES) return BiosImportReport.Reason.TOO_LARGE
+    val dir = File(systemDir, folder)
+    dir.mkdirs()
+    val part = File(dir, ".bios-import.part")
+    try {
+        val input = source.open() ?: return BiosImportReport.Reason.IO
+        val hash = try {
+            input.use { copyCapped(it, part, BIOS_FOLDER_MAX_BYTES) }
+        } catch (e: TooLarge) {
+            return BiosImportReport.Reason.TOO_LARGE
+        }
+        val dest = File(dir, name)
+        val replaced = dest.isFile && (dest.length() != part.length() || md5Of(dest) != hash)
+        if (dest.isDirectory || !part.renameTo(dest)) return BiosImportReport.Reason.IO
+        return BiosImportReport.Imported(source.name, "$folder/$name", byContent = false, replaced)
+    } finally {
+        part.delete()
+    }
+}
 
 private fun importOne(
     source: BiosSource,

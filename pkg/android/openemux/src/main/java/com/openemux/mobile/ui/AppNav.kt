@@ -787,7 +787,12 @@ private fun LaunchProblemSheet(
             when (problem) {
                 is LaunchProblem.MissingBios -> {
                     Text(stringResource(R.string.launch_bios_title, problem.rom.console.displayName), style = Type.Title.copy(fontSize = 22.sp))
-                    Text(stringResource(R.string.launch_bios_body, problem.bios.files.joinToString(" / ")), style = Type.Small)
+                    val folder = problem.bios.folder
+                    Text(
+                        if (folder != null) stringResource(R.string.launch_bios_body_folder, "$folder/")
+                        else stringResource(R.string.launch_bios_body, problem.bios.files.joinToString(" / ")),
+                        style = Type.Small,
+                    )
                     PrimaryButton(stringResource(R.string.launch_bios_import), { onImportBios(problem.rom.console) }, Modifier.fillMaxWidth().padding(top = 8.dp).gamepadFocus(corner = 26.dp), icon = Icons.Download)
                     SecondaryButton(stringResource(R.string.launch_bios_anyway), { onPlayAnyway(problem.rom, problem.resume, problem.slot) }, Modifier.fillMaxWidth().gamepadFocus(corner = 26.dp))
                 }

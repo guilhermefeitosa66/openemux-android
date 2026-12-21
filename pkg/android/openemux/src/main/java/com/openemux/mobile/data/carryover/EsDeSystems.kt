@@ -31,6 +31,7 @@ internal object EsDeSystems {
         Console.SATURN to listOf("saturn", "saturnjp"),
         Console.DC to listOf("dreamcast"),
         Console.PS to listOf("psx"),
+        Console.PS2 to listOf("ps2"),
         Console.PSP to listOf("psp"),
         Console.SFC to listOf("snes", "sfc", "snesna"),
         Console.PCE to listOf("pcengine", "tg16"),

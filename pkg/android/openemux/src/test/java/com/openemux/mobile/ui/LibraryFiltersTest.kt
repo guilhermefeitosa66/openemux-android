@@ -77,6 +77,9 @@ class LibraryFiltersTest {
         assertFalse(artMissing(Console.FC, File("label.png"), null))
         assertTrue(artMissing(Console.PS, File("label.png"), null))
         assertFalse(artMissing(Console.PS, null, "cover"))
+        // A game case (issue 1414) misses its cover, never a label.
+        assertTrue(artMissing(Console.PS2, File("label.png"), null))
+        assertFalse(artMissing(Console.PS2, null, "cover"))
     }
 
     @Test fun theStatusOrderAndThePlayingChipReadThePlayStatus() {

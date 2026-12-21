@@ -65,6 +65,9 @@ class ArtworkTest {
         // The detail screen's Artwork row speaks for the art the library shows.
         assertEquals(ArtKind.LABEL, artwork.primaryKind(Console.GB))
         assertEquals(ArtKind.COVER, artwork.primaryKind(Console.PS))
+        // The PS2's frame is a game case showing the cover (issue 1414): no label to fetch.
+        assertEquals(listOf(ArtKind.COVER), artwork.kinds(Console.PS2))
+        assertEquals(ArtKind.COVER, artwork.primaryKind(Console.PS2))
     }
 
     @Test

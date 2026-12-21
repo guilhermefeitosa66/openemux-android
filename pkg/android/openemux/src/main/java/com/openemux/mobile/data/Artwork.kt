@@ -83,11 +83,11 @@ class Artwork(
 
     private fun dir(console: Console, kind: ArtKind) = if (kind == ArtKind.COVER) paths.covers(console) else paths.labels(console)
 
-    /** The art kinds [console] shows: the label only where a cartridge frame has a window for it. */
-    fun kinds(console: Console): List<ArtKind> = if (console.frame != null) listOf(ArtKind.COVER, ArtKind.LABEL) else listOf(ArtKind.COVER)
+    /** The art kinds [console] shows: the label only where a cartridge frame has a window for it (not a game case's). */
+    fun kinds(console: Console): List<ArtKind> = if (console.usesLabels) listOf(ArtKind.COVER, ArtKind.LABEL) else listOf(ArtKind.COVER)
 
     /** The art the game shows in the library: the label on a cartridge console, the cover on the others. */
-    fun primaryKind(console: Console): ArtKind = if (console.frame != null) ArtKind.LABEL else ArtKind.COVER
+    fun primaryKind(console: Console): ArtKind = if (console.usesLabels) ArtKind.LABEL else ArtKind.COVER
 
     fun describe(rom: Rom, kind: ArtKind): ArtState {
         val sources = sources(rom.console, kind)

@@ -294,7 +294,7 @@ class GameLauncher(
     /** What the cartridge picture is composed from: a change in any of it is a new picture. */
     private fun cartKey(rom: Rom): String {
         val label = labels.found.value[rom.key]
-        val art = if (rom.console.frame == null) "cover=${covers.urlFor(rom)}" else "label=${label?.path}:${label?.length()}:${label?.lastModified()}"
+        val art = if (!rom.console.usesLabels) "cover=${covers.urlFor(rom)}" else "label=${label?.path}:${label?.length()}:${label?.lastModified()}"
         return "rom=${rom.key}\ntitle=${rom.title}\ncolor=${library.effectiveColor(rom)}\n$art\napp=$appVersion"
     }
 
@@ -324,6 +324,12 @@ class GameLauncher(
             val request = ImageRequest.Builder(context).data(covers.urlFor(rom)).allowHardware(false).build()
             val box = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
             return box ?: withContext(Dispatchers.Default) { CartArt.titleCard(context, rom.title) }
+        }
+        if (rom.console.frame?.cover == true) {
+            // A game case (issue 1414): the box art behind its sleeve.
+            val request = ImageRequest.Builder(context).data(covers.urlFor(rom)).allowHardware(false).build()
+            val box = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
+            return withContext(Dispatchers.Default) { CartArt.compose(context, rom.console, library.effectiveColor(rom), box, rom.title) }
         }
         return withContext(Dispatchers.Default) {
             val label = CartArt.loadLabel(labels.found.value[rom.key])

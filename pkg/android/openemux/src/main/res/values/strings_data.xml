@@ -33,6 +33,7 @@
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" or "</string>
+    <string name="data_bios_any_in">any file in %1$s</string>
 
     <!-- Save-state button drawn on the on-screen controller (landscape). -->
     <!-- Console keys on the controller skin, drawn in capitals. -->
@@ -74,6 +75,7 @@
     <string name="data_core_beetle_saturn">Accurate. Needs a very powerful device.</string>
     <string name="data_core_accurate">Accurate.</string>
     <string name="data_core_pcsx_rearmed">Light, made for phones.</string>
+    <string name="data_core_pcsx2">Needs a PlayStation 2 BIOS of your own. Plays best on a recent phone.</string>
     <string name="data_core_ppsspp">The PSP emulator.</string>
     <string name="data_core_snes9x">Fast and compatible with almost everything.</string>
     <string name="data_core_beetle_pce_fast">PC Engine and TurboGrafx.</string>

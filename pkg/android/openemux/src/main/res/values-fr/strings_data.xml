@@ -33,6 +33,7 @@
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" ou "</string>
+    <string name="data_bios_any_in">n’importe quel fichier dans %1$s</string>
 
     <!-- Save-state button drawn on the on-screen controller (landscape). -->
     <!-- Console keys on the controller skin, drawn in capitals. -->
@@ -74,6 +75,7 @@
     <string name="data_core_beetle_saturn">Précis. Demande un appareil très puissant.</string>
     <string name="data_core_accurate">Précis.</string>
     <string name="data_core_pcsx_rearmed">Léger, conçu pour les téléphones.</string>
+    <string name="data_core_pcsx2">Nécessite votre propre BIOS PlayStation 2. Fonctionne mieux sur un téléphone récent.</string>
     <string name="data_core_ppsspp">L’émulateur PSP.</string>
     <string name="data_core_snes9x">Rapide et compatible avec presque tout.</string>
     <string name="data_core_beetle_pce_fast">PC Engine et TurboGrafx.</string>

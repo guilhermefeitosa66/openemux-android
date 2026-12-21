@@ -18,6 +18,7 @@ layout with plain placeholder art, every image at its exact size, so repainting 
 | Mega Drive | [`MD-template.zip`](MD-template.zip) |
 | Master System | [`SMS-template.zip`](SMS-template.zip) |
 | PlayStation | [`PS-template.zip`](PS-template.zip) |
+| PlayStation 2 | [`PS2-template.zip`](PS2-template.zip) |
 | PSP | [`PSP-template.zip`](PSP-template.zip) |
 | Game Gear | [`GG-template.zip`](GG-template.zip) |
 | SG-1000 | [`SG1000-template.zip`](SG1000-template.zip) |
@@ -36,7 +37,7 @@ layout with plain placeholder art, every image at its exact size, so repainting 
 | Virtual Boy | [`VB-template.zip`](VB-template.zip) |
 
 The other consoles have no template yet (their bundled skins come in later batches). [`ASSET-PLAN.md`](ASSET-PLAN.md)
-lists, for all 34 consoles the app runs, the elements a skin has, so the art can be planned before a template exists.
+lists, for all 35 consoles the app runs, the elements a skin has, so the art can be planned before a template exists.
 
 ## What is in a template
 

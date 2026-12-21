@@ -268,6 +268,7 @@ val Console.cartAspect: Float get() = frame?.aspect ?: DEFAULT_COVER_ASPECT
  * The cartridge: label art cropped into the label window, frame art on top.
  * Consoles with no frame (discs, Atari...) show the box art instead, like the desktop: [cropped] to the
  * console's cover shape in the library's grid, so its rows line up (issue 882), whole everywhere else.
+ * A game case ([com.openemux.mobile.data.CartFrame.cover], the PS2's, issue 1414) shows the box art in its window.
  */
 @Composable
 fun Cartridge(
@@ -300,22 +301,24 @@ fun Cartridge(
         val w = maxWidth
         val h = maxHeight
         val l = cartFrame.label
+        // A game case shows its cover behind the sleeve; a label is still on its way only for a cartridge.
+        val art: Any? = if (cartFrame.cover) cover else label
         Box(
             Modifier
                 .offset(w * l.left, h * l.top)
                 .size(w * l.width, h * l.height)
                 .background(Color(0xFFDEDBD4))
         ) {
-            if (label != null) {
+            if (art != null) {
                 SubcomposeAsyncImage(
-                    model = label,
+                    model = art,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().clipToBounds(),
                     error = { BlankLabel(title) },
                     loading = { Box(Modifier.fillMaxSize().background(Color(0xFFDEDBD4))) },
                 )
-            } else if (pending) {
+            } else if (pending && !cartFrame.cover) {
                 LabelShimmer()
             } else {
                 BlankLabel(title)

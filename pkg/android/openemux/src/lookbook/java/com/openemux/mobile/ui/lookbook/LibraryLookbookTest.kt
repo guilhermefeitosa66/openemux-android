@@ -91,7 +91,7 @@ class LibraryLookbookTest {
                 CoverArt(null, "Tide Racer DX", Modifier.width(100.dp), aspect = 1f)
             }
         }
-        // The shells: a named colour, then "Clear", see-through on the page and on a picture (issue 1281).
+        // The shells: a named colour, then "Clear", see-through on the page and on a picture (issue 1281); the PS2's game case.
         shot("cartridge", "Cartridge", "ui/Components.kt") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -102,6 +102,12 @@ class LibraryLookbookTest {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cartridge(Console.GBA, null, "Tide Racer DX", "red", Modifier.width(150.dp))
                     Cartridge(Console.SFC, null, "Tide Racer DX", "clear", Modifier.width(150.dp))
+                }
+                // The PS2's DVD case (issue 1414): the cover behind its sleeve, here the title on a blank one.
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cartridge(Console.PS2, null, "Star Courier", "default", Modifier.width(96.dp))
+                    Cartridge(Console.PS2, null, "Star Courier", "blue", Modifier.width(96.dp))
+                    Cartridge(Console.PS2, null, "Star Courier", "clear", Modifier.width(96.dp))
                 }
             }
         }

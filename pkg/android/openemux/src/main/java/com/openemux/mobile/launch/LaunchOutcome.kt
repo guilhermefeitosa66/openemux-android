@@ -54,7 +54,7 @@ const val EARLY_END_MS = 20_000L
 
 /** The first required BIOS of [console] with none of its files in [systemDir], or null when the console is ready. */
 fun missingBios(console: Console, systemDir: File): BiosDef? =
-    KNOWN_BIOS.firstOrNull { def -> def.console == console && def.required && def.files.none { File(systemDir, it).isFile } }
+    KNOWN_BIOS.firstOrNull { def -> def.console == console && def.required && !def.presentIn(systemDir) }
 
 /** The last [lines] lines of RetroArch's log for the session, "" without one. */
 fun logTail(logFile: File, lines: Int = 40): String =

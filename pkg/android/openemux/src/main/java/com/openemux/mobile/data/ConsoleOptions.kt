@@ -62,6 +62,9 @@ object ConsoleOptions {
         // layout as on the DS (its default also drives a touch pointer with it, R3 touching); and the GL driver
         // every other console plays on, where Auto would ask RetroArch for Vulkan under the skin.
         (Console.N3DS to "azahar") to mapOf("citra_analog_function" to "c_stick", "citra_graphics_api" to "OpenGL"),
+        // pcsx2 (issue 1414): its "Auto" renderer follows the context RetroArch prefers, and Vulkan or paraLLEl-GS would
+        // take the picture off the GL driver every other console plays on (overlays, shaders, screenshots).
+        (Console.PS2 to "pcsx2") to mapOf("pcsx2_renderer" to "OpenGL"),
     )
 
     /** The core options file's lines for a game of [console] played with [core], from the console's saved [values]. */

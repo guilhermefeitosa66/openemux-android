@@ -260,4 +260,59 @@ class BiosImportTest {
         assertTrue(biosFilesIn(system, Console.DC).isEmpty())
         assertEquals("dc_boot.bin", KNOWN_BIOS.single { it.console == Console.DC }.files.single().substringAfterLast('/'))
     }
+
+    // --- A folder that takes any name (the PS2, issue 1414) ---
+
+    @Test
+    fun aPs2BiosIsKeptUnderItsOwnNameInItsFolder() {
+        val r = import(Console.PS2, source("My Console (USA).bin", byteArrayOf(4, 5, 6)))
+        assertEquals(listOf(Imported("My Console (USA).bin", "pcsx2/bios/My Console (USA).bin", byContent = false, replaced = false)), r.imported)
+        assertTrue(r.rejected.isEmpty())
+        assertArrayEquals(byteArrayOf(4, 5, 6), File(system, "pcsx2/bios/My Console (USA).bin").readBytes())
+        assertEquals(listOf("My Console (USA).bin"), File(system, "pcsx2/bios").list()!!.toList())
+        assertEquals(PS2_BIOS_FOLDER, biosFolderFor(Console.PS2))
+        assertEquals(null, biosFolderFor(Console.PS))
+        assertTrue(biosNamesFor(Console.PS2).isEmpty())
+    }
+
+    @Test
+    fun aPs2BiosTakesItsPathsLastSegmentAndReplacesOnlyADifferentFile() {
+        import(Console.PS2, source("dumps/one.bin", byteArrayOf(1)))
+        val same = import(Console.PS2, source("one.bin", byteArrayOf(1)))
+        assertEquals(false, same.imported.single().replaced)
+        val other = import(Console.PS2, source("one.bin", byteArrayOf(2)))
+        assertEquals(true, other.imported.single().replaced)
+        assertArrayEquals(byteArrayOf(2), File(system, "pcsx2/bios/one.bin").readBytes())
+        val longer = import(Console.PS2, source("one.bin", byteArrayOf(2, 3)))
+        assertEquals(true, longer.imported.single().replaced)
+    }
+
+    @Test
+    fun aPs2BiosWithNoRealNameOrTooLargeIsRefused() {
+        val r = import(
+            Console.PS2,
+            source(".hidden.bin"), source("  "), source("--.."),
+            source("big.bin", ByteArray(1), size = BIOS_FOLDER_MAX_BYTES + 1),
+        )
+        assertEquals(
+            listOf(Reason.WRONG_NAME, Reason.WRONG_NAME, Reason.WRONG_NAME, Reason.TOO_LARGE),
+            r.rejected.map { it.reason },
+        )
+        assertTrue(File(system, "pcsx2/bios").list().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun aPs2BiosLargerThanItSaidIsRefusedAndLeavesNothing() {
+        val r = import(Console.PS2, source("lies.bin", ByteArray((BIOS_FOLDER_MAX_BYTES + 1).toInt()), size = 10))
+        assertEquals(listOf(Rejected("lies.bin", Reason.TOO_LARGE)), r.rejected)
+        assertEquals(emptyList<String>(), File(system, "pcsx2/bios").list()!!.toList())
+    }
+
+    @Test
+    fun aPs2BiosThatCannotBeReadOrPlacedIsAnIoError() {
+        val unreadable = BiosSource("a.bin", 3) { null }
+        File(system, "pcsx2/bios/b.bin").mkdirs()
+        val r = import(Console.PS2, unreadable, source("b.bin"))
+        assertEquals(listOf(Rejected("a.bin", Reason.IO), Rejected("b.bin", Reason.IO)), r.rejected)
+    }
 }

@@ -758,7 +758,7 @@ private fun Preview(rom: Rom, state: ArtState, width: Dp, height: Dp) {
 @Composable
 fun SearchArtworkButton(rom: Rom, modifier: Modifier = Modifier) {
     val a = LocalActions.current
-    val tab = if (rom.console.frame != null) ArtTab.TAB_LABEL else ArtTab.TAB_COVER
+    val tab = if (rom.console.usesLabels) ArtTab.TAB_LABEL else ArtTab.TAB_COVER
     Row(
         modifier.height(40.dp).widthIn(min = 44.dp).gamepadFocus(corner = 20.dp, background = Oe.AccentTint).clip(RoundedCornerShape(20.dp)).border(1.dp, Oe.AccentSoft, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button) { a.nav.navigate(Routes.artwork(rom.key, tab)) }

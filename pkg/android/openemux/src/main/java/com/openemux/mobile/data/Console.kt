@@ -101,11 +101,18 @@ fun cartColorById(id: String?): CartColor = CART_COLORS.firstOrNull { it.id == i
 /** Where the label goes inside the frame art, as fractions of the frame. */
 data class LabelRect(val left: Float, val top: Float, val width: Float, val height: Float)
 
-/** The desktop app's cartridge art: drawable cart_<name>[_color], its aspect and label window. */
-data class CartFrame(val name: String, val aspect: Float, val label: LabelRect)
+/**
+ * The desktop app's cartridge art: drawable cart_<name>[_color], its aspect and label window. [cover]: the frame is a
+ * game case whose clear sleeve shows the box art (the PlayStation 2's DVD case, issue 1414), so its window holds the
+ * cover, not a ScreenScraper label: a disc's "label" is the printed face of the disc.
+ */
+data class CartFrame(val name: String, val aspect: Float, val label: LabelRect, val cover: Boolean = false)
 
 private fun frame(name: String, w: Float, h: Float, x: Float, y: Float, lw: Float, lh: Float) =
     CartFrame(name, w / h, LabelRect(x / w, y / h, lw / w, lh / h))
+
+/** A game case's frame ([CartFrame.cover]): its window shows the box art. */
+private fun CartFrame.showingCover() = copy(cover = true)
 
 private fun core(id: String, name: String, @StringRes description: Int) = CoreDef(id, name, description)
 
@@ -327,6 +334,15 @@ enum class Console(
         ),
         "geom", 4, 57,
     ),
+    /**
+     * PlayStation 2 on LRPS2, the `pcsx2` core (issue 1414): a BIOS of the player's own in `system/pcsx2/bios/`, any
+     * file name ([KNOWN_BIOS]). Its games show as DVD cases with the cover behind the sleeve ([CartFrame.cover]).
+     */
+    PS2(
+        "PS2", "PlayStation 2", "PS2", setOf("iso", "chd", "cso", "cue", "bin", "m3u"), "Sony_-_PlayStation_2",
+        frame("cart_ps2", 142f, 200f, 8.4f, 8f, 130.6f, 184f).showingCover(),
+        Color(0xFF2B3046), 4f / 3f, listOf(core("pcsx2", "PCSX2", R.string.data_core_pcsx2)), "none", 4, 58,
+    ),
     PSP(
         "PSP", "Sony PSP", "PSP", setOf("iso", "cso", "pbp"), "Sony_-_PlayStation_Portable", null,
         Color(0xFF26262E), 480f / 272f, listOf(core("ppsspp", "PPSSPP", R.string.data_core_ppsspp)), "sharp", 4, 61,
@@ -387,6 +403,12 @@ enum class Console(
      * the core finds them by name (Arcade's ROM sets).
      */
     val keepsFiles: Boolean get() = this == ARCADE
+
+    /**
+     * Whether the console's games show a ScreenScraper label: a cartridge frame whose window is for one. A game case
+     * ([CartFrame.cover]) and a console with no frame show the box art instead.
+     */
+    val usesLabels: Boolean get() = frame != null && !frame.cover
 
     fun core(id: String?): CoreDef = cores.firstOrNull { it.id == id } ?: cores[0]
 
@@ -450,6 +472,8 @@ enum class Console(
             "SMS" to R.drawable.console_sms,
             "SATURN" to R.drawable.console_saturn,
             "PS" to R.drawable.console_ps,
+            // Drawn in OpenEmu's style by tools/gen-console-ps2.py (issue 1414).
+            "PS2" to R.drawable.console_ps2,
             "PSP" to R.drawable.console_psp,
             "SFC" to R.drawable.console_sfc,
             "PCE" to R.drawable.console_pce,
@@ -464,11 +488,13 @@ enum class Console(
         )
 
         private val PREFERRED_BY_EXTENSION = mapOf(
-            "bin" to listOf("MD", "PS", "A2600", "SMS", "PCE"),
+            "bin" to listOf("MD", "PS", "PS2", "A2600", "SMS", "PCE"),
             "rom" to listOf("A2600", "CV", "INTV", "O2"),
-            "iso" to listOf("PS", "PSP", "GC", "SATURN", "MCD", "PCECD"),
-            "chd" to listOf("PS", "SATURN", "MCD", "PCECD", "DC"),
-            "cue" to listOf("PS", "SATURN", "MCD", "PCECD", "DC"),
+            "iso" to listOf("PS", "PS2", "PSP", "GC", "SATURN", "MCD", "PCECD"),
+            "chd" to listOf("PS", "PS2", "SATURN", "MCD", "PCECD", "DC"),
+            "cue" to listOf("PS", "PS2", "SATURN", "MCD", "PCECD", "DC"),
+            "cso" to listOf("PSP", "PS2"),
+            "m3u" to listOf("DC", "PS2"),
             "pbp" to listOf("PS", "PSP"),
             "md" to listOf("MD", "S32X"),
         )

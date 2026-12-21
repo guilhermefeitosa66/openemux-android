@@ -24,9 +24,20 @@ data class BiosDef(
     val files: List<String>,
     val required: Boolean,
     val md5: Set<String> = emptySet(),
+    /**
+     * A folder of the system directory where any file satisfies the entry, whatever its name ([files] is then empty):
+     * pcsx2 lists every file in `pcsx2/bios` and boots the one that is a BIOS (issue 1414).
+     */
+    val folder: String? = null,
 ) {
     @Composable
-    fun fileName(): String = files.map { it.substringAfterLast('/') }.joinToString(stringResource(R.string.data_bios_or))
+    fun fileName(): String = if (folder != null) stringResource(R.string.data_bios_any_in, "$folder/")
+    else files.map { it.substringAfterLast('/') }.joinToString(stringResource(R.string.data_bios_or))
+
+    /** Whether [systemDir] satisfies the entry: one of its files, or any file in its folder (hidden ones aside). */
+    fun presentIn(systemDir: File): Boolean = if (folder != null) {
+        File(systemDir, folder).listFiles().orEmpty().any { it.isFile && !it.name.startsWith(".") }
+    } else files.any { File(systemDir, it).isFile }
 }
 
 private fun bios(console: Console, required: Boolean, vararg files: String) = BiosDef(console, files.toList(), required)
@@ -74,6 +85,8 @@ val KNOWN_BIOS = listOf(
     bios(Console.GC, false, "IPL.bin"),
     // Flycast boots most games with its own BIOS; it uses this one when it is there (issue 1146). Never supplied.
     bios(Console.DC, false, "dc/dc_boot.bin"),
+    // pcsx2 takes a BIOS under any name in its folder (issue 1414): the player's own, never named, linked or supplied.
+    BiosDef(Console.PS2, emptyList(), true, folder = PS2_BIOS_FOLDER),
 )
 
 private val DISC_SHEETS = setOf("cue", "chd", "pbp", "iso", "cso", "rvz", "gcm", "ciso", "gdi")
@@ -243,7 +256,8 @@ class Importer(private val context: Context, private val library: Library) {
         }
     }
 
-    fun biosPresent(def: BiosDef): Boolean = def.files.any { File(library.paths.system, it).exists() }
+    fun biosPresent(def: BiosDef): Boolean =
+        if (def.folder != null) def.presentIn(library.paths.system) else def.files.any { File(library.paths.system, it).exists() }
 
     private fun importPicked(files: List<Picked>, choices: Map<String, Console>): ImportResult {
         var imported = 0

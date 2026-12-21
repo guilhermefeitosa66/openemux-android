@@ -544,9 +544,10 @@ fun ArtworkTab(rom: Rom, color: String, colorDefault: Boolean, onColor: () -> Un
             Column(m) {
                 SectionTitle(stringResource(R.string.details_art_cartridge))
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Oe.Surface).padding(16.dp), contentAlignment = Alignment.Center) {
-                    Cartridge(rom.console, labelFor(rom), rom.title, color, Modifier.width(200.dp), pending = labelPending(rom))
+                    Cartridge(rom.console, labelFor(rom), rom.title, color, Modifier.width(200.dp), pending = labelPending(rom), cover = coverFor(rom))
                 }
-                actions("label", R.string.details_art_choose_label)
+                // A game case (issue 1414) shows the cover above: it has no label of its own to choose.
+                if (rom.console.usesLabels) actions("label", R.string.details_art_choose_label)
                 Card(Modifier.padding(top = 10.dp)) {
                     ListRow(
                         stringResource(R.string.detail_cart_color),
