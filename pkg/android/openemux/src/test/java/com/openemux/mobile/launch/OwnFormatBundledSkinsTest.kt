@@ -299,7 +299,7 @@ class OwnFormatBundledSkinsTest {
     private val keypadConsoles = Console.entries.filter { it.skin.keypad.isNotEmpty() }
 
     @Test fun theKeypadConsolesHaveAKeypadPageInEveryLayout() {
-        assertEquals(listOf("A5200", "CV", "INTV", "O2"), keypadConsoles.map { it.id })
+        assertEquals(listOf("A5200", "O2", "INTV", "CV"), keypadConsoles.map { it.id })
         for (variant in listOf(SkinVariant.CONSOLE, SkinVariant.DARK)) for (console in keypadConsoles) {
             val pkg = read(File(assets, "${variant.assetDir}/${console.id}.zip"))
             val use = LayoutChoice.Use(SkinLayoutId.PHONE_PORTRAIT, SkinLayoutId.PHONE_LANDSCAPE)

@@ -305,8 +305,9 @@ private fun SettingsList(picked: SettingsItem?, onRename: () -> Unit, onPick: (S
 
         SectionHeader(stringResource(R.string.settings_section_consoles), stringResource(R.string.settings_section_consoles_trailing))
         Card(Modifier.padding(horizontal = 20.dp)) {
-            lib.orderedConsoles(meta.consoleOrder).forEachIndexed { i, c ->
-                val s = lib.consoleSettings(c)
+            // Always the canonical order, never the player's shelf order (issue 1421).
+            Console.entries.forEachIndexed { i, c ->
+                val s = remember(meta) { lib.consoleSettings(c) }
                 ListRow(
                     c.fullName,
                     subtitle = "${c.core(s.core).name} · ${shaderById(s.shader).name()}",

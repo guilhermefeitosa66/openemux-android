@@ -116,7 +116,15 @@ private fun CartFrame.showingCover() = copy(cover = true)
 
 private fun core(id: String, name: String, @StringRes description: Int) = CoreDef(id, name, description)
 
-/** Same systems, ids, extensions and core order as the desktop's systems.py. */
+/**
+ * Same systems, ids, extensions and core order as the desktop's systems.py.
+ *
+ * The declaration order is the order of every console list in the app (issue 1421, the desktop's issue 1420): grouped
+ * by maker in the order players look for them most (Nintendo, Sega, Sony, Arcade, NEC, SNK, Bandai, Atari, then the
+ * others), within a maker the home consoles in release order and then the handhelds in release order. A console added
+ * later goes into its maker's group at its release position, never at the end. Only the player's own shelf order ([Library.orderedConsoles])
+ * differs. Nothing stores [ordinal]: settings, backups, share and netplay all use [id].
+ */
 enum class Console(
     val id: String,
     val displayName: String,
@@ -132,45 +140,7 @@ enum class Console(
     val faceButtons: Int,
     val screenScraperId: Int,
 ) {
-    A2600(
-        "A2600", "Atari 2600", "2600", setOf("a26", "bin", "rom"), "Atari_-_2600",
-        frame("cart_a2600", 400f, 476f, 40.000f, 40.645f, 320.000f, 400.000f),
-        Color(0xFF6B4A2E), 4f / 3f, listOf(core("stella", "Stella", R.string.data_core_stella)), "geom", 2, 26,
-    ),
-    A5200(
-        "A5200", "Atari 5200", "5200", setOf("a52", "bin", "rom"), "Atari_-_5200",
-        frame("cart_a5200", 400f, 368f, 54.667f, 42.667f, 287.333f, 231.333f),
-        Color(0xFF5A4A3E), 4f / 3f, listOf(core("atari800", "Atari800", R.string.data_core_atari800)), "geom", 2, 40,
-    ),
-    A7800(
-        "A7800", "Atari 7800", "7800", setOf("a78", "bin"), "Atari_-_7800",
-        frame("cart_a7800", 400f, 476f, 40.000f, 40.645f, 320.000f, 400.000f),
-        Color(0xFF4E4A58), 4f / 3f, listOf(core("prosystem", "ProSystem", R.string.data_core_prosystem)), "geom", 2, 41,
-    ),
-    LYNX(
-        "LYNX", "Atari Lynx", "LYNX", setOf("lnx"), "Atari_-_Lynx",
-        frame("cart_lynx", 400f, 417f, 10.417f, 90.278f, 379.861f, 260.417f),
-        Color(0xFF3E4A5E), 160f / 102f, listOf(core("mednafen_lynx", "Beetle Lynx", R.string.data_core_beetle_lynx)), "dot", 2, 28,
-    ),
-    CV(
-        "CV", "ColecoVision", "COLECO", setOf("col", "rom", "bin"), "Coleco_-_ColecoVision",
-        frame("cart_cv", 400f, 461f, 47.333f, 22.000f, 301.333f, 309.333f),
-        Color(0xFF2E3E5A), 4f / 3f,
-        listOf(
-            core("bluemsx", "blueMSX", R.string.data_core_bluemsx),
-            core("gearcoleco", "Gearcoleco", R.string.data_core_gearcoleco),
-        ),
-        "geom", 2, 48,
-    ),
-    FDS(
-        "FDS", "Famicom Disk System", "FDS", setOf("fds"), "Nintendo_-_Family_Computer_Disk_System", null,
-        Color(0xFF8A3A3A), 4f / 3f,
-        listOf(
-            core("nestopia", "Nestopia", R.string.data_core_nestopia),
-            core("fceumm", "FCEUmm", R.string.data_core_fceumm),
-        ),
-        "geom", 2, 106,
-    ),
+    // Nintendo.
     FC(
         "FC", "Nintendo (NES)", "NES", setOf("nes"), "Nintendo_-_Nintendo_Entertainment_System",
         frame("cart_fc", 400f, 449f, 161.68942f, 0f, 186.61885f, 306.46255f),
@@ -182,6 +152,39 @@ enum class Console(
         ),
         "geom", 2, 3,
     ),
+    FDS(
+        "FDS", "Famicom Disk System", "FDS", setOf("fds"), "Nintendo_-_Family_Computer_Disk_System", null,
+        Color(0xFF8A3A3A), 4f / 3f,
+        listOf(
+            core("nestopia", "Nestopia", R.string.data_core_nestopia),
+            core("fceumm", "FCEUmm", R.string.data_core_fceumm),
+        ),
+        "geom", 2, 106,
+    ),
+    SFC(
+        "SFC", "Super Nintendo", "SNES", setOf("sfc", "smc"), "Nintendo_-_Super_Nintendo_Entertainment_System",
+        frame("cart_sfc", 400f, 255f, 77.487701f, 1.9874543f, 247.88605f, 112.57095f),
+        Color(0xFF4A4757), 4f / 3f,
+        listOf(
+            CoreDef("snes9x", "Snes9x", R.string.data_core_snes9x, recommended = true),
+            CoreDef("bsnes", "bsnes", R.string.data_core_max_accuracy),
+        ),
+        "geom", 4, 4,
+    ),
+    N64(
+        "N64", "Nintendo 64", "N64", setOf("n64", "z64", "v64"), "Nintendo_-_Nintendo_64",
+        frame("cart_n64", 311f, 200f, 88.466187f, 23.273422f, 133.12051f, 153.34576f),
+        Color(0xFF2E4A3A), 4f / 3f,
+        listOf(
+            core("mupen64plus_next_gles3", "Mupen64Plus-Next", R.string.data_core_mupen64plus),
+            core("parallel_n64", "ParaLLEl N64", R.string.data_core_parallel_n64),
+        ),
+        "geom", 4, 14,
+    ),
+    GC(
+        "GC", "Nintendo GameCube", "GC", setOf("iso", "gcm", "ciso", "rvz"), "Nintendo_-_GameCube", null,
+        Color(0xFF4A3A7A), 4f / 3f, listOf(core("dolphin", "Dolphin", R.string.data_core_dolphin)), "geom", 4, 13,
+    ),
     GB(
         "GB", "Game Boy", "GB", setOf("gb"), "Nintendo_-_Game_Boy",
         frame("cart_gb", 177f, 200f, 24.137932f, 59.874607f, 128f, 110f),
@@ -192,6 +195,11 @@ enum class Console(
             PokeDaisy.GB,
         ),
         "dot", 2, 9,
+    ),
+    VB(
+        "VB", "Virtual Boy", "VB", setOf("vb", "vboy", "bin"), "Nintendo_-_Virtual_Boy",
+        frame("cart_vb", 400f, 383f, 61.333f, 38.667f, 274.667f, 218.667f),
+        Color(0xFF6B2626), 384f / 224f, listOf(core("mednafen_vb", "Beetle VB", R.string.data_core_beetle_vb)), "dot", 2, 11,
     ),
     GBC(
         "GBC", "Game Boy Color", "GBC", setOf("gbc"), "Nintendo_-_Game_Boy_Color",
@@ -215,36 +223,6 @@ enum class Console(
         ),
         "dot", 2, 12,
     ),
-    GG(
-        "GG", "Game Gear", "GG", setOf("gg"), "Sega_-_Game_Gear",
-        frame("cart_gg", 400f, 403f, 45.333f, 81.333f, 312.667f, 226.667f),
-        Color(0xFF2E2E36), 10f / 9f,
-        listOf(
-            core("genesis_plus_gx", "Genesis Plus GX", R.string.data_core_genesis_plus_gx),
-            core("gearsystem", "Gearsystem", R.string.data_core_gearsystem),
-        ),
-        "dot", 2, 21,
-    ),
-    INTV(
-        "INTV", "Intellivision", "INTV", setOf("int", "bin", "rom"), "Mattel_-_Intellivision",
-        frame("cart_intv", 400f, 494f, 30.000f, 392.667f, 339.333f, 76.667f),
-        Color(0xFF5E4A2E), 4f / 3f, listOf(core("freeintv", "FreeIntv", R.string.data_core_freeintv)), "geom", 2, 115,
-    ),
-    NGP(
-        "NGP", "NeoGeo Pocket", "NGP", setOf("ngp", "ngc"), "SNK_-_Neo_Geo_Pocket",
-        frame("cart_ngp", 400f, 400f, 42.667f, 103.333f, 315.333f, 171.333f),
-        Color(0xFF3A4E6B), 160f / 152f, listOf(core("mednafen_ngp", "Beetle NeoPop", R.string.data_core_beetle_ngp)), "dot", 2, 25,
-    ),
-    N64(
-        "N64", "Nintendo 64", "N64", setOf("n64", "z64", "v64"), "Nintendo_-_Nintendo_64",
-        frame("cart_n64", 311f, 200f, 88.466187f, 23.273422f, 133.12051f, 153.34576f),
-        Color(0xFF2E4A3A), 4f / 3f,
-        listOf(
-            core("mupen64plus_next_gles3", "Mupen64Plus-Next", R.string.data_core_mupen64plus),
-            core("parallel_n64", "ParaLLEl N64", R.string.data_core_parallel_n64),
-        ),
-        "geom", 4, 14,
-    ),
     NDS(
         "NDS", "Nintendo DS", "NDS", setOf("nds"), "Nintendo_-_Nintendo_DS",
         frame("cart_nds", 190f, 200f, 23.435738f, 14.144199f, 143.3605f, 158.74608f),
@@ -265,33 +243,21 @@ enum class Console(
         listOf(CoreDef("azahar", "Azahar", R.string.data_core_azahar, file = "azahar_libretro.so")),
         "sharp", 4, 17,
     ),
-    GC(
-        "GC", "Nintendo GameCube", "GC", setOf("iso", "gcm", "ciso", "rvz"), "Nintendo_-_GameCube", null,
-        Color(0xFF4A3A7A), 4f / 3f, listOf(core("dolphin", "Dolphin", R.string.data_core_dolphin)), "geom", 4, 13,
-    ),
-    O2(
-        "O2", "Odyssey²", "O2", setOf("bin", "rom"), "Magnavox_-_Odyssey2",
-        frame("cart_o2", 400f, 603f, 34.483f, 168.103f, 327.586f, 331.897f),
-        Color(0xFF3A3A3A), 4f / 3f, listOf(core("o2em", "O2EM", R.string.data_core_o2em)), "geom", 2, 104,
-    ),
+    // Sega.
     SG1000(
         "SG1000", "SG-1000", "SG-1000", setOf("sg", "bin"), "Sega_-_SG-1000",
         frame("cart_sg1000", 400f, 461f, 38.667f, 6.667f, 324.667f, 261.333f),
         Color(0xFF6B2E2E), 4f / 3f, listOf(core("genesis_plus_gx", "Genesis Plus GX", R.string.data_core_genesis_plus_gx)), "geom", 2, 109,
     ),
-    S32X(
-        "S32X", "Sega 32X", "32X", setOf("32x", "bin", "md"), "Sega_-_32X",
-        frame("cart_s32x", 400f, 263f, 70.000f, 34.667f, 254.667f, 150.667f),
-        Color(0xFF5A2E3A), 4f / 3f, listOf(core("picodrive", "PicoDrive", R.string.data_core_picodrive)), "geom", 4, 19,
-    ),
-    MCD(
-        "MCD", "Mega CD", "SEGA CD", setOf("cue", "chd", "iso"), "Sega_-_Mega-CD_-_Sega_CD", null,
-        Color(0xFF2E3A5A), 4f / 3f,
+    SMS(
+        "SMS", "Sega Master System", "SMS", setOf("sms", "bin"), "Sega_-_Master_System_-_Mark_III",
+        frame("cart_sms", 295f, 200f, 8.6735439f, 6.7110262f, 276.76068f, 41.951309f),
+        Color(0xFF2E4A6B), 4f / 3f,
         listOf(
             core("genesis_plus_gx", "Genesis Plus GX", R.string.data_core_genesis_plus_gx),
-            core("picodrive", "PicoDrive", R.string.data_core_lighter),
+            core("gearsystem", "Gearsystem", R.string.data_core_gearsystem),
         ),
-        "geom", 4, 20,
+        "geom", 2, 2,
     ),
     MD(
         "MD", "Mega Drive", "MD", setOf("md", "gen", "bin", "smd"), "Sega_-_Mega_Drive_-_Genesis",
@@ -303,15 +269,19 @@ enum class Console(
         ),
         "geom", 4, 1,
     ),
-    SMS(
-        "SMS", "Sega Master System", "SMS", setOf("sms", "bin"), "Sega_-_Master_System_-_Mark_III",
-        frame("cart_sms", 295f, 200f, 8.6735439f, 6.7110262f, 276.76068f, 41.951309f),
-        Color(0xFF2E4A6B), 4f / 3f,
+    MCD(
+        "MCD", "Mega CD", "SEGA CD", setOf("cue", "chd", "iso"), "Sega_-_Mega-CD_-_Sega_CD", null,
+        Color(0xFF2E3A5A), 4f / 3f,
         listOf(
             core("genesis_plus_gx", "Genesis Plus GX", R.string.data_core_genesis_plus_gx),
-            core("gearsystem", "Gearsystem", R.string.data_core_gearsystem),
+            core("picodrive", "PicoDrive", R.string.data_core_lighter),
         ),
-        "geom", 2, 2,
+        "geom", 4, 20,
+    ),
+    S32X(
+        "S32X", "Sega 32X", "32X", setOf("32x", "bin", "md"), "Sega_-_32X",
+        frame("cart_s32x", 400f, 263f, 70.000f, 34.667f, 254.667f, 150.667f),
+        Color(0xFF5A2E3A), 4f / 3f, listOf(core("picodrive", "PicoDrive", R.string.data_core_picodrive)), "geom", 4, 19,
     ),
     SATURN(
         "SATURN", "Sega Saturn", "SATURN", setOf("cue", "chd", "iso"), "Sega_-_Saturn", null,
@@ -325,6 +295,17 @@ enum class Console(
         "DC", "Sega Dreamcast", "DC", setOf("chd", "gdi", "cdi", "cue", "m3u"), "Sega_-_Dreamcast", null,
         Color(0xFF3F4F66), 4f / 3f, listOf(core("flycast", "Flycast", R.string.data_core_flycast)), "none", 4, 23,
     ),
+    GG(
+        "GG", "Game Gear", "GG", setOf("gg"), "Sega_-_Game_Gear",
+        frame("cart_gg", 400f, 403f, 45.333f, 81.333f, 312.667f, 226.667f),
+        Color(0xFF2E2E36), 10f / 9f,
+        listOf(
+            core("genesis_plus_gx", "Genesis Plus GX", R.string.data_core_genesis_plus_gx),
+            core("gearsystem", "Gearsystem", R.string.data_core_gearsystem),
+        ),
+        "dot", 2, 21,
+    ),
+    // Sony.
     PS(
         "PS", "Sony PlayStation", "PS1", setOf("cue", "chd", "pbp", "iso", "bin"), "Sony_-_PlayStation", null,
         Color(0xFF4A4A5A), 4f / 3f,
@@ -347,16 +328,19 @@ enum class Console(
         "PSP", "Sony PSP", "PSP", setOf("iso", "cso", "pbp"), "Sony_-_PlayStation_Portable", null,
         Color(0xFF26262E), 480f / 272f, listOf(core("ppsspp", "PPSSPP", R.string.data_core_ppsspp)), "sharp", 4, 61,
     ),
-    SFC(
-        "SFC", "Super Nintendo", "SNES", setOf("sfc", "smc"), "Nintendo_-_Super_Nintendo_Entertainment_System",
-        frame("cart_sfc", 400f, 255f, 77.487701f, 1.9874543f, 247.88605f, 112.57095f),
-        Color(0xFF4A4757), 4f / 3f,
-        listOf(
-            CoreDef("snes9x", "Snes9x", R.string.data_core_snes9x, recommended = true),
-            CoreDef("bsnes", "bsnes", R.string.data_core_max_accuracy),
-        ),
-        "geom", 4, 4,
+    // Arcade.
+    /**
+     * Arcade games, played with FinalBurn Neo (issue 1146, the desktop's issue 1142). The zip is the game: FinalBurn
+     * Neo opens it by its exact name, so it is never extracted, renamed or rewritten ([keepsFiles]). Its titles come
+     * from [ArcadeNames]; its BIOS sets stay out of the library. The core is downloaded only on the player's choice.
+     */
+    ARCADE(
+        "ARCADE", "Arcade", "ARCADE", setOf("zip", "7z"), "FBNeo_-_Arcade_Games", null,
+        Color(0xFF6B2E4F), 4f / 3f,
+        listOf(CoreDef("fbneo", "FinalBurn Neo", R.string.data_core_fbneo, onRequest = true)),
+        "geom", 4, 75,
     ),
+    // NEC.
     PCE(
         "PCE", "PC Engine", "PCE", setOf("pce", "sgx", "bin"), "NEC_-_PC_Engine_-_TurboGrafx_16",
         frame("cart_pce", 400f, 506f, 52.321f, 175.527f, 295.359f, 286.920f),
@@ -371,31 +355,64 @@ enum class Console(
         ),
         "geom", 2, 114,
     ),
-    VECTREX(
-        "VECTREX", "Vectrex", "VECTREX", setOf("vec", "bin"), "GCE_-_Vectrex",
-        frame("cart_vectrex", 400f, 391f, 26.000f, 176.667f, 348.000f, 186.000f),
-        Color(0xFF2E2E2E), 4f / 5f, listOf(core("vecx", "vecx", R.string.data_core_vecx)), "none", 4, 102,
+    // SNK.
+    NGP(
+        "NGP", "NeoGeo Pocket", "NGP", setOf("ngp", "ngc"), "SNK_-_Neo_Geo_Pocket",
+        frame("cart_ngp", 400f, 400f, 42.667f, 103.333f, 315.333f, 171.333f),
+        Color(0xFF3A4E6B), 160f / 152f, listOf(core("mednafen_ngp", "Beetle NeoPop", R.string.data_core_beetle_ngp)), "dot", 2, 25,
     ),
-    VB(
-        "VB", "Virtual Boy", "VB", setOf("vb", "vboy", "bin"), "Nintendo_-_Virtual_Boy",
-        frame("cart_vb", 400f, 383f, 61.333f, 38.667f, 274.667f, 218.667f),
-        Color(0xFF6B2626), 384f / 224f, listOf(core("mednafen_vb", "Beetle VB", R.string.data_core_beetle_vb)), "dot", 2, 11,
-    ),
+    // Bandai.
     WS(
         "WS", "WonderSwan", "WS", setOf("ws", "wsc"), "Bandai_-_WonderSwan",
         frame("cart_ws", 400f, 241f, 14.667f, 32.000f, 370.667f, 136.000f),
         Color(0xFF3A4A4A), 224f / 144f, listOf(core("mednafen_wswan", "Beetle WonderSwan", R.string.data_core_beetle_wswan)), "dot", 4, 45,
     ),
-    /**
-     * Arcade games, played with FinalBurn Neo (issue 1146, the desktop's issue 1142). The zip is the game: FinalBurn
-     * Neo opens it by its exact name, so it is never extracted, renamed or rewritten ([keepsFiles]). Its titles come
-     * from [ArcadeNames]; its BIOS sets stay out of the library. The core is downloaded only on the player's choice.
-     */
-    ARCADE(
-        "ARCADE", "Arcade", "ARCADE", setOf("zip", "7z"), "FBNeo_-_Arcade_Games", null,
-        Color(0xFF6B2E4F), 4f / 3f,
-        listOf(CoreDef("fbneo", "FinalBurn Neo", R.string.data_core_fbneo, onRequest = true)),
-        "geom", 4, 75,
+    // Atari.
+    A2600(
+        "A2600", "Atari 2600", "2600", setOf("a26", "bin", "rom"), "Atari_-_2600",
+        frame("cart_a2600", 400f, 476f, 40.000f, 40.645f, 320.000f, 400.000f),
+        Color(0xFF6B4A2E), 4f / 3f, listOf(core("stella", "Stella", R.string.data_core_stella)), "geom", 2, 26,
+    ),
+    A5200(
+        "A5200", "Atari 5200", "5200", setOf("a52", "bin", "rom"), "Atari_-_5200",
+        frame("cart_a5200", 400f, 368f, 54.667f, 42.667f, 287.333f, 231.333f),
+        Color(0xFF5A4A3E), 4f / 3f, listOf(core("atari800", "Atari800", R.string.data_core_atari800)), "geom", 2, 40,
+    ),
+    A7800(
+        "A7800", "Atari 7800", "7800", setOf("a78", "bin"), "Atari_-_7800",
+        frame("cart_a7800", 400f, 476f, 40.000f, 40.645f, 320.000f, 400.000f),
+        Color(0xFF4E4A58), 4f / 3f, listOf(core("prosystem", "ProSystem", R.string.data_core_prosystem)), "geom", 2, 41,
+    ),
+    LYNX(
+        "LYNX", "Atari Lynx", "LYNX", setOf("lnx"), "Atari_-_Lynx",
+        frame("cart_lynx", 400f, 417f, 10.417f, 90.278f, 379.861f, 260.417f),
+        Color(0xFF3E4A5E), 160f / 102f, listOf(core("mednafen_lynx", "Beetle Lynx", R.string.data_core_beetle_lynx)), "dot", 2, 28,
+    ),
+    // Others, in release order.
+    O2(
+        "O2", "Odyssey²", "O2", setOf("bin", "rom"), "Magnavox_-_Odyssey2",
+        frame("cart_o2", 400f, 603f, 34.483f, 168.103f, 327.586f, 331.897f),
+        Color(0xFF3A3A3A), 4f / 3f, listOf(core("o2em", "O2EM", R.string.data_core_o2em)), "geom", 2, 104,
+    ),
+    INTV(
+        "INTV", "Intellivision", "INTV", setOf("int", "bin", "rom"), "Mattel_-_Intellivision",
+        frame("cart_intv", 400f, 494f, 30.000f, 392.667f, 339.333f, 76.667f),
+        Color(0xFF5E4A2E), 4f / 3f, listOf(core("freeintv", "FreeIntv", R.string.data_core_freeintv)), "geom", 2, 115,
+    ),
+    CV(
+        "CV", "ColecoVision", "COLECO", setOf("col", "rom", "bin"), "Coleco_-_ColecoVision",
+        frame("cart_cv", 400f, 461f, 47.333f, 22.000f, 301.333f, 309.333f),
+        Color(0xFF2E3E5A), 4f / 3f,
+        listOf(
+            core("bluemsx", "blueMSX", R.string.data_core_bluemsx),
+            core("gearcoleco", "Gearcoleco", R.string.data_core_gearcoleco),
+        ),
+        "geom", 2, 48,
+    ),
+    VECTREX(
+        "VECTREX", "Vectrex", "VECTREX", setOf("vec", "bin"), "GCE_-_Vectrex",
+        frame("cart_vectrex", 400f, 391f, 26.000f, 176.667f, 348.000f, 186.000f),
+        Color(0xFF2E2E2E), 4f / 5f, listOf(core("vecx", "vecx", R.string.data_core_vecx)), "none", 4, 102,
     );
 
     /**
