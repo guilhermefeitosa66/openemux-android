@@ -284,6 +284,25 @@ class BiosImportTest {
     }
 
     @Test
+    fun thePs2EntryNamesItsRegionalDumpsWithoutMatchingOnThem() {
+        val def = KNOWN_BIOS.single { it.console == Console.PS2 }
+        assertEquals(PS2_BIOS_NAMES, def.names)
+        assertEquals(listOf("ps2-0230a-20080220.bin", "ps2-0230e-20080220.bin", "ps2-0230j-20080220.bin", "ps2-0230h-20080220.bin"), def.names)
+        // Shown only: what counts and what Share nearby carries still go by the folder's contents.
+        assertTrue(def.files.isEmpty())
+        assertTrue(biosNamesFor(Console.PS2).isEmpty())
+        File(system, "pcsx2/bios").mkdirs()
+        File(system, "pcsx2/bios/ps2-0230a-20080220.bin").writeBytes(ByteArray(64))
+        assertFalse(def.presentIn(system))
+        assertTrue(biosFilesIn(system, Console.PS2).isEmpty())
+        // Every other entry shows its own files, folders dropped.
+        assertEquals(listOf("dc_boot.bin"), KNOWN_BIOS.single { it.console == Console.DC }.names)
+        assertEquals(listOf("bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"), KNOWN_BIOS.first { it.console == Console.MCD }.names)
+        // A folder entry with no names shows none.
+        assertTrue(BiosDef(Console.PS2, emptyList(), true, folder = PS2_BIOS_FOLDER).names.isEmpty())
+    }
+
+    @Test
     fun aPs2BiosTakesItsPathsLastSegmentAndReplacesOnlyADifferentFile() {
         import(Console.PS2, source("dumps/one.bin", ps2Stub(1)))
         val same = import(Console.PS2, source("one.bin", ps2Stub(1)))

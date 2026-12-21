@@ -191,7 +191,7 @@
     <string name="launch_cancel">ரத்து</string>
     <string name="launch_bios_title">%1$s க்கு ஒரு BIOS கோப்பு தேவை</string>
     <string name="launch_bios_body">%1$s ஐ BIOS கோப்புறையில் வைக்கவும் அல்லது இப்போது இறக்குமதி செய்யவும். அது இல்லாமல் விளையாட்டு தொடங்காமல் போகலாம்.</string>
-    <string name="launch_bios_body_folder">உங்கள் சொந்த BIOS கோப்பை BIOS கோப்புறையில் உள்ள %1$s இல் வைக்கவும் அல்லது இப்போது இறக்குமதி செய்யவும். எந்தக் கோப்புப் பெயரும் சரி. அது இல்லாமல் விளையாட்டு தொடங்காமல் போகலாம்.</string>
+    <string name="launch_bios_body_folder">%1$s ஐ BIOS கோப்புறையில் உள்ள %2$s இல் வைக்கவும் அல்லது இப்போது இறக்குமதி செய்யவும். உங்கள் வேறு BIOS கோப்பு எந்தப் பெயரிலும் சரி. அது இல்லாமல் விளையாட்டு தொடங்காமல் போகலாம்.</string>
     <string name="launch_bios_import">BIOS இறக்குமதி</string>
     <string name="launch_bios_anyway">எப்படியும் விளையாடு</string>
     <string name="launch_failed_title">விளையாட்டைத் தொடங்க முடியவில்லை</string>

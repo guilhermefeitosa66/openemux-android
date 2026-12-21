@@ -192,7 +192,7 @@
     <string name="launch_cancel">Cancelar</string>
     <string name="launch_bios_title">%1$s precisa de um arquivo de BIOS</string>
     <string name="launch_bios_body">Coloque %1$s na pasta de BIOS ou importe agora. Sem ele o jogo pode não abrir.</string>
-    <string name="launch_bios_body_folder">Coloque um arquivo de BIOS seu em %1$s, dentro da pasta de BIOS, ou importe agora. Qualquer nome de arquivo serve. Sem ele o jogo pode não abrir.</string>
+    <string name="launch_bios_body_folder">Coloque %1$s em %2$s, dentro da pasta de BIOS, ou importe agora. Outro arquivo de BIOS seu serve com qualquer nome. Sem ele o jogo pode não abrir.</string>
     <string name="launch_bios_import">Importar BIOS</string>
     <string name="launch_bios_anyway">Jogar mesmo assim</string>
     <string name="launch_failed_title">O jogo não pôde iniciar</string>

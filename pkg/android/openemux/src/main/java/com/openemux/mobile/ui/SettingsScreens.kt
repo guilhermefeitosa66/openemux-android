@@ -1,5 +1,6 @@
 package com.openemux.mobile.ui
 
+import com.openemux.mobile.data.BiosDef
 import com.openemux.mobile.data.CorePicks
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -612,6 +613,8 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
                 val present = remember(bios, biosRevision) { a.app.importer.biosPresent(bios) }
                 ListRow(
                     "BIOS", subtitle = "${bios.fileName()} · ${stringResource(if (bios.required) R.string.settings_bios_required else R.string.settings_bios_optional)}",
+                    // Wraps, so a long list of names still shows the folder and whether it is required (issue 1414).
+                    subtitleLines = 8,
                     onClick = { onOpenBios?.invoke() ?: a.nav.navigate(Routes.BIOS) },
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -769,24 +772,7 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
                             )
                         },
                     )
-                    defs.forEach { (def, present) ->
-                        ListRow(
-                            when {
-                                def.folder != null -> def.fileName()
-                                def.files.size > 1 -> stringResource(R.string.settings_bios_one_of)
-                                else -> def.files.first()
-                            },
-                            subtitle = if (def.folder == null && def.files.size > 1) def.files.joinToString(" · ") else null,
-                            divider = true, minHeight = 52.dp, subtitleLines = 4,
-                            leading = {
-                                Icon(if (present) Icons.Check else Icons.Alert, if (present) Oe.Ok else if (def.required) Oe.Warn else Oe.Muted, 18.dp, stroke = 2.4f)
-                            },
-                            trailing = {
-                                if (def.required) Tag(stringResource(R.string.settings_bios_tag_required), Oe.WarnBg, Oe.WarnText)
-                                else Tag(stringResource(R.string.settings_bios_tag_optional), Oe.Surface2, Oe.Muted)
-                            },
-                        )
-                    }
+                    defs.forEach { (def, present) -> BiosEntryRow(def, present) }
                 }
             }
         }
@@ -1137,4 +1123,31 @@ private fun DeviceNameSheet(onClose: () -> Unit) {
             }
         }
     }
+}
+
+/** One BIOS entry of a console on the BIOS screen: its file, the files it takes, or a folder's known names (issue 1414). */
+@Composable
+internal fun BiosEntryRow(def: BiosDef, present: Boolean) {
+    ListRow(
+        when {
+            def.folder != null && def.names.isEmpty() -> def.fileName()
+            def.folder != null || def.files.size > 1 -> stringResource(R.string.settings_bios_one_of)
+            else -> def.files.first()
+        },
+        subtitle = when {
+            def.folder != null && def.names.isNotEmpty() ->
+                (def.names + stringResource(R.string.data_bios_any_other_in, "${def.folder}/")).joinToString(" · ")
+            def.folder == null && def.files.size > 1 -> def.files.joinToString(" · ")
+            else -> null
+        },
+        // Every name shown in full: a cut list hides the one the player has (issue 1414).
+        divider = true, minHeight = 52.dp, subtitleLines = 8,
+        leading = {
+            Icon(if (present) Icons.Check else Icons.Alert, if (present) Oe.Ok else if (def.required) Oe.Warn else Oe.Muted, 18.dp, stroke = 2.4f)
+        },
+        trailing = {
+            if (def.required) Tag(stringResource(R.string.settings_bios_tag_required), Oe.WarnBg, Oe.WarnText)
+            else Tag(stringResource(R.string.settings_bios_tag_optional), Oe.Surface2, Oe.Muted)
+        },
+    )
 }

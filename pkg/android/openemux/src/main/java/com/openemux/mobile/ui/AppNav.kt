@@ -789,7 +789,7 @@ private fun LaunchProblemSheet(
                     Text(stringResource(R.string.launch_bios_title, problem.rom.console.displayName), style = Type.Title.copy(fontSize = 22.sp))
                     val folder = problem.bios.folder
                     Text(
-                        if (folder != null) stringResource(R.string.launch_bios_body_folder, "$folder/")
+                        if (folder != null) stringResource(R.string.launch_bios_body_folder, problem.bios.names.joinToString(" / "), "$folder/")
                         else stringResource(R.string.launch_bios_body, problem.bios.files.joinToString(" / ")),
                         style = Type.Small,
                     )

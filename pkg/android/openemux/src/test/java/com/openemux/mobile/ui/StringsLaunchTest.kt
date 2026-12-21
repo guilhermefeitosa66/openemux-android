@@ -37,4 +37,25 @@ class StringsLaunchTest {
             }
         }
     }
+
+    private fun readData(folder: String): Map<String, String> {
+        val strings = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(res, "$folder/strings_data.xml")).documentElement
+            .getElementsByTagName("string")
+        return (0 until strings.length).map { strings.item(it) as Element }.associate { it.getAttribute("name") to it.textContent }
+    }
+
+    /** The PS2's BIOS wording names its files and its folder (issue 1414): both placeholders, translated, everywhere. */
+    @Test
+    fun `the BIOS folder wording keeps the names and the folder in every locale`() {
+        val english = read("values") + readData("values")
+        val wording = mapOf("launch_bios_body_folder" to 2, "data_bios_named_or_any_in" to 2, "data_bios_any_other_in" to 1)
+        for ((folder, strings) in listOf("values" to english) + listOf("de", "es", "fr", "ja", "pt-rBR", "ta", "zh-rCN").map {
+            "values-$it" to read("values-$it") + readData("values-$it")
+        }) for ((name, count) in wording) {
+            val text = strings[name]
+            assertTrue("$name missing in $folder", !text.isNullOrBlank())
+            if (folder != "values") assertTrue("$name untranslated in $folder", text != english.getValue(name))
+            for (i in 1..count) assertTrue("$name lost %$i in $folder", "%$i\$" in text!!)
+        }
+    }
 }

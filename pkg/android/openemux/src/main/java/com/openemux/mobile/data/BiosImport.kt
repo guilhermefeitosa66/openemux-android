@@ -59,6 +59,14 @@ fun biosFilesIn(systemDir: File, console: Console): List<Pair<String, File>> {
 /** Where the PS2's BIOS goes, under any name (issue 1414): pcsx2's own folder in the system directory. */
 const val PS2_BIOS_FOLDER = "pcsx2/bios"
 
+/**
+ * The PS2 BIOS names the screens show (issue 1414): the last revision of each region's dump, as libretro-database's
+ * System.dat names them (Americas, Europe, Japan, Asia). Names only: no hash, no file, no link.
+ */
+val PS2_BIOS_NAMES = listOf(
+    "ps2-0230a-20080220.bin", "ps2-0230e-20080220.bin", "ps2-0230j-20080220.bin", "ps2-0230h-20080220.bin",
+)
+
 /** The folder of the system directory where [console] takes a BIOS under any name, or null (issue 1414). */
 fun biosFolderFor(console: Console): String? = KNOWN_BIOS.firstOrNull { it.console == console && it.folder != null }?.folder
 
