@@ -88,8 +88,8 @@ class Labels(
     /** Fetches what is missing, one ROM at a time; quota and network errors pause the run. */
     suspend fun sync(all: List<Rom>) = mutex.withLock {
         withContext(Dispatchers.IO) {
-            // Only cartridges have a label window; the rest show box art.
-            val roms = all.filter { it.console.frame != null }
+            // Only cartridges have a label window; the rest, game cases included, show box art.
+            val roms = all.filter { it.console.usesLabels }
             migrate(roms)
             _found.value = roms.mapNotNull { rom -> file(rom).takeIf { it.exists() }?.let { rom.key to it } }.toMap()
             val todo = roms.filter { !file(it).exists() && !none(it).exists() && it.file.exists() }

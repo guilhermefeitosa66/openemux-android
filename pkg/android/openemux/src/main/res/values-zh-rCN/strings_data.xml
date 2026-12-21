@@ -33,6 +33,7 @@
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" 或 "</string>
+    <string name="data_bios_any_in">%1$s 中的任意文件</string>
 
     <!-- Save-state button drawn on the on-screen controller (landscape). -->
     <!-- Console keys on the controller skin, drawn in capitals. -->
@@ -74,6 +75,7 @@
     <string name="data_core_beetle_saturn">精准。需要性能非常强劲的设备。</string>
     <string name="data_core_accurate">精准。</string>
     <string name="data_core_pcsx_rearmed">轻量，专为手机打造。</string>
+    <string name="data_core_pcsx2">需要你自己的 PlayStation 2 BIOS。在较新的手机上运行更流畅。</string>
     <string name="data_core_ppsspp">PSP 模拟器。</string>
     <string name="data_core_snes9x">快速，几乎兼容所有游戏。</string>
     <string name="data_core_beetle_pce_fast">PC Engine 与 TurboGrafx。</string>

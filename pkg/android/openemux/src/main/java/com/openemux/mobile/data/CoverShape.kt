@@ -39,6 +39,9 @@ val COVER_ASPECTS: Map<Console, Float> = mapOf(
     Console.SMS to 0.71f,
     Console.SATURN to 0.65f,
     Console.PS to 1.00f,
+    // The DVD keep case's front insert, measured on 60 of libretro-thumbnails' non-Japanese PS2 covers (issue 1414):
+    // 56 at 0.71, four at 0.70.
+    Console.PS2 to 0.71f,
     // The Dreamcast's North American and Japanese CD jewel case (issue 1146).
     Console.DC to 1.00f,
     // Arcade's covers are its flyers, portrait (issue 1146).

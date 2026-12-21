@@ -189,6 +189,7 @@
     <string name="launch_cancel">キャンセル</string>
     <string name="launch_bios_title">%1$sにはBIOSファイルが必要です</string>
     <string name="launch_bios_body">%1$sをBIOSフォルダーに入れるか、今すぐインポートしてください。ないとゲームが起動しないことがあります。</string>
+    <string name="launch_bios_body_folder">自分の BIOS ファイルを BIOS フォルダー内の %1$s に入れるか、今すぐインポートしてください。ファイル名は問いません。ないとゲームが起動しないことがあります。</string>
     <string name="launch_bios_import">BIOSをインポート</string>
     <string name="launch_bios_anyway">そのまま遊ぶ</string>
     <string name="launch_failed_title">ゲームを起動できませんでした</string>

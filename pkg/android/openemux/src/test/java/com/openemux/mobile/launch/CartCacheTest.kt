@@ -1,6 +1,7 @@
 package com.openemux.mobile.launch
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,5 +31,14 @@ class CartCacheTest {
         assertEquals(2, root.listFiles { f -> f.name.endsWith(".png") }!!.size)
         assertNull(cache.lookup("k1"))
         assertNull(cache.lookup("k2"))
+    }
+
+    @Test
+    fun `only box art fetched online may be missing just for now`() {
+        // Issue 1414: a case or box picture made without its online cover is not kept, so the next launch retries.
+        assertTrue(isOnline("https://raw.githubusercontent.com/x/y.webp"))
+        assertTrue(isOnline("http://example.invalid/y.png"))
+        assertFalse(isOnline("file:///data/covers/PS2/Game.png?v=1"))
+        assertFalse(isOnline(null))
     }
 }

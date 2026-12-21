@@ -388,6 +388,23 @@ val Console.skin: Skin
             ),
             left = keys("L2" to "l2", "L1" to "l"), right = keys("R1" to "r", "R2" to "r2"),
         )
+        // The DualShock 2 in the PS2's black (issue 1414): the PS1 pad's board, and L3/R3 as keys, since a stick on glass
+        // cannot be pressed in.
+        Console.PS2 -> skin(
+            "PLAYSTATION 2", SkinFamily.ANALOG,
+            DARK.with(
+                body = 0xFF1A1B20, strip = 0xFF111216, ink = 0xFF9DA0AC, dpad = 0xFF2A2B31, mark = 0xFF6A6C76, hub = 0xFF111216,
+                shoulder = 0xFF2A2B31, shoulderInk = 0xFFB8BAC4, stick = 0xFF2A2B31, knob = 0xFF3A3B42, pill = 0xFF2A2B31,
+            ),
+            listOf(
+                SkinCluster.DPad(SkinSide.LEFT, SkinRow.UPPER, 120f),
+                SkinCluster.Stick(SkinSide.LEFT, SkinRow.LOWER, 96f, "analog_left"),
+                SkinCluster.Face(SkinSide.RIGHT, SkinRow.UPPER, Slots.DIAMOND, buttons(PS_LABELS, listOf(0xFF2A2B31), listOf(0xFF3FBF8F, 0xFFE8525A, 0xFF7C9BEA, 0xFFD77FC2))),
+                SkinCluster.Stick(SkinSide.RIGHT, SkinRow.LOWER, 96f, "analog_right"),
+            ),
+            keys("L3" to "l3", "SELECT" to "select", "START" to "start", "R3" to "r3"),
+            left = keys("L2" to "l2", "L1" to "l"), right = keys("R1" to "r", "R2" to "r2"),
+        )
         Console.PSP -> skin(
             "PSP", SkinFamily.ANALOG,
             DARK.with(body = 0xFF16161A, strip = 0xFF0F0F12, ink = 0xFF8C8C9A, dpad = 0xFF2A2A30, shoulder = 0xFF2A2A30, stick = 0xFF2A2A30, knob = 0xFF3A3A42, pill = 0xFF2A2A30),

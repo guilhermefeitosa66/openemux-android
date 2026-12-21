@@ -294,7 +294,7 @@ class GameLauncher(
     /** What the cartridge picture is composed from: a change in any of it is a new picture. */
     private fun cartKey(rom: Rom): String {
         val label = labels.found.value[rom.key]
-        val art = if (rom.console.frame == null) "cover=${covers.urlFor(rom)}" else "label=${label?.path}:${label?.length()}:${label?.lastModified()}"
+        val art = if (!rom.console.usesLabels) "cover=${covers.urlFor(rom)}" else "label=${label?.path}:${label?.length()}:${label?.lastModified()}"
         return "rom=${rom.key}\ntitle=${rom.title}\ncolor=${library.effectiveColor(rom)}\n$art\napp=$appVersion"
     }
 
@@ -318,16 +318,30 @@ class GameLauncher(
         ).joinToString("\n"),
     )
 
-    suspend fun cartBitmap(rom: Rom): Bitmap {
-        if (rom.console.frame == null) {
-            // No cartridge art for this console: the box art stands in, as on the desktop.
-            val request = ImageRequest.Builder(context).data(covers.urlFor(rom)).allowHardware(false).build()
+    /**
+     * A composed cartridge picture. [lasting] is false when it stands in for box art that is online and did not load
+     * (no network, the source down): the next launch tries again rather than finding this one kept under the same key.
+     */
+    class CartPicture(val bitmap: Bitmap, val lasting: Boolean)
+
+    suspend fun cartBitmap(rom: Rom): CartPicture {
+        val frame = rom.console.frame
+        if (frame == null || frame.cover) {
+            val url = covers.urlFor(rom)
+            val request = ImageRequest.Builder(context).data(url).allowHardware(false).build()
             val box = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
-            return box ?: withContext(Dispatchers.Default) { CartArt.titleCard(context, rom.title) }
+            val lasting = box != null || !isOnline(url)
+            // No cartridge art for this console: the box art stands in, as on the desktop.
+            if (frame == null) return CartPicture(box ?: withContext(Dispatchers.Default) { CartArt.titleCard(context, rom.title) }, lasting)
+            // A game case (issue 1414): the box art behind its sleeve.
+            return CartPicture(
+                withContext(Dispatchers.Default) { CartArt.compose(context, rom.console, library.effectiveColor(rom), box, rom.title) },
+                lasting,
+            )
         }
         return withContext(Dispatchers.Default) {
             val label = CartArt.loadLabel(labels.found.value[rom.key])
-            CartArt.compose(context, rom.console, library.effectiveColor(rom), label, rom.title)
+            CartPicture(CartArt.compose(context, rom.console, library.effectiveColor(rom), label, rom.title), lasting = true)
         }
     }
 
@@ -404,7 +418,8 @@ class GameLauncher(
             prepareEngine()
             val dir = File(paths.launch, "current").apply { deleteRecursively(); mkdirs() }
 
-            val cartFile = cartKept ?: cartCache.keep(cartKey) { f -> f.outputStream().use { cart!!.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            val writeCart = { f: File -> f.outputStream().use { cart!!.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }; Unit }
+            val cartFile = cartKept ?: if (cart!!.lasting) cartCache.keep(cartKey, writeCart) else File(dir, "cart.png").also(writeCart)
 
             // The largest window: right full screen; the game redraws it for split screen or free form.
             val metrics = (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).maximumWindowMetrics
@@ -739,3 +754,6 @@ internal fun pointKeys(sandbox: PointSandbox?, softcore: Boolean): Map<String, S
 
 /** A patch entry that can't start (issue 1175): no base ROM, or a core this patch can't be applied for. */
 class PatchNotPlayable(val rom: Rom, val plan: PatchLaunch) : Exception("${rom.file.name}: $plan")
+
+/** Whether a cover [url] is fetched over the network, so failing to load it may be only for now (issue 1414). */
+internal fun isOnline(url: String?): Boolean = url != null && (url.startsWith("https://") || url.startsWith("http://"))

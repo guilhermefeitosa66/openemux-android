@@ -33,6 +33,7 @@
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" அல்லது "</string>
+    <string name="data_bios_any_in">%1$s இல் உள்ள எந்தக் கோப்பும்</string>
 
     <!-- Save-state button drawn on the on-screen controller (landscape). -->
     <!-- Console keys on the controller skin, drawn in capitals. -->
@@ -74,6 +75,7 @@
     <string name="data_core_beetle_saturn">துல்லியமானது. மிகச் சக்திவாய்ந்த சாதனம் தேவை.</string>
     <string name="data_core_accurate">துல்லியமானது.</string>
     <string name="data_core_pcsx_rearmed">இலகுவானது, போன்களுக்காக உருவாக்கப்பட்டது.</string>
+    <string name="data_core_pcsx2">உங்கள் சொந்த PlayStation 2 BIOS தேவை. புதிய கைபேசியில் சிறப்பாக இயங்கும்.</string>
     <string name="data_core_ppsspp">PSP எமுலேட்டர்.</string>
     <string name="data_core_snes9x">வேகமானது, ஏறக்குறைய அனைத்துடனும் இணக்கமானது.</string>
     <string name="data_core_beetle_pce_fast">PC Engine மற்றும் TurboGrafx.</string>

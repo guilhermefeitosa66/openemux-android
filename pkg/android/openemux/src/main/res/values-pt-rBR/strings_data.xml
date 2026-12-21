@@ -29,6 +29,7 @@
     <string name="data_setup_http_cores">O GitHub respondeu %2$s ao baixar %1$s.</string>
 
     <string name="data_bios_or">" ou "</string>
+    <string name="data_bios_any_in">qualquer arquivo em %1$s</string>
 
     <!-- Console keys on the controller skin, drawn in capitals. -->
     <string name="data_skin_keypad">Teclado</string>
@@ -68,6 +69,7 @@
     <string name="data_core_beetle_saturn">Preciso. Pede um aparelho muito forte.</string>
     <string name="data_core_accurate">Preciso.</string>
     <string name="data_core_pcsx_rearmed">Leve, feito para celular.</string>
+    <string name="data_core_pcsx2">Precisa de uma BIOS de PlayStation 2 sua. Roda melhor num celular recente.</string>
     <string name="data_core_ppsspp">O emulador de PSP.</string>
     <string name="data_core_snes9x">Rápido e compatível com quase tudo.</string>
     <string name="data_core_beetle_pce_fast">PC Engine e TurboGrafx.</string>

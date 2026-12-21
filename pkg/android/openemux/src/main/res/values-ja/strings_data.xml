@@ -33,6 +33,7 @@
 
     <!-- Joins the alternative file names of one BIOS entry: "a.bin or b.bin". -->
     <string name="data_bios_or">" または "</string>
+    <string name="data_bios_any_in">%1$s 内の任意のファイル</string>
 
     <!-- Save-state button drawn on the on-screen controller (landscape). -->
     <!-- Console keys on the controller skin, drawn in capitals. -->
@@ -74,6 +75,7 @@
     <string name="data_core_beetle_saturn">高精度。非常に高性能なデバイスが必要です。</string>
     <string name="data_core_accurate">高精度。</string>
     <string name="data_core_pcsx_rearmed">軽く、スマートフォン向け。</string>
+    <string name="data_core_pcsx2">自分の PlayStation 2 BIOS が必要です。新しめのスマートフォンで快適に動きます。</string>
     <string name="data_core_ppsspp">PSP のエミュレーター。</string>
     <string name="data_core_snes9x">高速で、ほぼすべてに対応。</string>
     <string name="data_core_beetle_pce_fast">PC Engine と TurboGrafx。</string>

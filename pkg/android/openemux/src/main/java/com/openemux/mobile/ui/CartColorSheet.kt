@@ -111,7 +111,7 @@ fun CartColorSheet(
             if (subtitle != null) Text(subtitle, style = Type.Small, modifier = Modifier.padding(top = 4.dp))
             if (console.frame != null) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                    Cartridge(console, preview?.let { labelFor(it) }, preview?.title.orEmpty(), current, Modifier.width(200.dp))
+                    Cartridge(console, preview?.let { labelFor(it) }, preview?.title.orEmpty(), current, Modifier.width(200.dp), cover = preview?.let { coverFor(it) })
                 }
             }
             val colors = CartColors.palette(palette, saved)

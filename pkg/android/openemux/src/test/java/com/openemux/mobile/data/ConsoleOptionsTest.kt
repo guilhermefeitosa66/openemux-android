@@ -1,6 +1,9 @@
 package com.openemux.mobile.data
 
+import com.retroarch.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The console's core options (issue 1146): Game Boy colors and Flycast's threaded rendering. */
@@ -79,5 +82,39 @@ class ConsoleOptionsTest {
         // Off for this console (issue 1391): Azahar has no netplay, and no hash is computed for RetroAchievements.
         assertEquals(false, com.openemux.mobile.netplay.Netplay.offered(Console.N3DS))
         assertEquals(false, CheevosHash.isSupported("N3DS"))
+    }
+
+    @Test fun thePs2PlaysOnPcsx2OnTheGlDriver() {
+        // Issue 1414: "Auto" would follow RetroArch's preferred context; OpenGL keeps it on the gl driver.
+        assertEquals("pcsx2_renderer = \"OpenGL\"\n", ConsoleOptions.lines(Console.PS2, "pcsx2", emptyMap()))
+        assertEquals(emptyList<ConsoleOption>(), ConsoleOptions.of(Console.PS2))
+        val pcsx2 = Console.PS2.cores.single()
+        assertEquals("pcsx2", pcsx2.id)
+        assertEquals("pcsx2_libretro_android.so", pcsx2.fileName)
+        assertEquals(R.string.data_core_pcsx2, pcsx2.description)
+        assertEquals(58, Console.PS2.screenScraperId)
+        assertEquals("Sony_-_PlayStation_2", Console.PS2.artworkDir)
+        assertEquals("PlayStation 2", Console.PS2.displayName)
+        assertEquals(Console.PS2, Console.byId("PS2"))
+        assertEquals(R.drawable.console_ps2, Console.PS2.icon)
+    }
+
+    @Test fun ps2DiscsAreAskedAboutAfterThePlayStationsOwn() {
+        // Every PS2 extension is another console's too: the import asks, PS1 first where both take it (issue 1414).
+        for (ext in listOf("iso", "chd", "cue", "bin")) {
+            val consoles = Console.forExtension(ext)
+            assertTrue(ext, Console.PS2 in consoles)
+            assertTrue(ext, consoles.indexOf(Console.PS) < consoles.indexOf(Console.PS2))
+        }
+        assertEquals(listOf(Console.PSP, Console.PS2), Console.forExtension("cso"))
+        assertEquals(listOf(Console.DC, Console.PS2), Console.forExtension("m3u"))
+        // Left out on purpose: generic or rare (the parent plan).
+        for (ext in listOf("elf", "gz", "img", "dump", "zso", "mdf", "nrg")) assertFalse(ext, Console.PS2 in Console.forExtension(ext))
+    }
+
+    @Test fun thePs2OffersNoCheatsNetplayOrAchievements() {
+        assertEquals(false, Cheats.offered(Console.PS2))
+        assertEquals(false, com.openemux.mobile.netplay.Netplay.offered(Console.PS2))
+        assertEquals(false, CheevosHash.isSupported("PS2"))
     }
 }

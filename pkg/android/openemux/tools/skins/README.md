@@ -53,6 +53,7 @@ show them.
 | NDS | Blue (Electric Blue), Black (Graphite), White (Pure White), Turquoise, Pink (Candy Pink); the skin's own is Titanium | <https://en.wikipedia.org/wiki/Nintendo_DS> |
 | N3DS | Black (Cosmo Black), Red (Flame Red), Pink (Pearl Pink), White (Ice White), Purple (Midnight Purple); the skin's own is Blue (Aqua Blue, the launch colour) | <https://en.wikipedia.org/wiki/Nintendo_3DS> |
 | GC | Black (Jet Black), Silver (Platinum), Orange (Spice); the skin's own is Indigo | <https://en.wikipedia.org/wiki/GameCube> |
+| PS2 | Silver (Satin Silver), White (Ceramic White), Blue (Midnight Blue), Red (Cinnabar Red, the slim's); the skin's own is Black (the launch colour) | <https://en.wikipedia.org/wiki/PlayStation_2> |
 | PSP | White (Ceramic White), Silver, Blue (Metallic Blue); the skin's own is Piano Black | <https://en.wikipedia.org/wiki/PlayStation_Portable>, <https://av.watch.impress.co.jp/docs/20061101/sce.htm> |
 | PS, MD, SMS | none: one retail colour each | <https://en.wikipedia.org/wiki/PlayStation_(console)>, <https://en.wikipedia.org/wiki/Sega_Genesis>, <https://en.wikipedia.org/wiki/Master_System> |
 

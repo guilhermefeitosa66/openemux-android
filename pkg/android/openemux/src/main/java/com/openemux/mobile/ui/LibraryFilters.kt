@@ -173,4 +173,4 @@ internal fun savedGameKeys(roms: List<Rom>, paths: Paths): Set<String> {
 }
 
 /** Whether a game's artwork is still missing: the label for a cartridge console, the box art for the others. */
-internal fun artMissing(console: Console, label: File?, cover: String?): Boolean = if (console.frame != null) label == null else cover == null
+internal fun artMissing(console: Console, label: File?, cover: String?): Boolean = if (console.usesLabels) label == null else cover == null

@@ -343,6 +343,38 @@
    "key": "#232327"
   }
  ],
+ "PS2": [
+  {
+   "id": "console",
+   "body": "#202127",
+   "key": "#2A2B31"
+  },
+  {
+   "id": "dark",
+   "body": "#050506",
+   "key": "#232327"
+  },
+  {
+   "id": "silver",
+   "body": "#BCBFC5",
+   "key": "#AEB1B8"
+  },
+  {
+   "id": "white",
+   "body": "#ECECEA",
+   "key": "#E0E0DE"
+  },
+  {
+   "id": "blue",
+   "body": "#1F2B4D",
+   "key": "#2A2B31"
+  },
+  {
+   "id": "red",
+   "body": "#A3262B",
+   "key": "#2A2B31"
+  }
+ ],
  "PSP": [
   {
    "id": "console",

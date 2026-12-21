@@ -260,4 +260,95 @@ class BiosImportTest {
         assertTrue(biosFilesIn(system, Console.DC).isEmpty())
         assertEquals("dc_boot.bin", KNOWN_BIOS.single { it.console == Console.DC }.files.single().substringAfterLast('/'))
     }
+
+    // --- A folder that takes any name (the PS2, issue 1414) ---
+
+    /**
+     * A placeholder with only what pcsx2 looks for: a 16-byte ROM directory entry named RESET, after [lead] bytes of
+     * filler. [tag] tells two of them apart. No byte of a real BIOS.
+     */
+    private fun ps2Stub(tag: Int = 0, lead: Int = 32) =
+        ByteArray(lead + 32).also { it[0] = tag.toByte(); "RESET".toByteArray().copyInto(it, lead) }
+
+    @Test
+    fun aPs2BiosIsKeptUnderItsOwnNameInItsFolder() {
+        val bios = ps2Stub(4)
+        val r = import(Console.PS2, source("My Console (USA).bin", bios))
+        assertEquals(listOf(Imported("My Console (USA).bin", "pcsx2/bios/My Console (USA).bin", byContent = false, replaced = false)), r.imported)
+        assertTrue(r.rejected.isEmpty())
+        assertArrayEquals(bios, File(system, "pcsx2/bios/My Console (USA).bin").readBytes())
+        assertEquals(listOf("My Console (USA).bin"), File(system, "pcsx2/bios").list()!!.toList())
+        assertEquals(PS2_BIOS_FOLDER, biosFolderFor(Console.PS2))
+        assertEquals(null, biosFolderFor(Console.PS))
+        assertTrue(biosNamesFor(Console.PS2).isEmpty())
+    }
+
+    @Test
+    fun aPs2BiosTakesItsPathsLastSegmentAndReplacesOnlyADifferentFile() {
+        import(Console.PS2, source("dumps/one.bin", ps2Stub(1)))
+        val same = import(Console.PS2, source("one.bin", ps2Stub(1)))
+        assertEquals(false, same.imported.single().replaced)
+        val other = import(Console.PS2, source("one.bin", ps2Stub(2)))
+        assertEquals(true, other.imported.single().replaced)
+        assertArrayEquals(ps2Stub(2), File(system, "pcsx2/bios/one.bin").readBytes())
+        val longer = import(Console.PS2, source("one.bin", ps2Stub(2) + byteArrayOf(3)))
+        assertEquals(true, longer.imported.single().replaced)
+    }
+
+    @Test
+    fun aPs2BiosWithNoRealNameOrTooLargeIsRefused() {
+        val r = import(
+            Console.PS2,
+            source(".hidden.bin"), source("  "), source("--.."),
+            source("big.bin", ByteArray(1), size = BIOS_FOLDER_MAX_BYTES + 1),
+        )
+        assertEquals(
+            listOf(Reason.WRONG_NAME, Reason.WRONG_NAME, Reason.WRONG_NAME, Reason.TOO_LARGE),
+            r.rejected.map { it.reason },
+        )
+        assertTrue(File(system, "pcsx2/bios").list().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun aPs2BiosLargerThanItSaidIsRefusedAndLeavesNothing() {
+        val r = import(Console.PS2, source("lies.bin", ByteArray((BIOS_FOLDER_MAX_BYTES + 1).toInt()), size = 10))
+        assertEquals(listOf(Rejected("lies.bin", Reason.TOO_LARGE)), r.rejected)
+        assertEquals(emptyList<String>(), File(system, "pcsx2/bios").list()!!.toList())
+    }
+
+    @Test
+    fun aPs2BiosThatCannotBeReadOrPlacedIsAnIoError() {
+        val unreadable = BiosSource("a.bin", 3) { null }
+        File(system, "pcsx2/bios/b.bin").mkdirs()
+        val r = import(Console.PS2, unreadable, source("b.bin", ps2Stub()))
+        assertEquals(listOf(Rejected("a.bin", Reason.IO), Rejected("b.bin", Reason.IO)), r.rejected)
+    }
+
+    @Test
+    fun aFileWithNoRomDirectoryIsNotTakenForAPs2Bios() {
+        // A zip of a BIOS, a text file, the RESET entry off its 16-byte step, or past where pcsx2 stops looking.
+        val zip = byteArrayOf(0x50, 0x4b, 3, 4) + ByteArray(60)
+        val offStep = ps2Stub(lead = 33)
+        val r = import(
+            Console.PS2,
+            source("PS2 BIOS.zip", zip), source("readme.txt"), source("odd.bin", offStep), source("empty.bin", ByteArray(0)),
+        )
+        assertEquals(List(4) { Reason.NOT_BIOS }, r.rejected.map { it.reason })
+        assertEquals(emptyList<String>(), File(system, "pcsx2/bios").list()!!.toList())
+        assertTrue(looksLikePs2Bios(ByteArrayInputStream(ps2Stub(lead = 0))))
+        assertFalse(looksLikePs2Bios(ByteArrayInputStream(ByteArray(8 * 1024 * 1024) + ps2Stub(lead = 0))))
+        // Another console's file is not looked into.
+        assertTrue(folderBiosLooksRight(Console.PS, File(system, "missing")))
+        assertFalse(looksLikePs2Bios(File(system, "missing")))
+    }
+
+    @Test
+    fun aPs2BiosFolderCountsOnlyARealLookingBios() {
+        val def = KNOWN_BIOS.single { it.console == Console.PS2 }
+        val folder = File(system, "pcsx2/bios").apply { mkdirs() }
+        File(folder, "PS2 BIOS.zip").writeBytes(byteArrayOf(0x50, 0x4b, 3, 4))
+        assertFalse(def.presentIn(system))
+        File(folder, "mine.bin").writeBytes(ps2Stub(lead = 0x2700))
+        assertTrue(def.presentIn(system))
+    }
 }

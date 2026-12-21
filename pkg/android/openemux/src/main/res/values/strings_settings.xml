@@ -109,6 +109,7 @@
     <string name="settings_bios_reason_name">Not a name this console expects</string>
     <string name="settings_bios_reason_io">Could not be read or saved</string>
     <string name="settings_bios_reason_size">Too large to be a BIOS</string>
+    <string name="settings_bios_reason_not_bios">Not a BIOS for this console</string>
     <string name="settings_bios_expects">%s expects</string>
     <string name="settings_bios_done">Done</string>
     <string name="settings_bios_consoles">Consoles with BIOS</string>

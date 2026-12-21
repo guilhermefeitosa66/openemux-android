@@ -42,7 +42,7 @@ CHROME = shutil.which("google-chrome") or shutil.which("google-chrome-stable")
 # Issue 806 the eleven single-screen consoles that were Delta/Manic packages, in every variant they had: their colour
 # variants' images in WebP (see PNG_VARIANTS). Issue 808 the DS, the last that was a Delta package, each layout with
 # its screen-layout pages (<layout>/<page>/, see screen_page).
-OWN_FORMAT = ["NDS", "N3DS", "FC", "SFC", "N64", "GBC", "GBA", "MD", "GB", "GC", "SMS", "PS", "PSP",
+OWN_FORMAT = ["NDS", "N3DS", "FC", "SFC", "N64", "GBC", "GBA", "MD", "GB", "GC", "SMS", "PS", "PS2", "PSP",
               "GG", "SG1000", "S32X", "MCD", "SATURN", "PCE", "PCECD", "FDS",
               "A2600", "A7800", "LYNX", "NGP", "WS", "VECTREX", "VB",
               "A5200", "CV", "INTV", "O2", "DC", "ARCADE"]

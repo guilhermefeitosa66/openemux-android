@@ -192,6 +192,7 @@
     <string name="launch_cancel">Cancel</string>
     <string name="launch_bios_title">%1$s needs a BIOS file</string>
     <string name="launch_bios_body">Put %1$s in the BIOS folder, or import it now. Without it the game may not start.</string>
+    <string name="launch_bios_body_folder">Put a BIOS file of your own in %1$s, inside the BIOS folder, or import it now. Any file name works. Without it the game may not start.</string>
     <string name="launch_bios_import">Import BIOS</string>
     <string name="launch_bios_anyway">Play anyway</string>
     <string name="launch_failed_title">The game could not start</string>

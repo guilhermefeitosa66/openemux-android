@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openemux.mobile.data.BiosImportReport
+import com.openemux.mobile.data.KNOWN_BIOS
 import com.openemux.mobile.data.biosNamesFor
 import com.retroarch.R
 
@@ -83,7 +84,8 @@ fun BiosImportSheet(report: BiosImportReport, onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.settings_bios_expects, console.fullName), style = Type.Section.copy(fontSize = 13.sp, color = Oe.Muted))
                 Text(
-                    biosNamesFor(console).values.joinToString(" · "),
+                    KNOWN_BIOS.firstOrNull { it.console == console && it.folder != null }?.fileName()
+                        ?: biosNamesFor(console).values.joinToString(" · "),
                     style = Type.Small.copy(lineHeight = 19.sp),
                 )
             }
@@ -104,4 +106,5 @@ internal fun reasonText(reason: BiosImportReport.Reason): Int = when (reason) {
     BiosImportReport.Reason.WRONG_NAME -> R.string.settings_bios_reason_name
     BiosImportReport.Reason.IO -> R.string.settings_bios_reason_io
     BiosImportReport.Reason.TOO_LARGE -> R.string.settings_bios_reason_size
+    BiosImportReport.Reason.NOT_BIOS -> R.string.settings_bios_reason_not_bios
 }

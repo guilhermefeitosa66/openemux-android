@@ -189,6 +189,7 @@
     <string name="launch_cancel">取消</string>
     <string name="launch_bios_title">%1$s 需要 BIOS 文件</string>
     <string name="launch_bios_body">把 %1$s 放进 BIOS 文件夹，或现在导入。没有它游戏可能无法启动。</string>
+    <string name="launch_bios_body_folder">把你自己的 BIOS 文件放进 BIOS 文件夹中的 %1$s，或现在导入。文件名不限。没有它游戏可能无法启动。</string>
     <string name="launch_bios_import">导入 BIOS</string>
     <string name="launch_bios_anyway">仍然开始</string>
     <string name="launch_failed_title">游戏无法启动</string>

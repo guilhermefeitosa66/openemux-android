@@ -770,8 +770,12 @@ fun BiosScreen(embedded: Boolean = false, console: String? = null) {
                     )
                     defs.forEach { (def, present) ->
                         ListRow(
-                            if (def.files.size > 1) stringResource(R.string.settings_bios_one_of) else def.files.first(),
-                            subtitle = if (def.files.size > 1) def.files.joinToString(" · ") else null,
+                            when {
+                                def.folder != null -> def.fileName()
+                                def.files.size > 1 -> stringResource(R.string.settings_bios_one_of)
+                                else -> def.files.first()
+                            },
+                            subtitle = if (def.folder == null && def.files.size > 1) def.files.joinToString(" · ") else null,
                             divider = true, minHeight = 52.dp, subtitleLines = 4,
                             leading = {
                                 Icon(if (present) Icons.Check else Icons.Alert, if (present) Oe.Ok else if (def.required) Oe.Warn else Oe.Muted, 18.dp, stroke = 2.4f)

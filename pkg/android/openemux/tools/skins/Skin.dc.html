@@ -27,7 +27,7 @@ body{margin:0}
 </sc-for>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"console":{"editor":"enum","options":["FC","SFC","N64","GC","GB","GBC","GBA","NDS","N3DS","MD","SMS","PS","PSP"],"default":"GBA"},"device":{"editor":"enum","options":["phone","tablet"],"default":"phone"},"orient":{"editor":"enum","options":["portrait","landscape"],"default":"portrait"},"variant":{"editor":"enum","options":["console","dark","red","purple","grey","black","blue","green","yellow","gold","white","clear","teal","clear-blue","clear-pink","silver","orange","turquoise","pink"],"default":"console"},"showTouch":{"editor":"boolean","default":false},"$preview":{"width":360,"height":746}}'>
+<script type="text/x-dc" data-dc-script data-props='{"console":{"editor":"enum","options":["FC","SFC","N64","GC","GB","GBC","GBA","NDS","N3DS","MD","SMS","PS","PS2","PSP"],"default":"GBA"},"device":{"editor":"enum","options":["phone","tablet"],"default":"phone"},"orient":{"editor":"enum","options":["portrait","landscape"],"default":"portrait"},"variant":{"editor":"enum","options":["console","dark","red","purple","grey","black","blue","green","yellow","gold","white","clear","teal","clear-blue","clear-pink","silver","orange","turquoise","pink"],"default":"console"},"showTouch":{"editor":"boolean","default":false},"$preview":{"width":360,"height":746}}'>
 // ENGINE START
 const OE = (() => {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -159,6 +159,17 @@ const OE = (() => {
       shoulders: [[{ input: 'l2', label: 'L2' }, { input: 'l1', label: 'L1' }], [{ input: 'r1', label: 'R1' }, { input: 'r2', label: 'R2' }]],
       secondary: [{ pos: 'left', kind: 'stick', knob: '#3E3D40' }, { pos: 'right', kind: 'stick', right: true, knob: '#3E3D40' }],
       center: SELECT_START,
+    },
+    // The PS2 (issue 1414) in its launch colour, the black of the console and its DualShock 2: the PlayStation's
+    // board, with L3 and R3 as keys beside Select and Start (a stick on glass cannot be pressed in).
+    PS2: {
+      name: 'PlayStation 2', res: '640 × 448', aspect: 4 / 3, body: '#202127', bezel: '#0E0E11', bar: '#18191D', barIcon: '#8E909A',
+      dpad: '#2D2E34', dpadMark: '#6C6E78', shoulder: '#2D2E34', shoulderInk: '#A9ABB5', pill: '#2D2E34', labelInk: '#8E909A', brandInk: '#8E909A',
+      face: { kind: 'diamond', color: '#2A2B31', map: {
+        top: { input: 'x', symbol: 'tri' }, left: { input: 'y', symbol: 'square' }, right: { input: 'a', symbol: 'circle' }, bottom: { input: 'b', symbol: 'cross' } } },
+      shoulders: [[{ input: 'l2', label: 'L2' }, { input: 'l1', label: 'L1' }], [{ input: 'r1', label: 'R1' }, { input: 'r2', label: 'R2' }]],
+      secondary: [{ pos: 'left', kind: 'stick', knob: '#3A3B42' }, { pos: 'right', kind: 'stick', right: true, knob: '#3A3B42' }],
+      center: [{ input: 'l3', label: 'L3' }, { input: 'select', label: 'SELECT' }, { input: 'start', label: 'START' }, { input: 'r3', label: 'R3' }],
     },
     PSP: {
       name: 'PSP', res: '480 × 272', aspect: 480 / 272, body: '#151517', gloss: true, bezel: '#0B0B0C', bar: '#232326', barIcon: '#A4A6AC',
@@ -433,6 +444,13 @@ const OE = (() => {
       black: { label: 'Black', body: '#1E1E22', controls: '#3A3A40', pill: '#55555C' },
       silver: { label: 'Silver', body: '#B8BAC0', controls: '#9C9EA6', pill: '#8A8C94' },
       orange: { label: 'Orange', body: '#EE8A22', controls: '#D97A18', pill: '#F2C08A' },
+    },
+    // Satin Silver, Ceramic White, Midnight Blue and the slim's Cinnabar Red; the skin's own is the launch black.
+    PS2: {
+      silver: { label: 'Silver', body: '#BCBFC5', controls: '#A6A9B0', pill: '#9A9DA4', face: { color: '#AEB1B8' } },
+      white: { label: 'White', body: '#ECECEA', controls: '#DCDCDA', pill: '#C9C9C7', face: { color: '#E0E0DE' } },
+      blue: { label: 'Blue', body: '#1F2B4D', controls: '#26345C', pill: '#33416B' },
+      red: { label: 'Red', body: '#A3262B', controls: '#8E1F24', pill: '#B8474B' },
     },
     // Ceramic White, Silver and Metallic Blue; the skin's own colours are Piano Black.
     PSP: {
