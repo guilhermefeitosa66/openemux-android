@@ -616,6 +616,33 @@ Template: [`PS-template.zip`](PS-template.zip).
 | `select` | button | `select` | SELECT | `select.png` |
 | `start` | button | `start` | START | `start.png` |
 
+## PS2: PlayStation 2
+
+Template: [`PS2-template.zip`](PS2-template.zip).
+
+| Element | Type | Bind | Label | Images |
+|---|---|---|---|---|
+| `save` | action | `quickSave` |  | `save.png` |
+| `load` | action | `quickLoad` |  | `load.png` |
+| `turbo` | action | `turbo` |  | `turbo.png` |
+| `fast-forward` | action | `toggleFastForward` |  | `fast-forward.png` |
+| `l2` | button | `l2` | L2 | `l2.png` |
+| `l1` | button | `l1` | L1 | `l1.png` |
+| `r1` | button | `r1` | R1 | `r1.png` |
+| `r2` | button | `r2` | R2 | `r2.png` |
+| `menu` | button | `menu` | ☰ | `menu.png` |
+| `dpad` | dpad | `dpad` |  | `dpad.png`, `dpad-ball.png` |
+| `x` | button | `x` | △ | `x.png` |
+| `y` | button | `y` | □ | `y.png` |
+| `a` | button | `a` | ○ | `a.png` |
+| `b` | button | `b` | ✕ | `b.png` |
+| `stick` | stick | `analogStick` |  | `stick-base.png`, `stick-knob.png` |
+| `stick2` | stick | `rightAnalogStick` |  | `stick2-base.png`, `stick2-knob.png` |
+| `l3` | button | `l3` | L3 | `l3.png` |
+| `select` | button | `select` | SELECT | `select.png` |
+| `start` | button | `start` | START | `start.png` |
+| `r3` | button | `r3` | R3 | `r3.png` |
+
 ## PSP: Sony PSP
 
 Template: [`PSP-template.zip`](PSP-template.zip).

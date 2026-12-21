@@ -90,9 +90,9 @@ class OwnFormatBundledSkinsTest {
             for (v in listed) assertTrue("${v.id}/${file.name}", File(assets, "${v.assetDir}/${file.name}").isFile)
             colors += listed.size - 2
         }
-        // The 33 official colours of the eleven consoles issue 806 moved, the DS's five (issue 808) and the 3DS's five
-        // (issue 1391).
-        assertEquals(43, colors)
+        // The 33 official colours of the eleven consoles issue 806 moved, the DS's five (issue 808), the 3DS's five
+        // (issue 1391) and the PS2's four (issue 1414).
+        assertEquals(47, colors)
         // And no zip ships that the catalog does not list.
         for ((v, file) in allPackages()) {
             val console = read(file).skin.console

@@ -183,9 +183,10 @@ class SkinConversionTest {
 
     @Test fun everyOwnFormatBundledSkinCopiesWithEveryLayoutElementAndFile() {
         val packages = ownFormatPackages()
-        // Thirty-four consoles (the Dreamcast and Arcade since issue 1146, the 3DS since issue 1391) in their own colours and
-        // Dark, the 33 official colours of the eleven issue 806 moved, the DS's five (issue 808) and the 3DS's five.
-        assertEquals(34 * 2 + 43, packages.size)
+        // Thirty-five consoles (the Dreamcast and Arcade since issue 1146, the 3DS since issue 1391, the PS2 since issue
+        // 1414) in their own colours and Dark, the 33 official colours of the eleven issue 806 moved, the DS's five
+        // (issue 808), the 3DS's five and the PS2's four.
+        assertEquals(35 * 2 + 47, packages.size)
         for ((variant, zip) in packages) {
             val where = "${variant.id} ${zip.name}"
             val source = SkinFormat.readZip(zip)
