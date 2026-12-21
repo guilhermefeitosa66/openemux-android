@@ -549,8 +549,9 @@ class Library(
 
     /**
      * Every console in the user's order: the ids the stored order names first,
-     * then the others in Console order. One order feeds the shelf, the chips,
-     * L1/R1 and Ajustes. Unknown or repeated ids are dropped.
+     * then the others in Console order. One order feeds the shelf, the chips
+     * and L1/R1; Settings always lists the consoles in Console order (issue 1421).
+     * Unknown or repeated ids are dropped.
      */
     fun orderedConsoles(order: List<String> = _meta.value.consoleOrder): List<Console> {
         val named = order.mapNotNull { Console.byId(it) }.distinct()

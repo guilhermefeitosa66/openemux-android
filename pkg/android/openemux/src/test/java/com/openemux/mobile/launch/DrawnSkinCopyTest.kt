@@ -36,7 +36,7 @@ class DrawnSkinCopyTest {
      * The consoles the copy was made for, the ones with a keypad (the converter's hardest case). Issue 772 shipped them
      * packages of their own, but the converter still takes any drawn skin, so they stay its reference.
      */
-    private val drawn = listOf(Console.A5200, Console.CV, Console.INTV, Console.O2)
+    private val drawn = listOf(Console.A5200, Console.O2, Console.INTV, Console.CV)
 
     private fun copy(console: Console) = DrawnSkinCopy.convert(console, "Mine")
 
