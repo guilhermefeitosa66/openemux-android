@@ -36,7 +36,9 @@ data class BiosDef(
 
     /** Whether [systemDir] satisfies the entry: one of its files, or any file in its folder (hidden ones aside). */
     fun presentIn(systemDir: File): Boolean = if (folder != null) {
-        File(systemDir, folder).listFiles().orEmpty().any { it.isFile && !it.name.startsWith(".") }
+        File(systemDir, folder).listFiles().orEmpty().any {
+            it.isFile && !it.name.startsWith(".") && folderBiosLooksRight(console, it)
+        }
     } else files.any { File(systemDir, it).isFile }
 }
 

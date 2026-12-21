@@ -115,6 +115,7 @@
     <string name="settings_bios_reason_name">Ce n\'est pas un nom attendu par cette console</string>
     <string name="settings_bios_reason_io">Impossible de lire ou d\'enregistrer</string>
     <string name="settings_bios_reason_size">Trop volumineux pour un BIOS</string>
+    <string name="settings_bios_reason_not_bios">Pas un BIOS de cette console</string>
     <string name="settings_bios_expects">%s attend</string>
     <string name="settings_bios_done">Terminé</string>
     <string name="settings_bios_consoles">Consoles avec BIOS</string>

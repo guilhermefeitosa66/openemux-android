@@ -103,6 +103,7 @@
     <string name="settings_bios_reason_name">不是该主机需要的文件名</string>
     <string name="settings_bios_reason_io">无法读取或保存</string>
     <string name="settings_bios_reason_size">文件太大，不像是 BIOS</string>
+    <string name="settings_bios_reason_not_bios">不是此主机的 BIOS</string>
     <string name="settings_bios_expects">%s 需要的文件</string>
     <string name="settings_bios_done">完成</string>
     <string name="settings_bios_consoles">需要 BIOS 的主机</string>

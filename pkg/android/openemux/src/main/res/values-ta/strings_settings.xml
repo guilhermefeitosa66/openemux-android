@@ -109,6 +109,7 @@
     <string name="settings_bios_reason_name">இந்தக் கன்சோல் எதிர்பார்க்கும் பெயர் அல்ல</string>
     <string name="settings_bios_reason_io">படிக்கவோ சேமிக்கவோ முடியவில்லை</string>
     <string name="settings_bios_reason_size">BIOS ஆக இருக்க மிகப் பெரியது</string>
+    <string name="settings_bios_reason_not_bios">இந்தக் கன்சோலின் BIOS அல்ல</string>
     <string name="settings_bios_expects">%s எதிர்பார்ப்பவை</string>
     <string name="settings_bios_done">முடிந்தது</string>
     <string name="settings_bios_consoles">BIOS உள்ள கன்சோல்கள்</string>

@@ -106,4 +106,5 @@ internal fun reasonText(reason: BiosImportReport.Reason): Int = when (reason) {
     BiosImportReport.Reason.WRONG_NAME -> R.string.settings_bios_reason_name
     BiosImportReport.Reason.IO -> R.string.settings_bios_reason_io
     BiosImportReport.Reason.TOO_LARGE -> R.string.settings_bios_reason_size
+    BiosImportReport.Reason.NOT_BIOS -> R.string.settings_bios_reason_not_bios
 }

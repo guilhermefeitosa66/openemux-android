@@ -109,6 +109,7 @@
     <string name="settings_bios_reason_name">Kein Name, den diese Konsole erwartet</string>
     <string name="settings_bios_reason_io">Konnte nicht gelesen oder gespeichert werden</string>
     <string name="settings_bios_reason_size">Zu groß für ein BIOS</string>
+    <string name="settings_bios_reason_not_bios">Kein BIOS für diese Konsole</string>
     <string name="settings_bios_expects">%s erwartet</string>
     <string name="settings_bios_done">Fertig</string>
     <string name="settings_bios_consoles">Konsolen mit BIOS</string>

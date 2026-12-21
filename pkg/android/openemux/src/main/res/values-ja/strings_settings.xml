@@ -103,6 +103,7 @@
     <string name="settings_bios_reason_name">このコンソールが求める名前ではありません</string>
     <string name="settings_bios_reason_io">読み込みまたは保存ができませんでした</string>
     <string name="settings_bios_reason_size">BIOS にしては大きすぎます</string>
+    <string name="settings_bios_reason_not_bios">このゲーム機の BIOS ではありません</string>
     <string name="settings_bios_expects">%s が求めるファイル</string>
     <string name="settings_bios_done">完了</string>
     <string name="settings_bios_consoles">BIOS が必要なコンソール</string>

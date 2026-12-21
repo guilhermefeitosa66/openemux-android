@@ -64,11 +64,15 @@ class LaunchOutcomeTest {
         File(folder, ".nomedia").writeText("")
         File(folder, "sub").mkdirs()
         assertEquals("pcsx2/bios", missingBios(Console.PS2, system)!!.folder)
-        File(folder, "my-console.bin").writeText("bios")
+        // Nor is a file pcsx2 would not take for one: it has no ROM directory.
+        File(folder, "notes.txt").writeText("bios")
+        assertEquals("pcsx2/bios", missingBios(Console.PS2, system)!!.folder)
+        val stub = ByteArray(64).also { "RESET".toByteArray().copyInto(it, 32) }
+        File(folder, "my-console.bin").writeBytes(stub)
         assertNull(missingBios(Console.PS2, system))
         // A file of that name straight in the system folder does not count.
         val other = Files.createTempDirectory("system").toFile()
-        File(other, "my-console.bin").writeText("bios")
+        File(other, "my-console.bin").writeBytes(stub)
         assertEquals("pcsx2/bios", missingBios(Console.PS2, other)!!.folder)
     }
 
