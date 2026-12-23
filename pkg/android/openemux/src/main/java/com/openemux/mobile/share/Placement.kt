@@ -382,7 +382,8 @@ private class Planner(
      * What merging the game's play time takes (issue 1417), or null when it is not merged: only a whole game the user
      * takes, whose ROM is here once received, with a valid `playtime_seconds` (a game running here, left out by the
      * caller, keeps its own). A file already here is merged only when it is the sender's ROM: one that merely shares
-     * its name is another game, and keeps its time.
+     * its name is another game, and keeps its time; one the incoming ROM replaces has other content, so its play
+     * time is that other game's and the merge counts none here.
      */
     private fun playTime(plan: GamePlan, console: Console, game: Game): PlayTime? {
         val metadata = game.metadata ?: return null
@@ -396,7 +397,11 @@ private class Planner(
         val key = plan.identity?.let { SaveSync.playKey(console.id, it) }
         val receiverBase = sync?.playBase(peerId, key)
         val file = paths.playtime(console, plan.finalStem)
-        val receiver = runCatching { file.readText().trim().toLong() }.getOrDefault(0L).coerceIn(0L, SaveSync.MAX_PLAY_SECONDS)
+        val receiver = if (plan.romStatus == RomStatus.REPLACED) {
+            0L
+        } else {
+            runCatching { file.readText().trim().toLong() }.getOrDefault(0L).coerceIn(0L, SaveSync.MAX_PLAY_SECONDS)
+        }
         return PlayTime(sender, SaveSync.playSeconds(metadata.opt("playtime_base_seconds")), receiver, receiverBase, key)
     }
 

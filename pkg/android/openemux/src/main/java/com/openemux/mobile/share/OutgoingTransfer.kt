@@ -225,8 +225,11 @@ class OutgoingTransfer(
         val library = library ?: return
         if (mergedPlay.isEmpty()) return
         val agreed = mutableMapOf<String, Long>()
+        // Started while the files travelled: its session is counting, and would write over the merge.
+        val playing = runCatching { library.playing().map { it.absoluteFile }.toSet() }.getOrDefault(emptySet())
         for ((id, merged) in mergedPlay) {
             val rom = built.roms[id] ?: continue
+            if (rom.file.absoluteFile in playing) continue
             try {
                 SaveSync.writePlayTime(library.paths.playtime(rom.console, rom.baseName), merged, offeredPlay.getValue(id))
             } catch (e: Exception) {

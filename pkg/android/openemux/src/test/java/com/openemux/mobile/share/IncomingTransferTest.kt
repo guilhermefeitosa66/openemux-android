@@ -700,4 +700,30 @@ class IncomingTransferTest {
         assertTrue(sfc(paths::roms, "Game.sfc").isFile)
         assertNull(SyncStore.of(paths).playBase(peer, playKey))
     }
+
+    @Test
+    fun `a replaced ROM starts from the merged value, and a game started meanwhile keeps its own`() {
+        sfc(paths::roms, "Game.sfc").put("another game")
+        val time = paths.playtime(Console.SFC, "Game").put("360000")
+        val manifest = manifest { game("g1", "SFC", "Game", JSONObject().put("playtime_seconds", 3600)) { item("rom", "Game.sfc", romBytes) } }
+        val sync = SyncStore.of(paths)
+        val plan = planReceive(manifest, paths, CoreIdentities(paths), mapOf(Item.ROM to Policy.REPLACE), probe = FakeSpace(), sync = sync, peerId = peer)
+        assertEquals(0L, plan.games.single().playTime!!.receiver)
+        val replaced = IncomingTransfer("offer1", plan, lib, CoreIdentities(paths), clock, sync = sync)
+        replaced.start()
+        replaced.put("g1i1", romBytes)
+        assertEquals("3600", time.readText())
+
+        lib.playingFiles = setOf(sfc(paths::roms, "Game.sfc"))
+        time.writeText("100")
+        val plan2 = planReceive(manifest {
+            game("g1", "SFC", "Game", JSONObject().put("playtime_seconds", 9000)) { item("rom", "Game.sfc", romBytes) }
+        }, paths, CoreIdentities(paths), probe = FakeSpace(), sync = sync, peerId = peer)
+        // Planned before the game started (running = none), committed while it runs.
+        val busy = IncomingTransfer("offer2", plan2, lib, CoreIdentities(paths), clock, sync = sync)
+        busy.start()
+        assertEquals(TransferStatus.DONE, busy.status.value)
+        assertEquals("100", time.readText())
+        assertEquals(3600L, sync.playBase(peer, playKey))
+    }
 }

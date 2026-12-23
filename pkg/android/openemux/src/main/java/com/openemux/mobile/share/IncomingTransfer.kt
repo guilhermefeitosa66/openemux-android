@@ -569,11 +569,16 @@ class IncomingTransfer(
     /** Each merged game's play time, and the agreed values (issue 1417). A game that fails keeps its own; never stops the receive. */
     private fun mergePlayTime() {
         val agreed = mutableMapOf<String, Long>()
+        // Started while the files travelled: its session is counting, and would write over the merge.
+        val playing = runCatching { library.playing().map { it.absoluteFile }.toSet() }.getOrDefault(emptySet())
         for (game in plan.games) {
             val playTime = game.playTime ?: continue
             val console = game.console ?: continue
+            if (game.romFile?.absoluteFile in playing) continue
             try {
-                SaveSync.writePlayTime(library.paths.playtime(console, game.finalStem), playTime.merged, playTime.receiver)
+                // A ROM replaced here had another game's time: the file starts again from the merged value.
+                val answered = if (game.romStatus == RomStatus.REPLACED) Long.MAX_VALUE else playTime.receiver
+                SaveSync.writePlayTime(library.paths.playtime(console, game.finalStem), playTime.merged, answered)
             } catch (e: Exception) {
                 Log.w(TAG, "share receive: play time of ${game.finalStem} not merged", e)
                 continue

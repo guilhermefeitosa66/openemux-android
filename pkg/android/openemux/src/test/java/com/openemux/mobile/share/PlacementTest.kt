@@ -722,7 +722,8 @@ class PlacementTest {
         assertEquals(PlayTime(50, null, 0, null, romKey), beside.playTime)
         val replaced = timePlan(timed(play(50)), policies = mapOf(Item.ROM to Policy.REPLACE)).games.single()
         assertEquals(RomStatus.REPLACED, replaced.romStatus)
-        assertEquals(PlayTime(50, null, 100, null, romKey), replaced.playTime)
+        // The file it replaces is another game: its 100 s are not this game's.
+        assertEquals(PlayTime(50, null, 0, null, romKey), replaced.playTime)
     }
 
     @Test

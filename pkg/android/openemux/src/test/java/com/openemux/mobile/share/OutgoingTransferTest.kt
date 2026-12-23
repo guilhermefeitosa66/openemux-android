@@ -397,4 +397,14 @@ class OutgoingTransferTest {
         OutgoingTransfer(FakeClient(accepted(played("g1", 900))), sender, other, pollIntervalMs = 1, library = lib).run()
         assertEquals("900", otherFile.readText())
     }
+
+    @Test
+    fun `a game started while the files travelled keeps its own play time`() {
+        val (timedBuilt, file, key) = timed(600)
+        val sync = SyncStore.of(lib.paths)
+        lib.playingFiles = setOf(File(lib.paths.roms(Console.SFC), "Timed.sfc"))
+        OutgoingTransfer(FakeClient(accepted(played("g1", 900))), sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer, library = lib).run()
+        assertEquals("600", file.readText())
+        assertNull(sync.playBase(peer, key))
+    }
 }
