@@ -158,7 +158,12 @@ data class SendSelection(
             }
             if (items.length() == 0) continue
             val copy = JSONObject(game.toString()).put("items", items)
-            if (!isChecked(id, SendPart.DETAILS)) copy.remove("metadata")
+            if (!isChecked(id, SendPart.DETAILS)) {
+                // The game's play time is no detail to leave out (issue 1417): both devices keep the merged value.
+                val playTime = copy.optJSONObject("metadata")?.let { meta -> PLAY_TIME_KEYS.filter(meta::has).associateWith(meta::get) }
+                copy.remove("metadata")
+                if (!playTime.isNullOrEmpty()) copy.put("metadata", JSONObject(playTime))
+            }
             if (isSavesOnly(id)) {
                 copy.remove("metadata")
                 itemsOf(game).firstOrNull { Item.isMainRom(it.getString("kind"), it) }?.let { main ->
@@ -170,7 +175,7 @@ data class SendSelection(
             games.put(copy)
         }
         val json = JSONObject().put("games", games).put("total_size", total).put("file_count", count)
-        return BuiltManifest(json, built.sources.filterKeys { it !in drop }, built.excluded, built.mains, built.saves.filterKeys { it !in drop })
+        return BuiltManifest(json, built.sources.filterKeys { it !in drop }, built.excluded, built.mains, built.saves.filterKeys { it !in drop }, built.roms)
     }
 
     companion object {
@@ -179,6 +184,9 @@ data class SendSelection(
             Item.COVER to SendPart.COVER, Item.LABEL to SendPart.LABEL, Item.BIOS to SendPart.BIOS,
             Item.SKIN to SendPart.SKIN,
         )
+
+        /** The metadata keys that are play time, not a detail the user may leave out (issue 1417). */
+        private val PLAY_TIME_KEYS = listOf("playtime_seconds", "playtime_base_seconds")
 
         /** What a saves-only game sends. */
         private val SAVES_ONLY_PARTS = setOf(SendPart.SAVE, SendPart.STATES)
@@ -200,7 +208,9 @@ data class SendSelection(
                 }
                 val parts = SendPart.entries.mapNotNull { part ->
                     if (part == SendPart.DETAILS) {
-                        game.optJSONObject("metadata")?.let { SendPartInfo(part, emptyList(), 0) }
+                        // Play time alone is no detail to list: it always goes with the game.
+                        game.optJSONObject("metadata")?.takeIf { meta -> meta.keys().asSequence().any { it !in PLAY_TIME_KEYS } }
+                            ?.let { SendPartInfo(part, emptyList(), 0) }
                     } else {
                         byPart[part]?.let { items -> SendPartInfo(part, items.map { it.getString("id") }, items.sumOf { it.getLong("size") }) }
                     }

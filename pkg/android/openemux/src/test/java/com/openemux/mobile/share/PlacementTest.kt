@@ -672,4 +672,105 @@ class PlacementTest {
         assertEquals(File(sfcRoms, "A.sfc") to false, findLocalRom(paths, Console.SFC, byContent.copy(sha256 = "0".repeat(64)), hash))
         assertNull(findLocalRom(paths, Console.SFC, RomMatch("C.sfc", 1, "0".repeat(64)), hash))
     }
+
+    // -- play time (issue 1417) ----------------------------------------------
+
+    private val peer = "p".repeat(32)
+    private val romBytes = "rom".toByteArray()
+    private val romKey = "SFC|sha256:${sha256("rom".toByteArray())}"
+
+    private fun timed(meta: JSONObject?, name: String = "Game", bytes: ByteArray = romBytes, hash: Boolean = true, match: JSONObject? = null) = manifest {
+        game("g1", "SFC", name, meta, match) {
+            if (match == null) item("rom", "$name.sfc", bytes, hash = hash) else item("battery_save", "$name.srm", "save".toByteArray())
+        }
+    }
+
+    private fun asMap(json: JSONObject): Map<String, Any> =
+        json.keys().asSequence().associateWith { key -> json.get(key).let { if (it is Number) it.toLong() else it } }
+
+    private fun play(seconds: Any, base: Any? = null) = JSONObject().put("playtime_seconds", seconds).apply { base?.let { put("playtime_base_seconds", it) } }
+
+    private fun timePlan(manifest: Manifest, sync: SyncStore? = null, unchecked: Set<String> = emptySet(), running: Set<File> = emptySet(), policies: Map<String, Policy> = emptyMap()) =
+        planReceive(manifest, paths, CoreIdentities(paths), policies, unchecked = unchecked, probe = FakeSpace(), sync = sync, peerId = peer, running = running)
+
+    @Test
+    fun `a new game is merged against no play time here, and answered`() {
+        val plan = timePlan(timed(play(2700)))
+        val game = plan.games.single()
+        assertEquals(PlayTime(2700, null, 0, null, romKey), game.playTime)
+        assertEquals(2700L, game.playTime!!.merged)
+        assertEquals(listOf(mapOf("id" to "g1", "playtime_seconds" to 0L)), plan.answerGames().map(::asMap))
+    }
+
+    @Test
+    fun `the same ROM here is merged with its own play time and the agreed values`() {
+        File(sfcRoms, "Game.sfc").put(romBytes)
+        File(paths.playtime, "SFC_Game.txt").put("25200")
+        val sync = SyncStore.of(paths).apply { recordPlayTime(peer, mapOf(romKey to 18_000L)) }
+        val plan = timePlan(timed(play(28_800, 18_000)), sync)
+        assertEquals(PlayTime(28_800, 18_000, 25_200, 18_000, romKey), plan.games.single().playTime)
+        assertEquals(36_000L, plan.games.single().playTime!!.merged)
+        assertEquals(listOf(mapOf("id" to "g1", "playtime_seconds" to 25_200L, "playtime_base_seconds" to 18_000L)), plan.answerGames().map(::asMap))
+    }
+
+    @Test
+    fun `a ROM replaced or kept beside is merged with the play time of the file it will be`() {
+        File(sfcRoms, "Game.sfc").put("other rom")
+        File(paths.playtime, "SFC_Game.txt").put("100")
+        val beside = timePlan(timed(play(50))).games.single()
+        assertEquals(RomStatus.KEPT_BOTH, beside.romStatus)
+        assertEquals(PlayTime(50, null, 0, null, romKey), beside.playTime)
+        val replaced = timePlan(timed(play(50)), policies = mapOf(Item.ROM to Policy.REPLACE)).games.single()
+        assertEquals(RomStatus.REPLACED, replaced.romStatus)
+        assertEquals(PlayTime(50, null, 100, null, romKey), replaced.playTime)
+    }
+
+    @Test
+    fun `a big new ROM is keyed by name and size, one without a hash by nothing`() {
+        val big = SaveSync.IDENTITY_HASH_LIMIT + 1
+        val manifest = ManifestParser.parse(JSONObject().put("games", org.json.JSONArray().put(
+            JSONObject().put("id", "g1").put("console", "SFC").put("title", "Big").put("metadata", play(10)).put("items", org.json.JSONArray().put(
+                JSONObject().put("id", "g1i1").put("kind", "rom").put("name", "Big.sfc").put("size", big).put("mtime", 1)))))
+            .put("total_size", big).put("file_count", 1))
+        assertEquals("SFC|name:big:$big", timePlan(manifest).games.single().playTime!!.key)
+        // Merged, but nothing to record it under.
+        assertEquals(PlayTime(10, null, 0, null, null), timePlan(timed(play(10), hash = false)).games.single().playTime)
+    }
+
+    @Test
+    fun `games that do not merge keep their play time`() {
+        File(sfcRoms, "Game.sfc").put(romBytes)
+        // Not a valid value, or none.
+        for (meta in listOf(null, JSONObject(), play(1.5), play(true), play(-1), play(SaveSync.MAX_PLAY_SECONDS + 1))) {
+            assertNull(meta.toString(), timePlan(timed(meta)).games.single().playTime)
+        }
+        // Unchecked, or running here.
+        assertNull(timePlan(timed(play(60)), unchecked = setOf("g1")).games.single().playTime)
+        assertNull(timePlan(timed(play(60)), running = setOf(File(sfcRoms, "Game.sfc"))).games.single().playTime)
+        // Sent as its saves alone.
+        val match = JSONObject().put("name", "Game.sfc").put("size", 3).put("sha256", sha256(romBytes))
+        assertNull(timePlan(timed(play(60), match = match)).games.single().playTime)
+        // The same size here and no hash to tell: it cannot be known to be the sender's ROM.
+        assertEquals(RomStatus.EXISTING, timePlan(timed(play(60), hash = false)).games.single().romStatus)
+        assertNull(timePlan(timed(play(60), hash = false)).games.single().playTime)
+        // A collision skipped: the file here is another game of the same name.
+        File(sfcRoms, "Game.sfc").put("other")
+        assertNull(timePlan(timed(play(60)), policies = mapOf(Item.ROM to Policy.SKIP)).games.single().playTime)
+        assertTrue(timePlan(timed(play(60)), policies = mapOf(Item.ROM to Policy.SKIP)).answerGames().isEmpty())
+    }
+
+    @Test
+    fun `another ROM that only shares the name keeps its time`() {
+        // The user unchecked the incoming ROM: the game is not taken, whatever the file here is.
+        File(sfcRoms, "Game.sfc").put("other")
+        val manifest = manifest {
+            game("g1", "SFC", "Game", play(60)) {
+                item("rom", "Game.sfc", romBytes)
+                item("cover", "Game.png", PNG)
+            }
+        }
+        val plan = timePlan(manifest, unchecked = setOf("g1i1"))
+        assertEquals(RomStatus.EXISTING, plan.games.single().romStatus)
+        assertNull(plan.games.single().playTime)
+    }
 }

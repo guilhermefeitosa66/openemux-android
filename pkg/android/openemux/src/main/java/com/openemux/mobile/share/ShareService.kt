@@ -181,7 +181,7 @@ class ShareService(
         }
         synchronized(transfers) { transfers[offerId] = transfer }
         try {
-            server.accept(offerId, plan.answerItems())
+            server.accept(offerId, plan.answerItems(), plan.answerGames())
         } catch (e: ShareError) {
             synchronized(transfers) { transfers.remove(offerId) }
             throw e
@@ -214,7 +214,7 @@ class ShareService(
         val sender = OfferSender(identity.id, identity.name, identity.platform, identity.fingerprint)
         val sync = library?.let { SyncStore.of(it.paths) }
         val hash: (File) -> String? = library?.let { RomHashes(HashCache.of(it.paths))::sha256 } ?: SaveSync::hashOrNull
-        return OutgoingTransfer(client, sender, built, onCode, onProgress, onDone, sync = sync, peerId = peerId, hash = hash).also { it.start() }
+        return OutgoingTransfer(client, sender, built, onCode, onProgress, onDone, sync = sync, peerId = peerId, hash = hash, library = library).also { it.start() }
     }
 
     /** The transfer receiving [offerId], while it runs. */

@@ -82,7 +82,16 @@ class FakeLibrary(root: File = Files.createTempDirectory("share-lib").toFile()) 
 
     override fun romMeta(key: String) = meta[key] ?: RomMeta()
     override fun effectiveCore(rom: Rom): CoreDef = rom.console.core(romMeta(rom.key).core ?: consoleCore[rom.console])
-    override fun playtimeSeconds(rom: Rom) = playtime[rom.key] ?: 0L
+    /** Set in [playtime], else read from the file the app keeps it in (where a share merges it). */
+    override fun playtimeSeconds(rom: Rom) =
+        playtime[rom.key] ?: runCatching { paths.playtime(rom.console, rom.baseName).readText().trim().toLong() }.getOrDefault(0L)
+    var playtimeChanges = 0
+    /** The ROM files [playing] reports as running. */
+    var playingFiles = emptySet<File>()
+    override fun playing() = playingFiles
+    override fun playtimeChanged() {
+        playtimeChanges++
+    }
     override fun updateRom(key: String, change: (RomMeta) -> RomMeta) {
         if (failOnUpdate) throw IllegalStateException("meta.json is read-only")
         meta[key] = change(romMeta(key))

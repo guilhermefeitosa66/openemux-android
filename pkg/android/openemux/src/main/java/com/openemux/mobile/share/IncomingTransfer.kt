@@ -104,6 +104,9 @@ open class FileOps {
  * with the sender's [label] ("Before receiving from…"), and when that copy cannot be made nothing of the offer is
  * placed (`history_failed`). A save the user kept theirs over goes into save history only. Once committed, every
  * save the two devices now agree on goes into [sync], and a Dreamcast card named after its disc is linked to its game.
+ *
+ * Play time (issue 1417): every game the plan merges ([GamePlan.playTime]) gets the merged value once committed,
+ * plus whatever was played here since the plan read it, and [sync] remembers the merged value as agreed.
  */
 class IncomingTransfer(
     val offerId: String,
@@ -411,6 +414,7 @@ class IncomingTransfer(
             File(decision.target!!.parentFile, decision.target.nameWithoutExtension + ".none").delete()
         }
         applyMetadata()
+        mergePlayTime()
         linkCards()
         recordSync()
         finish(TransferStatus.DONE, committed + skins.map { it.second }, aside.map { it.second }, mtimeNotKept, savesReplaced = plan.savesReplaced().size)
@@ -556,16 +560,27 @@ class IncomingTransfer(
                         meta.copy(color = meta.color ?: color, core = meta.core ?: core?.id, shader = meta.shader ?: shader)
                     }
                 }
-                val playtime = metadata.opt("playtime_seconds")
-                if ((playtime is Int || playtime is Long) && (playtime as Number).toLong() > 0) {
-                    val file = library.paths.playtime(console, game.finalStem)
-                    file.parentFile?.mkdirs()
-                    file.writeText(playtime.toLong().toString())
-                }
             } catch (e: Exception) {
                 Log.w(TAG, "share receive: metadata of $key not applied", e)
             }
         }
+    }
+
+    /** Each merged game's play time, and the agreed values (issue 1417). A game that fails keeps its own; never stops the receive. */
+    private fun mergePlayTime() {
+        val agreed = mutableMapOf<String, Long>()
+        for (game in plan.games) {
+            val playTime = game.playTime ?: continue
+            val console = game.console ?: continue
+            try {
+                SaveSync.writePlayTime(library.paths.playtime(console, game.finalStem), playTime.merged, playTime.receiver)
+            } catch (e: Exception) {
+                Log.w(TAG, "share receive: play time of ${game.finalStem} not merged", e)
+                continue
+            }
+            playTime.key?.let { agreed[it] = playTime.merged }
+        }
+        runCatching { sync?.recordPlayTime(plan.peerId, agreed) }.onFailure { Log.w(TAG, "share receive: play time record not written", it) }
     }
 
     // -- start-up ----------------------------------------------------------------

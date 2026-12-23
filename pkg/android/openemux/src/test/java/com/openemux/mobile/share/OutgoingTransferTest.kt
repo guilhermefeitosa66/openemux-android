@@ -4,6 +4,7 @@ import com.openemux.mobile.data.Console
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -292,5 +293,108 @@ class OutgoingTransferTest {
         }, pollIntervalMs = 1, hash = { null }).run()
         assertEquals(SendResult.FAILED, failed.status)
         assertEquals(0, unreadable.offers)
+    }
+
+    // -- play time (issue 1417) ----------------------------------------------
+
+    private val peer = "p".repeat(32)
+
+    /** One SFC game with [seconds] of play time here, and its play time key. */
+    private fun timed(seconds: Long, name: String = "Timed"): Triple<BuiltManifest, File, String> {
+        val bytes = name.toByteArray()
+        val rom = lib.rom(Console.SFC, "$name.sfc", bytes)
+        val file = lib.paths.playtime(Console.SFC, name).put(seconds.toString())
+        return Triple(ManifestBuilder(lib).build(listOf(rom)), file, "SFC|sha256:${sha256(bytes)}")
+    }
+
+    private fun accepted(vararg games: Any, items: List<JSONObject> = emptyList()) =
+        JSONObject().put("status", "accepted").put("items", JSONArray(items)).put("games", JSONArray(games.toList()))
+
+    private fun played(id: String, seconds: Any, base: Any? = null) =
+        JSONObject().put("id", id).put("playtime_seconds", seconds).apply { base?.let { put("playtime_base_seconds", it) } }
+
+    @Test
+    fun `the agreed play time is offered, and the receiver's answer merged on both sides once the files are sent`() {
+        val (timedBuilt, file, key) = timed(28_800)
+        val sync = SyncStore.of(lib.paths).apply { recordPlayTime(peer, mapOf(key to 18_000L)) }
+        val client = object : FakeClient(accepted(played("g1", 25_200, 18_000), items = listOf(send("g1i1")))) {
+            override fun putFile(offerId: String, itemId: String, file: File, size: Long, onChunk: (Int) -> Unit) {
+                // A session that ended while the files travelled: its minute stays on top.
+                lib.paths.playtime(Console.SFC, "Timed").writeText("28860")
+                super.putFile(offerId, itemId, file, size, onChunk)
+            }
+        }
+        val result = OutgoingTransfer(client, sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer, library = lib).run()
+        assertEquals(SendResult.DONE, result.status)
+        val meta = client.offered.single().getJSONArray("games").getJSONObject(0).getJSONObject("metadata")
+        assertEquals(28_800L, meta.getLong("playtime_seconds"))
+        assertEquals(18_000L, meta.getLong("playtime_base_seconds"))
+        assertEquals("36060", file.readText())
+        assertEquals(36_000L, sync.playBase(peer, key))
+        assertEquals(1, lib.playtimeChanges)
+    }
+
+    @Test
+    fun `a first share merges by the larger value, also when nothing is uploaded`() {
+        val (timedBuilt, file, key) = timed(18_000)
+        val sync = SyncStore.of(lib.paths)
+        val client = FakeClient(accepted(played("g1", 25_200)))
+        assertEquals(SendResult.DONE, OutgoingTransfer(client, sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer, library = lib).run().status)
+        assertTrue(client.puts.isEmpty())
+        assertFalse(client.offered.single().getJSONArray("games").getJSONObject(0).getJSONObject("metadata").has("playtime_base_seconds"))
+        assertEquals("25200", file.readText())
+        assertEquals(25_200L, sync.playBase(peer, key))
+    }
+
+    @Test
+    fun `answers it cannot use merge nothing`() {
+        val (timedBuilt, file, key) = timed(600)
+        val sync = SyncStore.of(lib.paths)
+        val bad = accepted(
+            "junk", JSONObject(), JSONObject().put("id", 7), played("g9", 900), played("g1", 1.5), played("g1", -1),
+            played("g1", true), JSONObject().put("id", "g1"),
+        )
+        for (answer in listOf(bad, JSONObject().put("status", "accepted").put("games", "nope"), answer("accepted"))) {
+            OutgoingTransfer(FakeClient(answer), sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer, library = lib).run()
+        }
+        assertEquals("600", file.readText())
+        assertNull(sync.playBase(peer, key))
+        assertEquals(0, lib.playtimeChanges)
+        // An invalid agreed value is no agreed value: the larger one.
+        OutgoingTransfer(FakeClient(accepted(played("g1", 700, "x"))), sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer, library = lib).run()
+        assertEquals("700", file.readText())
+    }
+
+    @Test
+    fun `a declined or failed send, or one without a library, merges nothing`() {
+        val (timedBuilt, file, key) = timed(600)
+        val sync = SyncStore.of(lib.paths)
+        OutgoingTransfer(FakeClient(answer("declined")), sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer, library = lib).run()
+        val failing = object : FakeClient(accepted(played("g1", 900), items = listOf(send("g1i1")))) {
+            override fun putFile(offerId: String, itemId: String, file: File, size: Long, onChunk: (Int) -> Unit) =
+                throw ShareError(ErrorCode.NO_SPACE, "full")
+        }
+        assertEquals(SendResult.FAILED, OutgoingTransfer(failing, sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer, library = lib).run().status)
+        OutgoingTransfer(FakeClient(accepted(played("g1", 900))), sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer).run()
+        assertEquals("600", file.readText())
+        assertNull(sync.playBase(peer, key))
+    }
+
+    @Test
+    fun `a game that cannot be written keeps its time and records nothing`() {
+        val (timedBuilt, file, key) = timed(600)
+        file.delete()
+        file.mkdirs()
+        val sync = SyncStore.of(lib.paths)
+        val result = OutgoingTransfer(FakeClient(accepted(played("g1", 900))), sender, timedBuilt, pollIntervalMs = 1, sync = sync, peerId = peer, library = lib).run()
+        assertEquals(SendResult.DONE, result.status)
+        assertNull(sync.playBase(peer, key))
+        // A game the built manifest does not name, and no record at all: still nothing written, nothing thrown.
+        val (other, otherFile, _) = timed(50, "Other")
+        val nameless = BuiltManifest(other.json, other.sources, other.excluded, other.mains, other.saves)
+        OutgoingTransfer(FakeClient(accepted(played("g1", 900))), sender, nameless, pollIntervalMs = 1, library = lib).run()
+        assertEquals("50", otherFile.readText())
+        OutgoingTransfer(FakeClient(accepted(played("g1", 900))), sender, other, pollIntervalMs = 1, library = lib).run()
+        assertEquals("900", otherFile.readText())
     }
 }

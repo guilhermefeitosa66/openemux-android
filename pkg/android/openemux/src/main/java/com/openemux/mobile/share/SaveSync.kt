@@ -47,6 +47,49 @@ object SaveSync {
 
     fun recordKey(console: String, identity: String, suffix: String) = "$console|$identity|$suffix"
 
+    /** The most play time a peer may claim for one game: a century. Anything beyond is a broken or hostile value. */
+    const val MAX_PLAY_SECONDS = 100L * 365 * 24 * 3600
+
+    /** The sync record's key for a game's play time (issue 1417): its console and ROM. */
+    fun playKey(console: String, identity: String) = "$console|$identity"
+
+    /** Play time as the wire spells it: whole, non-negative seconds up to [MAX_PLAY_SECONDS]; null when it is not. */
+    fun playSeconds(value: Any?): Long? = when (value) {
+        is Int, is Long -> (value as Number).toLong().takeIf { it in 0..MAX_PLAY_SECONDS }
+        else -> null
+    }
+
+    /**
+     * The play time both devices keep after a transfer (issue 1417, the desktop's `merge_play_time`). When both sides
+     * hold the same agreed value `B` from their last sync, the time each played since is added once:
+     * `B + (sender - B) + (receiver - B)`, a side below `B` adding nothing. Without an agreed value both share (the
+     * first sync, a peer from before this, a record lost on one side) the larger of the two: never counted twice.
+     * Both sides call this with the same four numbers and get the same answer.
+     */
+    fun mergePlayTime(sender: Long, receiver: Long, senderBase: Long?, receiverBase: Long?): Long =
+        if (senderBase != null && senderBase == receiverBase) {
+            senderBase + maxOf(0L, sender - senderBase) + maxOf(0L, receiver - senderBase)
+        } else {
+            maxOf(sender, receiver)
+        }
+
+    /**
+     * Sets the play time in [file] to [merged], plus whatever was played since [answered] was read (a session that
+     * ended while the files travelled stays on top, and the next sync counts it). Returns the value written.
+     */
+    fun writePlayTime(file: File, merged: Long, answered: Long): Long {
+        val current = runCatching { file.readText().trim().toLong() }.getOrDefault(0L)
+        val total = merged + maxOf(0L, current - answered)
+        file.parentFile?.mkdirs()
+        val tmp = File(file.parentFile, ".${file.name}.tmp")
+        tmp.writeText(total.toString())
+        if (!tmp.renameTo(file)) {
+            tmp.delete()
+            throw IOException("cannot write $file")
+        }
+        return total
+    }
+
     /**
      * Which [Case] a received save is. [local] is null with no save here; [incoming] null when the sender did not
      * say (it cannot be compared, so it is a conflict whenever a save is here).
@@ -68,43 +111,65 @@ object SaveSync {
 }
 
 /**
- * The agreed hash of each save, per peer: `files/share/sync.json`, never sent, except as the one `base_sha256` per
- * item a sender offers. A record that cannot be read is empty: the worst that does is ask the user about a save the
- * two devices had agreed on. Every instance shares one lock (the sending and the receiving threads each make one).
+ * The agreed hash of each save and the agreed play time of each game (issue 1417), per peer: `files/share/sync.json`,
+ * never sent, except as the one `base_sha256` per item and `playtime_base_seconds` per game a sender offers. Two
+ * sections, `saves` and `play_time`, as the desktop's record has them; writing one keeps the other. A record that
+ * cannot be read is empty: the worst that does is ask the user about a save the two devices had agreed on, and merge
+ * play time by its larger value. Every instance shares one lock (the sending and the receiving threads each make one).
  */
 class SyncStore(private val file: File, private val clock: () -> Long = System::currentTimeMillis) {
-    private fun load(): MutableMap<String, JSONObject> {
-        if (!file.isFile) return mutableMapOf()
-        return try {
-            val saves = JSONObject(file.readText()).getJSONObject("saves")
-            saves.keys().asSequence().mapNotNull { key -> saves.optJSONObject(key)?.let { key to it } }.toMap().toMutableMap()
+    private fun load(): Map<String, MutableMap<String, JSONObject>> {
+        val sections = SECTIONS.associateWith { mutableMapOf<String, JSONObject>() }
+        if (!file.isFile) return sections
+        try {
+            val json = JSONObject(file.readText())
+            for ((name, entries) in sections) {
+                val section = json.optJSONObject(name) ?: continue
+                section.keys().forEach { key -> section.optJSONObject(key)?.let { entries[key] = it } }
+            }
         } catch (e: Exception) {
             if (e !is IOException && e !is JSONException) throw e
             Log.w(TAG, "share sync record unreadable, starting empty", e)
-            mutableMapOf()
+            sections.values.forEach { it.clear() }
         }
+        return sections
+    }
+
+    private fun entry(section: String, peerId: String?, key: String?): JSONObject? {
+        if (peerId.isNullOrEmpty() || key == null) return null
+        return synchronized(LOCK) { load().getValue(section)[key]?.optJSONObject(peerId) }
     }
 
     /** The hash last agreed with [peerId] for the save [key], or null. */
-    fun base(peerId: String?, key: String?): String? {
-        if (peerId.isNullOrEmpty() || key == null) return null
-        val entry = synchronized(LOCK) { load()[key]?.optJSONObject(peerId) } ?: return null
-        return (entry.opt("sha256") as? String)?.takeIf { SaveSync.isSha(it) }
-    }
+    fun base(peerId: String?, key: String?): String? =
+        (entry(SAVES, peerId, key)?.opt("sha256") as? String)?.takeIf { SaveSync.isSha(it) }
+
+    /** The play time last agreed with [peerId] for the game [key] (issue 1417), or null. */
+    fun playBase(peerId: String?, key: String?): Long? = entry(PLAY_TIME, peerId, key)?.let { SaveSync.playSeconds(it.opt("seconds")) }
 
     /** Remembers `{key: sha256}` as agreed with [peerId]. A write that fails is logged: the next transfer asks again. */
-    fun record(peerId: String?, agreed: Map<String, String>) {
-        if (peerId.isNullOrEmpty() || agreed.isEmpty()) return
+    fun record(peerId: String?, agreed: Map<String, String>) =
+        write(SAVES, peerId, agreed.mapValues { (_, sha) -> JSONObject().put("sha256", sha) })
+
+    /**
+     * Remembers `{key: seconds}` as the play time agreed with [peerId] (issue 1417). A write that fails is logged: the
+     * next transfer of those games merges by the larger value, which never counts time twice.
+     */
+    fun recordPlayTime(peerId: String?, agreed: Map<String, Long>) =
+        write(PLAY_TIME, peerId, agreed.mapValues { (_, seconds) -> JSONObject().put("seconds", seconds) })
+
+    private fun write(section: String, peerId: String?, entries: Map<String, JSONObject>) {
+        if (peerId.isNullOrEmpty() || entries.isEmpty()) return
         val now = clock() / 1000
         synchronized(LOCK) {
-            val saves = load()
-            for ((key, sha) in agreed) {
-                saves.getOrPut(key) { JSONObject() }.put(peerId, JSONObject().put("sha256", sha).put("time", now))
-            }
+            val sections = load()
+            for ((key, entry) in entries) sections.getValue(section).getOrPut(key) { JSONObject() }.put(peerId, entry.put("time", now))
             try {
                 file.parentFile?.mkdirs()
                 val tmp = File(file.parentFile, ".${file.name}.tmp")
-                tmp.writeText(JSONObject().put("version", VERSION).put("saves", JSONObject(saves as Map<*, *>)).toString())
+                val json = JSONObject().put("version", VERSION)
+                for ((name, values) in sections) json.put(name, JSONObject(values as Map<*, *>))
+                tmp.writeText(json.toString())
                 if (!tmp.renameTo(file)) throw IOException("cannot write $file")
             } catch (e: IOException) {
                 Log.w(TAG, "share sync record not written", e)
@@ -114,6 +179,9 @@ class SyncStore(private val file: File, private val clock: () -> Long = System::
 
     companion object {
         const val VERSION = 1
+        const val SAVES = "saves"
+        const val PLAY_TIME = "play_time"
+        private val SECTIONS = listOf(SAVES, PLAY_TIME)
         private val LOCK = Any()
 
         fun of(paths: Paths) = SyncStore(File(paths.internal, "share/sync.json"))
