@@ -38,6 +38,12 @@ data class SendResult(
  * come back skipped as `peer_outdated`. Each battery save carries the hash this device last agreed on with the
  * receiver ([sync], [peerId]) as `base_sha256`, and the saves the receiver answered with an outcome are recorded as
  * agreed once the transfer is done. A saves-only game's `match` gets the hash of its ROM ([hash]) when it had none.
+ *
+ * Play time (issue 1417): each game sent with its `playtime_seconds` carries the value this device last agreed on
+ * with the receiver as `playtime_base_seconds`. The receiver answers its own values in `games`; once the transfer
+ * succeeds (the last upload answered, or the accept when nothing is uploaded), [library] gets the merged play time of
+ * each such game ([SaveSync.mergePlayTime]) and the record remembers it as agreed. Without a [library] nothing is
+ * merged, nor recorded: a value recorded that the library never took would undercount the next merge.
  */
 class OutgoingTransfer(
     private val client: OfferClient,
@@ -50,6 +56,7 @@ class OutgoingTransfer(
     private val sync: SyncStore? = null,
     private val peerId: String? = null,
     private val hash: (File) -> String? = SaveSync::hashOrNull,
+    private val library: ShareLibrary? = null,
 ) {
     @Volatile var offerId: String? = null
         private set
@@ -64,6 +71,13 @@ class OutgoingTransfer(
     /** Each battery save's sync record key. */
     private val saveKeys = mutableMapOf<String, String>()
     private val outcomes = linkedMapOf<String, String>()
+    /** Each game's play time sync record key, by game id. */
+    private val playKeys = mutableMapOf<String, String>()
+    /** The play time each game was offered with, and the merged one once the receiver answered its own, by game id. */
+    private val offeredPlay = mutableMapOf<String, Long>()
+    /** The agreed play time each game was offered with, by game id: the receiver merges with this one. */
+    private val sentBase = mutableMapOf<String, Long>()
+    private val mergedPlay = linkedMapOf<String, Long>()
 
     private class LocalCancel : RuntimeException()
 
@@ -86,8 +100,11 @@ class OutgoingTransfer(
             val answer = waitForAnswer()
             val status = answer.getString("status")
             if (status != ACCEPTED) return done(status, sent, skipped)
-            upload(accepted(answer.optJSONArray("items"), skipped), sent)
+            val toSend = accepted(answer.optJSONArray("items"), skipped)
+            answeredGames(answer.opt("games"))
+            upload(toSend, sent)
             recordSync()
+            mergePlayTime()
             done(SendResult.DONE, sent, skipped)
         } catch (_: LocalCancel) {
             tellReceiver()
@@ -145,6 +162,19 @@ class OutgoingTransfer(
                 match.put("sha256", sha)
             }
             val identity = identity(game, all, match)
+            val metadata = game.optJSONObject("metadata")
+            val offered = metadata?.let { SaveSync.playSeconds(it.opt("playtime_seconds")) }
+            if (match == null && metadata != null && offered != null) {
+                offeredPlay[game.getString("id")] = offered
+                if (identity != null) {
+                    val key = SaveSync.playKey(game.getString("console"), identity)
+                    playKeys[game.getString("id")] = key
+                    sync?.playBase(peerId, key)?.let {
+                        metadata.put("playtime_base_seconds", it)
+                        sentBase[game.getString("id")] = it
+                    }
+                }
+            }
             for (item in kept) {
                 val save = built.saves[item.getString("id")] ?: continue
                 val key = SaveSync.recordKey(save.console, identity ?: continue, save.suffix)
@@ -175,6 +205,45 @@ class OutgoingTransfer(
         } catch (e: Exception) {
             Log.w(TAG, "share send: sync record not written", e)
         }
+    }
+
+    /** The merged play time of every game the receiver answered with its own (an entry it cannot use is ignored). */
+    private fun answeredGames(games: Any?) {
+        val list = games as? JSONArray ?: return
+        for (i in 0 until list.length()) {
+            val entry = list.opt(i) as? JSONObject ?: continue
+            val id = entry.opt("id") as? String ?: continue
+            val offered = offeredPlay[id] ?: continue
+            val receiver = SaveSync.playSeconds(entry.opt("playtime_seconds")) ?: continue
+            val receiverBase = SaveSync.playSeconds(entry.opt("playtime_base_seconds"))
+            mergedPlay[id] = SaveSync.mergePlayTime(offered, receiver, sentBase[id], receiverBase)
+        }
+    }
+
+    /** Gives the library and the sync record the play time both sides now share; a game that fails is left as it was. */
+    private fun mergePlayTime() {
+        val library = library ?: return
+        if (mergedPlay.isEmpty()) return
+        val agreed = mutableMapOf<String, Long>()
+        // Started while the files travelled: its session is counting, and would write over the merge.
+        val playing = runCatching { library.playing().map { it.absoluteFile }.toSet() }.getOrDefault(emptySet())
+        for ((id, merged) in mergedPlay) {
+            val rom = built.roms[id] ?: continue
+            if (rom.file.absoluteFile in playing) continue
+            try {
+                SaveSync.writePlayTime(library.paths.playtime(rom.console, rom.baseName), merged, offeredPlay.getValue(id))
+            } catch (e: Exception) {
+                Log.w(TAG, "share send: play time of ${rom.key} not merged", e)
+                continue
+            }
+            playKeys[id]?.let { agreed[it] = merged }
+        }
+        try {
+            sync?.recordPlayTime(peerId, agreed)
+        } catch (e: Exception) {
+            Log.w(TAG, "share send: play time record not written", e)
+        }
+        runCatching { library.playtimeChanged() }.onFailure { Log.w(TAG, "share send: library not refreshed", it) }
     }
 
     private fun waitForAnswer(): JSONObject {

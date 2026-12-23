@@ -77,13 +77,17 @@ class ShareTransferLoopbackTest {
 
     private class Run(val sent: SendResult, val received: ReceiveResult)
 
-    /** Offers [built]; the receiver accepts its default plan. */
-    private fun transfer(built: BuiltManifest): Run {
+    /** Offers [built]; the receiver accepts its default plan. [synced]: the sender knows the receiver and its library. */
+    private fun transfer(built: BuiltManifest, synced: Boolean = false): Run {
         val sendDone = CountDownLatch(1)
         val receiveDone = CountDownLatch(1)
         val sent = AtomicReference<SendResult>()
         val received = AtomicReference<ReceiveResult>()
-        sender.send(client(), built, onDone = { sent.set(it); sendDone.countDown() })
+        if (synced) {
+            sender.send(client(), built, onDone = { sent.set(it); sendDone.countDown() }, peerId = receiver.identity.value!!.id, library = senderLib)
+        } else {
+            sender.send(client(), built, onDone = { sent.set(it); sendDone.countDown() })
+        }
         val offer = awaitOffer()
         val plan = receiver.prepareReceive(offer, receiverLib)
         receiver.accept(offer.offerId, plan, receiverLib, onDone = { received.set(it); receiveDone.countDown() })
@@ -297,5 +301,34 @@ class ShareTransferLoopbackTest {
         assertEquals(ErrorCode.SOURCE_CHANGED, assertThrows(ShareError::class.java) { client.putFile(offerId, "g1i1", rom.file, 10) {} }.code)
         rom.file.delete()
         assertEquals(ErrorCode.SOURCE_CHANGED, assertThrows(ShareError::class.java) { client.putFile(offerId, "g1i1", rom.file, 3) {} }.code)
+    }
+
+    @Test
+    fun `play time merges on both devices, the larger first, then what each played since, once (issue 1417)`() {
+        val h = 3600L
+        val bytes = ByteArray(4000) { 5 }
+        val rom = senderLib.rom(Console.SFC, "Timed.sfc", bytes)
+        receiverLib.rom(Console.SFC, "Timed.sfc", bytes)
+        val mine = senderLib.paths.playtime(Console.SFC, "Timed").put((5 * h).toString())
+        val theirs = receiverLib.paths.playtime(Console.SFC, "Timed").put((2 * h).toString())
+
+        assertEquals(SendResult.DONE, transfer(sender.buildManifest(senderLib, listOf(rom)), synced = true).sent.status)
+        assertEquals((5 * h).toString(), mine.readText())
+        assertEquals((5 * h).toString(), theirs.readText())
+
+        // 3 h more here, 2 h more there.
+        mine.writeText((8 * h).toString())
+        theirs.writeText((7 * h).toString())
+        val second = transfer(sender.buildManifest(senderLib, listOf(rom)), synced = true)
+        assertEquals(TransferStatus.DONE, second.received.status)
+        assertEquals((10 * h).toString(), mine.readText())
+        assertEquals((10 * h).toString(), theirs.readText())
+
+        // A game the receiver did not have arrives with the sender's play time; the sender keeps its own.
+        val fresh = senderLib.rom(Console.SFC, "Fresh.sfc", ByteArray(900) { 9 })
+        senderLib.paths.playtime(Console.SFC, "Fresh").put("2700")
+        transfer(sender.buildManifest(senderLib, listOf(fresh)), synced = true)
+        assertEquals("2700", receiverLib.paths.playtime(Console.SFC, "Fresh").readText())
+        assertEquals("2700", senderLib.paths.playtime(Console.SFC, "Fresh").readText())
     }
 }

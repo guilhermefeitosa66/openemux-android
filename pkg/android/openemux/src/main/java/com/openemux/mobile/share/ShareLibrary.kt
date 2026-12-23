@@ -32,6 +32,9 @@ interface ShareLibrary {
      */
     fun onReceived(placed: List<File>)
 
+    /** A share merged play time into the files this library reads it from (issue 1417): show the new values. */
+    fun playtimeChanged() = Unit
+
     /** The ROM files being played right now: a receive leaves their saves and states alone (issue 1260). */
     fun playing(): Set<File> = emptySet()
 
@@ -63,6 +66,7 @@ class LibraryShareAdapter(
     override val skins: SkinStore get() = library.skins
     override fun beforeSkinImport() = library.migrateSkins()
     override fun playing(): Set<File> = setOfNotNull(playing.invoke()?.file)
+    override fun playtimeChanged() = library.touch()
 
     override fun onReceived(placed: List<File>) {
         covers.forget(Console.entries.flatMap { console ->

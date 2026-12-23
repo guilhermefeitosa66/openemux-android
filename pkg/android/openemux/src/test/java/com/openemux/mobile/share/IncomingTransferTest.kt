@@ -106,14 +106,15 @@ class IncomingTransferTest {
     }
 
     @Test
-    fun `a ROM the library has only takes the favorite`() {
+    fun `a ROM the library has only takes the favorite, and merges its play time`() {
         sfc(paths::roms, "Game.sfc").put(romBytes)
         lib.meta["SFC/Game.sfc"] = RomMeta(color = "blue")
         val transfer = transfer(policies = mapOf("battery_save" to Policy.SKIP, "state" to Policy.SKIP))
         // Only the save, state and art are asked for.
         putAll(transfer)
         assertEquals(RomMeta(favorite = true, color = "blue"), lib.meta["SFC/Game.sfc"])
-        assertFalse(paths.playtime(Console.SFC, "Game").exists())
+        // The same ROM, never shared before: the larger play time (issue 1417).
+        assertEquals("5400", paths.playtime(Console.SFC, "Game").readText())
         assertEquals(listOf("g1i1" to "exists_skip"), results.single().skipped)
     }
 
@@ -646,5 +647,83 @@ class IncomingTransferTest {
         )
         assertEquals(ErrorCode.HISTORY_FAILED, assertThrows(ShareError::class.java) { transfer.put("g1i2", "v3".toByteArray()) }.code)
         assertEquals("v2", File(dc, "MK-1.A1.bin").readText())
+    }
+
+    // -- play time (issue 1417) ----------------------------------------------
+
+    private val peer = "p".repeat(32)
+    private val playKey get() = "SFC|sha256:${sha256(romBytes)}"
+
+    private fun timedTransfer(meta: JSONObject, sync: SyncStore = SyncStore.of(paths)): IncomingTransfer {
+        val manifest = manifest { game("g1", "SFC", "Game", meta) { item("rom", "Game.sfc", romBytes) } }
+        val plan = planReceive(manifest, paths, CoreIdentities(paths), probe = FakeSpace(), sync = sync, peerId = peer)
+        return IncomingTransfer("offer1", plan, lib, CoreIdentities(paths), clock, sync = sync, onDone = { results += it })
+    }
+
+    @Test
+    fun `a game already here takes the merged play time, plus what was played since, and both record it`() {
+        sfc(paths::roms, "Game.sfc").put(romBytes)
+        val time = paths.playtime(Console.SFC, "Game").put("25200")
+        val sync = SyncStore.of(paths).apply { recordPlayTime(peer, mapOf(playKey to 18_000L)) }
+        val transfer = timedTransfer(JSONObject().put("playtime_seconds", 28_800).put("playtime_base_seconds", 18_000), sync)
+        // A session that ended after the answer: its minute stays on top.
+        time.writeText("25260")
+        transfer.start()
+        assertEquals(TransferStatus.DONE, transfer.status.value)
+        assertEquals("36060", time.readText())
+        assertEquals(36_000L, SyncStore.of(paths).playBase(peer, playKey))
+    }
+
+    @Test
+    fun `a new game arrives with the sender's play time`() {
+        val transfer = timedTransfer(JSONObject().put("playtime_seconds", 2700))
+        transfer.start()
+        transfer.put("g1i1", romBytes)
+        assertEquals(TransferStatus.DONE, transfer.status.value)
+        assertEquals("2700", paths.playtime(Console.SFC, "Game").readText())
+        assertEquals(2700L, SyncStore.of(paths).playBase(peer, playKey))
+    }
+
+    @Test
+    fun `a transfer that fails merges nothing, and a play time that cannot be written never fails one`() {
+        val failed = timedTransfer(JSONObject().put("playtime_seconds", 2700))
+        failed.start()
+        failed.cancel()
+        assertFalse(paths.playtime(Console.SFC, "Game").exists())
+        assertNull(SyncStore.of(paths).playBase(peer, playKey))
+        // The play time "file" is a folder: the game still arrives, its play time and record left as they were.
+        paths.playtime(Console.SFC, "Game").mkdirs()
+        val blocked = timedTransfer(JSONObject().put("playtime_seconds", 2700))
+        blocked.start()
+        blocked.put("g1i1", romBytes)
+        assertEquals(TransferStatus.DONE, blocked.status.value)
+        assertTrue(sfc(paths::roms, "Game.sfc").isFile)
+        assertNull(SyncStore.of(paths).playBase(peer, playKey))
+    }
+
+    @Test
+    fun `a replaced ROM starts from the merged value, and a game started meanwhile keeps its own`() {
+        sfc(paths::roms, "Game.sfc").put("another game")
+        val time = paths.playtime(Console.SFC, "Game").put("360000")
+        val manifest = manifest { game("g1", "SFC", "Game", JSONObject().put("playtime_seconds", 3600)) { item("rom", "Game.sfc", romBytes) } }
+        val sync = SyncStore.of(paths)
+        val plan = planReceive(manifest, paths, CoreIdentities(paths), mapOf(Item.ROM to Policy.REPLACE), probe = FakeSpace(), sync = sync, peerId = peer)
+        assertEquals(0L, plan.games.single().playTime!!.receiver)
+        val replaced = IncomingTransfer("offer1", plan, lib, CoreIdentities(paths), clock, sync = sync)
+        replaced.start()
+        replaced.put("g1i1", romBytes)
+        assertEquals("3600", time.readText())
+
+        lib.playingFiles = setOf(sfc(paths::roms, "Game.sfc"))
+        time.writeText("100")
+        val plan2 = planReceive(manifest {
+            game("g1", "SFC", "Game", JSONObject().put("playtime_seconds", 9000)) { item("rom", "Game.sfc", romBytes) }
+        }, paths, CoreIdentities(paths), probe = FakeSpace(), sync = sync, peerId = peer)
+        // Planned before the game started (running = none), committed while it runs.
+        val busy = IncomingTransfer("offer2", plan2, lib, CoreIdentities(paths), clock, sync = sync)
+        busy.start()
+        assertEquals(TransferStatus.DONE, busy.status.value)
+        assertEquals("100", time.readText())
+        assertEquals(3600L, sync.playBase(peer, playKey))
     }
 }

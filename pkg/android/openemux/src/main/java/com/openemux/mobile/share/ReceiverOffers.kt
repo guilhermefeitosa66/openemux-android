@@ -58,6 +58,8 @@ class ReceiverOffers(
         var status = Status.COMMITTED
         var finished = 0L
         var answers: List<ItemAnswer> = emptyList()
+        /** The accept's `games` (issue 1417): this device's play time of each game it merges. */
+        var games: List<JSONObject> = emptyList()
         val sent = mutableSetOf<String>()
         var incoming: IncomingOffer? = null
 
@@ -115,7 +117,10 @@ class ReceiverOffers(
         expire()
         val offer = offers[offerId] ?: throw ShareError(ErrorCode.NOT_FOUND, "no such offer")
         return JSONObject().put("status", offer.status.wire).apply {
-            if (offer.status == Status.ACCEPTED) put("items", JSONArray(offer.answers.map { it.toJson() }))
+            if (offer.status == Status.ACCEPTED) {
+                put("items", JSONArray(offer.answers.map { it.toJson() }))
+                if (offer.games.isNotEmpty()) put("games", JSONArray(offer.games))
+            }
         }
     }
 
@@ -131,7 +136,7 @@ class ReceiverOffers(
 
     /** The user's decision on a revealed offer. */
     @Synchronized
-    fun answer(offerId: String, accepted: Boolean, answers: List<ItemAnswer> = emptyList()) {
+    fun answer(offerId: String, accepted: Boolean, answers: List<ItemAnswer> = emptyList(), games: List<JSONObject> = emptyList()) {
         val offer = live(offerId)
         if (offer.status != Status.PENDING) throw ShareError.badRequest("offer is not waiting for an answer")
         if (accepted) {
@@ -143,6 +148,7 @@ class ReceiverOffers(
             }
         }
         offer.answers = if (accepted) answers else emptyList()
+        offer.games = if (accepted) games else emptyList()
         offer.finish(if (accepted) Status.ACCEPTED else Status.DECLINED, clock())
     }
 

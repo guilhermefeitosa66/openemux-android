@@ -2,6 +2,7 @@ package com.openemux.mobile.share
 
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.RomMeta
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -128,7 +129,8 @@ class SendSelectionTest {
         assertEquals(1, games.length())
         val game = games.getJSONObject(0)
         assertEquals(full, game.getString("id"))
-        assertNull(game.optJSONObject("metadata"))
+        // Library Details off leaves the play time in (issue 1417): it is merged, not a detail.
+        assertEquals(setOf("playtime_seconds"), game.getJSONObject("metadata").keys().asSequence().toSet())
         val kinds = (0 until game.getJSONArray("items").length()).map { game.getJSONArray("items").getJSONObject(it).getString("kind") }
         assertEquals(listOf(Item.ROM, Item.BATTERY_SAVE, Item.COVER, Item.LABEL), kinds)
         assertEquals(4, out.json.getInt("file_count"))
@@ -170,5 +172,25 @@ class SendSelectionTest {
         // Nothing of the saves ticked: not saves-only, and the game is left with its art.
         val none = only.toggle(full.id, SendPart.SAVE).toggle(full.id, SendPart.STATES)
         assertFalse(none.isSavesOnly(full.id))
+    }
+
+    @Test
+    fun `play time alone lists no details, travels with Library Details off, and the games stay named (issue 1417)`() {
+        val (built, s) = built()
+        val bare = s.games[1]
+        assertTrue(SendPart.DETAILS !in bare.parts.map { it.part })
+        assertEquals(setOf("playtime_seconds"), built.json.getJSONArray("games").getJSONObject(1).getJSONObject("metadata").keys().asSequence().toSet())
+        val out = s.toggle(bare.id, SendPart.DETAILS).filter(built)
+        assertEquals(0L, out.json.getJSONArray("games").getJSONObject(1).getJSONObject("metadata").getLong("playtime_seconds"))
+        assertEquals(built.roms, out.roms)
+        // A game with no play time (running here) and Library Details off sends no metadata at all.
+        lib.playingFiles = setOf(File(paths.roms(Console.SFC), "Full.sfc"))
+        val (runningBuilt, rs) = built()
+        val game = rs.toggle(rs.games[0].id, SendPart.DETAILS).filter(runningBuilt).json.getJSONArray("games").getJSONObject(0)
+        assertFalse(game.has("metadata"))
+        val noMeta = BuiltManifest(JSONObject(runningBuilt.json.toString()).apply {
+            getJSONArray("games").getJSONObject(1).remove("metadata")
+        }, runningBuilt.sources, emptyList())
+        assertFalse(rs.toggle(rs.games[1].id, SendPart.DETAILS).filter(noMeta).json.getJSONArray("games").getJSONObject(1).has("metadata"))
     }
 }

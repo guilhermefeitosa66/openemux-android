@@ -87,7 +87,8 @@ class ManifestBuilderTest {
         lib.meta[rom.key] = RomMeta(color = "default", core = "unknown-core", shader = "no-such-shader", info = mapOf("region" to "  "))
         val built = build(rom)
         val game = built.json.getJSONArray("games").getJSONObject(0)
-        assertFalse(game.has("metadata"))
+        // Its play time always goes, 0 included (issue 1417): nothing else.
+        assertEquals("""{"playtime_seconds":0}""", game.getJSONObject("metadata").toString())
         assertEquals(listOf("rom"), items(built).map { it.getString("kind") })
     }
 
@@ -98,7 +99,7 @@ class ManifestBuilderTest {
         lib.meta[rom.key] = RomMeta(core = "snes9x")
         val built = build(rom)
         assertEquals(stateInfo("", "", 1).toString(), items(built)[1].getJSONObject("state").toString())
-        assertFalse(built.json.getJSONArray("games").getJSONObject(0).has("metadata"))
+        assertFalse(built.json.getJSONArray("games").getJSONObject(0).getJSONObject("metadata").has("core"))
     }
 
     @Test
@@ -226,5 +227,24 @@ class ManifestBuilderTest {
         val built = build(hack, game)
         assertEquals(listOf(Excluded(hack.key, SkipReason.PATCH_GAME)), built.excluded)
         assertEquals(1, built.json.getJSONArray("games").length())
+    }
+
+    @Test
+    fun `every game sends its play time, except one running here, and names the library's game (issue 1417)`() {
+        val running = lib.rom(Console.SFC, "Running.sfc")
+        val idle = lib.rom(Console.SFC, "Idle.sfc")
+        val huge = lib.rom(Console.GBA, "Huge.gba")
+        lib.playtime[running.key] = 600
+        lib.playtime[huge.key] = SaveSync.MAX_PLAY_SECONDS + 10
+        lib.playingFiles = setOf(running.file)
+        val built = build(running, idle, huge)
+        val games = built.json.getJSONArray("games")
+        assertFalse(games.getJSONObject(0).has("metadata"))
+        assertEquals(0L, games.getJSONObject(1).getJSONObject("metadata").getLong("playtime_seconds"))
+        assertEquals(SaveSync.MAX_PLAY_SECONDS, games.getJSONObject(2).getJSONObject("metadata").getLong("playtime_seconds"))
+        assertEquals(mapOf("g1" to running, "g2" to idle, "g3" to huge), built.roms)
+        // The play time read from the file the app keeps it in.
+        File(paths.playtime, "SFC_Idle.txt").put("75")
+        assertEquals(75L, build(idle).json.getJSONArray("games").getJSONObject(0).getJSONObject("metadata").getLong("playtime_seconds"))
     }
 }

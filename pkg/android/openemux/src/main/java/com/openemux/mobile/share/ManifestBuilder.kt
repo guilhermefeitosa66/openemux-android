@@ -25,7 +25,8 @@ data class SaveSource(val console: String, val rom: File, val suffix: String)
 /**
  * The manifest to offer, the file behind each item id, and the games left out. [mains] names the main ROM file each
  * game was built from (a saves-only game has no ROM item to say so) and [saves] where each battery save comes from,
- * for the sync record (issue 1260).
+ * for the sync record (issue 1260). [roms] is the library's game behind each game id, whose play time a transfer
+ * merges (issue 1417).
  */
 class BuiltManifest(
     val json: JSONObject,
@@ -33,6 +34,7 @@ class BuiltManifest(
     val excluded: List<Excluded>,
     val mains: Map<String, File> = emptyMap(),
     val saves: Map<String, SaveSource> = emptyMap(),
+    val roms: Map<String, Rom> = emptyMap(),
 )
 
 /**
@@ -66,6 +68,9 @@ class ManifestBuilder(
         val sources = linkedMapOf<String, File>()
         val mains = linkedMapOf<String, File>()
         val saves = linkedMapOf<String, SaveSource>()
+        val built = linkedMapOf<String, Rom>()
+        /** Played right now: its play time is still being counted, so none travels (issue 1417). */
+        val playing = library.playing().map { it.absoluteFile }.toSet()
         val excluded = mutableListOf<Excluded>()
         val toHash = mutableListOf<JSONObject>()
         var count = 0
@@ -103,6 +108,7 @@ class ManifestBuilder(
             val gameId = "g${games.length() + 1}"
             val items = JSONArray()
             mains[gameId] = unit.main
+            built[gameId] = rom
             val stem = unit.main.nameWithoutExtension
             files.forEachIndexed { index, file ->
                 val size = file.file.length()
@@ -122,12 +128,12 @@ class ManifestBuilder(
                 if (size <= hashLimit || file.kind == Item.BATTERY_SAVE || file.kind == Item.STATE) toHash += item
             }
             val game = JSONObject().put("id", gameId).put("console", rom.console.id).put("title", rom.title).put("items", items)
-            metadata(rom)?.let { game.put("metadata", it) }
+            metadata(rom, rom.file.absoluteFile !in playing)?.let { game.put("metadata", it) }
             games.put(game)
         }
         hash(toHash, sources)
         val json = JSONObject().put("games", games).put("total_size", totalSize).put("file_count", count)
-        return BuiltManifest(json, sources, excluded, mains, saves)
+        return BuiltManifest(json, sources, excluded, mains, saves, built)
     }
 
     private fun gameFiles(rom: Rom, unit: Units.UnitFiles): List<GameFile> {
@@ -155,8 +161,11 @@ class ManifestBuilder(
     private fun biosFiles(rom: Rom): List<GameFile> =
         biosFilesIn(library.paths.system, rom.console).map { (name, file) -> GameFile(Item.BIOS, file, name = name) }
 
-    /** Only what this game sets for itself: the console's defaults belong to the receiver. */
-    private fun metadata(rom: Rom): JSONObject? {
+    /**
+     * Only what this game sets for itself: the console's defaults belong to the receiver. Its play time always, 0
+     * included (issue 1417), unless the game is running here ([withPlaytime] false).
+     */
+    private fun metadata(rom: Rom, withPlaytime: Boolean): JSONObject? {
         val meta = library.romMeta(rom.key)
         val json = JSONObject()
         // What the player knows about the game (issue 1028), as the desktop sends it: only the fields with a value.
@@ -167,7 +176,7 @@ class ManifestBuilder(
         meta.core?.let { id -> rom.console.cores.firstOrNull { it.id == id } }
             ?.let { cores.identityOf(it).corename }?.takeIf { it.isNotEmpty() }?.let { json.put("core", it) }
         meta.shader?.takeIf { shader -> SHADERS.any { it.id == shader } }?.let { json.put("shader", it) }
-        library.playtimeSeconds(rom).takeIf { it > 0 }?.let { json.put("playtime_seconds", it) }
+        if (withPlaytime) json.put("playtime_seconds", library.playtimeSeconds(rom).coerceIn(0L, SaveSync.MAX_PLAY_SECONDS))
         return json.takeIf { it.length() > 0 }
     }
 

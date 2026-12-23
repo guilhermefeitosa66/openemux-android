@@ -123,8 +123,8 @@ class ShareServer(
         Log.i(TAG, "share server stopped")
     }
 
-    /** The user accepted; [answers] lists what to send and what to skip. */
-    fun accept(offerId: String, answers: List<ItemAnswer>) = offers.answer(offerId, true, answers)
+    /** The user accepted; [answers] lists what to send and what to skip, [games] the play time of each game merged. */
+    fun accept(offerId: String, answers: List<ItemAnswer>, games: List<JSONObject> = emptyList()) = offers.answer(offerId, true, answers, games)
 
     fun decline(offerId: String) = offers.answer(offerId, false)
 

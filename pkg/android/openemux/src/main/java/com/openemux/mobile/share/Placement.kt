@@ -105,6 +105,19 @@ enum class RomStatus {
     val placed: Boolean get() = this == NEW || this == KEPT_BOTH
 }
 
+/**
+ * A game's play time on both sides of a transfer (issue 1417): [sender] and [senderBase] from the manifest,
+ * [receiver] and [receiverBase] from this device; [key] names the game in the sync record (null: nothing recorded).
+ */
+data class PlayTime(val sender: Long, val senderBase: Long?, val receiver: Long, val receiverBase: Long?, val key: String?) {
+    val merged: Long get() = SaveSync.mergePlayTime(sender, receiver, senderBase, receiverBase)
+
+    /** The game's entry in the accept's `games`. */
+    fun answer(gameId: String): JSONObject = JSONObject().put("id", gameId).put("playtime_seconds", receiver).apply {
+        receiverBase?.let { put("playtime_base_seconds", it) }
+    }
+}
+
 /** [consoleId] is the console as the offer names it, kept for one this app does not run ([console] null). */
 class GamePlan(val gameId: String, val console: Console?, val title: String, val metadata: JSONObject?, val consoleId: String = console?.id.orEmpty()) {
     var romStatus = RomStatus.ABSENT
@@ -123,6 +136,8 @@ class GamePlan(val gameId: String, val console: Console?, val title: String, val
     var romMismatch = false
     /** The sync record's name for the game's ROM ([SaveSync.romIdentity]), once known. */
     var identity: String? = null
+    /** The game's play time, merged once received (issue 1417); null when it is not. */
+    var playTime: PlayTime? = null
     val decisions = mutableListOf<Decision>()
     val conflicts = mutableListOf<SaveConflict>()
 }
@@ -176,6 +191,9 @@ class ReceivePlan(
 
     /** What [ShareServer.accept] takes. */
     fun answerItems(): List<ItemAnswer> = decisions.map { it.answer() }
+
+    /** The accept's `games` (issue 1417): this device's play time of every game it merges. */
+    fun answerGames(): List<JSONObject> = games.mapNotNull { game -> game.playTime?.answer(game.gameId) }
 
     /** One entry per filesystem the files land on. */
     fun spaceCheck(): List<SpaceGroup> {
@@ -356,8 +374,40 @@ private class Planner(
                 else -> planArt(plan, console, item)
             }
         }
+        if (match == null && !playing) plan.playTime = playTime(plan, console, game)
         return plan
     }
+
+    /**
+     * What merging the game's play time takes (issue 1417), or null when it is not merged: only a whole game the user
+     * takes, whose ROM is here once received, with a valid `playtime_seconds` (a game running here, left out by the
+     * caller, keeps its own). A file already here is merged only when it is the sender's ROM: one that merely shares
+     * its name is another game, and keeps its time; one the incoming ROM replaces has other content, so its play
+     * time is that other game's and the merge counts none here.
+     */
+    private fun playTime(plan: GamePlan, console: Console, game: Game): PlayTime? {
+        val metadata = game.metadata ?: return null
+        val sender = SaveSync.playSeconds(metadata.opt("playtime_seconds")) ?: return null
+        if (plan.romFile == null || plan.userUnchecked) return null
+        if (plan.romStatus == RomStatus.EXISTING) {
+            val main = game.items.firstOrNull { it.kind == Item.ROM && isMain(it) } ?: return null
+            val theirs = senderIdentity(main) ?: return null
+            if (plan.identity != theirs) return null
+        }
+        val key = plan.identity?.let { SaveSync.playKey(console.id, it) }
+        val receiverBase = sync?.playBase(peerId, key)
+        val file = paths.playtime(console, plan.finalStem)
+        val receiver = if (plan.romStatus == RomStatus.REPLACED) {
+            0L
+        } else {
+            runCatching { file.readText().trim().toLong() }.getOrDefault(0L).coerceIn(0L, SaveSync.MAX_PLAY_SECONDS)
+        }
+        return PlayTime(sender, SaveSync.playSeconds(metadata.opt("playtime_base_seconds")), receiver, receiverBase, key)
+    }
+
+    /** The sync record's name for the sender's ROM, or null when it cannot be told (no hash under the limit). */
+    private fun senderIdentity(main: Item): String? =
+        if (main.size > SaveSync.IDENTITY_HASH_LIMIT || main.sha256 != null) SaveSync.romIdentity(File(main.name), main.size, main.sha256, hash) else null
 
     /** A saves-only game: this library's copy of it, or none (every item then `missing_game`). */
     private fun planMatch(plan: GamePlan, console: Console, match: RomMatch) {
@@ -378,8 +428,7 @@ private class Planner(
         val rom = plan.romFile ?: return null
         if (plan.romStatus.placed || plan.romStatus == RomStatus.REPLACED) {
             // The file here will be the incoming one.
-            if (main.size > SaveSync.IDENTITY_HASH_LIMIT || main.sha256 != null) return SaveSync.romIdentity(File(main.name), main.size, main.sha256, hash)
-            return null
+            return senderIdentity(main)
         }
         return SaveSync.romIdentity(rom, rom.length(), null, hash)
     }
