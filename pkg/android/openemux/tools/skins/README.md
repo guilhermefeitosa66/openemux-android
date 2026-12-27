@@ -49,6 +49,7 @@ show them.
 | N64 | Grey, Black, Red, Blue, Green, Yellow (the launch solids), Gold | <https://en.wikipedia.org/wiki/Nintendo_64_controller> |
 | GB | Red, Yellow, Green, Blue, Black, White, Clear (Play It Loud!, 1995) | <https://en.wikipedia.org/wiki/Game_Boy> |
 | GBC | Red (Berry), Purple (Grape), Green (Kiwi), Yellow (Dandelion), Teal; the skin's own is Atomic Purple | <https://en.wikipedia.org/wiki/Game_Boy_Color> |
+| POKEMINI | Green, Purple; the skin's own is Blue (the launch colour) | <https://en.wikipedia.org/wiki/Pok%C3%A9mon_Mini> |
 | GBA | White (Arctic), Black, Clear blue (Glacier), Clear pink (Fuchsia), Silver (Platinum), Orange; the skin's own is Indigo | <https://en.wikipedia.org/wiki/Game_Boy_Advance> |
 | NDS | Blue (Electric Blue), Black (Graphite), White (Pure White), Turquoise, Pink (Candy Pink); the skin's own is Titanium | <https://en.wikipedia.org/wiki/Nintendo_DS> |
 | N3DS | Black (Cosmo Black), Red (Flame Red), Pink (Pearl Pink), White (Ice White), Purple (Midnight Purple); the skin's own is Blue (Aqua Blue, the launch colour) | <https://en.wikipedia.org/wiki/Nintendo_3DS> |
@@ -157,11 +158,12 @@ so the art only names them.
 | A5200 | own | the analog stick (`analogStick`), 2 (`a`, on the left) and 1 (`b`), START, PAUSE (`select`), KEYPAD; keypad with * and # (the CX52's black body, orange-red fires) | <https://en.wikipedia.org/wiki/Atari_5200> |
 | CV | own | D-pad, L (`a`, blueMSX's left fire) and R (`b`), KEYPAD; keypad with * and # (Gearcoleco's swapped binds applied in game) | <https://en.wikipedia.org/wiki/ColecoVision> |
 | INTV | own | the disc as a D-pad, 1 (`y`, top), 2 (`b`), 3 (`a`) as FreeIntv reads them (the face kind `col3`), KEYPAD; keypad with CLR and ENT (brown and gold) | <https://en.wikipedia.org/wiki/Intellivision> |
+| POKEMINI | own | D-pad, B, A, C (`c`, on R, the face kind `mini`), POWER (`power`, on Select), SHAKE (`shake`, the shock sensor, on L) | <https://en.wikipedia.org/wiki/Pok%C3%A9mon_Mini> |
 | O2 | own | D-pad, ACTION (`b`, the face kind `one`), KEYPAD; keypad with CLR and ENT (O2EM's End and Return) | <https://en.wikipedia.org/wiki/Magnavox_Odyssey_2> |
 
 Where the RetroPad has a console's buttons elsewhere (the six-button pads,
 Saturn, the disk key, the Lynx's options, the Neo Geo Pocket's A and B, the
-Virtual Boy's right pad), `launch/SkinBinds.kt` says where, as `data/Skin.kt` does
+Virtual Boy's right pad, the Pokémon Mini's C, Power and Shake), `launch/SkinBinds.kt` says where, as `data/Skin.kt` does
 for the drawn skin; `OwnFormatBundledSkinsTest` checks every control against it.
 A core that reads them elsewhere (Gearcoleco on the ColecoVision) gets the drawn
 skin's remap (`coreBind` in `data/Skin.kt`) in game.

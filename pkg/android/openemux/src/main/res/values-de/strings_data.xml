@@ -53,6 +53,7 @@
     <string name="data_core_fceumm">Leicht, mit vielen Mappern.</string>
     <string name="data_core_max_accuracy">Höchste Genauigkeit. Braucht ein starkes Gerät.</string>
     <string name="data_core_gambatte">Genau und leicht.</string>
+    <string name="data_core_pokemini">Genau, mit eingebautem BIOS.</string>
     <string name="data_core_mgba_gb">Spielt auch Game Boy.</string>
     <string name="data_core_mgba_gbc">Spielt auch Game Boy Color.</string>
     <string name="data_core_mgba">Genauer. Nutzt das offizielle BIOS.</string>

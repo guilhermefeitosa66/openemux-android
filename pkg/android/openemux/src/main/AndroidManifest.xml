@@ -301,6 +301,11 @@
                 <data android:pathPattern=".*\\..*\\..*\\.lnx" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.lnx" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.lnx" />
+                <data android:pathPattern=".*\\.min" />
+                <data android:pathPattern=".*\\..*\\.min" />
+                <data android:pathPattern=".*\\..*\\..*\\.min" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.min" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.min" />
                 <data android:pathPattern=".*\\.n64" />
                 <data android:pathPattern=".*\\..*\\.n64" />
                 <data android:pathPattern=".*\\..*\\..*\\.n64" />

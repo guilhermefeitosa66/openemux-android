@@ -85,6 +85,8 @@ private object Slots {
     val N64_AB = listOf(SkinSlot(-70f, 8f, 50f), SkinSlot(-10f, 44f, 62f))
     val C_DIAMOND = listOf(SkinSlot(0f, -36f, 32f), SkinSlot(36f, 0f, 32f), SkinSlot(0f, 36f, 32f), SkinSlot(-36f, 0f, 32f))
     val GC = listOf(SkinSlot(0f, 0f, 76f), SkinSlot(-64f, 40f, 42f), SkinSlot(64f, -12f, 42f, 60f), SkinSlot(-12f, -64f, 60f, 42f))
+    // The Pokémon Mini: B and A on the diagonal, the smaller C above A (issue 1512).
+    val MINI = listOf(SkinSlot(-44f, 40f, 64f), SkinSlot(28f, -2f, 64f), SkinSlot(50f, -64f, 46f))
 }
 
 private fun c(v: Long) = v.toInt()
@@ -219,6 +221,14 @@ val Console.skin: Skin
             "GAME BOY", SkinFamily.AB,
             LIGHT.with(body = 0xFFC7C3BD, ink = 0xFF2C2A6B, dpad = 0xFF26262B, mark = 0xFF6E6E78, pill = 0xFF8F8B86, menu = 0xFF8F8B86, menuInk = 0xFF1E1E24),
             standard(Slots.TWO, buttons(two("B", "A"), listOf(0xFF9B2257), listOf(0xFFF3E8EE))),
+        )
+        // The Pokémon Mini in Blue, its launch colour (issue 1512). PokeMini reads C from R, the shock sensor from L and
+        // Power from Select (its libretro input descriptors).
+        Console.POKEMINI -> skin(
+            "POKÉMON MINI", SkinFamily.AB,
+            DARK.with(body = 0xFF3E6FB8, strip = 0xFF2A4F8A, icon = 0xFFC2D4F0, ink = 0xFFDCE6F7, dpad = 0xFF1E2A40, pill = 0xFF2B3346, menu = 0xFF2A4F8A),
+            standard(Slots.MINI, buttons(listOf("B" to "b", "A" to "a", "C" to "r"), listOf(0xFF27324A), listOf(0xFFE8EEF8))),
+            keys("POWER" to "select", "SHAKE" to "l"),
         )
         Console.GBC -> skin(
             "GAME BOY COLOR", SkinFamily.AB,

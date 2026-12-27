@@ -23,6 +23,8 @@ val COVER_ASPECTS: Map<Console, Float> = mapOf(
     Console.GB to 1.00f,
     Console.GBC to 1.00f,
     Console.GBA to 1.00f,
+    // The small box, measured on 19 of libretro-thumbnails' Pokémon Mini covers (issue 1512): 13 at 0.98, six at 1.00.
+    Console.POKEMINI to 0.98f,
     Console.GG to 0.71f,
     Console.INTV to 0.72f,
     Console.NGP to 0.87f,

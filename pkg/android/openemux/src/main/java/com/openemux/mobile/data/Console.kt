@@ -233,6 +233,12 @@ enum class Console(
         ),
         "dot", 2, 12,
     ),
+    // Pokémon Mini (issue 1512): PokeMini, with the free BIOS it has built in (bios.min is optional). Its 96 x 64 LCD.
+    POKEMINI(
+        "POKEMINI", "Pokémon Mini", "MINI", setOf("min"), "Nintendo_-_Pokemon_Mini",
+        frame("cart_pokemini", 180f, 200f, 19f, 17f, 142f, 132f),
+        Color(0xFF2F4F86), 3f / 2f, listOf(core("pokemini", "PokeMini", R.string.data_core_pokemini)), "dot", 3, 211,
+    ),
     NDS(
         "NDS", "Nintendo DS", "NDS", setOf("nds"), "Nintendo_-_Nintendo_DS",
         frame("cart_nds", 190f, 200f, 23.435738f, 14.144199f, 143.3605f, 158.74608f),
@@ -483,6 +489,8 @@ enum class Console(
             "GB" to R.drawable.console_gb,
             "GBC" to R.drawable.console_gbc,
             "GBA" to R.drawable.console_gba,
+            // Drawn in OpenEmu's style by tools/gen-console-pokemini.py (issue 1512).
+            "POKEMINI" to R.drawable.console_pokemini,
             "GG" to R.drawable.console_gg,
             "INTV" to R.drawable.console_intv,
             "NGP" to R.drawable.console_ngp,

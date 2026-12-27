@@ -316,10 +316,14 @@ class GameFiles(
 
         fun importSupported(console: Console): Boolean = console !in NO_IMPORT
 
-        /** The suffix [core] gives the save it loads: RetroArch's `.srm`, except the DS cores, which write their own. */
+        /**
+         * The suffix [core] gives the save it loads: RetroArch's `.srm`, except the DS cores and PokeMini, which write
+         * their own (PokeMini its 8 KB EEPROM as `<game>.eep`, issue 1512).
+         */
         fun defaultSuffix(core: CoreDef): String = when (core.id) {
             "desmume" -> "dsv"
             "melonds" -> "sav"
+            "pokemini" -> "eep"
             else -> "srm"
         }
 
@@ -331,6 +335,8 @@ class GameFiles(
             Console.GB to 512L..131_120L,
             Console.GBC to 512L..131_120L,
             Console.GBA to 512L..139_264L,
+            // The Pokémon Mini's EEPROM: 8 KB exactly (issue 1512).
+            Console.POKEMINI to 8_192L..8_192L,
             Console.SFC to 512L..262_144L,
             Console.FC to 128L..65_536L,
             Console.N64 to 512L..296_960L,

@@ -382,6 +382,7 @@ actions:
 | Saturn: `c`, `z` | C, Z (its `l`, `r` are the Saturn's own shoulders) |
 | Famicom Disk System: `disk` | turns the disk over (pressing nothing on other consoles) |
 | Lynx: `option1`, `option2` | Option 1, Option 2 (pressing nothing on other consoles) |
+| Pokémon Mini: `c`, `power`, `shake` | C, Power and the shock sensor (`power` and `shake` press nothing on other consoles) |
 | Neo Geo Pocket: `a`, `b` | the Neo Geo Pocket's A (on the left) and B |
 | `keypadToggle` | opens the layout's keypad page; on that page, goes back to the controls (pressing nothing when the skin has no keypad pages) |
 | any `action` name below | that quick action |

@@ -36,7 +36,7 @@ object SkinTry {
 
     private val NAMES = mapOf(
         "l1" to "L", "r1" to "R", "start" to "Start", "select" to "Select", "mode" to "Mode",
-        "option1" to "Option 1", "option2" to "Option 2",
+        "option1" to "Option 1", "option2" to "Option 2", "power" to "Power", "shake" to "Shake",
         "cUp" to "C-↑", "cDown" to "C-↓", "cLeft" to "C-←", "cRight" to "C-→",
     )
 

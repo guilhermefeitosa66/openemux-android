@@ -26,7 +26,7 @@ object CheevosHash {
         "MD" to 1, "N64" to 2, "SFC" to 3, "GB" to 4, "GBA" to 5, "GBC" to 6, "FC" to 7, "PCE" to 8, "MCD" to 9,
         "S32X" to 10, "SMS" to 11, "PS" to 12, "LYNX" to 13, "NGP" to 14, "GG" to 15, "GC" to 16, "NDS" to 18,
         "O2" to 23, "A2600" to 25, "VB" to 28, "SG1000" to 33, "SATURN" to 39, "PSP" to 41, "CV" to 44, "INTV" to 45,
-        "VECTREX" to 46, "A7800" to 51, "WS" to 53, "PCECD" to 76, "FDS" to 81,
+        "VECTREX" to 46, "A7800" to 51, "WS" to 53, "PCECD" to 76, "FDS" to 81, "POKEMINI" to 24,
     )
 
     /** Above this a cartridge is not a cartridge: the largest real ones (N64) are 64 MiB. */
@@ -39,7 +39,7 @@ object CheevosHash {
     const val DIRECTORY_CAP_BYTES = 1L * 1024 * 1024
 
     /** Consoles whose hash is the MD5 of the whole file. */
-    private val PLAIN = setOf("MD", "GB", "GBA", "GBC", "S32X", "SMS", "NGP", "GG", "O2", "A2600", "VB", "SG1000", "CV", "INTV", "VECTREX", "WS")
+    private val PLAIN = setOf("MD", "GB", "GBA", "GBC", "S32X", "SMS", "NGP", "GG", "O2", "A2600", "VB", "SG1000", "CV", "INTV", "VECTREX", "WS", "POKEMINI")
 
     /** Cartridge consoles with a rule of their own. */
     private val RULES = setOf("FC", "FDS", "SFC", "PCE", "A7800", "LYNX", "N64")

@@ -53,6 +53,7 @@
     <string name="data_core_fceumm">軽く、多くのマッパーに対応。</string>
     <string name="data_core_max_accuracy">最高の精度。高性能なデバイスが必要です。</string>
     <string name="data_core_gambatte">高精度で軽い。</string>
+    <string name="data_core_pokemini">高精度で、BIOS を内蔵。</string>
     <string name="data_core_mgba_gb">Game Boy も動きます。</string>
     <string name="data_core_mgba_gbc">Game Boy Color も動きます。</string>
     <string name="data_core_mgba">より高精度。公式 BIOS を使えます。</string>

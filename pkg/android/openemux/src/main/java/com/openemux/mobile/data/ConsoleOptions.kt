@@ -89,6 +89,10 @@ object ConsoleOptions {
         // pcsx2 (issue 1414): its "Auto" renderer follows the context RetroArch prefers, and Vulkan or paraLLEl-GS would
         // take the picture off the GL driver every other console plays on (overlays, shaders, screenshots).
         (Console.PS2 to "pcsx2") to mapOf("pcsx2_renderer" to "OpenGL"),
+        // PokeMini (issue 1512): its default 4x picture carries its own dot-matrix grid, and the console's "dot" shader
+        // would lay a second one over it. At 1x the core sends the 96 x 64 LCD as it is and turns its filter off, so
+        // the shader draws the grid, as on the Game Boy.
+        (Console.POKEMINI to "pokemini") to mapOf("pokemini_video_scale" to "1x"),
     )
 
     /** The core options file's lines for a game of [console] played with [core], from the console's saved [values]. */

@@ -55,6 +55,8 @@ object SkinBinds {
         Console.LYNX to mapOf("option1" to "r", "option2" to "l"),
         // The Neo Geo Pocket's A is on the left, and Beetle NGP reads it from B; its B from A.
         Console.NGP to mapOf("a" to "b", "b" to "a"),
+        // PokeMini reads C from R, the shock sensor from L and Power from Select (issue 1512).
+        Console.POKEMINI to mapOf("c" to "r", "power" to "select", "shake" to "l"),
     )
 
     /** The generic names, whatever the console, and their RetroArch overlay binds. */

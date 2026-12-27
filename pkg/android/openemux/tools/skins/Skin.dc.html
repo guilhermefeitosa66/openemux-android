@@ -27,7 +27,7 @@ body{margin:0}
 </sc-for>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"console":{"editor":"enum","options":["FC","SFC","N64","GC","WII","GB","GBC","GBA","NDS","N3DS","MD","SMS","PS","PS2","PSP"],"default":"GBA"},"device":{"editor":"enum","options":["phone","tablet"],"default":"phone"},"orient":{"editor":"enum","options":["portrait","landscape"],"default":"portrait"},"variant":{"editor":"enum","options":["console","dark","red","purple","grey","black","blue","green","yellow","gold","white","clear","teal","clear-blue","clear-pink","silver","orange","turquoise","pink"],"default":"console"},"showTouch":{"editor":"boolean","default":false},"$preview":{"width":360,"height":746}}'>
+<script type="text/x-dc" data-dc-script data-props='{"console":{"editor":"enum","options":["FC","SFC","N64","GC","WII","GB","GBC","GBA","POKEMINI","NDS","N3DS","MD","SMS","PS","PS2","PSP"],"default":"GBA"},"device":{"editor":"enum","options":["phone","tablet"],"default":"phone"},"orient":{"editor":"enum","options":["portrait","landscape"],"default":"portrait"},"variant":{"editor":"enum","options":["console","dark","red","purple","grey","black","blue","green","yellow","gold","white","clear","teal","clear-blue","clear-pink","silver","orange","turquoise","pink"],"default":"console"},"showTouch":{"editor":"boolean","default":false},"$preview":{"width":360,"height":746}}'>
 // ENGINE START
 const OE = (() => {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -128,6 +128,14 @@ const OE = (() => {
       dpad: '#C2C2C4', dpadMark: '#7A7A84', shoulder: '#463F7E', shoulderInk: '#DCD6F5', pill: '#BDBDC0', labelInk: '#D3CDF0', brandInk: '#D3CDF0',
       face: { kind: 'ab', color: '#C9C9CB', ink: '#4A4380' },
       shoulders: [[{ input: 'l', label: 'L' }], [{ input: 'r', label: 'R' }]], center: SELECT_START,
+    },
+    // The Pokémon Mini (issue 1512) in Blue, its launch colour: the D-pad, B and A on the diagonal and the smaller C
+    // above A; Power and the shock sensor (Shake) as keys in the middle.
+    POKEMINI: {
+      name: 'Pokémon Mini', res: '96 × 64', aspect: 3 / 2, body: '#3E6FB8', bezel: '#1B2335', bar: '#2F5A9A', barIcon: '#DCE6F7',
+      dpad: '#1E2A40', dpadMark: '#5A6A88', pill: '#2B3346', labelInk: '#DCE6F7', brandInk: '#DCE6F7',
+      face: { kind: 'mini', color: '#27324A', ink: '#E8EEF8' }, shoulders: [[], []],
+      center: [{ input: 'power', label: 'POWER' }, { input: 'shake', label: 'SHAKE' }],
     },
     NDS: {
       name: 'Nintendo DS', res: '256 × 192', aspect: 4 / 3, screens: 2, body: '#B8BBC0', bezel: '#2C2D31', bar: '#8E9197', barIcon: '#26272B',
@@ -435,6 +443,11 @@ const OE = (() => {
       silver: { label: 'Silver', body: '#B9BCC2' },
       orange: { label: 'Orange', body: '#EE8424' },
     },
+    // Green and Purple; the skin's own is Blue, the launch colour (issue 1512).
+    POKEMINI: {
+      green: { label: 'Green', body: '#4E9E58' },
+      purple: { label: 'Purple', body: '#7A58AE' },
+    },
     // Electric Blue, Graphite Black, Pure White, Turquoise Blue and Candy Pink; the skin's own is Titanium.
     NDS: {
       blue: { label: 'Blue', body: '#2C5CC8' },
@@ -551,6 +564,9 @@ const OE = (() => {
     one: (f) => [{ input: fin(f, 'b'), label: flab(f, 'b'), dx: 0, dy: 0, w: 84, fs: 0.26 }],
     // Three side buttons, 1 at the top, 2 on the right, 3 at the bottom (the Intellivision's: Y, B, A).
     col3: () => [['y', '1', -30, -44], ['b', '2', 30, 0], ['a', '3', -30, 44]].map(([input, label, dx, dy]) => ({ input, label, dx, dy, w: 48 })),
+    // The Pokémon Mini's three: B and A on the diagonal, the smaller C above A (issue 1512).
+    mini: () => [{ input: 'b', label: 'B', dx: -38, dy: 26, w: 56 }, { input: 'a', label: 'A', dx: 30, dy: -10, w: 56 },
+      { input: 'c', label: 'C', dx: 56, dy: -62, w: 40 }],
     // Four buttons in a row, 1 to 4 (the Vectrex's).
     row4: () => [['a', '1', -81], ['b', '2', -27], ['x', '3', 27], ['y', '4', 81]].map(([input, label, dx]) => ({ input, label, dx, dy: 0, w: 50 })),
     // As tall as the d-pad: the top button lines up with its up arm, the bottom one with its down arm.

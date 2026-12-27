@@ -656,6 +656,28 @@ def mega_drive():
     return build
 
 
+def pokemon_mini():
+    def build():
+        cv = Canvas(180, 200)
+        # The Pokémon Mini cartridge (issue 1512), as photos of it show the shape (looked at, never kept): a small
+        # near-square card with rounded corners, the label over most of its face, guide steps down both sides near the
+        # top, and a ridged grip along the bottom edge to pull it out by. No logo, no wordmark.
+        body = cv.rpoly([(4, 4), (176, 4), (176, 30), (178, 32), (178, 196), (2, 196), (2, 32), (4, 30)],
+                        [8, 8, 0.6, 0.6, 9, 9, 0.6, 0.6])
+        recess = cv.rrect((16.5, 14.5, 163.5, 151.5, 4))
+        grooves = cv.rrect(*[(26, y, 154, y + 1.6, 0.8) for y in (165, 171, 177, 183)])
+        layers = [
+            (cv.rrect((-10, -10, 190, 7.5, 0)), -0.15, 0.70),                        # top edge rolls off
+            (cv.rrect((-10, 30, 4.6, 210, 0), (175.4, 30, 190, 210, 0)), -0.35, 0.30),  # the side guides
+            (recess, -0.45, 0.35),                                                   # label recess
+            (cv.rrect((20, 159, 160, 190, 4)), 0.35, 0.45),                          # the grip, raised
+            (grooves, -0.55, 0.25),                                                  # its ridges
+            (cv.rrect((-10, 192.5, 190, 210, 0)), -0.15, 0.80),                      # bottom edge rolls off
+        ]
+        return Frame(cv, body, cv.rrect((19, 17, 161, 149, 3)), layers, DARK_PLASTIC)
+    return build
+
+
 def nintendo_ds():
     def build():
         cv = Canvas(190, 200)
@@ -771,6 +793,7 @@ CONSOLES = {
     "WS": wonderswan(),
     "N64": nintendo_64(),
     "GBA": game_boy_advance(),
+    "POKEMINI": pokemon_mini(),
     "MD": mega_drive(),
     "NDS": nintendo_ds(),
     "N3DS": nintendo_3ds(),

@@ -91,7 +91,8 @@ class BundledSkinsTest {
                 colors++
             }
         }
-        assertEquals(50, colors)
+        // Issue 1512: the Pokémon Mini's Green and Purple.
+        assertEquals(52, colors)
     }
 
     /** No package of any kind but OpenEmux's ships in any variant folder (issue 808: the DS's was the last). */

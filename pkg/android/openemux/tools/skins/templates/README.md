@@ -12,6 +12,7 @@ layout with plain placeholder art, every image at its exact size, so repainting 
 | Game Boy | [`GB-template.zip`](GB-template.zip) |
 | Game Boy Color | [`GBC-template.zip`](GBC-template.zip) |
 | Game Boy Advance | [`GBA-template.zip`](GBA-template.zip) |
+| Pokémon Mini | [`POKEMINI-template.zip`](POKEMINI-template.zip) |
 | Nintendo DS | [`NDS-template.zip`](NDS-template.zip) |
 | Nintendo 3DS | [`N3DS-template.zip`](N3DS-template.zip) |
 | GameCube | [`GC-template.zip`](GC-template.zip) |
@@ -38,7 +39,7 @@ layout with plain placeholder art, every image at its exact size, so repainting 
 | Virtual Boy | [`VB-template.zip`](VB-template.zip) |
 
 The other consoles have no template yet (their bundled skins come in later batches). [`ASSET-PLAN.md`](ASSET-PLAN.md)
-lists, for all 36 consoles the app runs, the elements a skin has, so the art can be planned before a template exists.
+lists, for all 37 consoles the app runs, the elements a skin has, so the art can be planned before a template exists.
 
 ## What is in a template
 
