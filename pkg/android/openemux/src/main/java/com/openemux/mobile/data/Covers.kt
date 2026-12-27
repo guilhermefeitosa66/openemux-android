@@ -231,12 +231,19 @@ class Covers(
         private const val LIBRETRO = "https://thumbnails.libretro.com/"
 
         /**
+         * Consoles the openemux-artwork mirror does not hold yet: their box art comes from the next provider
+         * (libretro-thumbnails by default). The Wii (issue 1511) until the mirror syncs `Nintendo_-_Wii` with the
+         * desktop's Wii (issue 1513); take it out of this set then.
+         */
+        val NOT_MIRRORED: Set<Console> = setOf(Console.WII)
+
+        /**
          * Where [provider] serves the box art of [title] (a name from the bundled lists); null for
-         * ScreenScraper, which is looked up by its API, not by name.
+         * ScreenScraper, which is looked up by its API, not by name, and for the mirror on a console it lacks.
          */
         fun urlOf(provider: ArtProvider, console: Console, title: String): String? = when (provider) {
             // The mirror's file names are the lists' names as they are: no sanitising.
-            ArtProvider.MIRROR -> MIRROR + "${console.artworkDir}/${encode(title)}.webp"
+            ArtProvider.MIRROR -> if (console in NOT_MIRRORED) null else MIRROR + "${console.artworkDir}/${encode(title)}.webp"
             ArtProvider.LIBRETRO -> LIBRETRO + "${encode(console.artworkDir.replace('_', ' '))}/Named_Boxarts/${encode(libretroName(title))}.png"
             ArtProvider.SCREENSCRAPER -> null
         }
