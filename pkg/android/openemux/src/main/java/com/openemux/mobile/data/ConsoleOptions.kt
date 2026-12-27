@@ -104,8 +104,16 @@ object ConsoleOptions {
      * How the Wii Remote points (issue 1511): `dolphin_ir_mode` takes the right stick or the pointer, never both
      * (Input.cpp), so it follows the controls at launch. With the [gamepad] layout the right stick, absolute (the
      * core's "1"); on the touch skin the pointer (its "2"), which RetroArch's overlay pointer fills with the touches
-     * that miss a control, as for the DS's touch screen. Empty for any other console or core.
+     * that miss a control, as for the DS's touch screen. The right stick points only while player 1 holds a Wii
+     * Remote ([values], the Controller option): a Classic Controller's right stick is its own, so it keeps the pointer.
+     * Empty for any other console or core.
      */
-    fun pointerLines(console: Console, core: String, gamepad: Boolean): String =
-        if (console == Console.WII && core == "dolphin") "dolphin_ir_mode = \"${if (gamepad) "1" else "2"}\"\n" else ""
+    fun pointerLines(console: Console, core: String, gamepad: Boolean, values: Map<String, String> = emptyMap()): String {
+        if (console != Console.WII || core != "dolphin") return ""
+        val remote = WII_CONTROLLER.valid(values[WII_CONTROLLER.key]) in WII_REMOTES
+        return "dolphin_ir_mode = \"${if (gamepad && remote) "1" else "2"}\"\n"
+    }
+
+    /** The Controller choices that are a Wii Remote: with the Nunchuk, sideways and alone (Input.cpp's 769, 513 and 1). */
+    private val WII_REMOTES = setOf("769", "513", "1")
 }

@@ -490,7 +490,7 @@ class GameLauncher(
                     // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
                     ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options) +
                     // The Wii Remote points with the right stick on a gamepad, with a touch on the touch skin (issue 1511).
-                    ConsoleOptions.pointerLines(rom.console, core.id, gamepad) +
+                    ConsoleOptions.pointerLines(rom.console, core.id, gamepad, library.consoleSettings(rom.console).options) +
                     gcIpl
             )
 

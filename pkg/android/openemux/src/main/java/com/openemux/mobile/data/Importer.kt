@@ -205,7 +205,8 @@ class Importer(private val context: Context, private val library: Library) {
         patchConsole(patch.name, source, onDevice, ::fileCrc32)?.let { return it }
         val title = RomNaming.baseTitle(patch.name.substringBeforeLast('.')).lowercase()
         return batch.firstOrNull { RomNaming.baseTitle(it.name.substringBeforeLast('.')).lowercase() == title }
-            ?.let { key(it) }?.let { consoleFor(it, choices) }?.takeIf { it != Console.ARCADE }
+            // A Wii or GameCube disc of the batch goes where its header says, so its patch follows it there.
+            ?.let { rom -> headerConsole(rom) ?: key(rom)?.let { consoleFor(it, choices) } }?.takeIf { it != Console.ARCADE }
     }
 
     /** The extension that decides a file's console; for a zip, its main entry's. An arcade set decides nothing here. */

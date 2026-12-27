@@ -161,6 +161,15 @@ class ConsoleOptionsTest {
         assertEquals("dolphin_ir_mode = \"2\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", gamepad = false))
         assertEquals("", ConsoleOptions.pointerLines(Console.GC, "dolphin", gamepad = false))
         assertEquals("", ConsoleOptions.pointerLines(Console.WII, "other", gamepad = false))
+        // The right stick points only for a Wii Remote: a Classic Controller's right stick stays its own.
+        val key = ConsoleOptions.WII_CONTROLLER.key
+        for (remote in listOf("769", "513", "1")) {
+            assertEquals(remote, "dolphin_ir_mode = \"1\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, mapOf(key to remote)))
+        }
+        assertEquals("dolphin_ir_mode = \"2\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, mapOf(key to "1025")))
+        assertEquals("dolphin_ir_mode = \"2\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", false, mapOf(key to "769")))
+        // An unknown value falls back to the default, the Nunchuk.
+        assertEquals("dolphin_ir_mode = \"1\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, mapOf(key to "9999")))
     }
 
     @Test fun theWiiOffersNoCheatsNetplayAchievementsBiosOrSaveImport() {
