@@ -27,7 +27,7 @@ body{margin:0}
 </sc-for>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"console":{"editor":"enum","options":["FC","SFC","N64","GC","GB","GBC","GBA","NDS","N3DS","MD","SMS","PS","PS2","PSP"],"default":"GBA"},"device":{"editor":"enum","options":["phone","tablet"],"default":"phone"},"orient":{"editor":"enum","options":["portrait","landscape"],"default":"portrait"},"variant":{"editor":"enum","options":["console","dark","red","purple","grey","black","blue","green","yellow","gold","white","clear","teal","clear-blue","clear-pink","silver","orange","turquoise","pink"],"default":"console"},"showTouch":{"editor":"boolean","default":false},"$preview":{"width":360,"height":746}}'>
+<script type="text/x-dc" data-dc-script data-props='{"console":{"editor":"enum","options":["FC","SFC","N64","GC","WII","GB","GBC","GBA","NDS","N3DS","MD","SMS","PS","PS2","PSP"],"default":"GBA"},"device":{"editor":"enum","options":["phone","tablet"],"default":"phone"},"orient":{"editor":"enum","options":["portrait","landscape"],"default":"portrait"},"variant":{"editor":"enum","options":["console","dark","red","purple","grey","black","blue","green","yellow","gold","white","clear","teal","clear-blue","clear-pink","silver","orange","turquoise","pink"],"default":"console"},"showTouch":{"editor":"boolean","default":false},"$preview":{"width":360,"height":746}}'>
 // ENGINE START
 const OE = (() => {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -100,6 +100,18 @@ const OE = (() => {
       shoulders: [[{ input: 'l', label: 'L' }], [{ input: 'z', label: 'Z' }, { input: 'r', label: 'R' }]],
       secondary: [{ pos: 'left', kind: 'dpad' }, { pos: 'right', kind: 'stick', right: true, knob: '#F4D400', label: 'C', ink: '#6A5A00', size: 80 }],
       center: [{ input: 'start', label: 'START' }],
+    },
+    // The Wii (issue 1511) as dolphin's Wii Remote + Nunchuk, in the launch white: the Nunchuk's stick over the
+    // Remote's D-pad, A, B, 1 and 2 on the right, the Nunchuk's Z and C and a shake key as shoulders, and −, HOME and
+    // + in the middle (data/Skin.kt; the app maps the names in launch/SkinBinds.kt).
+    WII: {
+      name: 'Wii', res: '640 × 480', aspect: 4 / 3, body: '#ECEDEF', bezel: '#2B2E35', bar: '#D6D8DC', barIcon: '#5C616C',
+      dpad: '#D2D4D9', dpadMark: '#7A7F8A', shoulder: '#D2D4D9', shoulderInk: '#3A3E48', pill: '#D2D4D9', labelInk: '#5C616C', brandInk: '#8C919B',
+      leftMain: 'stick', stick: { knob: '#D2D4D9' },
+      face: { kind: 'wii', color: '#DADCE0', ink: '#3A3E48' },
+      shoulders: [[{ input: 'z', label: 'Z' }, { input: 'c', label: 'C' }], [{ input: 'shake', label: 'SHAKE' }]],
+      secondary: [{ pos: 'left', kind: 'dpad' }],
+      center: [{ input: 'minus', label: '−' }, { input: 'home', label: 'HOME' }, { input: 'plus', label: '+' }],
     },
     GB: {
       name: 'Game Boy', res: '160 × 144', aspect: 10 / 9, body: '#C3C0BB', bezel: '#5E5C66', bar: '#A19D97', barIcon: '#3D3B40',
@@ -445,6 +457,12 @@ const OE = (() => {
       silver: { label: 'Silver', body: '#B8BAC0', controls: '#9C9EA6', pill: '#8A8C94' },
       orange: { label: 'Orange', body: '#EE8A22', controls: '#D97A18', pill: '#F2C08A' },
     },
+    // The Wii Remote's Black, Red and Blue (the Wii's own colour, White, is the skin's).
+    WII: {
+      black: { label: 'Black', body: '#1C1D21', controls: '#2E3036', pill: '#3A3C43', face: { color: '#2E3036', ink: '#C9CBD1' } },
+      red: { label: 'Red', body: '#C3262E', controls: '#A51F26', pill: '#D2474E', face: { color: '#A51F26', ink: '#FFFFFF' } },
+      blue: { label: 'Blue', body: '#2F6FC0', controls: '#255CA4', pill: '#4A85CF', face: { color: '#255CA4', ink: '#FFFFFF' } },
+    },
     // Satin Silver, Ceramic White, Midnight Blue and the slim's Cinnabar Red; the skin's own is the launch black.
     PS2: {
       silver: { label: 'Silver', body: '#BCBFC5', controls: '#A6A9B0', pill: '#9A9DA4', face: { color: '#AEB1B8' } },
@@ -548,6 +566,10 @@ const OE = (() => {
       // A, B and Z in a triangle under the C buttons, Z in the controller's grey.
       { input: 'b', label: 'B', dx: -82, dy: 0, w: 54 }, { input: 'a', label: 'A', dx: -24, dy: 46, w: 58 },
       { input: 'z', label: 'Z', dx: -84, dy: 62, w: 44, color: '#B9B8BA', ink: '#2A2A2D' }],
+    // The Wii Remote's: A large at the top, B under it to the left (the trigger's place on the front), 1 over 2 to the right.
+    wii: () => [
+      { input: 'a', label: 'A', dx: -18, dy: -26, w: 70 }, { input: 'b', label: 'B', dx: -66, dy: 40, w: 48 },
+      { input: 'one', label: '1', dx: 40, dy: 14, w: 46 }, { input: 'two', label: '2', dx: 58, dy: 64, w: 46 }],
     gc: () => [
       { input: 'a', label: 'A', dx: 0, dy: 13, w: 74 }, { input: 'b', label: 'B', dx: -62, dy: 51, w: 42 },
       { input: 'x', label: 'X', dx: 62, dy: -7, w: 34, h: 62, shape: 'pill', rot: -18 },

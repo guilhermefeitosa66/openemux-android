@@ -156,6 +156,8 @@ class GameFilesTest {
         assertFalse(GameFiles.importSupported(Console.N3DS))
         // pcsx2's memory cards are its own 8 MB files, never a `.srm` (issue 1414).
         assertFalse(GameFiles.importSupported(Console.PS2))
+        // Dolphin keeps Wii saves in its NAND, never a `.srm` (issue 1511).
+        assertFalse(GameFiles.importSupported(Console.WII))
         assertFalse(GameFiles.importSupported(Console.SATURN))
     }
 

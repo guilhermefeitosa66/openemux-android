@@ -184,7 +184,8 @@ class Importer(private val context: Context, private val library: Library) {
         val batch = games.filter { !isPatchName(it.name) }
         val patches = games.filter { isPatchName(it.name) && patchConsoleOf(it, batch, emptyMap()) == null }
             .associate { RomIntake.extensionOf(it.name) to Console.entries.filter { c -> c != Console.ARCADE } }
-        return games.filter { !isPatchName(it.name) }
+        // A GameCube or Wii disc whose header says which (issue 1511) is not asked about.
+        return games.filter { !isPatchName(it.name) && headerConsole(it) == null }
             .mapNotNull { key(it)?.let { ext -> ext to Console.forExtension(ext) } }
             .filter { it.second.size > 1 }
             .toMap() + patches
@@ -237,6 +238,12 @@ class Importer(private val context: Context, private val library: Library) {
      */
     private fun isArcadeSet(picked: Picked): Boolean =
         isArcadeArchive(picked.name) && (RomIntake.extensionOf(picked.name) == "7z" || !holdsConsoleGame(zipExtensions(picked)))
+
+    /**
+     * The console a disc's header names (issue 1511, [DiscHeader]) for a file the GameCube or the Wii could take along
+     * with another console; null for any other file, and for a header that tells nothing.
+     */
+    private fun headerConsole(picked: Picked): Console? = DiscHeader.decides(picked.name) { resolver.openInputStream(picked.uri) }
 
     private fun consoleFor(ext: String, choices: Map<String, Console>): Console? {
         val candidates = Console.forExtension(ext)
@@ -305,7 +312,7 @@ class Importer(private val context: Context, private val library: Library) {
                     console = key(picked)?.let { consoleFor(it, choices) }
                     console?.let { c -> resolver.openInputStream(picked.uri)?.use { extractZip(it, c, games) } }
                 } else {
-                    console = followers[picked.name]?.let { cueConsole[it] } ?: consoleFor(ext, choices)
+                    console = followers[picked.name]?.let { cueConsole[it] } ?: headerConsole(picked) ?: consoleFor(ext, choices)
                     if (RomIntake.isSheet(picked.name)) cueConsole[picked.name] = console
                     console?.let { c -> resolver.openInputStream(picked.uri)?.use { RomIntake.place(library.paths.roms(c), picked.name, it) } }
                 }

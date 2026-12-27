@@ -182,8 +182,18 @@ enum class Console(
         "geom", 4, 14,
     ),
     GC(
-        "GC", "Nintendo GameCube", "GC", setOf("iso", "gcm", "ciso", "rvz"), "Nintendo_-_GameCube", null,
+        "GC", "Nintendo GameCube", "GC", setOf("iso", "gcm", "ciso", "rvz", "wia"), "Nintendo_-_GameCube", null,
         Color(0xFF4A3A7A), 4f / 3f, listOf(core("dolphin", "Dolphin", R.string.data_core_dolphin)), "geom", 4, 13,
+    ),
+    /**
+     * Nintendo Wii on the GameCube's `dolphin` core (issue 1511), with no BIOS: Dolphin makes its own NAND. Its games
+     * show as Wii keep cases with the box art behind the sleeve ([CartFrame.cover]); a disc image that could be either
+     * console is told apart by its header ([DiscHeader]).
+     */
+    WII(
+        "WII", "Nintendo Wii", "Wii", setOf("wbfs", "iso", "rvz", "wia", "ciso"), "Nintendo_-_Wii",
+        frame("cart_wii", 142f, 200f, 8.4f, 8f, 130.6f, 184f).showingCover(),
+        Color(0xFF3E6F8C), 4f / 3f, listOf(core("dolphin", "Dolphin", R.string.data_core_dolphin)), "none", 4, 16,
     ),
     GB(
         "GB", "Game Boy", "GB", setOf("gb"), "Nintendo_-_Game_Boy",
@@ -481,6 +491,8 @@ enum class Console(
             // Drawn in OpenEmu's style by tools/gen-console-n3ds.py (issue 1391).
             "N3DS" to R.drawable.console_n3ds,
             "GC" to R.drawable.console_gc,
+            // Drawn in OpenEmu's style by tools/gen-console-wii.py (issue 1511).
+            "WII" to R.drawable.console_wii,
             "O2" to R.drawable.console_o2,
             "SG1000" to R.drawable.console_sg1000,
             "S32X" to R.drawable.console_s32x,
@@ -507,7 +519,11 @@ enum class Console(
         private val PREFERRED_BY_EXTENSION = mapOf(
             "bin" to listOf("MD", "PS", "PS2", "A2600", "SMS", "PCE"),
             "rom" to listOf("A2600", "CV", "INTV", "O2"),
-            "iso" to listOf("PS", "PS2", "PSP", "GC", "SATURN", "MCD", "PCECD"),
+            "iso" to listOf("PS", "PS2", "PSP", "GC", "WII", "SATURN", "MCD", "PCECD"),
+            // Dolphin's compressed images, GameCube or Wii: the header tells them apart on import (issue 1511).
+            "rvz" to listOf("GC", "WII"),
+            "wia" to listOf("GC", "WII"),
+            "ciso" to listOf("GC", "WII"),
             "chd" to listOf("PS", "PS2", "SATURN", "MCD", "PCECD", "DC"),
             "cue" to listOf("PS", "PS2", "SATURN", "MCD", "PCECD", "DC"),
             "cso" to listOf("PSP", "PS2"),

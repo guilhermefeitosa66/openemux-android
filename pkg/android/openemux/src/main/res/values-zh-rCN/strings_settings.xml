@@ -366,6 +366,12 @@
     <string name="console_option_dc_threaded_desc">更快。关闭可让即时存档更可靠。</string>
     <string name="console_option_on">开启</string>
     <string name="console_option_off">关闭</string>
+    <string name="console_option_wii_controller">控制器</string>
+    <string name="console_option_wii_controller_desc">玩家 1 手中的控制器。屏幕按键是为 Wii 遥控器加双节棍绘制的，其他类型请用游戏手柄。</string>
+    <string name="console_option_wii_nunchuk">Wii 遥控器加双节棍</string>
+    <string name="console_option_wii_sideways">Wii 遥控器（横握）</string>
+    <string name="console_option_wii_remote">Wii 遥控器</string>
+    <string name="console_option_wii_classic">传统控制器</string>
     <string name="console_core_on_request_desc">%1$s 可运行街机 ROM 合集（.zip）。它不属于 OpenEmux：仅在你选择时从 libretro buildbot 下载。其许可证只允许非商业用途。</string>
     <string name="console_core_download">下载 %1$s</string>
     <string name="console_core_downloading">正在下载 %1$s… %2$d%%</string>

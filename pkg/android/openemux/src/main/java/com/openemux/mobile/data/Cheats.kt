@@ -77,9 +77,11 @@ object Cheats {
 
     /**
      * Consoles whose games list no "Cheats": the 3DS's Azahar takes none (issue 1391), and the PS2's pcsx2 reads only
-     * its own patch files, with no code list for RetroArch to send (issue 1414).
+     * its own patch files, with no code list for RetroArch to send (issue 1414). The Wii's are left out too (issue 1511):
+     * dolphin applies a code only with its own "Internal Cheats" option on, and the Wii's Gecko codes are not a format
+     * the editor knows.
      */
-    private val NO_CHEATS = setOf(Console.N3DS, Console.PS2)
+    private val NO_CHEATS = setOf(Console.WII, Console.N3DS, Console.PS2)
 
     /** Whether [console]'s games offer cheats. */
     fun offered(console: Console): Boolean = console !in NO_CHEATS

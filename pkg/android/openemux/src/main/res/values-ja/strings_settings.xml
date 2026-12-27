@@ -366,6 +366,12 @@
     <string name="console_option_dc_threaded_desc">高速です。ステートセーブを安定させるにはオフにしてください。</string>
     <string name="console_option_on">オン</string>
     <string name="console_option_off">オフ</string>
+    <string name="console_option_wii_controller">コントローラー</string>
+    <string name="console_option_wii_controller_desc">プレイヤー1が持つもの。画面上の操作はWiiリモコン＋ヌンチャク用に描かれています。ほかはゲームパッド用です。</string>
+    <string name="console_option_wii_nunchuk">Wiiリモコン＋ヌンチャク</string>
+    <string name="console_option_wii_sideways">Wiiリモコン（横持ち）</string>
+    <string name="console_option_wii_remote">Wiiリモコン</string>
+    <string name="console_option_wii_classic">クラシックコントローラ</string>
     <string name="console_core_on_request_desc">%1$s はアーケードの ROM セット（.zip）を遊べます。OpenEmux には含まれず、選んだときだけ libretro の buildbot からダウンロードされます。ライセンスは非商用の利用のみを許可しています。</string>
     <string name="console_core_download">%1$s をダウンロード</string>
     <string name="console_core_downloading">%1$s をダウンロード中… %2$d%%</string>

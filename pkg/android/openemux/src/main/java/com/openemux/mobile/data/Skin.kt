@@ -319,6 +319,28 @@ val Console.skin: Skin
             ),
             keys("START" to "start"), left = keys("L" to "l2"), right = keys("Z" to "r", "R" to "r2"),
         )
+        // The Wii Remote with its Nunchuk (issue 1511), in the Wii's white: the Nunchuk's stick over the Remote's D-pad,
+        // A over B and 1 over 2 on the right, Z and C (the Nunchuk's triggers) on the left, a shake key on the right;
+        // −, HOME and + in the middle. dolphin's Nunchuk mapping: C on X, Z on Y, − on L, + on R, 1 on Start, 2 on
+        // Select, HOME on R3, a shake on R2 (SkinBinds).
+        Console.WII -> skin(
+            "Wii", SkinFamily.ANALOG,
+            LIGHT.with(
+                body = 0xFFECEDEF, strip = 0xFFD9DADD, icon = 0xFF8C9098, ink = 0xFF4A4E58, dpad = 0xFF2E3138, mark = 0xFF8C9098,
+                hub = 0xFF22252B, shoulder = 0xFFD3D5DA, shoulderInk = 0xFF2E3138, pill = 0xFFD3D5DA, stick = 0xFF2E3138,
+                knob = 0xFF4A4E58, menu = 0xFF8C9098, menuInk = 0xFFFFFFFF,
+            ),
+            listOf(
+                SkinCluster.Stick(SkinSide.LEFT, SkinRow.UPPER, 112f, "analog_left"),
+                SkinCluster.DPad(SkinSide.LEFT, SkinRow.LOWER, 84f),
+                SkinCluster.Face(
+                    SkinSide.RIGHT, SkinRow.UPPER, Slots.COL3,
+                    buttons(listOf("A" to "a", "B" to "b", "1" to "start"), listOf(0xFFD3D5DA), listOf(0xFF2E3138)),
+                ),
+                SkinCluster.Face(SkinSide.RIGHT, SkinRow.LOWER, Slots.TWO, buttons(listOf("2" to "select", "HOME" to "r3"), listOf(0xFFD3D5DA), listOf(0xFF2E3138))),
+            ),
+            keys("−" to "l", "+" to "r"), left = keys("Z" to "y", "C" to "x"), right = keys("SHAKE" to "r2"),
+        )
         Console.O2 -> skin(
             "ODYSSEY²", SkinFamily.AB,
             DARK.with(body = 0xFF1A1A1A, strip = 0xFF111111, ink = 0xFFB0B0B0, pill = 0xFF2A2A2A),

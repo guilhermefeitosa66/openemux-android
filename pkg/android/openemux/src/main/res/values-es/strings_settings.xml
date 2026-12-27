@@ -390,6 +390,12 @@
     <string name="console_option_dc_threaded_desc">Más rápido. Desactívalo para estados guardados más fiables.</string>
     <string name="console_option_on">Activado</string>
     <string name="console_option_off">Desactivado</string>
+    <string name="console_option_wii_controller">Mando</string>
+    <string name="console_option_wii_controller_desc">Lo que sostiene el jugador 1. Los controles en pantalla están dibujados para el Wii Remote con Nunchuk; los demás son para un gamepad.</string>
+    <string name="console_option_wii_nunchuk">Wii Remote con Nunchuk</string>
+    <string name="console_option_wii_sideways">Wii Remote en horizontal</string>
+    <string name="console_option_wii_remote">Wii Remote</string>
+    <string name="console_option_wii_classic">Classic Controller</string>
     <string name="console_core_on_request_desc">%1$s ejecuta conjuntos de ROM de arcade (.zip). No forma parte de OpenEmux: se descarga del buildbot de libretro solo cuando lo eliges. Su licencia solo permite el uso no comercial.</string>
     <string name="console_core_download">Descargar %1$s</string>
     <string name="console_core_downloading">Descargando %1$s… %2$d%%</string>

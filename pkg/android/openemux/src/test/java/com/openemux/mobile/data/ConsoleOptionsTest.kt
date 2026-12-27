@@ -117,4 +117,58 @@ class ConsoleOptionsTest {
         assertEquals(false, com.openemux.mobile.netplay.Netplay.offered(Console.PS2))
         assertEquals(false, CheevosHash.isSupported("PS2"))
     }
+
+    @Test fun theWiiPlaysOnTheGameCubesDolphin() {
+        val dolphin = Console.WII.cores.single()
+        assertEquals("dolphin", dolphin.id)
+        assertEquals(Console.GC.cores.single(), dolphin)
+        assertEquals(16, Console.WII.screenScraperId)
+        assertEquals("Nintendo_-_Wii", Console.WII.artworkDir)
+        assertEquals("Nintendo Wii", Console.WII.displayName)
+        assertEquals("Wii", Console.WII.short)
+        assertEquals(Console.WII, Console.byId("WII"))
+        assertEquals(R.drawable.console_wii, Console.WII.icon)
+        assertEquals(setOf("wbfs", "iso", "rvz", "wia", "ciso"), Console.WII.extensions)
+        // No .wad (a channel goes through the NAND) and no .m3u, as for the GameCube.
+        assertFalse(Console.WII in Console.forExtension("wad"))
+        assertFalse(Console.WII in Console.forExtension("m3u"))
+        assertTrue("wia" in Console.GC.extensions)
+    }
+
+    @Test fun theWiiControllerIsAPortDeviceWiiRemoteAndNunchukByDefault() {
+        assertEquals(listOf(ConsoleOptions.WII_CONTROLLER), ConsoleOptions.of(Console.WII))
+        // The core's own ids (dolphin's Input.cpp): Nunchuk, sideways, upright, Classic Controller.
+        assertEquals(listOf("769", "513", "1", "1025"), ConsoleOptions.WII_CONTROLLER.choices.map { it.first })
+        assertEquals(mapOf("input_libretro_device_p1" to "769"), ConsoleOptions.configKeys(Console.WII, "dolphin", emptyMap()))
+        assertEquals(
+            mapOf("input_libretro_device_p1" to "1025"),
+            ConsoleOptions.configKeys(Console.WII, "dolphin", mapOf("input_libretro_device_p1" to "1025")),
+        )
+        // An id the core does not publish falls back to the default.
+        assertEquals(
+            mapOf("input_libretro_device_p1" to "769"),
+            ConsoleOptions.configKeys(Console.WII, "dolphin", mapOf("input_libretro_device_p1" to "1281")),
+        )
+        // Never in the core options file, and nothing for another console or core.
+        assertEquals("", ConsoleOptions.lines(Console.WII, "dolphin", mapOf("input_libretro_device_p1" to "513")))
+        assertEquals(emptyMap<String, String>(), ConsoleOptions.configKeys(Console.GC, "dolphin", emptyMap()))
+        assertEquals(emptyMap<String, String>(), ConsoleOptions.configKeys(Console.WII, "other", emptyMap()))
+        assertEquals(emptyMap<String, String>(), ConsoleOptions.configKeys(Console.DC, "flycast", emptyMap()))
+    }
+
+    @Test fun theWiiRemotePointsWithTheRightStickOnAGamepadAndATouchOnTheSkin() {
+        assertEquals("dolphin_ir_mode = \"1\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", gamepad = true))
+        assertEquals("dolphin_ir_mode = \"2\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", gamepad = false))
+        assertEquals("", ConsoleOptions.pointerLines(Console.GC, "dolphin", gamepad = false))
+        assertEquals("", ConsoleOptions.pointerLines(Console.WII, "other", gamepad = false))
+    }
+
+    @Test fun theWiiOffersNoCheatsNetplayAchievementsBiosOrSaveImport() {
+        assertEquals(false, Cheats.offered(Console.WII))
+        assertEquals(false, com.openemux.mobile.netplay.Netplay.offered(Console.WII))
+        assertEquals(false, CheevosHash.isSupported("WII"))
+        assertEquals(emptyList<BiosDef>(), KNOWN_BIOS.filter { it.console == Console.WII })
+        assertEquals(false, GameFiles.importSupported(Console.WII))
+        assertEquals(0.71f, Console.WII.coverAspect, 0.001f)
+    }
 }
