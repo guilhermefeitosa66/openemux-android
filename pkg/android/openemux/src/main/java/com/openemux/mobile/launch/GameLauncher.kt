@@ -489,6 +489,8 @@ class GameLauncher(
                     (ScreenLayouts.switched(rom.console, core.id)?.takeIf { drawn.packaged && ndsLayouts == null }?.stacked?.optionLines ?: "") +
                     // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
                     ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options) +
+                    // The Wii Remote points with the right stick on a gamepad, with a touch on the touch skin (issue 1511).
+                    ConsoleOptions.pointerLines(rom.console, core.id, gamepad, library.consoleSettings(rom.console).options) +
                     gcIpl
             )
 
@@ -737,6 +739,8 @@ class GameLauncher(
         }
         // atari800 only switches to its 5200 joystick when the frontend asks for that port device; the default joypad moves Fire 2 to B.
         if (rom.console == Console.A5200) settings["input_libretro_device_p1"] = "769"
+        // A port device the console's settings pick: the Wii's controller, Wii Remote and Nunchuk by default (issue 1511).
+        settings.putAll(ConsoleOptions.configKeys(rom.console, coreId, library.consoleSettings(rom.console).options))
         return settings.entries.joinToString("\n") { (k, v) -> "$k = \"$v\"" } + "\n"
     }
 

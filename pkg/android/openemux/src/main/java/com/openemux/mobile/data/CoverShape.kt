@@ -31,6 +31,9 @@ val COVER_ASPECTS: Map<Console, Float> = mapOf(
     // Measured on 60 of libretro-thumbnails' 3DS covers (issue 1391): 1.12 to 1.14, the case's front.
     Console.N3DS to 1.13f,
     Console.GC to 0.71f,
+    // The Wii keep case's front insert, measured on 60 of libretro-thumbnails' non-Japanese Wii covers (issue 1511):
+    // 58 at 0.71, one at 0.70, one at 0.72.
+    Console.WII to 0.71f,
     Console.O2 to 0.73f,
     Console.SG1000 to 0.73f,
     Console.S32X to 0.72f,

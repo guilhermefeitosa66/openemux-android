@@ -375,11 +375,11 @@ screen until it finishes. `tools/bake-frames.py` turns the desktop's cartridge
 SVGs into the PNGs in `res/drawable-nodpi`, except for the consoles
 `tools/render-cartridge-frames.py` renders procedurally (GB, GBC, FC, VB, SMS, GG,
 SG1000, S32X, A2600, A5200, A7800, LYNX, PCE, CV, INTV, NGP, O2, VECTREX, WS,
-N64, GBA, MD, NDS, N3DS, PS2),
-whose WebP frames come from that generator. The PS2's is a game case, the DVD keep case, whose window shows the
-box art rather than a label (`CartFrame.cover`, issue 1414). The consoles OpenEmu has no icon for are drawn in its
+N64, GBA, MD, NDS, N3DS, PS2, WII),
+whose WebP frames come from that generator. The PS2's and the Wii's are game cases, DVD keep cases, whose window shows
+the box art rather than a label (`CartFrame.cover`, issues 1414 and 1511). The consoles OpenEmu has no icon for are drawn in its
 style by `tools/gen-console-dc-arcade.py` (Dreamcast, arcade), `tools/gen-console-n3ds.py` (Nintendo 3DS) and
-`tools/gen-console-ps2.py` (PlayStation 2).
+`tools/gen-console-ps2.py` (PlayStation 2) and `tools/gen-console-wii.py` (Nintendo Wii).
 
 Data lives in `Android/data/com.openemux.mobile/files/` (`roms/<console>`,
 `states`, `saves`, `system` for BIOS, `screenshots`).

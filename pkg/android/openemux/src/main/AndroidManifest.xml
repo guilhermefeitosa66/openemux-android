@@ -396,6 +396,16 @@
                 <data android:pathPattern=".*\\..*\\..*\\.vec" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.vec" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.vec" />
+                <data android:pathPattern=".*\\.wbfs" />
+                <data android:pathPattern=".*\\..*\\.wbfs" />
+                <data android:pathPattern=".*\\..*\\..*\\.wbfs" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.wbfs" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.wbfs" />
+                <data android:pathPattern=".*\\.wia" />
+                <data android:pathPattern=".*\\..*\\.wia" />
+                <data android:pathPattern=".*\\..*\\..*\\.wia" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.wia" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.wia" />
                 <data android:pathPattern=".*\\.ws" />
                 <data android:pathPattern=".*\\..*\\.ws" />
                 <data android:pathPattern=".*\\..*\\..*\\.ws" />

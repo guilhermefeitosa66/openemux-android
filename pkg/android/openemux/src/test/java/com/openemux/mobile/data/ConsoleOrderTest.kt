@@ -45,7 +45,7 @@ class ConsoleOrderTest {
         // so reordering the consoles changed no import default.
         val firsts = mapOf(
             "bin" to "MD", "rom" to "A2600", "iso" to "PS", "chd" to "PS", "cue" to "PS",
-            "cso" to "PSP", "m3u" to "DC", "pbp" to "PS", "md" to "MD",
+            "cso" to "PSP", "m3u" to "DC", "pbp" to "PS", "md" to "MD", "rvz" to "GC", "wia" to "GC", "ciso" to "GC",
         )
         val shared = Console.entries.flatMap { it.extensions }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
         assertEquals(firsts.keys, shared)
@@ -62,7 +62,7 @@ class ConsoleOrderTest {
     private companion object {
         val CANONICAL = listOf(
             // Nintendo
-            "FC", "FDS", "SFC", "N64", "GC", "GB", "VB", "GBC", "GBA", "NDS", "N3DS",
+            "FC", "FDS", "SFC", "N64", "GC", "WII", "GB", "VB", "GBC", "GBA", "NDS", "N3DS",
             // Sega
             "SG1000", "SMS", "MD", "MCD", "S32X", "SATURN", "DC", "GG",
             // Sony

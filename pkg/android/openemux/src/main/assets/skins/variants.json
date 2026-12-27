@@ -107,6 +107,33 @@
    "key": "#12B378"
   }
  ],
+ "WII": [
+  {
+   "id": "console",
+   "body": "#ECEDEF",
+   "key": "#DADCE0"
+  },
+  {
+   "id": "dark",
+   "body": "#050506",
+   "key": "#232327"
+  },
+  {
+   "id": "black",
+   "body": "#1C1D21",
+   "key": "#2E3036"
+  },
+  {
+   "id": "red",
+   "body": "#C3262E",
+   "key": "#A51F26"
+  },
+  {
+   "id": "blue",
+   "body": "#2F6FC0",
+   "key": "#255CA4"
+  }
+ ],
  "GB": [
   {
    "id": "console",

@@ -15,6 +15,7 @@ layout with plain placeholder art, every image at its exact size, so repainting 
 | Nintendo DS | [`NDS-template.zip`](NDS-template.zip) |
 | Nintendo 3DS | [`N3DS-template.zip`](N3DS-template.zip) |
 | GameCube | [`GC-template.zip`](GC-template.zip) |
+| Wii | [`WII-template.zip`](WII-template.zip) |
 | Mega Drive | [`MD-template.zip`](MD-template.zip) |
 | Master System | [`SMS-template.zip`](SMS-template.zip) |
 | PlayStation | [`PS-template.zip`](PS-template.zip) |
@@ -37,7 +38,7 @@ layout with plain placeholder art, every image at its exact size, so repainting 
 | Virtual Boy | [`VB-template.zip`](VB-template.zip) |
 
 The other consoles have no template yet (their bundled skins come in later batches). [`ASSET-PLAN.md`](ASSET-PLAN.md)
-lists, for all 35 consoles the app runs, the elements a skin has, so the art can be planned before a template exists.
+lists, for all 36 consoles the app runs, the elements a skin has, so the art can be planned before a template exists.
 
 ## What is in a template
 
@@ -167,6 +168,8 @@ own names:
   - **N64**: `a`, `b`, `z`, `l`, `r`, `start`, and `cUp`, `cDown`, `cLeft`, `cRight` for the C buttons.
   - **Mega Drive**: `a`, `b`, `c`, `x`, `y`, `z` and `mode`, the six-button pad's own.
   - **GameCube**: `l`, `r` the analog triggers, `z` the Z button.
+  - **Wii**: the Wii Remote + Nunchuk's own: `a`, `b`, `one`, `two`, `minus`, `plus`, `home`, the Nunchuk's `c` and
+    `z`, and `shake`.
   - Every other console: the names its template (or its asset plan) gives.
 - **`action`**: `quickSave`, `quickLoad`, `turbo`, `slowMotion`, `fastForward` (held), `toggleFastForward`,
   `screenshot`, `menu`, `restart`, and on the DS `screens` (the next screen layout).

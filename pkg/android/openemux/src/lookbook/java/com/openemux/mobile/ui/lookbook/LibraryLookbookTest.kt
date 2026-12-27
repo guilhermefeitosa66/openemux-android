@@ -91,7 +91,7 @@ class LibraryLookbookTest {
                 CoverArt(null, "Tide Racer DX", Modifier.width(100.dp), aspect = 1f)
             }
         }
-        // The shells: a named colour, then "Clear", see-through on the page and on a picture (issue 1281); the PS2's game case.
+        // The shells: a named colour, then "Clear", see-through on the page and on a picture (issue 1281); the PS2's and the Wii's game cases.
         shot("cartridge", "Cartridge", "ui/Components.kt") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -108,6 +108,12 @@ class LibraryLookbookTest {
                     Cartridge(Console.PS2, null, "Star Courier", "default", Modifier.width(96.dp))
                     Cartridge(Console.PS2, null, "Star Courier", "blue", Modifier.width(96.dp))
                     Cartridge(Console.PS2, null, "Star Courier", "clear", Modifier.width(96.dp))
+                }
+                // The Wii's keep case (issue 1511): white, the cover behind its sleeve.
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cartridge(Console.WII, null, "Star Courier", "default", Modifier.width(96.dp))
+                    Cartridge(Console.WII, null, "Star Courier", "red", Modifier.width(96.dp))
+                    Cartridge(Console.WII, null, "Star Courier", "clear", Modifier.width(96.dp))
                 }
             }
         }

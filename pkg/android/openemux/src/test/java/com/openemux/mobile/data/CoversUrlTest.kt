@@ -31,4 +31,17 @@ class CoversUrlTest {
         assertEquals("libretro", Covers.providerOf(Covers.urlOf(ArtProvider.LIBRETRO, Console.GB, "X")!!))
         assertEquals("openemux", Covers.providerOf(Covers.urlOf(ArtProvider.MIRROR, Console.GB, "X")!!))
     }
+
+    @Test fun aConsoleTheMirrorLacksTakesItsCoversFromLibretro() {
+        // The mirror has no Wii yet (issue 1511): no mirror URL, so the sync asks the next provider.
+        assertNull(Covers.urlOf(ArtProvider.MIRROR, Console.WII, "Wii Sports (USA)"))
+        assertEquals(
+            "https://thumbnails.libretro.com/Nintendo%20-%20Wii/Named_Boxarts/Wii%20Sports%20(USA).png",
+            Covers.urlOf(ArtProvider.LIBRETRO, Console.WII, "Wii Sports (USA)"),
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/guilhermefeitosa66/openemux-artwork/main/Nintendo_-_GameCube/Pikmin%20(USA).webp",
+            Covers.urlOf(ArtProvider.MIRROR, Console.GC, "Pikmin (USA)"),
+        )
+    }
 }

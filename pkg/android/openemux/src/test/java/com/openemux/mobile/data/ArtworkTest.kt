@@ -67,6 +67,9 @@ class ArtworkTest {
         assertEquals(ArtKind.COVER, artwork.primaryKind(Console.PS))
         // The PS2's frame is a game case showing the cover (issue 1414): no label to fetch.
         assertEquals(listOf(ArtKind.COVER), artwork.kinds(Console.PS2))
+        // So is the Wii's keep case (issue 1511).
+        assertEquals(listOf(ArtKind.COVER), artwork.kinds(Console.WII))
+        assertEquals(ArtKind.COVER, artwork.primaryKind(Console.WII))
         assertEquals(ArtKind.COVER, artwork.primaryKind(Console.PS2))
     }
 

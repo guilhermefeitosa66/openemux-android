@@ -22,6 +22,7 @@ internal object EsDeSystems {
         Console.NDS to listOf("nds"),
         Console.N3DS to listOf("n3ds"),
         Console.GC to listOf("gc", "gamecube"),
+        Console.WII to listOf("wii"),
         Console.O2 to listOf("odyssey2", "videopac"),
         Console.SG1000 to listOf("sg-1000", "sg1000"),
         Console.S32X to listOf("sega32x", "sega32xjp", "sega32xna"),

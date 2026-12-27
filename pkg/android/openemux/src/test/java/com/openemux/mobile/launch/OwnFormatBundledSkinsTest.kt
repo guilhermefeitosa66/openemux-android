@@ -70,7 +70,7 @@ class OwnFormatBundledSkinsTest {
         val ids = packages(SkinVariant.CONSOLE).map { it.name.removeSuffix(".zip") }
         assertEquals(listOf(
             "A2600", "A5200", "A7800", "ARCADE", "CV", "DC", "FC", "FDS", "GB", "GBA", "GBC", "GC", "GG", "INTV", "LYNX", "MCD", "MD", "N3DS", "N64",
-            "NDS", "NGP", "O2", "PCE", "PCECD", "PS", "PS2", "PSP", "S32X", "SATURN", "SFC", "SG1000", "SMS", "VB", "VECTREX", "WS",
+            "NDS", "NGP", "O2", "PCE", "PCECD", "PS", "PS2", "PSP", "S32X", "SATURN", "SFC", "SG1000", "SMS", "VB", "VECTREX", "WII", "WS",
         ), ids)
         assertEquals(ids, packages(SkinVariant.DARK).map { it.name.removeSuffix(".zip") })
         // Issue 808: no Delta/Manic package is left in any variant folder, the DS's moved last.
@@ -91,8 +91,8 @@ class OwnFormatBundledSkinsTest {
             colors += listed.size - 2
         }
         // The 33 official colours of the eleven consoles issue 806 moved, the DS's five (issue 808), the 3DS's five
-        // (issue 1391) and the PS2's four (issue 1414).
-        assertEquals(47, colors)
+        // (issue 1391), the PS2's four (issue 1414) and the Wii's three (issue 1511).
+        assertEquals(50, colors)
         // And no zip ships that the catalog does not list.
         for ((v, file) in allPackages()) {
             val console = read(file).skin.console

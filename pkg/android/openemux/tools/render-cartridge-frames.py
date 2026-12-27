@@ -725,6 +725,30 @@ def playstation_2():
     return build
 
 
+def nintendo_wii():
+    def build():
+        cv = Canvas(142, 200)
+        # The Wii keep case (issue 1511): the same 135 x 190 mm DVD case as the PS2's, in the Wii's white plastic, with
+        # a softer round to its corners and the thumb notch in the opening edge. Its window is the cover behind the
+        # clear sleeve (CartFrame.cover), sized to the covers (0.71 on 60 of libretro-thumbnails' Wii box arts). No
+        # logo and no band: the Wii band is printed on the cover, never moulded in the case.
+        body = cv.rrect((1, 1, 141, 199, 5.4))
+        window = cv.rrect((8.4, 8, 139, 192, 1.6))
+        sleeve = cv.rrect((7.2, 6.8, 140.2, 193.2, 2.2))
+        notch = cv.poly([(141.5, 88), (139.4, 92), (139.4, 108), (141.5, 112)])
+        layers = [
+            (cv.rrect((-10, -10, 152, 3.2, 0)), -0.15, 0.70),                       # top edge rolls off
+            (cv.rrect((1, 1, 6.2, 199, 2.4)), 0.35, 0.40),                          # the spine, a raised rounded edge
+            (cv.rrect((5.6, 4, 6.6, 196, 0.4)), -0.55, 0.15),                        # the hinge's seam beside it
+            (sleeve, -0.30, 0.30),                                                   # the sleeve's lip round the cover
+            (cv.rrect((-10, 196.8, 152, 210, 0)), -0.15, 0.80),                      # bottom edge rolls off
+            (cv.rrect((139.8, -10, 152, 210, 0)), -0.15, 0.70),                      # right edge rolls off
+            (notch, -0.40, 0.30),                                                    # the thumb notch
+        ]
+        return Frame(cv, body, window, layers, LIGHT_PLASTIC)
+    return build
+
+
 CONSOLES = {
     "GBC": game_boy((0.80, 0.80, 0.815)),
     "GB": game_boy((0.90, 0.90, 0.905)),
@@ -751,6 +775,7 @@ CONSOLES = {
     "NDS": nintendo_ds(),
     "N3DS": nintendo_3ds(),
     "PS2": playstation_2(),
+    "WII": nintendo_wii(),
 }
 
 

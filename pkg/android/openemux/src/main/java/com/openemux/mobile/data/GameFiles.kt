@@ -309,9 +309,10 @@ class GameFiles(
         /**
          * Consoles whose cores keep saves under their own names or folders rather than the game's: the GameCube's
          * memory cards, the PSP's SAVEDATA, the Saturn's backup RAM, the 3DS's emulated SD card and NAND (Azahar,
-         * issue 1391) and the PS2's 8 MB memory cards (pcsx2, issue 1414). Their saves are exported when the game has them, never imported.
+         * issue 1391), the PS2's 8 MB memory cards (pcsx2, issue 1414) and the Wii's NAND, which Dolphin keeps in
+         * `User/Wii` under the console's save folder (issue 1511). Their saves are exported when the game has them, never imported.
          */
-        private val NO_IMPORT = setOf(Console.GC, Console.PSP, Console.SATURN, Console.N3DS, Console.PS2)
+        private val NO_IMPORT = setOf(Console.GC, Console.WII, Console.PSP, Console.SATURN, Console.N3DS, Console.PS2)
 
         fun importSupported(console: Console): Boolean = console !in NO_IMPORT
 

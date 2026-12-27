@@ -120,6 +120,30 @@ Template: [`GC-template.zip`](GC-template.zip).
 | `stick2` | stick | `rightAnalogStick` | C | `stick2-base.png`, `stick2-knob.png` |
 | `start` | button | `start` | START | `start.png` |
 
+## WII: Nintendo Wii
+
+Template: [`WII-template.zip`](WII-template.zip).
+
+| Element | Type | Bind | Label | Images |
+|---|---|---|---|---|
+| `save` | action | `quickSave` |  | `save.png` |
+| `load` | action | `quickLoad` |  | `load.png` |
+| `turbo` | action | `turbo` |  | `turbo.png` |
+| `fast-forward` | action | `toggleFastForward` |  | `fast-forward.png` |
+| `z` | button | `z` | Z | `z.png` |
+| `c` | button | `c` | C | `c.png` |
+| `shake` | button | `shake` | SHAKE | `shake.png` |
+| `menu` | button | `menu` | ☰ | `menu.png` |
+| `stick` | stick | `analogStick` |  | `stick-base.png`, `stick-knob.png` |
+| `a` | button | `a` | A | `a.png` |
+| `b` | button | `b` | B | `b.png` |
+| `one` | button | `one` | 1 | `one.png` |
+| `two` | button | `two` | 2 | `two.png` |
+| `dpad` | dpad | `dpad` |  | `dpad.png`, `dpad-ball.png` |
+| `minus` | button | `minus` | − | `minus.png` |
+| `home` | button | `home` | HOME | `home.png` |
+| `plus` | button | `plus` | + | `plus.png` |
+
 ## GB: Game Boy
 
 Template: [`GB-template.zip`](GB-template.zip).

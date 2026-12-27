@@ -39,6 +39,11 @@ object SkinBinds {
             "a" to "b", "b" to "a", "c" to "r", "x" to "y", "y" to "x", "z" to "l", "l" to "l2", "r" to "r2",
         ),
         Console.GC to mapOf("z" to "r", "l" to "l2", "r" to "r2"),
+        // dolphin's Wii Remote + Nunchuk (issue 1511, Input.cpp's descWiimoteNunchuk): C on X, Z on Y, minus on L, plus
+        // on R, 1 on Start, 2 on Select, Home on R3, a shake on R2.
+        Console.WII to mapOf(
+            "c" to "x", "z" to "y", "minus" to "l", "plus" to "r", "one" to "start", "two" to "select", "home" to "r3", "shake" to "r2",
+        ),
         // Flycast: A on B, B on A, X on Y, Y on X; the triggers on L2 and R2 (issue 1146).
         Console.DC to mapOf("a" to "b", "b" to "a", "x" to "y", "y" to "x", "l" to "l2", "r" to "r2"),
         // FinalBurn Neo's six buttons, as Beetle Saturn's: the bottom row (a Neo Geo's A and B, a fighter's kicks) on
