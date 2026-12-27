@@ -260,6 +260,28 @@
    "key": "#C9C9CB"
   }
  ],
+ "POKEMINI": [
+  {
+   "id": "console",
+   "body": "#3E6FB8",
+   "key": "#27324A"
+  },
+  {
+   "id": "dark",
+   "body": "#050506",
+   "key": "#232327"
+  },
+  {
+   "id": "green",
+   "body": "#4E9E58",
+   "key": "#27324A"
+  },
+  {
+   "id": "purple",
+   "body": "#7A58AE",
+   "key": "#27324A"
+  }
+ ],
  "NDS": [
   {
    "id": "console",

@@ -53,6 +53,7 @@
     <string name="data_core_fceumm">轻量，支持大量 Mapper。</string>
     <string name="data_core_max_accuracy">精准度最高。需要性能强劲的设备。</string>
     <string name="data_core_gambatte">精准且轻量。</string>
+    <string name="data_core_pokemini">精准，内置 BIOS。</string>
     <string name="data_core_mgba_gb">也能运行 Game Boy。</string>
     <string name="data_core_mgba_gbc">也能运行 Game Boy Color。</string>
     <string name="data_core_mgba">更精准。可使用官方 BIOS。</string>

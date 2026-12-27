@@ -220,6 +220,24 @@ Template: [`GBA-template.zip`](GBA-template.zip).
 | `select` | button | `select` | SELECT | `select.png` |
 | `start` | button | `start` | START | `start.png` |
 
+## POKEMINI: Pokémon Mini
+
+Template: [`POKEMINI-template.zip`](POKEMINI-template.zip).
+
+| Element | Type | Bind | Label | Images |
+|---|---|---|---|---|
+| `save` | action | `quickSave` |  | `save.png` |
+| `load` | action | `quickLoad` |  | `load.png` |
+| `turbo` | action | `turbo` |  | `turbo.png` |
+| `fast-forward` | action | `toggleFastForward` |  | `fast-forward.png` |
+| `menu` | button | `menu` | ☰ | `menu.png` |
+| `dpad` | dpad | `dpad` |  | `dpad.png`, `dpad-ball.png` |
+| `b` | button | `b` | B | `b.png` |
+| `a` | button | `a` | A | `a.png` |
+| `c` | button | `c` | C | `c.png` |
+| `power` | button | `power` | POWER | `power.png` |
+| `shake` | button | `shake` | SHAKE | `shake.png` |
+
 ## NDS: Nintendo DS
 
 Template: [`NDS-template.zip`](NDS-template.zip).

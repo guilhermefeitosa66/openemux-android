@@ -101,6 +101,9 @@ val KNOWN_BIOS = listOf(
     bios(Console.GC, false, "IPL.bin"),
     // Flycast boots most games with its own BIOS; it uses this one when it is there (issue 1146). Never supplied.
     bios(Console.DC, false, "dc/dc_boot.bin"),
+    // PokeMini boots every game on the free BIOS it has built in, and uses the console's own when it is there
+    // (issue 1512). Never supplied.
+    bios(Console.POKEMINI, false, "bios.min"),
     // pcsx2 takes a BIOS under any name in its folder (issue 1414): the player's own, never linked or supplied. The
     // screens name the regional dumps it is usually kept as (libretro-database's System.dat), so the player knows
     // what to look for; any other file pcsx2 would boot counts the same.
@@ -315,7 +318,10 @@ class Importer(private val context: Context, private val library: Library) {
                 } else {
                     console = followers[picked.name]?.let { cueConsole[it] } ?: headerConsole(picked) ?: consoleFor(ext, choices)
                     if (RomIntake.isSheet(picked.name)) cueConsole[picked.name] = console
-                    console?.let { c -> resolver.openInputStream(picked.uri)?.use { RomIntake.place(library.paths.roms(c), picked.name, it) } }
+                    // A BIOS file among the games (the Pokémon Mini's bios.min, issue 1512) is not a game: skipped here,
+                    // the BIOS screen imports it.
+                    console?.takeIf { isGame(it, picked.name) }
+                        ?.let { c -> resolver.openInputStream(picked.uri)?.use { RomIntake.place(library.paths.roms(c), picked.name, it) } }
                 }
             }.getOrNull()
             if (placed != null) console?.let { consoles += it }
@@ -344,6 +350,8 @@ class Importer(private val context: Context, private val library: Library) {
                 // Disc tracks travel with their sheet even where .bin (or a .gdi's .raw) is not a game of its own.
                 // A patch in the zip goes with the zip's game (issue 1175).
                 if (!takesFile(console, name) && !RomIntake.isTrackOf(ext, console.extensions)) continue
+                // Nor a BIOS file packed with the games (issue 1512).
+                if (!isGame(console, name)) continue
                 val placed = RomIntake.place(library.paths.roms(console), name, zip)
                 if (takesFile(console, name)) games += "${console.id}/$name"
                 if (result != RomIntake.Placed.COPIED) result = placed

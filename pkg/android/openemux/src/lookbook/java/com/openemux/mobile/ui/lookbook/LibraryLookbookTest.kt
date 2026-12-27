@@ -91,7 +91,7 @@ class LibraryLookbookTest {
                 CoverArt(null, "Tide Racer DX", Modifier.width(100.dp), aspect = 1f)
             }
         }
-        // The shells: a named colour, then "Clear", see-through on the page and on a picture (issue 1281); the PS2's and the Wii's game cases.
+        // The shells: a named colour, then "Clear", see-through on the page and on a picture (issue 1281); the Pokémon Mini's cartridge; the PS2's and the Wii's game cases.
         shot("cartridge", "Cartridge", "ui/Components.kt") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -102,6 +102,12 @@ class LibraryLookbookTest {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Cartridge(Console.GBA, null, "Tide Racer DX", "red", Modifier.width(150.dp))
                     Cartridge(Console.SFC, null, "Tide Racer DX", "clear", Modifier.width(150.dp))
+                }
+                // The Pokémon Mini's cartridge (issue 1512): neutral, a colour and Clear.
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Cartridge(Console.POKEMINI, null, "Tide Racer DX", "default", Modifier.width(96.dp))
+                    Cartridge(Console.POKEMINI, null, "Tide Racer DX", "blue", Modifier.width(96.dp))
+                    Cartridge(Console.POKEMINI, null, "Tide Racer DX", "clear", Modifier.width(96.dp))
                 }
                 // The PS2's DVD case (issue 1414): the cover behind its sleeve, here the title on a blank one.
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

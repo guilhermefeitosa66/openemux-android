@@ -181,8 +181,16 @@ fun Meta.renamedRom(oldKey: String, newKey: String): Meta {
 /** A cue sheet's FILE line: quoted or bare name. */
 internal val CUE_FILE = Regex("""(?im)^\s*FILE\s+(?:"([^"]+)"|(\S+))""")
 
-/** Whether a file in [console]'s folder is a game: Arcade's BIOS sets sit next to the games but are not (issue 1146). */
-fun isGame(console: Console, name: String): Boolean = !(console == Console.ARCADE && ArcadeNames.isBios(name))
+/**
+ * Whether a file in [console]'s folder is a game: Arcade's BIOS sets sit next to the games but are not (issue 1146), and
+ * neither is a file named as one of the console's BIOS files, such as the Pokémon Mini's `bios.min`, whose extension
+ * is the games' (issue 1512).
+ */
+fun isGame(console: Console, name: String): Boolean =
+    !(console == Console.ARCADE && ArcadeNames.isBios(name)) && name.lowercase() !in BIOS_FILE_NAMES[console].orEmpty()
+
+/** Each console's BIOS file names, lowercase and without their folder. */
+private val BIOS_FILE_NAMES: Map<Console, Set<String>> by lazy { Console.entries.associateWith { biosNamesFor(it).keys } }
 
 /** Clean title from a No-Intro style file name: tags and extension go. */
 fun titleFromFileName(name: String): String {

@@ -62,7 +62,7 @@ class ConsoleOrderTest {
     private companion object {
         val CANONICAL = listOf(
             // Nintendo
-            "FC", "FDS", "SFC", "N64", "GC", "WII", "GB", "VB", "GBC", "GBA", "NDS", "N3DS",
+            "FC", "FDS", "SFC", "N64", "GC", "WII", "GB", "VB", "GBC", "GBA", "POKEMINI", "NDS", "N3DS",
             // Sega
             "SG1000", "SMS", "MD", "MCD", "S32X", "SATURN", "DC", "GG",
             // Sony

@@ -53,6 +53,7 @@
     <string name="data_core_fceumm">இலகுவானது, பல mapper-களுடன்.</string>
     <string name="data_core_max_accuracy">உச்சத் துல்லியம். சக்திவாய்ந்த சாதனம் தேவை.</string>
     <string name="data_core_gambatte">துல்லியமானது, இலகுவானது.</string>
+    <string name="data_core_pokemini">துல்லியமானது, உள்ளமைந்த BIOS உடன்.</string>
     <string name="data_core_mgba_gb">Game Boy-யையும் இயக்கும்.</string>
     <string name="data_core_mgba_gbc">Game Boy Color-ஐயும் இயக்கும்.</string>
     <string name="data_core_mgba">அதிகத் துல்லியம். அதிகாரப்பூர்வ BIOS-ஐ ஏற்கும்.</string>

@@ -15,6 +15,7 @@ internal object EsDeSystems {
         Console.GB to listOf("gb"),
         Console.GBC to listOf("gbc"),
         Console.GBA to listOf("gba"),
+        Console.POKEMINI to listOf("pokemini"),
         Console.GG to listOf("gamegear"),
         Console.INTV to listOf("intellivision"),
         Console.NGP to listOf("ngp", "ngpc"),
