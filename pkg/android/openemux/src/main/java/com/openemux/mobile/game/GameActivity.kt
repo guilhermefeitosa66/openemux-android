@@ -323,6 +323,8 @@ class GameActivity : RetroActivityFuture() {
             refreshWiiButton()
         }
         netplay?.let { session -> Thread({ session.contentUp() }, "netplay-up").start() }
+        // The Wii Remote held the other way from the game's: its D-pad turned from the first frame on (issue 1519).
+        if (wiiOffered) wiiDevicePlayed?.let { device -> Thread({ turnWiiDpad(device, always = false) }, "wii-dpad").start() }
     }
 
     /** The host's last joiner, as its waiting panel says it (issue 1285). */
@@ -1593,6 +1595,19 @@ class GameActivity : RetroActivityFuture() {
         wiiChoice.value = choice
     }
 
+    /**
+     * Player 1's D-pad turned for [device] in this game (WiiController.dpadTurn, issue 1519): a remote held the other
+     * way from the game's reads every direction a quarter off. Through the engine's remap, so the touch controls and a
+     * gamepad both. Any thread but the main one. At the start ([always] false) only when there is something to turn.
+     */
+    private fun turnWiiDpad(device: String, always: Boolean = true) {
+        val gameId = intent.getStringExtra(GameExtras.WII_GAME_ID)
+        if (!always && WiiController.dpadTurn(device, gameId) == 0) return
+        val command = WiiController.dpadTurnCommand(device, gameId)
+        val reply = runCatching { RaCommand.ask(command, 2000) }.getOrNull()?.trim()
+        if (reply != command) Log.w(TAG, "Wii D-pad not turned ($command): $reply") else Log.i(TAG, "Wii D-pad: $command")
+    }
+
     /** Saves [choice] as the game's own, for the library: only once the engine plays it. */
     private fun recordWiiController(choice: String) {
         val dir = intent.getStringExtra(GameExtras.WII_PICKS)?.let(::File) ?: return
@@ -1620,6 +1635,7 @@ class GameActivity : RetroActivityFuture() {
             }
             Log.i(TAG, "Wii controller: $wiiDevicePlayed -> $device")
             wiiDevicePlayed = device
+            turnWiiDpad(device)
             val gamepad = synchronized(ndsLayouts) { wantGamepad }
             RaCommand.send("SET_CORE_OPTION dolphin_ir_mode ${ConsoleOptions.pointerMode(gamepad, device)}")
             skinCore = WiiController.skinCore(WiiController.CORE, device)

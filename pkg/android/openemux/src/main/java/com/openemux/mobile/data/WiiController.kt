@@ -41,6 +41,23 @@ object WiiController {
     fun device(choice: String?, gameId: String?, games: WiiGames = WiiGames.current): String =
         choice?.takeIf { it in DEVICES } ?: games.automatic(gameId) ?: FALLBACK
 
+    /**
+     * The quarter turns, clockwise, player 1's D-pad needs for [device] in the game whose id is [gameId] (issue 1519):
+     * a game reads the remote alone the way it is played ([WiiGames.held]), whichever way the player picked. The upright
+     * remote in a game played on its side reads Up as Left, so it turns 1 (Up goes to the remote's Right, the game's
+     * Up); the sideways remote, which dolphin turns itself, in a game played upright turns back, 3. Anything else, or
+     * a game the table does not say, 0: as it is.
+     */
+    fun dpadTurn(device: String, gameId: String?, games: WiiGames = WiiGames.current): Int = when {
+        device == REMOTE && games.held(gameId) == SIDEWAYS -> 1
+        device == SIDEWAYS && games.held(gameId) == REMOTE -> 3
+        else -> 0
+    }
+
+    /** The engine command that turns player 1's D-pad for [device] in that game ([dpadTurn]); 0 puts it back. */
+    fun dpadTurnCommand(device: String, gameId: String?, games: WiiGames = WiiGames.current): String =
+        "SET_DPAD_TURN 1 ${dpadTurn(device, gameId, games)}"
+
     /** The devices that are a Wii Remote, with the Nunchuk, alone or on its side: the right stick may point with them. */
     val REMOTES = setOf(NUNCHUK, SIDEWAYS, REMOTE)
 

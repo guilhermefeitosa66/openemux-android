@@ -6643,6 +6643,63 @@ bool command_set_port_device(command_t *cmd, const char *arg)
    return true;
 }
 
+/* SET_DPAD_TURN <player> <quarters>
+ *
+ * OpenEmux: the frontend turns a player's D-pad by quarter turns,
+ * clockwise, through the remap every press goes through (the pad's, the
+ * keyboard's and the overlay's alike): 1 sends Up to Right, Right to
+ * Down, Down to Left and Left to Up; 3 the other way; 0 puts the four
+ * back. Issue 1519: a Wii Remote held upright in a game that reads it on
+ * its side (and the other way round) needs it, or every direction comes
+ * out a quarter turn off. Only the four directions are touched, for this
+ * session only: the remaps are never saved (auto_remaps_enable and
+ * config_save_on_exit off), and the next game starts straight. */
+bool command_set_dpad_turn(command_t *cmd, const char *arg)
+{
+   static const unsigned dirs[4] = {
+      RETRO_DEVICE_ID_JOYPAD_UP,   RETRO_DEVICE_ID_JOYPAD_RIGHT,
+      RETRO_DEVICE_ID_JOYPAD_DOWN, RETRO_DEVICE_ID_JOYPAD_LEFT };
+   char reply[64];
+   char *end              = NULL;
+   unsigned long player   = 0;
+   unsigned long quarters = 0;
+   unsigned i;
+   size_t _len;
+
+   while (arg && *arg == ' ')
+      arg++;
+   if (arg && *arg >= '0' && *arg <= '9')
+      player = strtoul(arg, &end, 10);
+   if (!end || end == arg || *end != ' ' || player < 1 || player > MAX_USERS)
+   {
+      command_reply_error(cmd, "SET_DPAD_TURN",
+            "a player from 1 to %u and quarter turns", (unsigned)MAX_USERS);
+      return false;
+   }
+   arg = end;
+   while (*arg == ' ')
+      arg++;
+   end = NULL;
+   if (*arg >= '0' && *arg <= '9')
+      quarters = strtoul(arg, &end, 10);
+   if (!end || end == arg || (*end && *end != '\n' && *end != ' ')
+         || quarters > 3)
+   {
+      command_reply_error(cmd, "SET_DPAD_TURN",
+            "quarter turns clockwise, from 0 to 3");
+      return false;
+   }
+
+   for (i = 0; i < 4; i++)
+      input_config_set_remap_id((unsigned)player - 1, dirs[i],
+            dirs[(i + quarters) % 4]);
+
+   _len = (size_t)snprintf(reply, sizeof(reply), "SET_DPAD_TURN %lu %lu\n",
+         player, quarters);
+   cmd->replier(cmd, reply, _len);
+   return true;
+}
+
 #ifdef HAVE_CONFIGFILE
 bool command_event_save_core_config(
       const char *dir_menu_config,
