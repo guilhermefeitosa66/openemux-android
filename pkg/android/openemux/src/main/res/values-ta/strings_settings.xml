@@ -379,7 +379,8 @@
     <string name="console_option_on">இயக்கம்</string>
     <string name="console_option_off">முடக்கம்</string>
     <string name="console_option_wii_controller">கன்ட்ரோலர்</string>
-    <string name="console_option_wii_controller_desc">வீரர் 1 கையில் வைத்திருப்பது. திரையில் உள்ள பொத்தான்கள் Wii Remote, Nunchuk-க்காக வரையப்பட்டவை; மற்றவை கேம்பேடுக்கானவை.</string>
+    <string name="console_option_wii_controller_desc">வீரர் 1 கையில் வைத்திருப்பது. தானியங்கியில், ரிமோட்டைப் பக்கவாட்டில் பிடித்து விளையாடும் விளையாட்டுகளுக்கு Wii Remote கிடைமட்டமாக, மற்றவற்றுக்கு Wii Remote மற்றும் Nunchuk. திரையில் உள்ள பொத்தான்கள் காட்டுவதையே அழுத்தும்; Classic Controller கேம்பேடுக்கானது.</string>
+    <string name="console_option_wii_auto">தானியங்கி</string>
     <string name="console_option_wii_nunchuk">Wii Remote மற்றும் Nunchuk</string>
     <string name="console_option_wii_sideways">Wii Remote கிடைமட்டமாக</string>
     <string name="console_option_wii_remote">Wii Remote</string>

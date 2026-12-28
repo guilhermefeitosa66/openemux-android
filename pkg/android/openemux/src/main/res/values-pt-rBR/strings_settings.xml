@@ -379,7 +379,8 @@
     <string name="console_option_on">Ligado</string>
     <string name="console_option_off">Desligado</string>
     <string name="console_option_wii_controller">Controle</string>
-    <string name="console_option_wii_controller_desc">O que o jogador 1 segura. Os controles na tela são desenhados para o Wii Remote com Nunchuk; os outros são para um gamepad.</string>
+    <string name="console_option_wii_controller_desc">O que o jogador 1 segura. No Automático, os jogos que se jogam com o controle deitado ficam com o Wii Remote deitado, e os outros com o Wii Remote e Nunchuk. Os botões na tela apertam o que mostram; o Classic Controller é para um gamepad.</string>
+    <string name="console_option_wii_auto">Automático</string>
     <string name="console_option_wii_nunchuk">Wii Remote com Nunchuk</string>
     <string name="console_option_wii_sideways">Wii Remote deitado</string>
     <string name="console_option_wii_remote">Wii Remote</string>

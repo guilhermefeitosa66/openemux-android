@@ -444,7 +444,7 @@ class GameActivity : RetroActivityFuture() {
                 density = resources.displayMetrics.density,
                 // A game together draws the speed keys off, as hardcore does (issue 1076).
                 hardcore = intent.getBooleanExtra(GameExtras.HARDCORE, false) || netplay != null,
-                coreId = intent.getStringExtra(GameExtras.CORE_ID),
+                coreId = intent.getStringExtra(GameExtras.SKIN_CORE) ?: intent.getStringExtra(GameExtras.CORE_ID),
                 variant = SkinVariant.byId(skinVariantId.value),
                 custom = skinCustom.value,
                 first = first,

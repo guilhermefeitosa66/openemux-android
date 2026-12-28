@@ -391,7 +391,8 @@
     <string name="console_option_on">Activé</string>
     <string name="console_option_off">Désactivé</string>
     <string name="console_option_wii_controller">Manette</string>
-    <string name="console_option_wii_controller_desc">Ce que tient le joueur 1. Les commandes à l\'écran sont dessinées pour la Wii Remote avec Nunchuk ; les autres sont pour une manette de jeu.</string>
+    <string name="console_option_wii_controller_desc">Ce que tient le joueur 1. En Automatique, les jeux qui se jouent manette à l\'horizontale ont la Wii Remote à l\'horizontale, et les autres la Wii Remote et le Nunchuk. Les boutons à l\'écran appuient sur ce qu\'ils affichent ; le Classic Controller est pour une manette de jeu.</string>
+    <string name="console_option_wii_auto">Automatique</string>
     <string name="console_option_wii_nunchuk">Wii Remote et Nunchuk</string>
     <string name="console_option_wii_sideways">Wii Remote à l\'horizontale</string>
     <string name="console_option_wii_remote">Wii Remote</string>

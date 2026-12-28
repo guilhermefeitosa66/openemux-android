@@ -367,7 +367,8 @@
     <string name="console_option_on">开启</string>
     <string name="console_option_off">关闭</string>
     <string name="console_option_wii_controller">控制器</string>
-    <string name="console_option_wii_controller_desc">玩家 1 手中的控制器。屏幕按键是为 Wii 遥控器加双节棍绘制的，其他类型请用游戏手柄。</string>
+    <string name="console_option_wii_controller_desc">玩家 1 手中的控制器。选择自动时，横握遥控器玩的游戏使用 Wii 遥控器（横握），其他游戏使用 Wii 遥控器加双节棍。屏幕按键按下的就是它显示的键；传统控制器请用游戏手柄。</string>
+    <string name="console_option_wii_auto">自动</string>
     <string name="console_option_wii_nunchuk">Wii 遥控器加双节棍</string>
     <string name="console_option_wii_sideways">Wii 遥控器（横握）</string>
     <string name="console_option_wii_remote">Wii 遥控器</string>

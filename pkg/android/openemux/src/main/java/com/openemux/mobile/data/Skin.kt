@@ -330,9 +330,11 @@ val Console.skin: Skin
             keys("START" to "start"), left = keys("L" to "l2"), right = keys("Z" to "r", "R" to "r2"),
         )
         // The Wii Remote with its Nunchuk (issue 1511), in the Wii's white: the Nunchuk's stick over the Remote's D-pad,
-        // A over B and 1 over 2 on the right, Z and C (the Nunchuk's triggers) on the left, a shake key on the right;
-        // −, HOME and + in the middle. dolphin's Nunchuk mapping: C on X, Z on Y, − on L, + on R, 1 on Start, 2 on
-        // Select, HOME on R3, a shake on R2 (SkinBinds).
+        // and the six buttons on the Mega Drive's six places, by the maintainer's QA: A, 1 and 2 on the large row (run
+        // left of jump, as on the remote held on its side), B, C and Z on the small one. The Wii has no shoulder
+        // buttons, so the shake key sits with −, HOME and + in the middle. Bound for dolphin's Nunchuk (C on X, Z on Y,
+        // − on L, + on R, 1 on Start, 2 on Select, HOME on R3, a shake on R2, SkinBinds); the other remotes move the
+        // binds (forCore, WiiController.skinCore), never the labels.
         Console.WII -> skin(
             "Wii", SkinFamily.ANALOG,
             LIGHT.with(
@@ -344,12 +346,14 @@ val Console.skin: Skin
                 SkinCluster.Stick(SkinSide.LEFT, SkinRow.UPPER, 112f, "analog_left"),
                 SkinCluster.DPad(SkinSide.LEFT, SkinRow.LOWER, 84f),
                 SkinCluster.Face(
-                    SkinSide.RIGHT, SkinRow.UPPER, Slots.COL3,
-                    buttons(listOf("A" to "a", "B" to "b", "1" to "start"), listOf(0xFFD3D5DA), listOf(0xFF2E3138)),
+                    SkinSide.RIGHT, SkinRow.CENTER, Slots.SIX,
+                    buttons(
+                        listOf("A" to "a", "1" to "start", "2" to "select", "B" to "b", "C" to "x", "Z" to "y"),
+                        listOf(0xFFD3D5DA), listOf(0xFF2E3138),
+                    ),
                 ),
-                SkinCluster.Face(SkinSide.RIGHT, SkinRow.LOWER, Slots.TWO, buttons(listOf("2" to "select", "HOME" to "r3"), listOf(0xFFD3D5DA), listOf(0xFF2E3138))),
             ),
-            keys("−" to "l", "+" to "r"), left = keys("Z" to "y", "C" to "x"), right = keys("SHAKE" to "r2"),
+            keys("−" to "l", "HOME" to "r3", "+" to "r", "SHAKE" to "r2"),
         )
         Console.O2 -> skin(
             "ODYSSEY²", SkinFamily.AB,
@@ -510,11 +514,35 @@ private val GEARCOLECO_BINDS = mapOf(
     "r_x_minus" to "l_y_minus", "r_x_plus" to "l_x_plus",
 )
 
-/** Binds a core reads differently from the core the console's skin is written for, by core id. */
-private val CORE_BINDS = mapOf("gearcoleco" to GEARCOLECO_BINDS)
+// dolphin's Wii Remote held otherwise than with its Nunchuk (issue 1511, Input.cpp, WiiController): the Wii skin is
+// written for the Nunchuk (A on A, B on B, 1 on Start, 2 on Select, − on L, + on R, C on X, Z on Y), so each of its
+// buttons is moved to where the device reads that button, and C and Z press nothing on a remote with no Nunchuk.
+private val WII_REMOTE_BINDS = mapOf("start" to "x", "select" to "y", "l" to "select", "r" to "start", "x" to null, "y" to null)
+private val WII_SIDEWAYS_BINDS = mapOf(
+    "a" to "x", "b" to "y", "start" to "b", "select" to "a", "l" to "select", "r" to "start", "x" to null, "y" to null,
+)
+// The Classic Controller has an A, a B, a − and a + of its own; its X, Y and triggers are a gamepad's, not the skin's.
+private val WII_CLASSIC_BINDS = mapOf("start" to null, "select" to null, "l" to "select", "r" to "start", "x" to null, "y" to null)
 
-/** [bind] as [coreId] reads it: the same bind for a core with no entry, or none at all. */
-fun coreBind(coreId: String?, bind: String): String = CORE_BINDS[coreId]?.get(bind) ?: bind
+/**
+ * Binds a core reads differently from the core the console's skin is written for, by core id (or a device of it,
+ * WiiController.skinCore). A null bind presses nothing.
+ */
+private val CORE_BINDS: Map<String, Map<String, String?>> = mapOf(
+    "gearcoleco" to GEARCOLECO_BINDS,
+    "dolphin:remote" to WII_REMOTE_BINDS,
+    "dolphin:sideways" to WII_SIDEWAYS_BINDS,
+    "dolphin:classic" to WII_CLASSIC_BINDS,
+)
+
+/** [bind] as [coreId] reads it, null for one it leaves unpressed: the same bind for a core with no entry, or none at all. */
+fun coreButton(coreId: String?, bind: String): String? {
+    val binds = CORE_BINDS[coreId] ?: return bind
+    return if (bind in binds) binds[bind] else bind
+}
+
+/** [bind] as [coreId] reads it, for a D-pad direction, which every core with an entry presses. */
+fun coreBind(coreId: String?, bind: String): String = coreButton(coreId, bind) ?: bind
 
 /**
  * The skin with its binds as [coreId] reads them; the drawing stays the console's.
@@ -522,7 +550,7 @@ fun coreBind(coreId: String?, bind: String): String = CORE_BINDS[coreId]?.get(bi
  */
 fun Skin.forCore(coreId: String?): Skin {
     if (CORE_BINDS[coreId] == null) return this
-    fun b(bind: String?) = bind?.let { coreBind(coreId, it) }
+    fun b(bind: String?) = bind?.let { coreButton(coreId, it) }
     fun k(key: SkinKey) = SkinKey(key.label, b(key.bind), key.labelRes)
     val clusters = clusters.map { cl ->
         when (cl) {
