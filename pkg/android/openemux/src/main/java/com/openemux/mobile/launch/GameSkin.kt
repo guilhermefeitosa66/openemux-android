@@ -9,6 +9,7 @@ import com.openemux.mobile.data.SkinFormat
 import com.openemux.mobile.data.SkinPackage
 import com.openemux.mobile.data.SkinStore
 import com.openemux.mobile.data.SkinVariant
+import com.openemux.mobile.data.WiiController
 import com.openemux.mobile.ui.Fold
 import java.io.File
 
@@ -45,6 +46,16 @@ object GameSkin {
         density: Float, hardcore: Boolean, coreId: String?, first: String? = null, fold: Fold? = null,
         gamepad: Boolean = false, variant: SkinVariant = SkinVariant.CONSOLE, custom: String? = null,
     ): Drawn {
+        // A Wii game plays each of its controllers with a skin of its own (issue 1519): the GameCube controller with the
+        // GameCube's, each Wii Remote with its package; [coreId] names the device (WiiController.skinCore).
+        val wii = if (console == Console.WII) WiiController.deviceOf(coreId) else null
+        if (wii != null && WiiController.skinConsole(wii) != console) {
+            return render(
+                context, base, WiiController.skinConsole(wii), size, outDir, density, hardcore, coreId, first, fold, gamepad, variant,
+                custom = null,
+            )
+        }
+        val pack = wii?.let(WiiController::skinPackage)
         val tablet = SkinGeometry.tablet(size.short, size.long, density)
         // A two-screen console's layouts (the DS's, the 3DS's, issue 1391); the tabletop page only the DS has.
         val screens = ScreenLayouts.of(console)
@@ -64,10 +75,17 @@ object GameSkin {
                 .onFailure { e -> Log.e(OWN_TAG, "$name not drawn: falling back to the $next skin", e) }.getOrNull()
         // The user's skin in OpenEmux's own format; one that cannot be drawn here leaves the bundled package next.
         val own = user?.takeIf { ownFormat }?.let { dir -> ownFormatSkin(dir.name, "bundled") { SkinFormat.readFolder(dir) } }
-        val bundled = if (own == null && (user == null || ownFormat)) ImportedSkinRenderer.bundled(context, console, variant) else null
+        val bundled = if (own == null && (user == null || ownFormat)) {
+            ImportedSkinRenderer.bundled(context, console, variant, pack) ?: pack?.let { ImportedSkinRenderer.bundled(context, console, variant) }
+        } else null
+        // The controller's own package names its buttons as the controller does; the Wii's, the Nunchuk's, moved for it.
+        val packCore = if (wii != null && pack != null && bundled?.name?.substringBeforeLast('.') == pack) WiiController.packageCore(wii) else coreId
         // The shipped package, in OpenEmux's own format as every one is (issue 808); one that cannot be drawn here leaves
         // the drawn skin next.
-        val shipped = bundled?.takeIf { ImportedSkinRenderer.isOpenEmuxPackage(it) }?.let { zip -> ownFormatSkin(zip.name, "drawn") { SkinFormat.readZip(zip) } }
+        val shipped = bundled?.takeIf { ImportedSkinRenderer.isOpenEmuxPackage(it) }?.let { zip ->
+            runCatching { openEmux(context, SkinFormat.readZip(zip), zip.name, console, size, outDir, tablet, hardcore, first, fold, packCore, packageNds) { ownNds = it } }
+                .onFailure { e -> Log.e(OWN_TAG, "${zip.name} not drawn: falling back to the drawn skin", e) }.getOrNull()
+        }
         // The user's Delta/Manic package, drawn by the importer.
         val pkg = user?.takeIf { !ownFormat }
         val packaged = own ?: shipped ?: pkg?.let {

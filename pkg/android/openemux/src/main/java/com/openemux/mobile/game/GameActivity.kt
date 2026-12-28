@@ -38,6 +38,10 @@ import com.openemux.mobile.data.ScreenLayout
 import com.openemux.mobile.data.SkinPicks
 import com.openemux.mobile.data.SkinStore
 import com.openemux.mobile.data.SkinVariant
+import com.openemux.mobile.data.ConsoleOptions
+import com.openemux.mobile.data.WiiController
+import com.openemux.mobile.data.WiiControllerPicks
+import com.openemux.mobile.data.WiiGames
 import com.openemux.mobile.launch.GameSkin
 import com.openemux.mobile.launch.OverlayName
 import com.openemux.mobile.launch.SkinGeometry
@@ -195,6 +199,20 @@ class GameActivity : RetroActivityFuture() {
      * turned them off (issue 865).
      */
     private var wantGamepad = false
+
+    /**
+     * A Wii game's controller (issue 1519): what the game plays with, Automatic or a device ([wiiOffered] when the
+     * launch said); the skin's core id as the redraws draw it ([skinCore], WiiController.skinCore: the device in it);
+     * the device the core plays now; and the Controller button over the game, beside the skin's menu key ([skinCfg]).
+     */
+    private val wiiChoice = androidx.compose.runtime.mutableStateOf(WiiController.AUTO)
+    private var wiiOffered = false
+    /** The choice the game plays with now: a pick the engine refuses goes back to it. */
+    @Volatile private var wiiChoiceSaved = WiiController.AUTO
+    @Volatile private var skinCore: String? = null
+    @Volatile private var wiiDevicePlayed: String? = null
+    @Volatile private var skinCfg: String? = null
+    private var wiiButton: ComponentDialog? = null
     /**
      * The touch controls turned on (false) or off (true) with the key or the pause sheet's tile in this session (under
      * ndsLayouts' lock): it wins until the detected pads change, when the automatic rule applies again (issue 865).
@@ -235,6 +253,16 @@ class GameActivity : RetroActivityFuture() {
         tabletopSkin = skinDir?.let(::readTabletopSkin)
         skinOverlays = skinDir?.let(::readOverlays).orEmpty()
         skinBottoms = skinDir?.let(::readBottoms).orEmpty()
+        skinCfg = skinDir?.let(::readSkinCfg)
+        skinCore = intent.getStringExtra(GameExtras.SKIN_CORE) ?: intent.getStringExtra(GameExtras.CORE_ID)
+        intent.getStringExtra(GameExtras.WII_CHOICE)?.let { choice ->
+            wiiOffered = true
+            wiiChoice.value = choice
+            wiiChoiceSaved = choice
+            wiiDevicePlayed = WiiController.deviceOf(skinCore)
+            // The app's table of the controllers each game takes, for Automatic: a few lines, read once per process.
+            WiiGames.load(assets)
+        }
         // The interface mode decides with the pads whether the gamepad skin shows (issue 873).
         ControllerLayoutPref.load(this)
         readPads()
@@ -248,6 +276,10 @@ class GameActivity : RetroActivityFuture() {
         skinSize = SkinSize.parse(intent.getStringExtra(GameExtras.SKIN_SIZE))
         // The launcher drew for the largest window: a game opened in split screen or free form needs its own.
         window.decorView.post { scheduleSkinCheck() }
+        // A rotation, a fold or split screen moves the skin's menu key, and the Controller button with it.
+        if (wiiOffered) window.decorView.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob ->
+            if (r - l != or_ - ol || b - t != ob - ot) handler.post { refreshWiiButton() }
+        }
         // Over the game, not the black before it.
         handler.postDelayed({ maybeShowPauseHint() }, PAUSE_HINT_DELAY_MS)
         watchContentUp()
@@ -282,6 +314,7 @@ class GameActivity : RetroActivityFuture() {
             hideSplash()
             // Over the internet the joiner is already on its way (issue 1278): nothing to wait for on screen.
             if (netplay?.role == NetplayRole.HOST && netplay?.internet != true) showNetplayPanel()
+            refreshWiiButton()
         }
         netplay?.let { session -> Thread({ session.contentUp() }, "netplay-up").start() }
     }
@@ -378,6 +411,8 @@ class GameActivity : RetroActivityFuture() {
     override fun onDestroy() {
         debugReceiver?.let(::unregisterReceiver)
         debugReceiver = null
+        wiiButton?.takeIf { it.isShowing }?.dismiss()
+        wiiButton = null
         handler.removeCallbacks(skinCheck)
         skinThread.shutdownNow()
         ndsSwitches.shutdown()
@@ -444,7 +479,8 @@ class GameActivity : RetroActivityFuture() {
                 density = resources.displayMetrics.density,
                 // A game together draws the speed keys off, as hardcore does (issue 1076).
                 hardcore = intent.getBooleanExtra(GameExtras.HARDCORE, false) || netplay != null,
-                coreId = intent.getStringExtra(GameExtras.SKIN_CORE) ?: intent.getStringExtra(GameExtras.CORE_ID),
+                // The Wii's follows the controller picked in game (issue 1519).
+                coreId = skinCore,
                 variant = SkinVariant.byId(skinVariantId.value),
                 custom = skinCustom.value,
                 first = first,
@@ -461,6 +497,7 @@ class GameActivity : RetroActivityFuture() {
             Log.i(SKIN_TAG, "OVERLAY_LOAD skin for $size: ${dir.name}")
             skinSize = size
             skinBottoms = readBottoms(dir)
+            skinCfg = readSkinCfg(dir)
             followRedrawnSkin(readTabletopSkin(dir), readOverlays(dir))
             if (picked && drawn != null) setNdsScreensFor(drawn)
             launchDir.listFiles { f -> f.isDirectory && f.name.startsWith("skin") && f != dir }?.forEach { it.deleteRecursively() }
@@ -501,6 +538,8 @@ class GameActivity : RetroActivityFuture() {
 
     private fun readOverlays(dir: File): List<String> =
         runCatching { overlayNames(File(dir, "skin.cfg").readText()) }.getOrDefault(emptyList())
+
+    private fun readSkinCfg(dir: File): String? = runCatching { File(dir, "skin.cfg").readText() }.getOrNull()
 
     private fun readBottoms(dir: File): Map<String, Float> =
         runCatching { GameViewport.bottoms(File(dir, "skin.cfg").readText()) }.getOrDefault(emptyMap())
@@ -628,6 +667,7 @@ class GameActivity : RetroActivityFuture() {
             switchGamepad()
         }
         if (changed) maybeShowPauseHint()
+        if (wiiOffered) refreshWiiButton()
     }
 
     /**
@@ -1060,6 +1100,8 @@ class GameActivity : RetroActivityFuture() {
      * screen layout, which is kept for the orientation.
      */
     override fun onOverlayChanged(name: String): Unit = synchronized(ndsLayouts) {
+        // The Controller button follows the menu key of the overlay shown (issue 1519), once this is done.
+        if (wiiOffered) handler.post { refreshWiiButton() }
         // An overlay switch before GET_STATUS answered: the content is up all the same (off this thread, the engine's).
         if (firstOverlayMs == 0L) Thread { contentUp() }.start()
         val previous = overlay
@@ -1422,7 +1464,7 @@ class GameActivity : RetroActivityFuture() {
         data?.getStringExtra(GameExtras.SKIN_CUSTOM)?.let { pickSkin(skinVariantId.value, it) }
     }
 
-    private fun showPauseSheet() {
+    private fun showPauseSheet(openOnController: Boolean = false) {
         if (dialog?.isShowing == true || isFinishing) return
         // A "RetroArch menu" request still waiting for the game to play is overtaken by this sheet.
         retroArchMenu.cancel()
@@ -1484,6 +1526,8 @@ class GameActivity : RetroActivityFuture() {
                         onSpeed = { speedWanted = it },
                         onMute = { mutedOn = it },
                         touchControls = touch,
+                        wii = wiiControllers(),
+                        openOnController = openOnController,
                         onRetroArchMenu = {
                             // The dismissal resumes the game as Back to game does; the menu is asked for after.
                             d.dismiss()
@@ -1498,7 +1542,10 @@ class GameActivity : RetroActivityFuture() {
         d.setOnDismissListener {
             sheetOpen = false
             val pending = speedWanted != null
+            refreshWiiButton()
             Thread {
+                // A controller picked on the sheet is plugged in before the game goes on (issue 1519).
+                applyWiiController()
                 RaCommand.resume()
                 if (pending) applySpeed(sheet)
             }.start()
@@ -1526,7 +1573,123 @@ class GameActivity : RetroActivityFuture() {
         sheetOpen = true
     }
 
+    /** The sheet's Wii controller (issue 1519): none out of a Wii game, or in a game together. */
+    private fun wiiControllers(): WiiControllers? =
+        if (!wiiOffered || netplay != null) null
+        else WiiControllers(wiiChoice, intent.getStringExtra(GameExtras.WII_GAME_ID), WiiGames.current, ::pickWiiController)
+
+    /** Keeps [choice] for the game, applied (and saved for the library) when the sheet closes. */
+    private fun pickWiiController(choice: String) {
+        wiiChoice.value = choice
+    }
+
+    /** Saves [choice] as the game's own, for the library: only once the engine plays it. */
+    private fun recordWiiController(choice: String) {
+        val dir = intent.getStringExtra(GameExtras.WII_PICKS)?.let(::File) ?: return
+        val rom = intent.getStringExtra(GameExtras.ROM_KEY)?.takeIf { it.isNotEmpty() } ?: return
+        WiiControllerPicks.record(dir, rom, choice)
+    }
+
+    /**
+     * On the sheet's thread, before the game resumes: the device the choice plays with, plugged into player 1's port
+     * (SET_PORT_DEVICE, the core switching it live), the pointer moved to suit it, and the skin redrawn for it. A device
+     * the engine refuses leaves everything as it was.
+     */
+    private fun applyWiiController() {
+        if (!wiiOffered) return
+        val choice = wiiChoice.value
+        if (choice == wiiChoiceSaved) return
+        val device = WiiController.device(choice, intent.getStringExtra(GameExtras.WII_GAME_ID))
+        if (device != wiiDevicePlayed) {
+            val reply = runCatching { RaCommand.ask("SET_PORT_DEVICE 1 $device", 2000) }.getOrNull()?.trim()
+            // Only the exact echo is a yes: a refusal reads "SET_PORT_DEVICE ERROR ...". The choice goes back with it.
+            if (reply != "SET_PORT_DEVICE 1 $device") {
+                Log.w(TAG, "Wii controller $device not plugged in: $reply")
+                runOnUiThread { wiiChoice.value = wiiChoiceSaved }
+                return
+            }
+            Log.i(TAG, "Wii controller: $wiiDevicePlayed -> $device")
+            wiiDevicePlayed = device
+            val gamepad = synchronized(ndsLayouts) { wantGamepad }
+            RaCommand.send("SET_CORE_OPTION dolphin_ir_mode ${ConsoleOptions.pointerMode(gamepad, device)}")
+            skinCore = WiiController.skinCore(WiiController.CORE, device)
+            runOnUiThread {
+                skinStale = true
+                scheduleSkinCheck()
+            }
+        }
+        // Played now (or the same device under another name, Automatic picking it): the game's own from now on.
+        wiiChoiceSaved = choice
+        recordWiiController(choice)
+    }
+
+    /**
+     * The Controller button over a Wii game (issue 1519), beside the skin's menu key, while the on-screen controls show;
+     * gone with a gamepad (the pause sheet's Controller tile is there) and in a game together. Named once ever.
+     */
+    private fun refreshWiiButton() {
+        if (!wiiOffered || netplay != null || isFinishing || isDestroyed) return
+        val screen = window.decorView
+        val shown = synchronized(ndsLayouts) { if (wantGamepad) null else overlay ?: skinOverlays.firstOrNull() ?: "" }
+        if (shown == null || screen.windowToken == null || screen.width == 0 || !contentUpOnce.get()) {
+            wiiButton?.takeIf { it.isShowing }?.dismiss()
+            wiiButton = null
+            return
+        }
+        if (sheetOpen && wiiButton == null) return
+        val dp = resources.displayMetrics.density
+        val key = WiiControllerKey.menuKey(skinCfg.orEmpty(), shown.ifEmpty { null })
+        val place = WiiControllerKey.place(key, screen.width, screen.height, (WII_BUTTON_DP * dp).toInt(), (8 * dp).toInt())
+        val at = IntArray(2).also(screen::getLocationOnScreen)
+        val d = wiiButton ?: wiiButtonDialog().also { wiiButton = it }
+        d.window?.let { w ->
+            w.attributes = w.attributes.apply {
+                width = place.size
+                height = place.size
+                x = at[0] + place.left
+                y = at[1] + place.top
+            }
+        }
+        if (!d.isShowing) {
+            d.show()
+            maybeShowWiiHint()
+        }
+    }
+
+    private fun wiiButtonDialog(): ComponentDialog {
+        val d = ComponentDialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+        d.setContentView(ComposeView(d.context).apply {
+            setContent { WiiControllerButton { if (!sheetOpen) showPauseSheet(openOnController = true) } }
+        })
+        d.setCancelable(false)
+        d.window?.let { w ->
+            // Only the button takes touches: around it, the pad and the strip stay the game's.
+            w.attributes = overGameParams(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL).apply { title = "OpenEmux Wii controller" }
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            if (Build.VERSION.SDK_INT >= 30) {
+                w.setDecorFitsSystemWindows(false)
+                w.insetsController?.let {
+                    it.hide(WindowInsets.Type.systemBars())
+                    it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                }
+            }
+        }
+        return d
+    }
+
+    /** The first time the button shows, ever: what it is for. */
+    private fun maybeShowWiiHint() {
+        val prefs = getSharedPreferences(HINTS_PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(WII_HINT_SHOWN, false)) return
+        prefs.edit().putBoolean(WII_HINT_SHOWN, true).apply()
+        val text = getString(R.string.wii_controller_hint_title) + ". " + getString(R.string.wii_controller_hint)
+        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
+    }
+
     private companion object {
+        /** The Controller button's least size, a touch target's. */
+        const val WII_BUTTON_DP = 44
+        const val WII_HINT_SHOWN = "wii_controller_hint"
         /** The pause hint waits for the game to be on screen (issue 924). */
         private const val PAUSE_HINT_DELAY_MS = 2500L
         private const val HINTS_PREFS = "game_hints"

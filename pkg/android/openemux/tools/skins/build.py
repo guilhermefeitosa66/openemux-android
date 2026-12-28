@@ -47,6 +47,11 @@ OWN_FORMAT = ["NDS", "N3DS", "FC", "SFC", "N64", "GBC", "GBA", "POKEMINI", "MD",
               "A2600", "A7800", "LYNX", "NGP", "WS", "VECTREX", "VB",
               "A5200", "CV", "INTV", "O2", "DC", "ARCADE"]
 CONSOLES = OWN_FORMAT
+# The Wii's other controllers (issue 1519): a package each, WII_SIDEWAYS.zip and so on beside WII.zip, of the Wii
+# (skin.json's console) and in its colours; the app picks one by the controller a game plays with
+# (data/WiiController.kt, skinPackage). Not in the picker: variants.json lists the consoles only.
+WII_PACKAGES = ["WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC"]
+PACKAGE_CONSOLE = {p: "WII" for p in WII_PACKAGES}
 # The D-pad's circle: one image per console, stretched by the app over each D-pad's travel square.
 KNOB_UNITS, KNOB_SCALE = 100, 4
 # The layers a page is rendered in, side by side in one screenshot (render.html?layers=): the console's body, the bezel,
@@ -735,7 +740,7 @@ def build_own(console, profile, variant="console", label=None):
         # <name>.webp in place of <name>.png (docs/skin-format.md, Images).
         to_webp(folder, [f.relative_to(folder).as_posix() for f in sorted(folder.rglob("*.png"))])
     suffix = {"console": ""}.get(variant, f" {label or variant.capitalize()}")
-    skin = {"format": 1, "console": console, "name": f"OpenEmux {name}{suffix}", "forms": ["phone", "tablet", "fold"],
+    skin = {"format": 1, "console": PACKAGE_CONSOLE.get(console, console), "name": f"OpenEmux {name}{suffix}", "forms": ["phone", "tablet", "fold"],
             "layouts": layouts}
     (folder / "skin.json").write_text(skin_json(skin), encoding="utf-8")
     variant_dir(variant).mkdir(parents=True, exist_ok=True)
@@ -758,17 +763,17 @@ def main():
         args.remove("--templates")
         if only:
             raise SystemExit("--templates and --variant do not go together: a template has its own placeholder art")
-    consoles = args or CONSOLES
-    unknown = [c for c in consoles if c not in CONSOLES]
+    consoles = args or CONSOLES + WII_PACKAGES
+    unknown = [c for c in consoles if c not in CONSOLES + WII_PACKAGES]
     if unknown:
-        raise SystemExit(f"unknown console: {', '.join(unknown)} (one of {', '.join(CONSOLES)})")
+        raise SystemExit(f"unknown console: {', '.join(unknown)} (one of {', '.join(CONSOLES + WII_PACKAGES)})")
     sync_engine()
     try:
         import PIL  # noqa: F401
     except ImportError:
         raise SystemExit("the packages and the templates need Pillow: pip install pillow")
     if templates:
-        for c in consoles:
+        for c in args or CONSOLES:
             build_template(c)
         return
     ASSETS.mkdir(parents=True, exist_ok=True)

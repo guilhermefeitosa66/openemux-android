@@ -63,6 +63,8 @@ class Paths(val base: File, val internal: File) {
     val skinPicks = File(internal, "skin-picks")
     /** Anchor mode turned on or off in game, waiting for the library to fold it in (AnchorPicks). */
     val anchorPicks = File(internal, "anchor-picks")
+    /** Where the game drops the Wii controller picked in game (issue 1519, [WiiControllerPicks]). */
+    val wiiControllerPicks = File(internal, "wii-controller-picks")
 
     fun labels(console: Console) = File(labels, console.id)
 
@@ -106,6 +108,11 @@ data class RomMeta(
      * them each field came from. The app's own bookkeeping, never shared.
      */
     val lookup: LookupRecord = LookupRecord(),
+    /**
+     * The Wii controller the game plays with, picked in game (issue 1519): a [WiiController] device or Automatic; null
+     * follows the console's Controller setting.
+     */
+    val wiiController: String? = null,
 ) {
     /** The game's play status, or null for none. */
     val status: PlayStatus? get() = PlayStatus.parse(info[GameInfo.STATUS])
@@ -270,6 +277,7 @@ class Library(
         runCatching { migrateSkins() }.onFailure { Log.w(TAG, "skin choices not saved", it) }
         runCatching { absorbSkinPicks() }.onFailure { Log.w(TAG, "skins picked in game not saved", it) }
         runCatching { absorbAnchorPicks() }.onFailure { Log.w(TAG, "anchor mode set in game not saved", it) }
+        runCatching { absorbWiiControllerPicks() }.onFailure { Log.w(TAG, "Wii controllers picked in game not saved", it) }
         var listed = true
         try {
             listed = scanRoms()
@@ -534,6 +542,24 @@ class Library(
      * every launch.
      */
     @Synchronized
+    fun absorbWiiControllerPicks() {
+        val picks = WiiControllerPicks.drain(paths.wiiControllerPicks)
+        if (picks.isEmpty()) return
+        // One update and one save for the whole batch, the newest pick per game last.
+        _meta.update { meta ->
+            picks.fold(meta) { m, pick ->
+                if (Console.byId(pick.romKey.substringBefore('/', "")) != Console.WII) return@fold m
+                if (pick.choice != WiiController.AUTO && pick.choice !in WiiController.DEVICES) return@fold m
+                m.copy(roms = m.roms + (pick.romKey to (m.roms[pick.romKey] ?: RomMeta()).copy(wiiController = pick.choice)))
+            }
+        }
+        saveMeta()
+    }
+
+    /** The Wii controller [rom] plays with by its own choice (issue 1519), null when it follows the console. */
+    fun wiiController(rom: Rom): String? = _meta.value.roms[rom.key]?.wiiController
+
+    @Synchronized
     fun absorbAnchorPicks() {
         val picks = AnchorPicks.drain(paths.anchorPicks)
         if (picks.isEmpty()) return
@@ -780,6 +806,7 @@ class Library(
                         statusCleared = r.optBoolean("statusCleared"),
                         patchBase = r.optString("patchBase").ifEmpty { null },
                         lookup = LookupRecord.fromJson(r.optJSONObject("lookup")),
+                        wiiController = r.optString("wiiController").ifEmpty { null },
                     )
                 }
             }.orEmpty()
@@ -841,6 +868,7 @@ class Library(
                     if (r.statusCleared) put("statusCleared", true)
                     r.patchBase?.let { put("patchBase", it) }
                     if (!r.lookup.isEmpty) put("lookup", r.lookup.toJson())
+                    r.wiiController?.let { put("wiiController", it) }
                 })
             }
         })

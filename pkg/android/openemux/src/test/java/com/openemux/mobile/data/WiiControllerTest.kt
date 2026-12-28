@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 
@@ -32,7 +33,7 @@ class WiiControllerTest {
     @Test fun aCisoFileIsReadAfterItsBlockMap() {
         fun ciso(disc: ByteArray) = bytes(0x8000 + disc.size, 0 to "CISO".toByteArray(), 0x8000 to disc)
         assertEquals("SMNE01", WiiController.gameId(ciso(plainWii("SMNE01"))))
-        assertEquals(WiiController.SIDEWAYS, WiiController.device(WiiController.AUTO, WiiController.gameId { ByteArrayInputStream(ciso(plainWii("SMNE01"))) }))
+        assertEquals(WiiController.SIDEWAYS, WiiController.device(WiiController.AUTO, WiiController.gameId { ByteArrayInputStream(ciso(plainWii("SMNE01"))) }, games))
         // A GameCube CISO, or one cut short before its disc, has none.
         assertNull(WiiController.gameId(ciso(plainGc("GALE01"))))
         assertNull(WiiController.gameId(ciso(plainWii("SMNE01")).copyOf(0x8000)))
@@ -72,20 +73,91 @@ class WiiControllerTest {
         assertNull(WiiController.gameId { throw IOException("gone") })
     }
 
-    @Test fun automaticPlaysTheSidewaysGamesSidewaysAndTheRestWithTheNunchuk() {
-        for (id in listOf("SMNE01", "SUKE01", "R8PP01", "SF8J01", "REXE01", "SSQE01", "SVMP01")) {
-            assertEquals(id, WiiController.SIDEWAYS, WiiController.device(WiiController.AUTO, id))
+    /** The app's own table, as the app ships it. */
+    private val games = WiiGames.parse(File("src/main/assets/${WiiGames.ASSET}").readText())
+
+    @Test fun automaticGivesEachListedGameTheSimplestControllerItTakes() {
+        // The platformers with no Classic Controller: the remote on its side (the issue's own two first).
+        for (id in listOf("SMNE01", "SUKE01", "R8PP01", "SF8J01", "REXE01", "SSQE01", "RK5E01")) {
+            assertEquals(id, WiiController.SIDEWAYS, WiiController.device(WiiController.AUTO, id, games))
         }
-        assertEquals(WiiController.NUNCHUK, WiiController.device(WiiController.AUTO, "RMGE01"))
-        assertEquals(WiiController.NUNCHUK, WiiController.device(WiiController.AUTO, null))
-        // A device picked by hand is the device, whatever the game.
-        assertEquals(WiiController.CLASSIC, WiiController.device(WiiController.CLASSIC, "SMNE01"))
-        assertEquals(WiiController.REMOTE, WiiController.device(WiiController.REMOTE, null))
+        // The Classic Controller wherever it is taken, Kirby's Dream Collection and Brawl included.
+        for (id in listOf("RSBE01", "RMCP01", "SX4P01", "S72E01", "SVMJ01")) {
+            assertEquals(id, WiiController.CLASSIC, WiiController.device(WiiController.AUTO, id, games))
+        }
+        assertEquals(WiiController.NUNCHUK, WiiController.device(WiiController.AUTO, "RKDE18", games))
+        assertEquals(WiiController.REMOTE, WiiController.device(WiiController.AUTO, "SUPE01", games))
+        // A game not listed, or no game id: the Nunchuk; no choice at all is Automatic's.
+        assertEquals(WiiController.NUNCHUK, WiiController.device(WiiController.AUTO, "RMGE01", games))
+        assertEquals(WiiController.NUNCHUK, WiiController.device(WiiController.AUTO, null, games))
+        assertEquals(WiiController.CLASSIC, WiiController.device(null, "RSBE01", games))
+        // A device picked by hand is the device, whatever the game; a value that is none is Automatic.
+        assertEquals(WiiController.CLASSIC, WiiController.device(WiiController.CLASSIC, "SMNE01", games))
+        assertEquals(WiiController.REMOTE, WiiController.device(WiiController.REMOTE, null, games))
+        assertEquals(WiiController.GAMECUBE, WiiController.device(WiiController.GAMECUBE, "SUKE01", games))
+        assertEquals(WiiController.SIDEWAYS, WiiController.device("2049", "SUKE01", games))
+        // With no table read, every game falls back to the Nunchuk.
+        assertEquals(WiiController.NUNCHUK, WiiController.device(WiiController.AUTO, "SUKE01", WiiGames.EMPTY))
+    }
+
+    @Test fun theTableSaysWhichControllersAGameRefuses() {
+        assertEquals(false, games.accepts("SUKE01", WiiController.NUNCHUK))
+        assertEquals(true, games.accepts("SUKE01", WiiController.REMOTE))
+        assertEquals(true, games.accepts("SUKE01", WiiController.SIDEWAYS))
+        assertEquals(false, games.accepts("SMNE01", WiiController.CLASSIC))
+        assertEquals(true, games.accepts("SMNE01", WiiController.NUNCHUK))
+        assertEquals(true, games.accepts("RSBE01", WiiController.GAMECUBE))
+        assertEquals(false, games.accepts("SX4E01", WiiController.GAMECUBE))
+        // An upright-only game takes the remote on its side too: the game cannot tell them apart.
+        assertEquals(true, games.accepts("SUPE01", WiiController.SIDEWAYS))
+        // A game the table does not list, a short id or none: unknown.
+        assertNull(games.accepts("RMGE01", WiiController.NUNCHUK))
+        assertNull(games.accepts("SM", WiiController.NUNCHUK))
+        assertNull(games.accepts(null, WiiController.NUNCHUK))
+        assertEquals(75, games.size)
+    }
+
+    @Test fun aLineTheAppCannotReadIsLeftOutWhole() {
+        val parsed = WiiGames.parse(
+            """
+            # a comment
+            ABC sideways nunchuk   # a game
+            ABD classic wheel
+            ab1 classic
+            ABCD classic
+            ABE
+            ABF remote remote
+            """.trimIndent(),
+        )
+        assertEquals(2, parsed.size)
+        assertEquals(WiiController.SIDEWAYS, parsed.automatic("ABCE01"))
+        assertNull(parsed.automatic("ABDE01"))
+        assertEquals(true, parsed.accepts("ABFE01", WiiController.REMOTE))
+    }
+
+    @Test fun theAppsTableIsReadOnceFromItsAssets() {
+        val before = WiiGames.current
+        try {
+            WiiGames.current = WiiGames.EMPTY
+            val text = File("src/main/assets/${WiiGames.ASSET}").readText()
+            var opened = 0
+            val assets = { opened++; ByteArrayInputStream(text.toByteArray()) }
+            assertEquals(75, WiiGames.load(assets).size)
+            assertEquals(75, WiiGames.load(assets).size)
+            assertEquals(1, opened)
+            assertEquals(WiiController.SIDEWAYS, WiiController.device(WiiController.AUTO, "SUKE01"))
+            // An asset that cannot be read leaves the empty table, and the next launch tries again.
+            WiiGames.current = WiiGames.EMPTY
+            val broken: () -> InputStream = { throw IOException("gone") }
+            assertEquals(0, WiiGames.load(broken).size)
+        } finally {
+            WiiGames.current = before
+        }
     }
 
     @Test fun theCoreIdsAreTheOnesDolphinPublishes() {
-        // libretro/dolphin, Input.cpp: RETRO_DEVICE_WIIMOTE 1, _SW 513, _NC 769, _CC 1025.
-        assertEquals(listOf("769", "513", "1", "1025"), listOf(WiiController.NUNCHUK, WiiController.SIDEWAYS, WiiController.REMOTE, WiiController.CLASSIC))
+        // libretro/dolphin, Input.cpp: RETRO_DEVICE_WIIMOTE 1, _SW 513, _NC 769, _CC 1025, GC_ON_WII 1537.
+        assertEquals(listOf("769", "513", "1", "1025", "1537"), WiiController.DEVICES)
         assertEquals(setOf("769", "513", "1"), WiiController.REMOTES)
     }
 
@@ -94,6 +166,34 @@ class WiiControllerTest {
         assertEquals("dolphin:sideways", WiiController.skinCore("dolphin", WiiController.SIDEWAYS))
         assertEquals("dolphin:remote", WiiController.skinCore("dolphin", WiiController.REMOTE))
         assertEquals("dolphin:classic", WiiController.skinCore("dolphin", WiiController.CLASSIC))
+        assertEquals("dolphin:gamecube", WiiController.skinCore("dolphin", WiiController.GAMECUBE))
         assertEquals("other", WiiController.skinCore("other", WiiController.SIDEWAYS))
+    }
+
+    @Test fun eachDevicePlaysWithItsOwnSkin() {
+        assertEquals(Console.GC, WiiController.skinConsole(WiiController.GAMECUBE))
+        for (device in listOf(WiiController.NUNCHUK, WiiController.SIDEWAYS, WiiController.REMOTE, WiiController.CLASSIC)) {
+            assertEquals(Console.WII, WiiController.skinConsole(device))
+        }
+        assertEquals(
+            listOf("WII", "WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC", null),
+            WiiController.DEVICES.map(WiiController::skinPackage),
+        )
+    }
+
+    @Test fun theSkinCoreNamesItsDeviceBack() {
+        for (device in WiiController.DEVICES) {
+            assertEquals(device, WiiController.deviceOf(WiiController.skinCore(WiiController.CORE, device)))
+        }
+        assertEquals(null, WiiController.deviceOf("mupen64plus_next"))
+        assertEquals(null, WiiController.deviceOf(null))
+    }
+
+    @Test fun eachPackageBindsItsKeysForItsDevice() {
+        // The Classic Controller's package names its buttons as dolphin reads them; the others are the Wii's, moved.
+        assertEquals(WiiController.CORE, WiiController.packageCore(WiiController.CLASSIC))
+        assertEquals("dolphin:sideways", WiiController.packageCore(WiiController.SIDEWAYS))
+        assertEquals("dolphin:remote", WiiController.packageCore(WiiController.REMOTE))
+        assertEquals(WiiController.CORE, WiiController.packageCore(WiiController.NUNCHUK))
     }
 }

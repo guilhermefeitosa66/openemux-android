@@ -69,6 +69,34 @@ class BundledSkinsTest {
         assertNull(ImportedSkinRenderer.bundledName(arrayOf("FC"), Console.FC))
     }
 
+    /** A Wii game plays each controller with its package (issue 1519), WII_SIDEWAYS.zip beside WII.zip. */
+    @Test fun aWiiControllersPackageIsFoundByItsOwnName() {
+        val names = arrayOf("WII.zip", "WII_SIDEWAYS.zip", "WII_CLASSIC.zip")
+        assertEquals("WII.zip", ImportedSkinRenderer.bundledName(names, Console.WII))
+        assertEquals("WII_SIDEWAYS.zip", ImportedSkinRenderer.bundledName(names, Console.WII, "WII_SIDEWAYS"))
+        assertNull(ImportedSkinRenderer.bundledName(names, Console.WII, "WII_REMOTE"))
+        // A colour folder without the package: the console's own colours.
+        val listing = mapOf("skins/red" to arrayOf("WII.zip"), "skins" to arrayOf("WII.zip", "WII_REMOTE.zip"))
+        assertEquals(
+            "skins" to "WII_REMOTE.zip",
+            ImportedSkinRenderer.bundledEntry({ listing[it] }, Console.WII, SkinVariant.byId("red"), "WII_REMOTE"),
+        )
+    }
+
+    /** Every Wii colour ships each controller's package, which says it is the Wii's (issue 1519). */
+    @Test fun everyWiiColourShipsEveryControllersPackage() {
+        val variants = SkinCatalog.parse(catalog, Console.WII).map { it.variant }
+        assertTrue(variants.size >= 2)
+        for (v in variants) for (pack in listOf("WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC")) {
+            val zip = File(assets, "${v.assetDir}/$pack.zip")
+            assertTrue("no $pack for ${v.id}", zip.isFile)
+            java.util.zip.ZipFile(zip).use { z ->
+                val skin = JSONObject(z.getInputStream(z.getEntry("skin.json")).bufferedReader().readText())
+                assertEquals("WII", skin.getString("console"))
+            }
+        }
+    }
+
     private val catalog by lazy { File(assets, SkinCatalog.ASSET).readText() }
 
     /**

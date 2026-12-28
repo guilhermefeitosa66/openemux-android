@@ -494,6 +494,9 @@ bool command_set_shader(command_t *cmd, const char *arg);
 bool command_overlay_load(command_t *cmd, const char *arg);
 #endif
 
+/* OpenEmux: SET_PORT_DEVICE <player> <device>, a port's device changed in game (issue 1519) */
+bool command_set_port_device(command_t *cmd, const char *arg);
+
 #ifdef HAVE_CHEATS
 void command_event_init_cheats(
       bool apply_cheats_after_load,
@@ -766,6 +769,12 @@ static const struct cmd_param cmd_params_preset[] = {
    { "preset", "Path to a shader preset, absolute or under the shader "
       "directory. Empty turns the shader off.",
       CMD_PARAM_STRING, true, NULL, NULL, NULL },
+   { NULL }
+};
+static const struct cmd_param cmd_params_port_device[] = {
+   { "player", "The player, from 1.", CMD_PARAM_INT, true, NULL, NULL, NULL },
+   { "device", "A device number the core lists for the player's port; "
+      "1 is the plain joypad, 0 none.", CMD_PARAM_INT, true, NULL, NULL, NULL },
    { NULL }
 };
 #ifdef HAVE_OVERLAY
@@ -1163,6 +1172,8 @@ static const struct cmd_action_map action_map[] = {
    /* OpenEmux: a frontend hook, not a tool */
    { "OVERLAY_LOAD",     command_overlay_load,     "<overlay path>", "Load the overlay at the given path in place of the one shown.", CMD_INFO_NO_TOOL, cmd_params_overlay },
 #endif
+   /* OpenEmux: a frontend hook, not a tool (issue 1519) */
+   { "SET_PORT_DEVICE",  command_set_port_device,  "<player> <device>", "Change the device a player's port holds while the content runs, as the menu's Device Type does.", CMD_INFO_NO_TOOL, cmd_params_port_device },
    { "VERSION",          command_version,          "No argument", "Report the RetroArch version.", CMD_INFO_READ_ONLY | CMD_INFO_NO_TOOL, NULL },
    { "GET_STATUS",       command_get_status,       "No argument", "Report whether content is playing or paused, with its system and the content's file name, or that no content is loaded.", CMD_INFO_READ_ONLY, NULL, &cmd_rows_status },
    { "GET_OPTION",       command_get_option,       "[option]", "Report an option's value, or list every option with its value.", CMD_INFO_READ_ONLY, cmd_params_option, &cmd_rows_option },

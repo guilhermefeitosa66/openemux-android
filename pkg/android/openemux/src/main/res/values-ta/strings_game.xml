@@ -280,4 +280,32 @@
     <string name="save_history_before_receive_from">%1$s இலிருந்து பெறும் முன்</string>
     <string name="save_history_received_unused">%1$s இலிருந்து பெறப்பட்டது, பயன்படுத்தவில்லை</string>
     <string name="save_history_received_unused_plain">பெறப்பட்டது, பயன்படுத்தவில்லை</string>
+
+    <!-- The Wii controller sheet in game (issue 1519) -->
+    <string name="wii_controller_title">கட்டுப்படுத்தி</string>
+    <string name="wii_controller_lead">%1$s · விளையாட்டு இடைநிறுத்தப்பட்டது</string>
+    <string name="wii_controller_auto">தானியங்கி (பரிந்துரை)</string>
+    <string name="wii_controller_auto_picked">இந்த விளையாட்டுக்கு %1$s</string>
+    <string name="wii_controller_nunchuk">Wii Remote மற்றும் Nunchuk</string>
+    <string name="wii_controller_nunchuk_desc">இடதுபுறம் ஸ்டிக், பெரும்பாலான விளையாட்டுகள்</string>
+    <string name="wii_controller_sideways">பக்கவாட்டு Wii Remote</string>
+    <string name="wii_controller_sideways_desc">பழைய கேம்பேட் போலப் பிடிப்பது</string>
+    <string name="wii_controller_remote">Wii Remote</string>
+    <string name="wii_controller_remote_desc">நேராக, திரையை நோக்கி</string>
+    <string name="wii_controller_classic">Classic Controller</string>
+    <string name="wii_controller_classic_desc">இரண்டு ஸ்டிக்குகள், தோள் பொத்தான்கள்</string>
+    <string name="wii_controller_gamecube">GameCube கட்டுப்படுத்தி</string>
+    <string name="wii_controller_gamecube_desc">அதை ஏற்கும் விளையாட்டுகளில் மட்டும்</string>
+    <string name="wii_controller_refused">இந்த விளையாட்டு இந்தக் கட்டுப்படுத்தியை ஏற்காது.</string>
+    <string name="wii_controller_on_screen">திரையில்</string>
+    <string name="wii_controller_on_wii">உண்மையான Wii-யில்</string>
+    <string name="wii_controller_resume">தொடர்</string>
+    <string name="wii_controller_hint_title">புதியது: கட்டுப்படுத்தி</string>
+    <string name="wii_controller_hint">இந்த விளையாட்டு பயன்படுத்தும் Wii கட்டுப்படுத்தியைத் தேர்ந்தெடுத்து, அதை எப்படிப் பிடிப்பது என்று பாருங்கள்.</string>
+    <string name="wii_hold_nunchuk">வலது கையில் Wii Remote, இடது கையில் Nunchuk</string>
+    <string name="wii_hold_sideways">இரு கைகளிலும் பக்கவாட்டாகப் பிடித்த Wii Remote</string>
+    <string name="wii_hold_remote">நேராகப் பிடித்து திரையை நோக்கும் Wii Remote</string>
+    <string name="wii_hold_classic">இரு கைகளிலும் பிடித்த Classic Controller</string>
+    <string name="wii_hold_gamecube">இரு கைகளிலும் பிடித்த GameCube கட்டுப்படுத்தி</string>
+    <string name="wii_layout_preview">%1$s-க்கான திரைப் பொத்தான்கள்</string>
 </resources>

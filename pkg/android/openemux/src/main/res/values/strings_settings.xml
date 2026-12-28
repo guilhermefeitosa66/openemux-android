@@ -380,12 +380,13 @@
     <string name="console_option_on">On</string>
     <string name="console_option_off">Off</string>
     <string name="console_option_wii_controller">Controller</string>
-    <string name="console_option_wii_controller_desc">What player 1 holds. Automatic gives the games played with the remote on its side the Wii Remote sideways, and the others the Wii Remote and Nunchuk. The on-screen buttons press what they show; the Classic Controller is for a gamepad.</string>
+    <string name="console_option_wii_controller_desc">What player 1 holds, unless a game has its own, picked in game with the Controller button. Automatic gives each game the simplest controller it takes, and the Wii Remote and Nunchuk to the games it doesn\'t know.</string>
     <string name="console_option_wii_auto">Automatic</string>
     <string name="console_option_wii_nunchuk">Wii Remote and Nunchuk</string>
     <string name="console_option_wii_sideways">Wii Remote sideways</string>
     <string name="console_option_wii_remote">Wii Remote</string>
     <string name="console_option_wii_classic">Classic Controller</string>
+    <string name="console_option_wii_gamecube">GameCube controller</string>
     <string name="console_core_on_request_desc">%1$s plays arcade ROM sets (.zip). It isn\'t part of OpenEmux: it\'s downloaded from the libretro buildbot only when you choose it. Its license allows non-commercial use only.</string>
     <string name="console_core_download">Download %1$s</string>
     <string name="console_core_downloading">Downloading %1$s… %2$d%%</string>

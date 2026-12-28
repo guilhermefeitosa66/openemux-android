@@ -21,42 +21,79 @@ object WiiController {
     const val SIDEWAYS = "513"
     const val REMOTE = "1"
     const val CLASSIC = "1025"
+    /** A GameCube controller in the Wii's GameCube port, the Wii Remote unplugged (Input.cpp, RETRO_DEVICE_GC_ON_WII). */
+    const val GAMECUBE = "1537"
 
     /** The Controller option's default: the device follows the game ([device]). */
     const val AUTO = "auto"
 
-    /**
-     * Games played with the Wii Remote held on its side, by the first three letters of their game id (the fourth is the
-     * region), each checked against the names in Dolphin's Data/Sys/wiitdb-en.txt: New Super Mario Bros. Wii, Kirby's
-     * Return to Dream Land, Super Paper Mario, Donkey Kong Country Returns, Excite Truck, Mario Party 9 and Super Mario
-     * All-Stars 25th Anniversary Edition. Every other game gets the Nunchuk, the scheme most of the library uses.
-     */
-    val SIDEWAYS_GAMES = setOf("SMN", "SUK", "R8P", "SF8", "REX", "SSQ", "SVM")
+    /** Every device offered (issue 1519), in the order the controller sheet lists them after Automatic. */
+    val DEVICES = listOf(NUNCHUK, SIDEWAYS, REMOTE, CLASSIC, GAMECUBE)
+
+    /** The device a game not in [WiiGames] plays with: the Nunchuk, the scheme most of the library uses. */
+    const val FALLBACK = NUNCHUK
 
     /**
-     * The device for the Controller [choice]: [AUTO] picks [SIDEWAYS] for a game of [SIDEWAYS_GAMES] (by its [gameId])
-     * and [NUNCHUK] for any other, a game id that could not be read included; any other choice is itself.
+     * The device for the Controller [choice]: [AUTO] picks the first device [games] lists for the game whose id is
+     * [gameId] ([WiiGames.automatic]), [FALLBACK] for a game it does not list or an id that could not be read; any
+     * other choice that is a device is itself, and one that is not (an old or broken value) is [AUTO]'s.
      */
-    fun device(choice: String, gameId: String?): String = when {
-        choice != AUTO -> choice
-        gameId != null && gameId.take(3) in SIDEWAYS_GAMES -> SIDEWAYS
-        else -> NUNCHUK
-    }
+    fun device(choice: String?, gameId: String?, games: WiiGames = WiiGames.current): String =
+        choice?.takeIf { it in DEVICES } ?: games.automatic(gameId) ?: FALLBACK
 
     /** The devices that are a Wii Remote, with the Nunchuk, alone or on its side: the right stick may point with them. */
     val REMOTES = setOf(NUNCHUK, SIDEWAYS, REMOTE)
 
     /**
-     * The skin's binds for [device] on [coreId] (data/Skin.kt's core binds): the skin is written for the Nunchuk, and
-     * the upright, sideways and Classic devices read its buttons elsewhere. [coreId] itself for anything else.
+     * The skin's binds for [device] on [coreId] (data/Skin.kt's core binds, launch/SkinBinds.kt's packages): the Wii's
+     * skin is written for the Nunchuk, and the other devices read its buttons elsewhere. [coreId] itself for anything else.
      */
     fun skinCore(coreId: String, device: String): String = when {
         coreId != CORE -> coreId
         device == SIDEWAYS -> "$CORE:sideways"
         device == REMOTE -> "$CORE:remote"
         device == CLASSIC -> "$CORE:classic"
+        device == GAMECUBE -> "$CORE:gamecube"
         else -> coreId
     }
+
+    /** The device a [skinCore] names ([skinCore]'s inverse), or null for a core id that is not dolphin's. */
+    fun deviceOf(skinCore: String?): String? = when (skinCore) {
+        CORE -> NUNCHUK
+        "$CORE:sideways" -> SIDEWAYS
+        "$CORE:remote" -> REMOTE
+        "$CORE:classic" -> CLASSIC
+        "$CORE:gamecube" -> GAMECUBE
+        else -> null
+    }
+
+    /**
+     * The console whose skin a Wii game plays [device] with: the GameCube's for the GameCube controller (its own skin,
+     * which dolphin reads the same way in a Wii), the Wii's for every Wii Remote.
+     */
+    fun skinConsole(device: String): Console = if (device == GAMECUBE) Console.GC else Console.WII
+
+    /**
+     * The bundled package a Wii game plays [device] with (issue 1519): one per way of holding the remote, in every
+     * colour the Wii skin has; the Nunchuk's is the Wii's own. Null for the GameCube controller, drawn with the GameCube's.
+     */
+    fun skinPackage(device: String): String? = when (device) {
+        SIDEWAYS -> "WII_SIDEWAYS"
+        REMOTE -> "WII_REMOTE"
+        CLASSIC -> "WII_CLASSIC"
+        GAMECUBE -> null
+        else -> Console.WII.id
+    }
+
+    /**
+     * The core id the bundled package for [device] binds its keys with: the Classic Controller's names its own buttons
+     * by the RetroPad's (its X on X, ZL on L, L on L2, − on Select...), as dolphin reads them, so nothing moves them;
+     * every other package is the Wii skin's, moved for the device as [skinCore] says.
+     */
+    /** The packages the controllers other than the Nunchuk and the GameCube's play with, beside WII.zip in each colour. */
+    val PACKAGES = listOf("WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC")
+
+    fun packageCore(device: String): String = if (device == CLASSIC) CORE else skinCore(CORE, device)
 
     const val CORE = "dolphin"
 

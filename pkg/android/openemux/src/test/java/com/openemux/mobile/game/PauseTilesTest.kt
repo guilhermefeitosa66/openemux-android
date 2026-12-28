@@ -2,6 +2,7 @@ package com.openemux.mobile.game
 
 import com.openemux.mobile.game.PauseTile.AUDIO
 import com.openemux.mobile.game.PauseTile.CHANGE_SKIN
+import com.openemux.mobile.game.PauseTile.CONTROLLER
 import com.openemux.mobile.game.PauseTile.EDIT_SKIN
 import com.openemux.mobile.game.PauseTile.FAST_FORWARD
 import com.openemux.mobile.game.PauseTile.QUIT
@@ -53,6 +54,14 @@ class PauseTilesTest {
             listOf(FAST_FORWARD, SLOW_MOTION, SCREENSHOT, SHADER, AUDIO, TOUCH_CONTROLS, RETROARCH_MENU, QUIT),
             pauseTiles(nds = false, skin = true, tabletop = true, touch = true),
         )
+    }
+
+    @Test fun aWiiGameHasItsControllerAfterAudioButNotInAGameTogether() {
+        assertEquals(
+            listOf(FAST_FORWARD, SLOW_MOTION, SCREENSHOT, SHADER, AUDIO, CONTROLLER, CHANGE_SKIN, EDIT_SKIN, RETROARCH_MENU, QUIT),
+            pauseTiles(nds = false, skin = true, tabletop = false, wii = true),
+        )
+        assertEquals(false, CONTROLLER in pauseTiles(nds = false, skin = true, tabletop = false, netplay = true, wii = true))
     }
 
     @Test fun onlyTheTogglesCanLightUp() {

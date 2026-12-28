@@ -282,4 +282,32 @@
     <string name="save_history_before_receive_from">Avant la réception de %1$s</string>
     <string name="save_history_received_unused">Reçue de %1$s, non utilisée</string>
     <string name="save_history_received_unused_plain">Reçue, non utilisée</string>
+
+    <!-- The Wii controller sheet in game (issue 1519) -->
+    <string name="wii_controller_title">Manette</string>
+    <string name="wii_controller_lead">%1$s · jeu en pause</string>
+    <string name="wii_controller_auto">Automatique (recommandé)</string>
+    <string name="wii_controller_auto_picked">%1$s pour ce jeu</string>
+    <string name="wii_controller_nunchuk">Wiimote et Nunchuk</string>
+    <string name="wii_controller_nunchuk_desc">Stick à gauche, la plupart des jeux</string>
+    <string name="wii_controller_sideways">Wiimote à l\'horizontale</string>
+    <string name="wii_controller_sideways_desc">Tenue comme une manette classique</string>
+    <string name="wii_controller_remote">Wiimote</string>
+    <string name="wii_controller_remote_desc">À la verticale, pointée vers l\'écran</string>
+    <string name="wii_controller_classic">Manette Classique</string>
+    <string name="wii_controller_classic_desc">Deux sticks et des gâchettes</string>
+    <string name="wii_controller_gamecube">Manette GameCube</string>
+    <string name="wii_controller_gamecube_desc">Seulement dans les jeux qui l\'acceptent</string>
+    <string name="wii_controller_refused">Ce jeu n\'accepte pas cette manette.</string>
+    <string name="wii_controller_on_screen">À l\'écran</string>
+    <string name="wii_controller_on_wii">Sur une vraie Wii</string>
+    <string name="wii_controller_resume">Reprendre</string>
+    <string name="wii_controller_hint_title">Nouveau : Manette</string>
+    <string name="wii_controller_hint">Choisissez la manette Wii de ce jeu et voyez comment la tenir.</string>
+    <string name="wii_hold_nunchuk">Une Wiimote dans la main droite et le Nunchuk dans la gauche</string>
+    <string name="wii_hold_sideways">Une Wiimote à l\'horizontale, tenue à deux mains</string>
+    <string name="wii_hold_remote">Une Wiimote à la verticale, pointée vers l\'écran</string>
+    <string name="wii_hold_classic">Une Manette Classique tenue à deux mains</string>
+    <string name="wii_hold_gamecube">Une manette GameCube tenue à deux mains</string>
+    <string name="wii_layout_preview">Les commandes à l\'écran pour %1$s</string>
 </resources>

@@ -13,6 +13,7 @@ import com.openemux.mobile.data.SkinScreenPage
 import com.openemux.mobile.data.SkinStore
 import com.openemux.mobile.data.SkinOrientation
 import com.openemux.mobile.data.SkinVariant
+import com.openemux.mobile.data.WiiController
 import com.openemux.mobile.data.forCore
 import com.openemux.mobile.data.skin
 import org.junit.Assert.assertEquals
@@ -37,6 +38,9 @@ class OwnFormatBundledSkinsTest {
 
     private fun packages(variant: SkinVariant) = File(assets, variant.assetDir).listFiles()!!
         .filter { it.isFile && ImportedSkinRenderer.isOpenEmuxPackage(it) }.sortedBy { it.name }
+
+    /** [variant]'s packages of a console, the Wii's controller packages (issue 1519) left out. */
+    private fun consoles(variant: SkinVariant) = packages(variant).filterNot { it.name.removeSuffix(".zip") in WiiController.PACKAGES }
 
     /** Every own-format package in every variant folder, with its variant. */
     private fun allPackages(): List<Pair<SkinVariant, File>> = SkinVariant.entries.flatMap { v -> packages(v).map { v to it } }
@@ -67,12 +71,12 @@ class OwnFormatBundledSkinsTest {
     }
 
     @Test fun theConsolesShipInTheOwnFormat() {
-        val ids = packages(SkinVariant.CONSOLE).map { it.name.removeSuffix(".zip") }
+        val ids = consoles(SkinVariant.CONSOLE).map { it.name.removeSuffix(".zip") }
         assertEquals(listOf(
             "A2600", "A5200", "A7800", "ARCADE", "CV", "DC", "FC", "FDS", "GB", "GBA", "GBC", "GC", "GG", "INTV", "LYNX", "MCD", "MD", "N3DS", "N64",
             "NDS", "NGP", "O2", "PCE", "PCECD", "POKEMINI", "PS", "PS2", "PSP", "S32X", "SATURN", "SFC", "SG1000", "SMS", "VB", "VECTREX", "WII", "WS",
         ), ids)
-        assertEquals(ids, packages(SkinVariant.DARK).map { it.name.removeSuffix(".zip") })
+        assertEquals(ids, consoles(SkinVariant.DARK).map { it.name.removeSuffix(".zip") })
         // Issue 808: no Delta/Manic package is left in any variant folder, the DS's moved last.
         for (v in SkinVariant.entries) {
             val left = File(assets, v.assetDir).listFiles().orEmpty().filter { it.isFile && SkinStore.isPackageName(it.name) }.map { it.name }
@@ -83,7 +87,7 @@ class OwnFormatBundledSkinsTest {
     @Test fun everyVariantInTheCatalogShipsAPackage() {
         // Issue 806: every variant the picker lists for a console in the own format is a zip in that variant's folder.
         var colors = 0
-        for (file in packages(SkinVariant.CONSOLE)) {
+        for (file in consoles(SkinVariant.CONSOLE)) {
             val console = read(file).skin.console
             val listed = SkinCatalog.parse(catalog, console).map { it.variant }
             assertEquals(console.id, listOf(SkinVariant.CONSOLE, SkinVariant.DARK), listed.take(2))
@@ -103,7 +107,9 @@ class OwnFormatBundledSkinsTest {
     @Test fun everyPackageHasTheSixLayoutsForItsConsole() {
         for ((_, file) in allPackages()) {
             val pkg = read(file)
-            assertEquals(file.name.removeSuffix(".zip"), pkg.skin.console.id)
+            // A Wii controller's package is the Wii's (issue 1519).
+            val name = file.name.removeSuffix(".zip")
+            assertEquals(if (name in WiiController.PACKAGES) "WII" else name, pkg.skin.console.id)
             assertEquals(file.path, SkinLayoutId.entries.toSet(), pkg.skin.layouts.keys)
         }
     }
@@ -223,7 +229,7 @@ class OwnFormatBundledSkinsTest {
     }
 
     @Test fun everyControlPressesWhatTheDrawnSkinPresses() {
-        for (file in packages(SkinVariant.CONSOLE)) {
+        for (file in consoles(SkinVariant.CONSOLE)) {
             val pkg = read(file)
             val console = pkg.skin.console
             val drawn = drawnBinds(console)
@@ -270,6 +276,34 @@ class OwnFormatBundledSkinsTest {
             val two = layout.elements.single { it.label == "2" }
             assertEquals(id.id, "b" to "a", one.bind to two.bind)
             assertTrue(id.id, one.rect.x < two.rect.x && one.rect.y > two.rect.y)
+        }
+    }
+
+    /**
+     * Each Wii controller's package (issue 1519) presses, for dolphin, what that controller's buttons are on the
+     * RetroPad (Input.cpp's descriptors): its labels, bound through the core id the app draws it with.
+     */
+    @Test fun everyWiiControllerPackagePressesWhatThatControllerReads() {
+        val expected = mapOf(
+            WiiController.CLASSIC to mapOf(
+                "a" to "a", "b" to "b", "x" to "x", "y" to "y", "ZL" to "l", "ZR" to "r", "L" to "l2", "R" to "r2",
+                "−" to "select", "+" to "start", "HOME" to "r3",
+            ),
+            WiiController.SIDEWAYS to mapOf(
+                "1" to "b", "2" to "a", "A" to "x", "B" to "y", "−" to "select", "+" to "start", "HOME" to "r3", "SHAKE" to "r2",
+            ),
+            WiiController.REMOTE to mapOf(
+                "1" to "x", "2" to "y", "A" to "a", "B" to "b", "−" to "select", "+" to "start", "HOME" to "r3", "SHAKE" to "r2",
+            ),
+        )
+        for ((device, binds) in expected) {
+            val pack = WiiController.skinPackage(device)!!
+            val pkg = read(File(assets, "${SkinVariant.CONSOLE.assetDir}/$pack.zip"))
+            for ((id, layout) in pkg.skin.layouts) {
+                val pressed = layout.elements.filter { it.label in binds }
+                    .associate { it.label to OpenEmuxBinds.button(Console.WII, it.bind, WiiController.packageCore(device)) }
+                assertEquals("$pack ${id.id}", binds, pressed)
+            }
         }
     }
 

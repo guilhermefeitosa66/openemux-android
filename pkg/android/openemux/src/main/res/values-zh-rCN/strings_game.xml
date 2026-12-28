@@ -278,4 +278,32 @@
     <string name="save_history_before_receive_from">从 %1$s 接收之前</string>
     <string name="save_history_received_unused">从 %1$s 收到，未使用</string>
     <string name="save_history_received_unused_plain">已收到，未使用</string>
+
+    <!-- The Wii controller sheet in game (issue 1519) -->
+    <string name="wii_controller_title">控制器</string>
+    <string name="wii_controller_lead">%1$s · 游戏已暂停</string>
+    <string name="wii_controller_auto">自动（推荐）</string>
+    <string name="wii_controller_auto_picked">此游戏用%1$s</string>
+    <string name="wii_controller_nunchuk">Wii 遥控器加双节棍</string>
+    <string name="wii_controller_nunchuk_desc">摇杆在左边，大多数游戏</string>
+    <string name="wii_controller_sideways">横握 Wii 遥控器</string>
+    <string name="wii_controller_sideways_desc">像经典手柄一样握</string>
+    <string name="wii_controller_remote">Wii 遥控器</string>
+    <string name="wii_controller_remote_desc">竖握，指向屏幕</string>
+    <string name="wii_controller_classic">经典手柄</string>
+    <string name="wii_controller_classic_desc">两根摇杆和肩键</string>
+    <string name="wii_controller_gamecube">GameCube 手柄</string>
+    <string name="wii_controller_gamecube_desc">仅限支持它的游戏</string>
+    <string name="wii_controller_refused">此游戏不支持这个控制器。</string>
+    <string name="wii_controller_on_screen">屏幕上</string>
+    <string name="wii_controller_on_wii">在真正的 Wii 上</string>
+    <string name="wii_controller_resume">继续</string>
+    <string name="wii_controller_hint_title">新功能：控制器</string>
+    <string name="wii_controller_hint">选择此游戏使用的 Wii 控制器，并看看怎么握。</string>
+    <string name="wii_hold_nunchuk">右手握 Wii 遥控器，左手握双节棍</string>
+    <string name="wii_hold_sideways">双手横握的 Wii 遥控器</string>
+    <string name="wii_hold_remote">竖握并指向屏幕的 Wii 遥控器</string>
+    <string name="wii_hold_classic">双手握着的经典手柄</string>
+    <string name="wii_hold_gamecube">双手握着的 GameCube 手柄</string>
+    <string name="wii_layout_preview">%1$s 的屏幕按键</string>
 </resources>

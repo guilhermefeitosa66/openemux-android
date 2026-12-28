@@ -54,8 +54,9 @@ object ConsoleOptions {
 
     /**
      * The Wii's controller (issue 1511): the port device `dolphin` gives player 1 ([WiiController]). Automatic by
-     * default, which gives the games played with the remote on its side the sideways Wii Remote and every other game
-     * the Wii Remote and Nunchuk; the touch skin's buttons press what their labels say on each of them.
+     * default, which gives each game the simplest controller it takes ([WiiGames], issue 1519) and the games it does not
+     * list the Wii Remote and Nunchuk; the touch skin's buttons press what their labels say on each of them. A game's own
+     * choice, made in game, comes first (RomMeta.wiiController).
      */
     val WII_CONTROLLER = ConsoleOption(
         "input_libretro_device_p1", Console.WII, "dolphin", R.string.console_option_wii_controller, R.string.console_option_wii_controller_desc,
@@ -65,6 +66,7 @@ object ConsoleOptions {
             WiiController.SIDEWAYS to R.string.console_option_wii_sideways,
             WiiController.REMOTE to R.string.console_option_wii_remote,
             WiiController.CLASSIC to R.string.console_option_wii_classic,
+            WiiController.GAMECUBE to R.string.console_option_wii_gamecube,
         ),
         WiiController.AUTO,
         config = true,
@@ -101,22 +103,25 @@ object ConsoleOptions {
 
     /**
      * The launch config's keys for a game of [console] played with [core] ([ConsoleOption.config]), from [values]; the
-     * Wii's Automatic controller resolved for the game whose id is [gameId] ([WiiController.device]).
+     * Wii's controller resolved for the game whose id is [gameId] and whose own choice is [choice] ([wiiDevice]).
      */
-    fun configKeys(console: Console, core: String, values: Map<String, String>, gameId: String? = null): Map<String, String> =
-        of(console).filter { it.core == core && it.config }.associate { it.key to resolve(it, values, gameId) }
+    fun configKeys(console: Console, core: String, values: Map<String, String>, gameId: String? = null, choice: String? = null): Map<String, String> =
+        of(console).filter { it.core == core && it.config }.associate { it.key to resolve(it, values, gameId, choice) }
 
     /**
-     * The Wii Remote [console]'s player 1 holds on [core] for the game whose id is [gameId], from the Controller option
-     * in [values]; null for any other console or core.
+     * The device [console]'s player 1 holds on [core] for the game whose id is [gameId]: the game's own [choice] (made in
+     * game, issue 1519) when it is a device, else the Controller option in [values], Automatic resolved for the game
+     * ([WiiController.device]); null for any other console or core.
      */
-    fun wiiDevice(console: Console, core: String, values: Map<String, String>, gameId: String?): String? =
-        if (console == Console.WII && core == WiiController.CORE) resolve(WII_CONTROLLER, values, gameId) else null
+    fun wiiDevice(console: Console, core: String, values: Map<String, String>, gameId: String?, choice: String? = null): String? =
+        if (console == Console.WII && core == WiiController.CORE) resolve(WII_CONTROLLER, values, gameId, choice) else null
 
-    private fun resolve(option: ConsoleOption, values: Map<String, String>, gameId: String?): String {
-        val value = option.valid(values[option.key])
-        return if (option === WII_CONTROLLER) WiiController.device(value, gameId) else value
-    }
+    /** The Controller [choice] a Wii game plays with: its own when it has one (a device or Automatic), else the console's. */
+    fun wiiChoice(values: Map<String, String>, choice: String?): String =
+        choice?.takeIf { it == WiiController.AUTO || it in WiiController.DEVICES } ?: WII_CONTROLLER.valid(values[WII_CONTROLLER.key])
+
+    private fun resolve(option: ConsoleOption, values: Map<String, String>, gameId: String?, choice: String?): String =
+        if (option === WII_CONTROLLER) WiiController.device(wiiChoice(values, choice), gameId) else option.valid(values[option.key])
 
     /**
      * How the Wii Remote points (issue 1511): `dolphin_ir_mode` takes the right stick or the pointer, never both
@@ -126,8 +131,13 @@ object ConsoleOptions {
      * Remote ([values], the Controller option): a Classic Controller's right stick is its own, so it keeps the pointer.
      * Empty for any other console or core.
      */
-    fun pointerLines(console: Console, core: String, gamepad: Boolean, values: Map<String, String> = emptyMap(), gameId: String? = null): String {
-        val device = wiiDevice(console, core, values, gameId) ?: return ""
-        return "dolphin_ir_mode = \"${if (gamepad && device in WiiController.REMOTES) "1" else "2"}\"\n"
+    fun pointerLines(
+        console: Console, core: String, gamepad: Boolean, values: Map<String, String> = emptyMap(), gameId: String? = null, choice: String? = null,
+    ): String {
+        val device = wiiDevice(console, core, values, gameId, choice) ?: return ""
+        return "dolphin_ir_mode = \"${pointerMode(gamepad, device)}\"\n"
     }
+
+    /** `dolphin_ir_mode` for [device] ([pointerLines]): the right stick ("1") on a gamepad holding a Wii Remote, else the pointer ("2"). */
+    fun pointerMode(gamepad: Boolean, device: String): String = if (gamepad && device in WiiController.REMOTES) "1" else "2"
 }

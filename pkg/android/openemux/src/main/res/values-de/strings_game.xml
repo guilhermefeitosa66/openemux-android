@@ -280,4 +280,32 @@
     <string name="save_history_before_receive_from">Vor dem Empfang von %1$s</string>
     <string name="save_history_received_unused">Von %1$s empfangen, nicht benutzt</string>
     <string name="save_history_received_unused_plain">Empfangen, nicht benutzt</string>
+
+    <!-- The Wii controller sheet in game (issue 1519) -->
+    <string name="wii_controller_title">Controller</string>
+    <string name="wii_controller_lead">%1$s · Spiel pausiert</string>
+    <string name="wii_controller_auto">Automatisch (empfohlen)</string>
+    <string name="wii_controller_auto_picked">%1$s für dieses Spiel</string>
+    <string name="wii_controller_nunchuk">Wii-Fernbedienung mit Nunchuk</string>
+    <string name="wii_controller_nunchuk_desc">Stick links, die meisten Spiele</string>
+    <string name="wii_controller_sideways">Wii-Fernbedienung quer</string>
+    <string name="wii_controller_sideways_desc">Gehalten wie ein klassisches Gamepad</string>
+    <string name="wii_controller_remote">Wii-Fernbedienung</string>
+    <string name="wii_controller_remote_desc">Aufrecht, auf den Bildschirm gerichtet</string>
+    <string name="wii_controller_classic">Classic Controller</string>
+    <string name="wii_controller_classic_desc">Zwei Sticks und Schultertasten</string>
+    <string name="wii_controller_gamecube">GameCube-Controller</string>
+    <string name="wii_controller_gamecube_desc">Nur in Spielen, die ihn annehmen</string>
+    <string name="wii_controller_refused">Dieses Spiel nimmt diesen Controller nicht an.</string>
+    <string name="wii_controller_on_screen">Auf dem Bildschirm</string>
+    <string name="wii_controller_on_wii">An einer echten Wii</string>
+    <string name="wii_controller_resume">Weiterspielen</string>
+    <string name="wii_controller_hint_title">Neu: Controller</string>
+    <string name="wii_controller_hint">Wähle den Wii-Controller dieses Spiels und sieh, wie man ihn hält.</string>
+    <string name="wii_hold_nunchuk">Eine Wii-Fernbedienung in der rechten Hand und der Nunchuk in der linken</string>
+    <string name="wii_hold_sideways">Eine Wii-Fernbedienung quer in beiden Händen</string>
+    <string name="wii_hold_remote">Eine Wii-Fernbedienung aufrecht, auf den Bildschirm gerichtet</string>
+    <string name="wii_hold_classic">Ein Classic Controller in beiden Händen</string>
+    <string name="wii_hold_gamecube">Ein GameCube-Controller in beiden Händen</string>
+    <string name="wii_layout_preview">Die Bildschirmsteuerung für %1$s</string>
 </resources>
