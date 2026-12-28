@@ -203,7 +203,8 @@ class GameActivity : RetroActivityFuture() {
     /**
      * A Wii game's controller (issue 1519): what the game plays with, Automatic or a device ([wiiOffered] when the
      * launch said); the skin's core id as the redraws draw it ([skinCore], WiiController.skinCore: the device in it);
-     * the device the core plays now; and the Controller button over the game, beside the skin's menu key ([skinCfg]).
+     * the device the core plays now; and the Controller button over the game, under the skin's menu key ([skinCfg]),
+     * over the Controller key the skin drew there ([wiiKeyDrawn]: the overlays that have it) or drawn by itself.
      */
     private val wiiChoice = androidx.compose.runtime.mutableStateOf(WiiController.AUTO)
     private var wiiOffered = false
@@ -212,6 +213,10 @@ class GameActivity : RetroActivityFuture() {
     @Volatile private var skinCore: String? = null
     @Volatile private var wiiDevicePlayed: String? = null
     @Volatile private var skinCfg: String? = null
+    @Volatile private var wiiKeyDrawn: Set<String> = emptySet()
+    /** Where the button draws its key inside its window, and whether the skin drew it already (only the touches then). */
+    private val wiiButtonKey = androidx.compose.runtime.mutableStateOf(WiiControllerKey.Box(0, 0, 0, 0))
+    private val wiiButtonOverDrawn = androidx.compose.runtime.mutableStateOf(false)
     private var wiiButton: ComponentDialog? = null
     /**
      * The touch controls turned on (false) or off (true) with the key or the pause sheet's tile in this session (under
@@ -254,6 +259,7 @@ class GameActivity : RetroActivityFuture() {
         skinOverlays = skinDir?.let(::readOverlays).orEmpty()
         skinBottoms = skinDir?.let(::readBottoms).orEmpty()
         skinCfg = skinDir?.let(::readSkinCfg)
+        wiiKeyDrawn = skinDir?.let(::readWiiKeyDrawn).orEmpty()
         skinCore = intent.getStringExtra(GameExtras.SKIN_CORE) ?: intent.getStringExtra(GameExtras.CORE_ID)
         intent.getStringExtra(GameExtras.WII_CHOICE)?.let { choice ->
             wiiOffered = true
@@ -498,6 +504,7 @@ class GameActivity : RetroActivityFuture() {
             skinSize = size
             skinBottoms = readBottoms(dir)
             skinCfg = readSkinCfg(dir)
+            wiiKeyDrawn = readWiiKeyDrawn(dir)
             followRedrawnSkin(readTabletopSkin(dir), readOverlays(dir))
             if (picked && drawn != null) setNdsScreensFor(drawn)
             launchDir.listFiles { f -> f.isDirectory && f.name.startsWith("skin") && f != dir }?.forEach { it.deleteRecursively() }
@@ -540,6 +547,9 @@ class GameActivity : RetroActivityFuture() {
         runCatching { overlayNames(File(dir, "skin.cfg").readText()) }.getOrDefault(emptyList())
 
     private fun readSkinCfg(dir: File): String? = runCatching { File(dir, "skin.cfg").readText() }.getOrNull()
+
+    private fun readWiiKeyDrawn(dir: File): Set<String> =
+        WiiControllerKey.drawnOverlays(runCatching { File(dir, WiiControllerKey.DRAWN_MARK).readText() }.getOrNull())
 
     private fun readBottoms(dir: File): Map<String, Float> =
         runCatching { GameViewport.bottoms(File(dir, "skin.cfg").readText()) }.getOrDefault(emptyMap())
@@ -1624,7 +1634,7 @@ class GameActivity : RetroActivityFuture() {
     }
 
     /**
-     * The Controller button over a Wii game (issue 1519), beside the skin's menu key, while the on-screen controls show;
+     * The Controller button over a Wii game (issue 1519), under the skin's menu key, while the on-screen controls show;
      * gone with a gamepad (the pause sheet's Controller tile is there) and in a game together. Named once ever.
      */
     private fun refreshWiiButton() {
@@ -1638,16 +1648,24 @@ class GameActivity : RetroActivityFuture() {
         }
         if (sheetOpen && wiiButton == null) return
         val dp = resources.displayMetrics.density
-        val key = WiiControllerKey.menuKey(skinCfg.orEmpty(), shown.ifEmpty { null })
-        val place = WiiControllerKey.place(key, screen.width, screen.height, (WII_BUTTON_DP * dp).toInt(), (8 * dp).toInt())
+        val cfg = skinCfg.orEmpty()
+        val name = shown.ifEmpty { null }
+        // The skin drew the key on this overlay: a page of the package's own (not a tabletop or gamepad page after it).
+        val drawn = name != null && name in wiiKeyDrawn
+        val place = WiiControllerKey.place(
+            WiiControllerKey.menuKey(cfg, name), WiiControllerKey.otherKeys(cfg, name), WiiControllerKey.picture(cfg, name),
+            screen.width, screen.height, (WII_BUTTON_DP * dp).toInt(), (8 * dp).toInt(), drawn,
+        )
+        wiiButtonKey.value = place.key
+        wiiButtonOverDrawn.value = drawn && place.under
         val at = IntArray(2).also(screen::getLocationOnScreen)
         val d = wiiButton ?: wiiButtonDialog().also { wiiButton = it }
         d.window?.let { w ->
             w.attributes = w.attributes.apply {
-                width = place.size
-                height = place.size
-                x = at[0] + place.left
-                y = at[1] + place.top
+                width = place.hit.width
+                height = place.hit.height
+                x = at[0] + place.hit.left
+                y = at[1] + place.hit.top
             }
         }
         if (!d.isShowing) {
@@ -1659,7 +1677,11 @@ class GameActivity : RetroActivityFuture() {
     private fun wiiButtonDialog(): ComponentDialog {
         val d = ComponentDialog(this, android.R.style.Theme_Translucent_NoTitleBar)
         d.setContentView(ComposeView(d.context).apply {
-            setContent { WiiControllerButton { if (!sheetOpen) showPauseSheet(openOnController = true) } }
+            setContent {
+                WiiControllerButton(drawn = wiiButtonOverDrawn.value, key = wiiButtonKey.value) {
+                    if (!sheetOpen) showPauseSheet(openOnController = true)
+                }
+            }
         })
         d.setCancelable(false)
         d.window?.let { w ->
@@ -1687,7 +1709,7 @@ class GameActivity : RetroActivityFuture() {
     }
 
     private companion object {
-        /** The Controller button's least size, a touch target's. */
+        /** The Controller button's size on a skin with no menu key, a touch target's. */
         const val WII_BUTTON_DP = 44
         const val WII_HINT_SHOWN = "wii_controller_hint"
         /** The pause hint waits for the game to be on screen (issue 924). */

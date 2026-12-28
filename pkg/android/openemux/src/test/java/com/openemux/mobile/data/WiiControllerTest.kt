@@ -176,9 +176,12 @@ class WiiControllerTest {
             assertEquals(Console.WII, WiiController.skinConsole(device))
         }
         assertEquals(
-            listOf("WII", "WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC", null),
+            listOf("WII", "WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC", "WII_GAMECUBE"),
             WiiController.DEVICES.map(WiiController::skinPackage),
         )
+        // Every package but the Nunchuk's (the Wii's own) is one of PACKAGES, and says the console its skin is.
+        assertEquals(WiiController.PACKAGES, WiiController.DEVICES.map(WiiController::skinPackage) - "WII")
+        assertEquals(listOf(Console.WII, Console.WII, Console.WII, Console.GC), WiiController.PACKAGES.map(WiiController::packageConsole))
     }
 
     @Test fun theSkinCoreNamesItsDeviceBack() {

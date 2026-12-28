@@ -186,8 +186,9 @@ class SkinConversionTest {
         // Thirty-seven consoles (the Dreamcast and Arcade since issue 1146, the 3DS since issue 1391, the PS2 since issue
         // 1414, the Wii since issue 1511, the Pokémon Mini since issue 1512) in their own colours and Dark, the 33 official
         // colours of the eleven issue 806 moved, the DS's five (issue 808), the 3DS's five, the PS2's four, the Wii's three
-        // and the Pokémon Mini's two; and the Wii's three controller packages in its five colours (issue 1519).
-        assertEquals(37 * 2 + 52 + 3 * 5, packages.size)
+        // and the Pokémon Mini's two; and the Wii's three controller packages in its five colours, and the GameCube
+        // controller's in the GameCube's own colours and Dark (issue 1519).
+        assertEquals(37 * 2 + 52 + 3 * 5 + 2, packages.size)
         for ((variant, zip) in packages) {
             val where = "${variant.id} ${zip.name}"
             val source = SkinFormat.readZip(zip)

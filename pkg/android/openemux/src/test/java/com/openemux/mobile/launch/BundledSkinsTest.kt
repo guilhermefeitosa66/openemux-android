@@ -3,6 +3,7 @@ package com.openemux.mobile.launch
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.SkinCatalog
 import com.openemux.mobile.data.SkinVariant
+import com.openemux.mobile.data.WiiController
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -95,6 +96,26 @@ class BundledSkinsTest {
                 assertEquals("WII", skin.getString("console"))
             }
         }
+    }
+
+    /**
+     * The GameCube controller on a Wii plays WII_GAMECUBE.zip, the GameCube's skin with the Wii's Controller key, in the
+     * GameCube's own colours and Dark (the maintainer's QA of issue 1519); a Wii colour it has not falls back to its own.
+     */
+    @Test fun theGameCubeControllerShipsItsPackageInTheGameCubesColoursAndDark() {
+        for (v in listOf(SkinVariant.CONSOLE, SkinVariant.DARK)) {
+            val zip = File(assets, "${v.assetDir}/${WiiController.GAMECUBE_PACKAGE}.zip")
+            assertTrue("no ${zip.name} for ${v.id}", zip.isFile)
+            java.util.zip.ZipFile(zip).use { z ->
+                val skin = JSONObject(z.getInputStream(z.getEntry("skin.json")).bufferedReader().readText())
+                assertEquals("GC", skin.getString("console"))
+            }
+        }
+        val listing = { dir: String -> File(assets, dir).list() }
+        assertEquals(
+            SkinVariant.CONSOLE.assetDir to "WII_GAMECUBE.zip",
+            ImportedSkinRenderer.bundledEntry(listing, Console.GC, SkinVariant.byId("red"), WiiController.GAMECUBE_PACKAGE),
+        )
     }
 
     private val catalog by lazy { File(assets, SkinCatalog.ASSET).readText() }
