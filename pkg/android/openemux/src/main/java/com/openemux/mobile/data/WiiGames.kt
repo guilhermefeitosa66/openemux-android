@@ -23,6 +23,23 @@ class WiiGames(private val table: Map<String, List<String>>) {
         return extension(device) in devices.map(::extension)
     }
 
+    /**
+     * How the game whose id is [gameId] reads the Wii Remote alone: [WiiController.SIDEWAYS] for a game the table says
+     * is played with it on its side, [WiiController.REMOTE] for one played with it upright, null when the table does
+     * not say which (not listed, listed with both, or only with an extension). The game decides it, not the remote: it
+     * reads the D-pad turned a quarter for a remote held the other way (issue 1519, the maintainer's QA).
+     */
+    fun held(gameId: String?): String? {
+        val devices = entry(gameId) ?: return null
+        val sideways = WiiController.SIDEWAYS in devices
+        val upright = WiiController.REMOTE in devices
+        return when {
+            sideways && !upright -> WiiController.SIDEWAYS
+            upright && !sideways -> WiiController.REMOTE
+            else -> null
+        }
+    }
+
     /** How many games the table lists. */
     val size: Int get() = table.size
 

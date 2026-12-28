@@ -497,6 +497,9 @@ bool command_overlay_load(command_t *cmd, const char *arg);
 /* OpenEmux: SET_PORT_DEVICE <player> <device>, a port's device changed in game (issue 1519) */
 bool command_set_port_device(command_t *cmd, const char *arg);
 
+/* OpenEmux: SET_DPAD_TURN <player> <quarters>, a player's D-pad turned (issue 1519) */
+bool command_set_dpad_turn(command_t *cmd, const char *arg);
+
 #ifdef HAVE_CHEATS
 void command_event_init_cheats(
       bool apply_cheats_after_load,
@@ -775,6 +778,12 @@ static const struct cmd_param cmd_params_port_device[] = {
    { "player", "The player, from 1.", CMD_PARAM_INT, true, NULL, NULL, NULL },
    { "device", "A device number the core lists for the player's port; "
       "1 is the plain joypad, 0 none.", CMD_PARAM_INT, true, NULL, NULL, NULL },
+   { NULL }
+};
+static const struct cmd_param cmd_params_dpad_turn[] = {
+   { "player", "The player, from 1.", CMD_PARAM_INT, true, NULL, NULL, NULL },
+   { "quarters", "Quarter turns clockwise, 0 to 3: 1 sends Up to Right; "
+      "0 puts the D-pad back.", CMD_PARAM_INT, true, NULL, NULL, NULL },
    { NULL }
 };
 #ifdef HAVE_OVERLAY
@@ -1174,6 +1183,7 @@ static const struct cmd_action_map action_map[] = {
 #endif
    /* OpenEmux: a frontend hook, not a tool (issue 1519) */
    { "SET_PORT_DEVICE",  command_set_port_device,  "<player> <device>", "Change the device a player's port holds while the content runs, as the menu's Device Type does.", CMD_INFO_NO_TOOL, cmd_params_port_device },
+   { "SET_DPAD_TURN",    command_set_dpad_turn,    "<player> <quarters>", "Turn a player's D-pad by quarter turns clockwise, through the remap; 0 puts it back.", CMD_INFO_NO_TOOL, cmd_params_dpad_turn },
    { "VERSION",          command_version,          "No argument", "Report the RetroArch version.", CMD_INFO_READ_ONLY | CMD_INFO_NO_TOOL, NULL },
    { "GET_STATUS",       command_get_status,       "No argument", "Report whether content is playing or paused, with its system and the content's file name, or that no content is loaded.", CMD_INFO_READ_ONLY, NULL, &cmd_rows_status },
    { "GET_OPTION",       command_get_option,       "[option]", "Report an option's value, or list every option with its value.", CMD_INFO_READ_ONLY, cmd_params_option, &cmd_rows_option },

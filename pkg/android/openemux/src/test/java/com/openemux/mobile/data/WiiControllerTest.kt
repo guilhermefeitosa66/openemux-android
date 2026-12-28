@@ -117,6 +117,43 @@ class WiiControllerTest {
         assertEquals(75, games.size)
     }
 
+    @Test fun theTableSaysWhichWayAGameReadsTheRemoteAlone() {
+        // Played on its side: Kirby's Return to Dream Land, Kirby's Dream Collection (with the Classic first).
+        assertEquals(WiiController.SIDEWAYS, games.held("SUKE01"))
+        assertEquals(WiiController.SIDEWAYS, games.held("S72E01"))
+        // Upright: Wii Party, Wii Play.
+        assertEquals(WiiController.REMOTE, games.held("SUPE01"))
+        assertEquals(WiiController.REMOTE, games.held("RHAE01"))
+        // Not said: only with an extension, not listed, no id, or listed both ways.
+        assertNull(games.held("SX4E01"))
+        assertNull(games.held("RMGE01"))
+        assertNull(games.held(null))
+        assertNull(WiiGames.parse("ABC sideways remote").held("ABCE01"))
+    }
+
+    @Test fun theDpadTurnsWhenTheRemoteIsHeldTheOtherWayFromTheGames() {
+        // The maintainer's QA: the upright remote in Kirby's Dream Collection read Up as Left. A quarter clockwise.
+        assertEquals(1, WiiController.dpadTurn(WiiController.REMOTE, "S72E01", games))
+        assertEquals(1, WiiController.dpadTurn(WiiController.REMOTE, "SUKP01", games))
+        assertEquals("SET_DPAD_TURN 1 1", WiiController.dpadTurnCommand(WiiController.REMOTE, "SUKE01", games))
+        // The sideways remote, turned by dolphin, in an upright game: back the other way.
+        assertEquals(3, WiiController.dpadTurn(WiiController.SIDEWAYS, "SUPE01", games))
+        // The way the game reads it: as it is.
+        assertEquals(0, WiiController.dpadTurn(WiiController.SIDEWAYS, "SUKE01", games))
+        assertEquals(0, WiiController.dpadTurn(WiiController.REMOTE, "SUPE01", games))
+        assertEquals("SET_DPAD_TURN 1 0", WiiController.dpadTurnCommand(WiiController.SIDEWAYS, "SUKE01", games))
+        // An extension is read as it is, whatever the game.
+        for (device in listOf(WiiController.NUNCHUK, WiiController.CLASSIC, WiiController.GAMECUBE)) {
+            assertEquals(0, WiiController.dpadTurn(device, "SUKE01", games))
+            assertEquals(0, WiiController.dpadTurn(device, "SUPE01", games))
+        }
+        // A game the table does not say: as it is.
+        assertEquals(0, WiiController.dpadTurn(WiiController.REMOTE, "RMGE01", games))
+        assertEquals(0, WiiController.dpadTurn(WiiController.SIDEWAYS, null, games))
+        // The app's table by default.
+        assertEquals(0, WiiController.dpadTurn(WiiController.REMOTE, "SUKE01", WiiGames.EMPTY))
+    }
+
     @Test fun aLineTheAppCannotReadIsLeftOutWhole() {
         val parsed = WiiGames.parse(
             """
