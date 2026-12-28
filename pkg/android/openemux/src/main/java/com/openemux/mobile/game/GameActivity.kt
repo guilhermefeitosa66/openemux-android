@@ -207,6 +207,8 @@ class GameActivity : RetroActivityFuture() {
      */
     private val wiiChoice = androidx.compose.runtime.mutableStateOf(WiiController.AUTO)
     private var wiiOffered = false
+    /** The choice the game plays with now: a pick the engine refuses goes back to it. */
+    @Volatile private var wiiChoiceSaved = WiiController.AUTO
     @Volatile private var skinCore: String? = null
     @Volatile private var wiiDevicePlayed: String? = null
     @Volatile private var skinCfg: String? = null
@@ -256,6 +258,7 @@ class GameActivity : RetroActivityFuture() {
         intent.getStringExtra(GameExtras.WII_CHOICE)?.let { choice ->
             wiiOffered = true
             wiiChoice.value = choice
+            wiiChoiceSaved = choice
             wiiDevicePlayed = WiiController.deviceOf(skinCore)
             // The app's table of the controllers each game takes, for Automatic: a few lines, read once per process.
             WiiGames.load(assets)
@@ -1575,13 +1578,16 @@ class GameActivity : RetroActivityFuture() {
         if (!wiiOffered || netplay != null) null
         else WiiControllers(wiiChoice, intent.getStringExtra(GameExtras.WII_GAME_ID), WiiGames.current, ::pickWiiController)
 
-    /** Keeps [choice] for the game (applied when the sheet closes), saved for the library as its own. */
+    /** Keeps [choice] for the game, applied (and saved for the library) when the sheet closes. */
     private fun pickWiiController(choice: String) {
         wiiChoice.value = choice
+    }
+
+    /** Saves [choice] as the game's own, for the library: only once the engine plays it. */
+    private fun recordWiiController(choice: String) {
         val dir = intent.getStringExtra(GameExtras.WII_PICKS)?.let(::File) ?: return
         val rom = intent.getStringExtra(GameExtras.ROM_KEY)?.takeIf { it.isNotEmpty() } ?: return
-        // Off the sheet: closing it right after the pick must not cancel the write.
-        Thread({ WiiControllerPicks.record(dir, rom, choice) }, "wii-pick").start()
+        WiiControllerPicks.record(dir, rom, choice)
     }
 
     /**
@@ -1591,22 +1597,30 @@ class GameActivity : RetroActivityFuture() {
      */
     private fun applyWiiController() {
         if (!wiiOffered) return
-        val device = WiiController.device(wiiChoice.value, intent.getStringExtra(GameExtras.WII_GAME_ID))
-        if (device == wiiDevicePlayed) return
-        val reply = runCatching { RaCommand.ask("SET_PORT_DEVICE 1 $device", 2000) }.getOrNull()
-        if (reply?.startsWith("SET_PORT_DEVICE") != true) {
-            Log.w(TAG, "Wii controller $device not plugged in: $reply")
-            return
+        val choice = wiiChoice.value
+        if (choice == wiiChoiceSaved) return
+        val device = WiiController.device(choice, intent.getStringExtra(GameExtras.WII_GAME_ID))
+        if (device != wiiDevicePlayed) {
+            val reply = runCatching { RaCommand.ask("SET_PORT_DEVICE 1 $device", 2000) }.getOrNull()?.trim()
+            // Only the exact echo is a yes: a refusal reads "SET_PORT_DEVICE ERROR ...". The choice goes back with it.
+            if (reply != "SET_PORT_DEVICE 1 $device") {
+                Log.w(TAG, "Wii controller $device not plugged in: $reply")
+                runOnUiThread { wiiChoice.value = wiiChoiceSaved }
+                return
+            }
+            Log.i(TAG, "Wii controller: $wiiDevicePlayed -> $device")
+            wiiDevicePlayed = device
+            val gamepad = synchronized(ndsLayouts) { wantGamepad }
+            RaCommand.send("SET_CORE_OPTION dolphin_ir_mode ${ConsoleOptions.pointerMode(gamepad, device)}")
+            skinCore = WiiController.skinCore(WiiController.CORE, device)
+            runOnUiThread {
+                skinStale = true
+                scheduleSkinCheck()
+            }
         }
-        Log.i(TAG, "Wii controller: $wiiDevicePlayed -> $device")
-        wiiDevicePlayed = device
-        val gamepad = synchronized(ndsLayouts) { wantGamepad }
-        RaCommand.send("SET_CORE_OPTION dolphin_ir_mode ${ConsoleOptions.pointerMode(gamepad, device)}")
-        skinCore = WiiController.skinCore(WiiController.CORE, device)
-        runOnUiThread {
-            skinStale = true
-            scheduleSkinCheck()
-        }
+        // Played now (or the same device under another name, Automatic picking it): the game's own from now on.
+        wiiChoiceSaved = choice
+        recordWiiController(choice)
     }
 
     /**

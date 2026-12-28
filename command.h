@@ -771,13 +771,13 @@ static const struct cmd_param cmd_params_preset[] = {
       CMD_PARAM_STRING, true, NULL, NULL, NULL },
    { NULL }
 };
-#ifdef HAVE_OVERLAY
 static const struct cmd_param cmd_params_port_device[] = {
    { "player", "The player, from 1.", CMD_PARAM_INT, true, NULL, NULL, NULL },
    { "device", "A device number the core lists for the player's port; "
       "1 is the plain joypad, 0 none.", CMD_PARAM_INT, true, NULL, NULL, NULL },
    { NULL }
 };
+#ifdef HAVE_OVERLAY
 static const struct cmd_param cmd_params_overlay[] = {
    { "path", "Absolute path to an overlay config.",
       CMD_PARAM_STRING, true, NULL, NULL, NULL },
