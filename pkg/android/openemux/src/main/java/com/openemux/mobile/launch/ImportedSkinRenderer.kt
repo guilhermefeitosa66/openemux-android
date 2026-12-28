@@ -535,22 +535,22 @@ class ImportedSkinRenderer {
         fun isOpenEmuxPackage(file: File) = file.name.endsWith(".zip", ignoreCase = true)
 
         /** The package [names] (an assets folder's listing) holds for [console], if any. */
-        fun bundledName(names: Array<String>?, console: Console): String? =
-            names?.firstOrNull { it.contains('.') && it.substringBeforeLast('.') == console.id }
+        fun bundledName(names: Array<String>?, console: Console, pack: String = console.id): String? =
+            names?.firstOrNull { it.contains('.') && it.substringBeforeLast('.') == pack }
 
         /**
          * The assets folder and file name of the package [console] plays in [variant]: [variant]'s own, else the
          * console's own colors' when [variant] ships none for it. [list] lists an assets folder.
          */
-        fun bundledEntry(list: (String) -> Array<String>?, console: Console, variant: SkinVariant): Pair<String, String>? =
-            listOf(variant, SkinVariant.CONSOLE).firstNotNullOfOrNull { v -> bundledName(list(v.assetDir), console)?.let { v.assetDir to it } }
+        fun bundledEntry(list: (String) -> Array<String>?, console: Console, variant: SkinVariant, pack: String? = null): Pair<String, String>? =
+            listOf(variant, SkinVariant.CONSOLE).firstNotNullOfOrNull { v -> bundledName(list(v.assetDir), console, pack ?: console.id)?.let { v.assetDir to it } }
 
         /**
-         * The package the app ships for [console] in [variant]'s assets folder (the console's own when that variant ships
+         * The package the app ships for [console] ([pack], the Wii's per controller, issue 1519) in [variant]'s assets folder (the console's own when that variant ships
          * none for it), copied out (to a cache folder of its own per variant) so it can be read as a zip.
          */
-        fun bundled(context: Context, console: Console, variant: SkinVariant = SkinVariant.CONSOLE): File? {
-            val (dir, name) = bundledEntry({ context.assets.list(it) }, console, variant) ?: return null
+        fun bundled(context: Context, console: Console, variant: SkinVariant = SkinVariant.CONSOLE, pack: String? = null): File? {
+            val (dir, name) = bundledEntry({ context.assets.list(it) }, console, variant, pack) ?: return null
             val out = File(context.cacheDir, "$dir/$name")
             out.parentFile?.mkdirs()
             // Copied once per install or update of the app, stamped with its time (an exact match, so a clock that
@@ -569,7 +569,7 @@ class ImportedSkinRenderer {
                 // A copy of a package the app no longer ships under this name (issue 806: FC.deltaskin became FC.zip)
                 // would otherwise stay in the cache for good.
                 out.parentFile?.listFiles()
-                    ?.filter { it.isFile && it.name != name && it.name.substringBeforeLast('.') == console.id }
+                    ?.filter { it.isFile && it.name != name && it.name.substringBeforeLast('.') == (pack ?: console.id) }
                     ?.forEach { it.delete() }
             }
             return out

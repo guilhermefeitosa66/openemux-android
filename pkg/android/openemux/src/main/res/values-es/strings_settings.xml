@@ -391,12 +391,13 @@
     <string name="console_option_on">Activado</string>
     <string name="console_option_off">Desactivado</string>
     <string name="console_option_wii_controller">Mando</string>
-    <string name="console_option_wii_controller_desc">Lo que sostiene el jugador 1. En Automático, los juegos que se juegan con el mando en horizontal usan el Wii Remote en horizontal, y los demás el Wii Remote con Nunchuk. Los botones en pantalla pulsan lo que muestran; el Classic Controller es para un gamepad.</string>
+    <string name="console_option_wii_controller_desc">Lo que sostiene el jugador 1, salvo que un juego tenga el suyo, elegido en el juego con el botón Mando. En Automático, cada juego recibe el mando más sencillo que acepta, y los juegos que no conoce el Wii Remote con Nunchuk.</string>
     <string name="console_option_wii_auto">Automático</string>
     <string name="console_option_wii_nunchuk">Wii Remote con Nunchuk</string>
     <string name="console_option_wii_sideways">Wii Remote en horizontal</string>
     <string name="console_option_wii_remote">Wii Remote</string>
     <string name="console_option_wii_classic">Classic Controller</string>
+    <string name="console_option_wii_gamecube">Mando de GameCube</string>
     <string name="console_core_on_request_desc">%1$s ejecuta conjuntos de ROM de arcade (.zip). No forma parte de OpenEmux: se descarga del buildbot de libretro solo cuando lo eliges. Su licencia solo permite el uso no comercial.</string>
     <string name="console_core_download">Descargar %1$s</string>
     <string name="console_core_downloading">Descargando %1$s… %2$d%%</string>

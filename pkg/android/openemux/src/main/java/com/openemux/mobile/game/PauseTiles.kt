@@ -12,6 +12,8 @@ enum class PauseTile(
     /** NDS only: the screens' layout. */
     SCREENS,
     AUDIO(toggle = true),
+    /** Wii only: the controller the game plays with (issue 1519). */
+    CONTROLLER,
     CHANGE_SKIN,
     EDIT_SKIN,
     /** The on-screen controls on or off, with or without a controller (issue 865). */
@@ -27,9 +29,12 @@ enum class PauseTile(
  * screens' layout before Audio; [skin] (a game drawn with a skin) adds Change skin and Edit skin, which a half-open fold
  * ([tabletop]) never offers; [touch] (a skin with a gamepad layout) adds Touch controls before the RetroArch menu. Quit closes
  * the grid in every form (issue 875). A game together ([netplay], issue 1076) has no speed tiles, no Edit skin (the
- * editor leaves the game, which ends a session) and no RetroArch menu.
+ * editor leaves the game, which ends a session) and no RetroArch menu. A Wii game ([wii], issue 1519) adds its Controller
+ * after Audio, out of a game together.
  */
-fun pauseTiles(nds: Boolean, skin: Boolean, tabletop: Boolean, touch: Boolean = false, netplay: Boolean = false): List<PauseTile> = buildList {
+fun pauseTiles(
+    nds: Boolean, skin: Boolean, tabletop: Boolean, touch: Boolean = false, netplay: Boolean = false, wii: Boolean = false,
+): List<PauseTile> = buildList {
     if (!netplay) {
         add(PauseTile.FAST_FORWARD)
         add(PauseTile.SLOW_MOTION)
@@ -38,6 +43,7 @@ fun pauseTiles(nds: Boolean, skin: Boolean, tabletop: Boolean, touch: Boolean = 
     add(PauseTile.SHADER)
     if (nds) add(PauseTile.SCREENS)
     add(PauseTile.AUDIO)
+    if (wii && !netplay) add(PauseTile.CONTROLLER)
     if (skin && !tabletop) {
         add(PauseTile.CHANGE_SKIN)
         if (!netplay) add(PauseTile.EDIT_SKIN)

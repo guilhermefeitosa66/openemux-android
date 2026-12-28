@@ -281,4 +281,32 @@
     <string name="save_history_before_receive_from">Before receiving from %1$s</string>
     <string name="save_history_received_unused">Received from %1$s, not used</string>
     <string name="save_history_received_unused_plain">Received, not used</string>
+
+    <!-- The Wii controller sheet in game (issue 1519) -->
+    <string name="wii_controller_title">Controller</string>
+    <string name="wii_controller_lead">%1$s · game paused</string>
+    <string name="wii_controller_auto">Automatic (recommended)</string>
+    <string name="wii_controller_auto_picked">%1$s for this game</string>
+    <string name="wii_controller_nunchuk">Wii Remote and Nunchuk</string>
+    <string name="wii_controller_nunchuk_desc">Stick on the left, most games</string>
+    <string name="wii_controller_sideways">Wii Remote, sideways</string>
+    <string name="wii_controller_sideways_desc">Held like a classic gamepad</string>
+    <string name="wii_controller_remote">Wii Remote</string>
+    <string name="wii_controller_remote_desc">Upright, pointing at the screen</string>
+    <string name="wii_controller_classic">Classic Controller</string>
+    <string name="wii_controller_classic_desc">Two sticks and shoulder buttons</string>
+    <string name="wii_controller_gamecube">GameCube controller</string>
+    <string name="wii_controller_gamecube_desc">Only in games that accept it</string>
+    <string name="wii_controller_refused">This game doesn\'t accept this controller.</string>
+    <string name="wii_controller_on_screen">On screen</string>
+    <string name="wii_controller_on_wii">On a real Wii</string>
+    <string name="wii_controller_resume">Resume</string>
+    <string name="wii_controller_hint_title">New: Controller</string>
+    <string name="wii_controller_hint">Pick the Wii controller this game uses, and see how it is held.</string>
+    <string name="wii_hold_nunchuk">A Wii Remote in the right hand and the Nunchuk in the left</string>
+    <string name="wii_hold_sideways">A Wii Remote held sideways in two hands</string>
+    <string name="wii_hold_remote">A Wii Remote held upright, pointing at the screen</string>
+    <string name="wii_hold_classic">A Classic Controller held in two hands</string>
+    <string name="wii_hold_gamecube">A GameCube controller held in two hands</string>
+    <string name="wii_layout_preview">The on-screen controls for %1$s</string>
 </resources>

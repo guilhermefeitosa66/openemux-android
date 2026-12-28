@@ -367,12 +367,13 @@
     <string name="console_option_on">开启</string>
     <string name="console_option_off">关闭</string>
     <string name="console_option_wii_controller">控制器</string>
-    <string name="console_option_wii_controller_desc">玩家 1 手中的控制器。选择自动时，横握遥控器玩的游戏使用 Wii 遥控器（横握），其他游戏使用 Wii 遥控器加双节棍。屏幕按键按下的就是它显示的键；传统控制器请用游戏手柄。</string>
+    <string name="console_option_wii_controller_desc">玩家 1 握的控制器；如果某个游戏在游戏中用“控制器”按钮选过自己的，就用那个。自动会给每个游戏它支持的最简单的控制器，不认识的游戏用 Wii 遥控器加双节棍。</string>
     <string name="console_option_wii_auto">自动</string>
     <string name="console_option_wii_nunchuk">Wii 遥控器加双节棍</string>
     <string name="console_option_wii_sideways">Wii 遥控器（横握）</string>
     <string name="console_option_wii_remote">Wii 遥控器</string>
     <string name="console_option_wii_classic">传统控制器</string>
+    <string name="console_option_wii_gamecube">GameCube 手柄</string>
     <string name="console_core_on_request_desc">%1$s 可运行街机 ROM 合集（.zip）。它不属于 OpenEmux：仅在你选择时从 libretro buildbot 下载。其许可证只允许非商业用途。</string>
     <string name="console_core_download">下载 %1$s</string>
     <string name="console_core_downloading">正在下载 %1$s… %2$d%%</string>

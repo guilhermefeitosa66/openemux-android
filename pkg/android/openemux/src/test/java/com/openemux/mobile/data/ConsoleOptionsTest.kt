@@ -4,10 +4,24 @@ import com.retroarch.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 /** The console's core options (issue 1146): Game Boy colors and Flycast's threaded rendering. */
 class ConsoleOptionsTest {
+    private var games = WiiGames.EMPTY
+
+    // Automatic reads the app's own table (issue 1519), as a launch does.
+    @Before fun readTheWiiGames() {
+        games = WiiGames.current
+        WiiGames.current = WiiGames.parse(java.io.File("src/main/assets/${WiiGames.ASSET}").readText())
+    }
+
+    @After fun forgetTheWiiGames() {
+        WiiGames.current = games
+    }
+
     @Test fun eachConsoleOffersItsOwn() {
         assertEquals(listOf(ConsoleOptions.GB_COLORS), ConsoleOptions.of(Console.GB))
         assertEquals(listOf(ConsoleOptions.DC_THREADED), ConsoleOptions.of(Console.DC))
@@ -137,8 +151,8 @@ class ConsoleOptionsTest {
 
     @Test fun theWiiControllerIsAPortDeviceAutomaticByDefault() {
         assertEquals(listOf(ConsoleOptions.WII_CONTROLLER), ConsoleOptions.of(Console.WII))
-        // Automatic, then the core's own ids (dolphin's Input.cpp): Nunchuk, sideways, upright, Classic Controller.
-        assertEquals(listOf("auto", "769", "513", "1", "1025"), ConsoleOptions.WII_CONTROLLER.choices.map { it.first })
+        // Automatic, then the core's own ids (dolphin's Input.cpp): Nunchuk, sideways, upright, Classic, GameCube controller.
+        assertEquals(listOf("auto", "769", "513", "1", "1025", "1537"), ConsoleOptions.WII_CONTROLLER.choices.map { it.first })
         assertEquals("auto", ConsoleOptions.WII_CONTROLLER.default)
         // Automatic writes a device, never "auto": the Nunchuk for a game it does not know or could not read...
         assertEquals(mapOf("input_libretro_device_p1" to "769"), ConsoleOptions.configKeys(Console.WII, "dolphin", emptyMap()))
@@ -181,6 +195,27 @@ class ConsoleOptionsTest {
         // An unknown value falls back to the default, Automatic, which is a Wii Remote for every game.
         assertEquals("dolphin_ir_mode = \"1\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, mapOf(key to "9999")))
         assertEquals("dolphin_ir_mode = \"1\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, emptyMap(), "SMNE01"))
+    }
+
+    @Test fun aGamesOwnChoiceComesBeforeTheConsoles() {
+        val key = ConsoleOptions.WII_CONTROLLER.key
+        // Picked in game (issue 1519): the game's own device, whatever the console's setting says.
+        assertEquals("1537", ConsoleOptions.wiiDevice(Console.WII, "dolphin", mapOf(key to "769"), "RSBE01", "1537"))
+        assertEquals(
+            mapOf(key to "1025"), ConsoleOptions.configKeys(Console.WII, "dolphin", mapOf(key to "769"), "SMNE01", "1025"),
+        )
+        // Automatic picked in game is Automatic for that game, even when the console holds a device.
+        assertEquals("513", ConsoleOptions.wiiDevice(Console.WII, "dolphin", mapOf(key to "769"), "SUKE01", "auto"))
+        assertEquals("auto", ConsoleOptions.wiiChoice(mapOf(key to "769"), "auto"))
+        // No choice, or one that is none: the console's.
+        assertEquals("769", ConsoleOptions.wiiChoice(mapOf(key to "769"), null))
+        assertEquals("769", ConsoleOptions.wiiChoice(mapOf(key to "769"), "2049"))
+        assertEquals("auto", ConsoleOptions.wiiChoice(emptyMap(), null))
+        // The pointer follows the game's own device: the GameCube controller has no Wii Remote to point with.
+        assertEquals("dolphin_ir_mode = \"2\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, emptyMap(), "SMNE01", "1537"))
+        assertEquals("1", ConsoleOptions.pointerMode(true, "513"))
+        assertEquals("2", ConsoleOptions.pointerMode(true, "1025"))
+        assertEquals("2", ConsoleOptions.pointerMode(false, "769"))
     }
 
     @Test fun theWiiDeviceIsResolvedOnlyForTheWiiOnDolphin() {

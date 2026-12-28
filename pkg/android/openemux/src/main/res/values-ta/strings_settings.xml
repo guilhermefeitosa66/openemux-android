@@ -379,12 +379,13 @@
     <string name="console_option_on">இயக்கம்</string>
     <string name="console_option_off">முடக்கம்</string>
     <string name="console_option_wii_controller">கன்ட்ரோலர்</string>
-    <string name="console_option_wii_controller_desc">வீரர் 1 கையில் வைத்திருப்பது. தானியங்கியில், ரிமோட்டைப் பக்கவாட்டில் பிடித்து விளையாடும் விளையாட்டுகளுக்கு Wii Remote கிடைமட்டமாக, மற்றவற்றுக்கு Wii Remote மற்றும் Nunchuk. திரையில் உள்ள பொத்தான்கள் காட்டுவதையே அழுத்தும்; Classic Controller கேம்பேடுக்கானது.</string>
+    <string name="console_option_wii_controller_desc">வீரர் 1 பிடிப்பது; ஒரு விளையாட்டுக்கு விளையாட்டினுள் கட்டுப்படுத்தி பொத்தானால் தேர்ந்தெடுத்தது இருந்தால் அதுவே. தானியங்கி ஒவ்வொரு விளையாட்டுக்கும் அது ஏற்கும் எளிய கட்டுப்படுத்தியைத் தரும்; தெரியாத விளையாட்டுகளுக்கு Wii Remote மற்றும் Nunchuk.</string>
     <string name="console_option_wii_auto">தானியங்கி</string>
     <string name="console_option_wii_nunchuk">Wii Remote மற்றும் Nunchuk</string>
     <string name="console_option_wii_sideways">Wii Remote கிடைமட்டமாக</string>
     <string name="console_option_wii_remote">Wii Remote</string>
     <string name="console_option_wii_classic">Classic Controller</string>
+    <string name="console_option_wii_gamecube">GameCube கட்டுப்படுத்தி</string>
     <string name="console_core_on_request_desc">%1$s ஆர்கேட் ROM தொகுப்புகளை (.zip) இயக்கும். இது OpenEmux இன் பகுதி அல்ல: நீங்கள் தேர்ந்தெடுக்கும்போது மட்டுமே libretro buildbot இலிருந்து பதிவிறக்கப்படும். இதன் உரிமம் வணிகமல்லாத பயன்பாட்டை மட்டுமே அனுமதிக்கிறது.</string>
     <string name="console_core_download">%1$s ஐப் பதிவிறக்கு</string>
     <string name="console_core_downloading">%1$s பதிவிறக்குகிறது… %2$d%%</string>

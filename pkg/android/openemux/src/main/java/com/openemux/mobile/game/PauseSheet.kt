@@ -280,7 +280,7 @@ private object CurrentSlot {
     }
 }
 
-private enum class Page { Main, States, StateOptions, StateDelete, Shader, Screens, Skin }
+private enum class Page { Main, States, StateOptions, StateDelete, Shader, Screens, Skin, Controller }
 
 /**
  * The console's skins as the sheet shows them (issue 827): [bundledId] and [custom] are the ones the game plays, kept by
@@ -334,9 +334,14 @@ fun PauseSheet(
      * portrait opens the sheet under it (issue 849).
      */
     gameBottom: Float? = null,
+    /** A Wii game's controller (issue 1519); null: no Controller tile. */
+    wii: WiiControllers? = null,
+    /** Opened by the Controller button over the game: the sheet opens on that page, and leaving it resumes. */
+    openOnController: Boolean = false,
 ) {
     OpenEmuxTheme {
-        var page by remember { mutableStateOf(Page.Main) }
+        val entry = if (openOnController && wii != null) Page.Controller else Page.Main
+        var page by remember { mutableStateOf(entry) }
         var toast by remember { mutableStateOf<String?>(null) }
         var refresh by remember { mutableIntStateOf(0) }
         // Flipped at once on a tap; the engine's own value comes in again the next time the sheet opens.
@@ -464,7 +469,7 @@ fun PauseSheet(
         }
         // The page a sub-page's back leads to; null on the main page.
         fun backPage(): Page? = when (page) {
-            Page.Main -> null
+            entry -> null
             Page.StateDelete, Page.StateOptions -> Page.States
             else -> Page.Main
         }
@@ -540,7 +545,8 @@ fun PauseSheet(
                 // In tabletop the top half's card names the game: the main page needs no header.
                 if (!tabletop || page != Page.Main) Row(grip, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (page != Page.Main) {
-                        SheetIconButton(Icons.Back, stringResource(R.string.game_back)) { backPage()?.let { page = it } }
+                        // The Controller page opened from its button goes back to the game, as B does.
+                        SheetIconButton(Icons.Back, stringResource(R.string.game_back)) { backPage()?.let { page = it } ?: onResume() }
                     } else cart?.let { picture ->
                         // Any short window keeps the small cart, a wide fold half open included (its half is short too).
                         Image(picture, null, Modifier.width(if (window.wide && !panel) 56.dp else 92.dp), contentScale = ContentScale.FillWidth)
@@ -556,6 +562,7 @@ fun PauseSheet(
                                 Page.Shader -> stringResource(R.string.game_shader)
                                 Page.Screens -> stringResource(R.string.game_screens)
                                 Page.Skin -> stringResource(R.string.game_change_skin)
+                                Page.Controller -> stringResource(R.string.wii_controller_title)
                         },
                         subtitle = when (page) {
                             Page.Main -> playingFor(session)
@@ -564,6 +571,7 @@ fun PauseSheet(
                             Page.Shader -> stringResource(R.string.game_shader_this_game)
                             Page.Screens -> stringResource(rememberedFor(screens?.shown?.value?.orientation))
                             Page.Skin -> stringResource(R.string.game_skin_every_game)
+                            Page.Controller -> stringResource(R.string.wii_controller_lead, session.title)
                         },
                         modifier = Modifier.weight(1f),
                         tags = hardcoreTag || netplayRole != null,
@@ -634,6 +642,8 @@ fun PauseSheet(
                             onShader = { page = Page.Shader },
                             hasSkin = hasSkin,
                             onSkin = { page = Page.Skin },
+                            wii = wii != null,
+                            onController = { page = Page.Controller },
                             canEditSkin = skinList?.let { skinToEdit(it) != null } == true,
                             onEditSkin = { skins?.edit?.invoke() },
                             muted = muted,
@@ -691,6 +701,7 @@ fun PauseSheet(
                             page = Page.Main
                             toast = context.getString(R.string.game_toast_skin, name)
                         }
+                        Page.Controller -> if (wii != null) WiiControllerPage(wii, wide = landscape || panel, onResume = onResume)
                         Page.Shader -> ShaderPage(SessionToggles.shader?.takeIf { it.first == session.romKey }?.second ?: session.shader) { id ->
                             SessionToggles.shader = session.romKey to id
                             // Saved for this game: the library folds it into the ROM's shader on its next resume or launch.
@@ -812,6 +823,9 @@ private fun MainPage(
     onSkin: () -> Unit,
     canEditSkin: Boolean,
     onEditSkin: () -> Unit,
+    /** A Wii game: the Controller tile (issue 1519). */
+    wii: Boolean,
+    onController: () -> Unit,
     muted: Boolean,
     onAudio: () -> Unit,
     /** NDS, which has the Screens tile; its page marks the layout in use. */
@@ -850,7 +864,7 @@ private fun MainPage(
     }
     val tiles = @Composable { modifier: Modifier ->
         // Every action is a tile (issue 862); only the toggles ever light up.
-        val items = pauseTiles(nds = nds, skin = hasSkin, tabletop = tabletop, touch = touchControls != null, netplay = netplay != null)
+        val items = pauseTiles(nds = nds, skin = hasSkin, tabletop = tabletop, touch = touchControls != null, netplay = netplay != null, wii = wii)
         val tileView = @Composable { tile: PauseTile ->
             when (tile) {
                 PauseTile.FAST_FORWARD -> ActionTile(stringResource(R.string.game_fast_forward), Icons.FastForward, speed == Speed.FAST, filled = true, enabled = !hardcore) { onSpeed(Speed.FAST) }
@@ -859,6 +873,7 @@ private fun MainPage(
                 PauseTile.SHADER -> ActionTile(stringResource(R.string.game_shader), Icons.Shader, false, onClick = onShader)
                 PauseTile.SCREENS -> ActionTile(stringResource(R.string.game_screens), Icons.Screens, false, onClick = onScreens)
                 PauseTile.AUDIO -> MuteTile.of(muted).let { mute -> ActionTile(stringResource(mute.label), mute.icon, false, warn = mute.warn, onClick = onAudio) }
+                PauseTile.CONTROLLER -> ActionTile(stringResource(R.string.wii_controller_title), Icons.WiiRemote, false, onClick = onController)
                 PauseTile.CHANGE_SKIN -> ActionTile(stringResource(R.string.game_change_skin), Icons.Skin, false, onClick = onSkin)
                 PauseTile.EDIT_SKIN -> ActionTile(stringResource(R.string.game_edit_skin), Icons.Pencil, false, enabled = canEditSkin, onClick = onEditSkin)
                 PauseTile.TOUCH_CONTROLS -> ActionTile(stringResource(R.string.game_touch_controls), Icons.TouchControls, touchControls == true, onClick = onTouchControls)

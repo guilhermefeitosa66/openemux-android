@@ -379,12 +379,13 @@
     <string name="console_option_on">Ligado</string>
     <string name="console_option_off">Desligado</string>
     <string name="console_option_wii_controller">Controle</string>
-    <string name="console_option_wii_controller_desc">O que o jogador 1 segura. No Automático, os jogos que se jogam com o controle deitado ficam com o Wii Remote deitado, e os outros com o Wii Remote e Nunchuk. Os botões na tela apertam o que mostram; o Classic Controller é para um gamepad.</string>
+    <string name="console_option_wii_controller_desc">O que o jogador 1 segura, a menos que o jogo tenha o seu, escolhido no jogo com o botão Controle. No Automático, cada jogo fica com o controle mais simples que ele aceita, e os jogos que ele não conhece com o Wii Remote e Nunchuk.</string>
     <string name="console_option_wii_auto">Automático</string>
     <string name="console_option_wii_nunchuk">Wii Remote com Nunchuk</string>
     <string name="console_option_wii_sideways">Wii Remote deitado</string>
     <string name="console_option_wii_remote">Wii Remote</string>
     <string name="console_option_wii_classic">Classic Controller</string>
+    <string name="console_option_wii_gamecube">Controle de GameCube</string>
     <string name="console_core_on_request_desc">%1$s roda conjuntos de ROM de fliperama (.zip). Ele não faz parte do OpenEmux: só é baixado do buildbot do libretro quando você escolhe. A licença dele permite só uso não comercial.</string>
     <string name="console_core_download">Baixar %1$s</string>
     <string name="console_core_downloading">Baixando %1$s… %2$d%%</string>

@@ -23,6 +23,12 @@ object GameExtras {
     const val CORE_ID = "OE_CORE_ID"
     /** The core id the skin's binds follow: [CORE_ID], or a device of it (the Wii Remote's, WiiController.skinCore). */
     const val SKIN_CORE = "OE_SKIN_CORE"
+    /** A Wii game's id (WiiController.gameId), for Automatic in the controller sheet (issue 1519); absent when unread. */
+    const val WII_GAME_ID = "OE_WII_GAME_ID"
+    /** The Controller choice a Wii game plays with (a device or Automatic), its own or the console's. */
+    const val WII_CHOICE = "OE_WII_CHOICE"
+    /** The folder the Wii controller picked in game is dropped into for the library (WiiControllerPicks). */
+    const val WII_PICKS = "OE_WII_PICKS"
     /** The library key of the ROM running, which a shader picked in game is saved for. */
     const val ROM_KEY = "OE_ROM_KEY"
     /** The folder a shader picked in game is dropped into for the library (ShaderPicks). */

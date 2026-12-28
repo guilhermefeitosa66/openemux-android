@@ -278,4 +278,32 @@
     <string name="save_history_before_receive_from">%1$s から受け取る前</string>
     <string name="save_history_received_unused">%1$s から受け取り、未使用</string>
     <string name="save_history_received_unused_plain">受け取り、未使用</string>
+
+    <!-- The Wii controller sheet in game (issue 1519) -->
+    <string name="wii_controller_title">コントローラ</string>
+    <string name="wii_controller_lead">%1$s · 一時停止中</string>
+    <string name="wii_controller_auto">自動（おすすめ）</string>
+    <string name="wii_controller_auto_picked">このゲームでは%1$s</string>
+    <string name="wii_controller_nunchuk">Wiiリモコン＋ヌンチャク</string>
+    <string name="wii_controller_nunchuk_desc">左にスティック、ほとんどのゲーム</string>
+    <string name="wii_controller_sideways">Wiiリモコン（横持ち）</string>
+    <string name="wii_controller_sideways_desc">昔ながらのコントローラのように持つ</string>
+    <string name="wii_controller_remote">Wiiリモコン</string>
+    <string name="wii_controller_remote_desc">縦に持って画面を指す</string>
+    <string name="wii_controller_classic">クラシックコントローラ</string>
+    <string name="wii_controller_classic_desc">スティック2本とLRボタン</string>
+    <string name="wii_controller_gamecube">ゲームキューブコントローラ</string>
+    <string name="wii_controller_gamecube_desc">対応しているゲームだけ</string>
+    <string name="wii_controller_refused">このゲームはこのコントローラに対応していません。</string>
+    <string name="wii_controller_on_screen">画面上</string>
+    <string name="wii_controller_on_wii">本物のWiiでは</string>
+    <string name="wii_controller_resume">再開</string>
+    <string name="wii_controller_hint_title">新機能：コントローラ</string>
+    <string name="wii_controller_hint">このゲームで使うWiiのコントローラを選び、持ち方を確かめられます。</string>
+    <string name="wii_hold_nunchuk">右手にWiiリモコン、左手にヌンチャク</string>
+    <string name="wii_hold_sideways">両手で横持ちしたWiiリモコン</string>
+    <string name="wii_hold_remote">縦に持って画面を指すWiiリモコン</string>
+    <string name="wii_hold_classic">両手で持ったクラシックコントローラ</string>
+    <string name="wii_hold_gamecube">両手で持ったゲームキューブコントローラ</string>
+    <string name="wii_layout_preview">%1$sの画面上のボタン</string>
 </resources>

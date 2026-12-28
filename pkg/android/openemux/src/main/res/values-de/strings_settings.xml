@@ -379,12 +379,13 @@
     <string name="console_option_on">An</string>
     <string name="console_option_off">Aus</string>
     <string name="console_option_wii_controller">Controller</string>
-    <string name="console_option_wii_controller_desc">Was Spieler 1 in der Hand hält. Bei Automatisch bekommen Spiele, die mit quer gehaltener Fernbedienung gespielt werden, die Wii-Fernbedienung quer, alle anderen die Wii-Fernbedienung mit Nunchuk. Die Bildschirmtasten drücken, was sie zeigen; der Classic Controller ist für ein Gamepad.</string>
+    <string name="console_option_wii_controller_desc">Was Spieler 1 hält, außer ein Spiel hat seinen eigenen, im Spiel über die Schaltfläche Controller gewählt. Automatisch gibt jedem Spiel den einfachsten Controller, den es annimmt, und unbekannten Spielen die Wii-Fernbedienung mit Nunchuk.</string>
     <string name="console_option_wii_auto">Automatisch</string>
     <string name="console_option_wii_nunchuk">Wii-Fernbedienung mit Nunchuk</string>
     <string name="console_option_wii_sideways">Wii-Fernbedienung quer</string>
     <string name="console_option_wii_remote">Wii-Fernbedienung</string>
     <string name="console_option_wii_classic">Classic Controller</string>
+    <string name="console_option_wii_gamecube">GameCube-Controller</string>
     <string name="console_core_on_request_desc">%1$s spielt Arcade-ROM-Sets (.zip). Er ist nicht Teil von OpenEmux: Er wird nur vom libretro-Buildbot heruntergeladen, wenn du ihn wählst. Seine Lizenz erlaubt nur nicht-kommerzielle Nutzung.</string>
     <string name="console_core_download">%1$s herunterladen</string>
     <string name="console_core_downloading">%1$s wird heruntergeladen… %2$d%%</string>
