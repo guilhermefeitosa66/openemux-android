@@ -1,6 +1,9 @@
 package com.openemux.mobile.launch
 
 import com.openemux.mobile.data.Console
+import com.openemux.mobile.data.WiiController
+import com.openemux.mobile.data.forCore
+import com.openemux.mobile.data.skin
 import com.openemux.mobile.data.OpenEmuxSkin
 import com.openemux.mobile.data.SkinElement
 import com.openemux.mobile.data.SkinElementType
@@ -246,6 +249,55 @@ class OpenEmuxSkinLayoutsTest {
         assertEquals("keypad-landscape", ownPages(keypad = true, first = "keypad-landscape").first().name)
         assertEquals("keypad-portrait", ownPages(keypad = true, first = "keypad-$TABLETOP").first().name)
         assertEquals("portrait", ownPages(keypad = true, first = TABLETOP).first().name)
+    }
+
+    /**
+     * Each Wii skin button presses, on every remote, the RetroPad button dolphin reads as that Wii button (Input.cpp,
+     * issue 1511): the label never lies, and a button the remote lacks presses nothing.
+     */
+    @Test fun theWiiButtonsPressWhatTheirLabelsSayOnEveryRemote() {
+        val names = listOf("a", "b", "one", "two", "minus", "plus", "home", "shake", "c", "z")
+        fun binds(device: String) = names.associateWith { OpenEmuxBinds.button(Console.WII, it, WiiController.skinCore("dolphin", device)) }
+        assertEquals(
+            mapOf("a" to "a", "b" to "b", "one" to "start", "two" to "select", "minus" to "l", "plus" to "r", "home" to "r3", "shake" to "r2", "c" to "x", "z" to "y"),
+            binds(WiiController.NUNCHUK),
+        )
+        assertEquals(
+            mapOf("a" to "a", "b" to "b", "one" to "x", "two" to "y", "minus" to "select", "plus" to "start", "home" to "r3", "shake" to "r2", "c" to null, "z" to null),
+            binds(WiiController.REMOTE),
+        )
+        // Sideways, 1 (run in New Super Mario Bros. Wii) is the RetroPad's B and 2 (jump) its A.
+        assertEquals(
+            mapOf("a" to "x", "b" to "y", "one" to "b", "two" to "a", "minus" to "select", "plus" to "start", "home" to "r3", "shake" to "r2", "c" to null, "z" to null),
+            binds(WiiController.SIDEWAYS),
+        )
+        assertEquals(
+            mapOf("a" to "a", "b" to "b", "one" to null, "two" to null, "minus" to "select", "plus" to "start", "home" to "r3", "shake" to "r2", "c" to null, "z" to null),
+            binds(WiiController.CLASSIC),
+        )
+        // The D-pad stays as it is: the core turns it for the remote on its side.
+        for (device in listOf(WiiController.NUNCHUK, WiiController.REMOTE, WiiController.SIDEWAYS, WiiController.CLASSIC)) {
+            assertEquals(listOf("up", "down", "left", "right"), OpenEmuxBinds.dpad(Console.WII, "dpad", WiiController.skinCore("dolphin", device)))
+        }
+        assertEquals("menu", com.openemux.mobile.data.coreBind("dolphin:sideways", "menu"))
+        assertEquals("x", com.openemux.mobile.data.coreBind("dolphin:sideways", "a"))
+        // A bind the remote leaves unpressed is still a D-pad's own where a D-pad asks for it.
+        assertEquals("x", com.openemux.mobile.data.coreBind("dolphin:remote", "x"))
+        assertEquals(null, com.openemux.mobile.data.coreButton("dolphin:remote", "x"))
+    }
+
+    /** The drawn Wii skin: the same six on the Mega Drive's places, its binds moved for the remote it plays with. */
+    @Test fun theDrawnWiiSkinFollowsTheRemoteToo() {
+        val face = Console.WII.skin.clusters.filterIsInstance<com.openemux.mobile.data.SkinCluster.Face>().single()
+        assertEquals(listOf("A", "1", "2", "B", "C", "Z"), face.buttons.map { it.label })
+        assertEquals(emptyList<String>(), Console.WII.skin.shouldersLeft.map { it.label } + Console.WII.skin.shouldersRight.map { it.label })
+        val sideways = Console.WII.skin.forCore("dolphin:sideways")
+        assertEquals(
+            listOf("x", "b", "a", "y", null, null),
+            sideways.clusters.filterIsInstance<com.openemux.mobile.data.SkinCluster.Face>().single().buttons.map { it.bind },
+        )
+        assertEquals(listOf("select", "r3", "start", "r2"), sideways.pills.map { it.bind })
+        assertEquals(listOf("l", "r3", "r", "r2"), Console.WII.skin.forCore("dolphin").pills.map { it.bind })
     }
 
     @Test fun gearcolecoReadsTheColecoVisionsButtonsSwapped() {

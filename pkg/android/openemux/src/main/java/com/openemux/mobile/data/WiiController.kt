@@ -61,7 +61,7 @@ object WiiController {
     const val CORE = "dolphin"
 
     /** The most [gameId] reads: a WBFS file's disc header sits at its first sector, 4 KiB in at most. */
-    const val ID_BYTES = 0x1000 + ID_LENGTH
+    const val ID_BYTES = 0x1000 + 6
 
     private const val ID_LENGTH = 6
 

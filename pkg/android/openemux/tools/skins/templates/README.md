@@ -170,7 +170,8 @@ own names:
   - **Mega Drive**: `a`, `b`, `c`, `x`, `y`, `z` and `mode`, the six-button pad's own.
   - **GameCube**: `l`, `r` the analog triggers, `z` the Z button.
   - **Wii**: the Wii Remote + Nunchuk's own: `a`, `b`, `one`, `two`, `minus`, `plus`, `home`, the Nunchuk's `c` and
-    `z`, and `shake`.
+    `z`, and `shake`. Each presses its own button on whichever remote the game plays with (the Controller setting,
+    Automatic by default); `c` and `z` press nothing on a remote with no Nunchuk.
   - Every other console: the names its template (or its asset plan) gives.
 - **`action`**: `quickSave`, `quickLoad`, `turbo`, `slowMotion`, `fastForward` (held), `toggleFastForward`,
   `screenshot`, `menu`, `restart`, and on the DS `screens` (the next screen layout).
