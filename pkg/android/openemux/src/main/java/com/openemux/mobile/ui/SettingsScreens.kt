@@ -638,6 +638,8 @@ fun ConsoleSettingsScreen(id: String, embedded: Boolean = false, onOpenBios: (()
             )
             ConsoleOptionRows(console, settings, lib)
         }
+        // The graphics settings of the console's core (issue 1531), for every game without its own.
+        ConsoleGraphics(console, settings, lib)
 
         Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Info, Oe.Muted, 18.dp)

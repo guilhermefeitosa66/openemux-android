@@ -280,7 +280,7 @@ private object CurrentSlot {
     }
 }
 
-private enum class Page { Main, States, StateOptions, StateDelete, Shader, Screens, Skin, Controller }
+private enum class Page { Main, States, StateOptions, StateDelete, Shader, Graphics, Screens, Skin, Controller }
 
 /**
  * The console's skins as the sheet shows them (issue 827): [bundledId] and [custom] are the ones the game plays, kept by
@@ -336,6 +336,8 @@ fun PauseSheet(
     gameBottom: Float? = null,
     /** A Wii game's controller (issue 1519); null: no Controller tile. */
     wii: WiiControllers? = null,
+    /** The game's graphics settings (issue 1531); null: no Graphics tile. */
+    graphics: GameGraphics? = null,
     /** Opened by the Controller button over the game: the sheet opens on that page, and leaving it resumes. */
     openOnController: Boolean = false,
 ) {
@@ -560,6 +562,7 @@ fun PauseSheet(
                                 Page.StateOptions -> chosen?.let { stateTag(it.slot) } ?: ""
                                 Page.StateDelete -> stringResource(R.string.game_state_delete_title)
                                 Page.Shader -> stringResource(R.string.game_shader)
+                                Page.Graphics -> stringResource(R.string.graphics_title)
                                 Page.Screens -> stringResource(R.string.game_screens)
                                 Page.Skin -> stringResource(R.string.game_change_skin)
                                 Page.Controller -> stringResource(R.string.wii_controller_title)
@@ -569,6 +572,7 @@ fun PauseSheet(
                             Page.States -> stringResource(R.string.game_tap_to_load)
                             Page.StateOptions, Page.StateDelete -> chosen?.let { formatAgo(it.modified) } ?: ""
                             Page.Shader -> stringResource(R.string.game_shader_this_game)
+                            Page.Graphics -> stringResource(R.string.game_shader_this_game)
                             Page.Screens -> stringResource(rememberedFor(screens?.shown?.value?.orientation))
                             Page.Skin -> stringResource(R.string.game_skin_every_game)
                             Page.Controller -> stringResource(R.string.wii_controller_lead, session.title)
@@ -640,6 +644,8 @@ fun PauseSheet(
                             nds = screens != null,
                             onScreens = { page = Page.Screens },
                             onShader = { page = Page.Shader },
+                            graphics = graphics != null,
+                            onGraphics = { page = Page.Graphics },
                             hasSkin = hasSkin,
                             onSkin = { page = Page.Skin },
                             wii = wii != null,
@@ -702,6 +708,7 @@ fun PauseSheet(
                             toast = context.getString(R.string.game_toast_skin, name)
                         }
                         Page.Controller -> if (wii != null) WiiControllerPage(wii, wide = landscape || panel, onResume = onResume)
+                        Page.Graphics -> if (graphics != null) GraphicsPage(graphics) { toast = it }
                         Page.Shader -> ShaderPage(SessionToggles.shader?.takeIf { it.first == session.romKey }?.second ?: session.shader) { id ->
                             SessionToggles.shader = session.romKey to id
                             // Saved for this game: the library folds it into the ROM's shader on its next resume or launch.
@@ -818,6 +825,9 @@ private fun MainPage(
     onSpeed: (Speed) -> Unit,
     onScreenshot: () -> Unit,
     onShader: () -> Unit,
+    /** The game's core has graphics settings: the Graphics tile (issue 1531). */
+    graphics: Boolean,
+    onGraphics: () -> Unit,
     /** Whether a skin is in use; false: no skin tiles. */
     hasSkin: Boolean,
     onSkin: () -> Unit,
@@ -864,13 +874,14 @@ private fun MainPage(
     }
     val tiles = @Composable { modifier: Modifier ->
         // Every action is a tile (issue 862); only the toggles ever light up.
-        val items = pauseTiles(nds = nds, skin = hasSkin, tabletop = tabletop, touch = touchControls != null, netplay = netplay != null, wii = wii)
+        val items = pauseTiles(nds = nds, skin = hasSkin, tabletop = tabletop, touch = touchControls != null, netplay = netplay != null, wii = wii, graphics = graphics)
         val tileView = @Composable { tile: PauseTile ->
             when (tile) {
                 PauseTile.FAST_FORWARD -> ActionTile(stringResource(R.string.game_fast_forward), Icons.FastForward, speed == Speed.FAST, filled = true, enabled = !hardcore) { onSpeed(Speed.FAST) }
                 PauseTile.SLOW_MOTION -> ActionTile(stringResource(R.string.game_slow_motion), Icons.SlowMotion, speed == Speed.SLOW, enabled = !hardcore) { onSpeed(Speed.SLOW) }
                 PauseTile.SCREENSHOT -> ActionTile(stringResource(R.string.game_screenshot), Icons.Camera, false, onClick = onScreenshot)
                 PauseTile.SHADER -> ActionTile(stringResource(R.string.game_shader), Icons.Shader, false, onClick = onShader)
+                PauseTile.GRAPHICS -> ActionTile(stringResource(R.string.graphics_title), Icons.Graphics, false, onClick = onGraphics)
                 PauseTile.SCREENS -> ActionTile(stringResource(R.string.game_screens), Icons.Screens, false, onClick = onScreens)
                 PauseTile.AUDIO -> MuteTile.of(muted).let { mute -> ActionTile(stringResource(mute.label), mute.icon, false, warn = mute.warn, onClick = onAudio) }
                 PauseTile.CONTROLLER -> ActionTile(stringResource(R.string.wii_controller_title), Icons.WiiRemote, false, onClick = onController)

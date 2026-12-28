@@ -19,6 +19,8 @@ import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.ConsoleOption
 import com.openemux.mobile.data.ConsoleOptions
 import com.openemux.mobile.data.ConsoleSettings
+import com.openemux.mobile.data.GraphicsSetting
+import com.openemux.mobile.data.GraphicsSettings
 import com.openemux.mobile.data.Library
 import com.openemux.mobile.data.Setup
 import com.retroarch.R
@@ -107,6 +109,40 @@ fun OnRequestCoreCard(console: Console, setup: Setup, modifier: Modifier = Modif
                         }
                     }
                 }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/**
+ * The console's Graphics group (issue 1531): the settings its core has, for every game of the console that has no value
+ * of its own. Nothing when the core has none (the PlayStation on its software core says where Resolution is).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun ConsoleGraphics(console: Console, settings: ConsoleSettings, lib: Library) {
+    val core = console.core(settings.core).id
+    val list = GraphicsSettings.of(core)
+    if (list.isEmpty() && !GraphicsSettings.psHardwareOffer(console, core)) return
+    var open by remember { mutableStateOf<GraphicsSetting?>(null) }
+    SectionHeader(stringResource(R.string.graphics_title))
+    Card(Modifier.padding(horizontal = 20.dp)) {
+        if (list.isEmpty()) {
+            ListRow(stringResource(R.string.graphics_resolution), subtitle = stringResource(R.string.graphics_ps_needs_hw), subtitleLines = 3)
+        } else {
+            GraphicsRows(list, settings.options, null) { open = it }
+        }
+    }
+    val sheet = open
+    if (sheet != null) {
+        OeSheet({ open = null }) {
+            SheetBarIcons()
+            Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+                GraphicsChoicesTitle(sheet)
+                GraphicsChoices(sheet, settings.options[sheet.key], null) { value ->
+                    lib.updateConsole(console) { c -> c.copy(options = if (value == null) c.options - sheet.key else c.options + (sheet.key to value)) }
+                    open = null
+                }
             }
         }
     }

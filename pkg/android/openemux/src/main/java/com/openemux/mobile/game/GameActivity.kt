@@ -1515,19 +1515,7 @@ class GameActivity : RetroActivityFuture() {
                         session = session,
                         gameBottom = gameBottom,
                         onResume = { d.dismiss() },
-                        onQuit = {
-                            sheetOpen = false
-                            flushPlaytime()
-                            d.setOnDismissListener(null)
-                            d.dismiss()
-                            // A quit the player asked for: the library has nothing to explain (issue 923).
-                            Thread {
-                                // Player 1 or 2 leaving a game together: nothing for this library to explain.
-                                netplay?.leave()
-                                markSession(SessionMarks.QUIT)
-                                RaCommand.send("QUIT")
-                            }.start()
-                        },
+                        onQuit = { quitFromSheet(d, relaunch = false) },
                         screens = if (ndsScreens) NdsScreens(
                             shown = ndsShown,
                             cycles = ndsCycles,
@@ -1539,6 +1527,7 @@ class GameActivity : RetroActivityFuture() {
                         onMute = { mutedOn = it },
                         touchControls = touch,
                         wii = wiiControllers(),
+                        graphics = gameGraphics { quitFromSheet(d, relaunch = true) },
                         openOnController = openOnController,
                         onRetroArchMenu = {
                             // The dismissal resumes the game as Back to game does; the menu is asked for after.
@@ -1586,6 +1575,49 @@ class GameActivity : RetroActivityFuture() {
     }
 
     /** The sheet's Wii controller (issue 1519): none out of a Wii game, or in a game together. */
+    /**
+     * Quits from the sheet: the auto state saved, playtime flushed. With [relaunch] (a graphics setting that applies
+     * only at start, issue 1531), the library is asked to start the game again, resumed where it was.
+     */
+    private fun quitFromSheet(d: ComponentDialog, relaunch: Boolean) {
+        sheetOpen = false
+        flushPlaytime()
+        d.setOnDismissListener(null)
+        d.dismiss()
+        // A quit the player asked for: the library has nothing to explain (issue 923).
+        Thread {
+            if (relaunch) intent.getStringExtra(GameExtras.LAUNCH_DIR)?.let { dir ->
+                runCatching { java.io.File(dir, com.openemux.mobile.data.GraphicsExtras.RELAUNCH).writeText("") }
+            }
+            // Player 1 or 2 leaving a game together: nothing for this library to explain.
+            netplay?.leave()
+            markSession(SessionMarks.QUIT)
+            RaCommand.send("QUIT")
+        }.start()
+    }
+
+    /** The Graphics page's state (issue 1531), kept across sheets; null when the game has no graphics settings. */
+    private var graphicsState: GameGraphics? = null
+
+    private fun gameGraphics(onRestart: () -> Unit): GameGraphics? {
+        if (!intent.hasExtra(GameExtras.GRAPHICS)) return null
+        val console = Console.byId(intent.getStringExtra(GameExtras.CONSOLE).orEmpty()) ?: return null
+        val kept = graphicsState
+        val g = GameGraphics(
+            console, intent.getStringExtra(GameExtras.CORE_ID).orEmpty(), intent.getStringExtra(GameExtras.ROM_KEY).orEmpty(),
+            kept?.own ?: com.openemux.mobile.data.GraphicsExtras.decode(intent.getStringExtra(GameExtras.GRAPHICS)),
+            kept?.consoleValues ?: com.openemux.mobile.data.GraphicsExtras.decode(intent.getStringExtra(GameExtras.GRAPHICS_CONSOLE)),
+            intent.getStringExtra(GameExtras.GRAPHICS_PICKS)?.let { java.io.File(it) },
+            achievements = intent.getBooleanExtra(GameExtras.ACHIEVEMENTS, false),
+            hardcore = intent.getBooleanExtra(GameExtras.HARDCORE, false),
+            resumable = intent.getBooleanExtra(GameExtras.RESUMABLE, false),
+            screenHeight = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels),
+            onRestart = onRestart,
+        )
+        graphicsState = g
+        return g
+    }
+
     private fun wiiControllers(): WiiControllers? =
         if (!wiiOffered || netplay != null) null
         else WiiControllers(wiiChoice, intent.getStringExtra(GameExtras.WII_GAME_ID), WiiGames.current, ::pickWiiController)

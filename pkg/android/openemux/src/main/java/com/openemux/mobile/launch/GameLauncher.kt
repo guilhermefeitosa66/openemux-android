@@ -25,6 +25,8 @@ import coil.request.SuccessResult
 import com.openemux.mobile.data.AchievementsStore
 import com.openemux.mobile.data.BiosDef
 import com.openemux.mobile.data.Cheats
+import com.openemux.mobile.data.GraphicsExtras
+import com.openemux.mobile.data.GraphicsSettings
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.data.ConsoleOptions
@@ -376,6 +378,12 @@ class GameLauncher(
         return patchLaunch(rom, library.patchBase(rom), needsFullPath(info))
     }
 
+    /**
+     * Whether the game that just quit asked to be started again, resumed where it was (issue 1531: a graphics setting
+     * that applies only at start); taken once.
+     */
+    fun takeRelaunch(): Boolean = runCatching { File(File(paths.launch, "current"), GraphicsExtras.RELAUNCH).delete() }.getOrDefault(false)
+
     /** Where the last starting point played (issue 1261); the next launch wipes it. */
     private val pointSandbox get() = PointSandbox(File(File(paths.launch, "current"), "point"))
 
@@ -482,6 +490,10 @@ class GameLauncher(
 
             // A shader picked in game since the library last resumed is this ROM's now.
             library.absorbShaderPicks()
+            // So are graphics settings changed in game (issue 1531).
+            runCatching { library.absorbGraphicsPicks() }
+            // A game together plays the cores' defaults on both phones: a widescreen patch on one side only would desync.
+            val graphics = if (netplay == null) library.graphicsValues(rom, core.id) else emptyMap()
             val shader = library.effectiveShader(rom)
             shader.preset?.let { preset ->
                 File(dir, "global.glslp").writeText("#reference \"${File(paths.shaders, preset).absolutePath}\"\n")
@@ -504,6 +516,8 @@ class GameLauncher(
                     (ScreenLayouts.switched(rom.console, core.id)?.takeIf { drawn.packaged && ndsLayouts == null }?.stacked?.optionLines ?: "") +
                     // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
                     ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options) +
+                    // The graphics settings (issue 1531): the game's over the console's, nothing for one left at Default.
+                    GraphicsSettings.lines(core.id, graphics, emptyMap()) +
                     // The Wii Remote points with the right stick on a gamepad, with a touch on the touch skin (issue 1511).
                     ConsoleOptions.pointerLines(rom.console, core.id, gamepad, options, wiiGameId, wiiChoice) +
                     gcIpl
@@ -581,6 +595,15 @@ class GameLauncher(
                     putExtra(GameExtras.WII_GAME_ID, wiiGameId)
                     putExtra(GameExtras.WII_CHOICE, ConsoleOptions.wiiChoice(options, wiiChoice))
                     putExtra(GameExtras.WII_PICKS, paths.wiiControllerPicks.absolutePath)
+                }
+                // The pause sheet's Graphics page (issue 1531): the game's own values, the console's under them, where
+                // a change goes, and what *Find the best settings* and a restart may do in this session.
+                if (netplay == null && GraphicsSettings.offered(rom.console, core.id)) {
+                    putExtra(GameExtras.GRAPHICS, GraphicsExtras.encode(GraphicsSettings.values(core.id, emptyMap(), library.romOptions(rom))))
+                    putExtra(GameExtras.GRAPHICS_CONSOLE, GraphicsExtras.encode(GraphicsSettings.values(core.id, library.consoleSettings(rom.console).options, emptyMap())))
+                    putExtra(GameExtras.GRAPHICS_PICKS, paths.graphicsPicks.absolutePath)
+                    putExtra(GameExtras.ACHIEVEMENTS, cheevos.tracking)
+                    putExtra(GameExtras.RESUMABLE, !hardcore && point == null)
                 }
                 putExtra(GameExtras.SKIN_VARIANT, skinVariant.id)
                 putExtra(GameExtras.SKIN_CUSTOM, customSkin)

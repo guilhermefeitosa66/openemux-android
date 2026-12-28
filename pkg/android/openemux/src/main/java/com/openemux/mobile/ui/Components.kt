@@ -160,6 +160,8 @@ object Icons {
     const val Shader = "M3 5h18v14H3zM3 10h18M3 14h18M9 5v14M15 5v14"
     /** Two screens, one over the other: the NDS screen layout. */
     const val Screens = "M6 3h12v8H6zM6 13h12v8H6z"
+    /** A screen with a sharper picture on it: the Graphics settings (issue 1531). */
+    const val Graphics = "M3 4h18v12H3zM8 20h8M12 16v4M6 13l4-5 3 3.5 2-2 3 3.5"
     const val Audio = "M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7"
     /** Leaving: a door frame open on the right with an arrow going out (the pause sheet's Quit tile). */
     const val Quit = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"

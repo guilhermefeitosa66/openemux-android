@@ -9,6 +9,8 @@ enum class PauseTile(
     SLOW_MOTION(toggle = true),
     SCREENSHOT,
     SHADER,
+    /** The console's core has graphics settings (issue 1531): Resolution and the rest, for this game. */
+    GRAPHICS,
     /** NDS only: the screens' layout. */
     SCREENS,
     AUDIO(toggle = true),
@@ -30,10 +32,12 @@ enum class PauseTile(
  * ([tabletop]) never offers; [touch] (a skin with a gamepad layout) adds Touch controls before the RetroArch menu. Quit closes
  * the grid in every form (issue 875). A game together ([netplay], issue 1076) has no speed tiles, no Edit skin (the
  * editor leaves the game, which ends a session) and no RetroArch menu. A Wii game ([wii], issue 1519) adds its Controller
- * after Audio, out of a game together.
+ * after Audio, out of a game together. A console whose core has graphics settings ([graphics], issue 1531) adds Graphics
+ * after Shader, out of a game together.
  */
 fun pauseTiles(
     nds: Boolean, skin: Boolean, tabletop: Boolean, touch: Boolean = false, netplay: Boolean = false, wii: Boolean = false,
+    graphics: Boolean = false,
 ): List<PauseTile> = buildList {
     if (!netplay) {
         add(PauseTile.FAST_FORWARD)
@@ -41,6 +45,7 @@ fun pauseTiles(
     }
     add(PauseTile.SCREENSHOT)
     add(PauseTile.SHADER)
+    if (graphics && !netplay) add(PauseTile.GRAPHICS)
     if (nds) add(PauseTile.SCREENS)
     add(PauseTile.AUDIO)
     if (wii && !netplay) add(PauseTile.CONTROLLER)
