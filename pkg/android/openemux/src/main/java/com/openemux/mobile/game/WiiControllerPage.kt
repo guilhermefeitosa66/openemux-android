@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -110,9 +111,10 @@ internal fun WiiControllerPage(wii: WiiControllers, wide: Boolean, onResume: () 
             WiiPicture(stringResource(R.string.wii_controller_on_screen), modifier) { WiiLayoutPreview(played) }
             WiiPicture(stringResource(R.string.wii_controller_on_wii), modifier) { WiiHoldArt(played) }
         }
-        // Side by side on a wide sheet, one over the other upright.
-        if (wide) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) { pictures(Modifier.weight(1f)) }
-        else Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { pictures(Modifier.fillMaxWidth()) }
+        // Side by side, as large as a wide sheet lets them be.
+        Row(Modifier.padding(top = 8.dp).height(PICTURE_HEIGHT), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            pictures(Modifier.weight(1f).fillMaxHeight())
+        }
         PrimaryButton(stringResource(R.string.wii_controller_resume), onResume, Modifier.fillMaxWidth().padding(top = 8.dp), icon = Icons.Play)
     }
 }
@@ -150,7 +152,7 @@ internal fun WiiRefusedNote() {
 private fun WiiPicture(title: String, modifier: Modifier, content: @Composable () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(Oe.Raised).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title.uppercase(), style = Type.SectionCaps)
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { content() }
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { content() }
     }
 }
 
@@ -204,14 +206,14 @@ internal fun WiiLayoutPreview(device: WiiDevice) {
     val label = stringResource(R.string.wii_layout_preview, stringResource(device.title))
     val measurer = rememberTextMeasurer()
     val ink = Oe.Text
-    val key = Oe.Surface2
+    val key = Oe.Muted.copy(alpha = 0.45f)
     val line = Oe.Muted
     val screen = Color(0xFF0B0B0E)
-    Canvas(Modifier.widthIn(max = 170.dp).fillMaxWidth().aspectRatio(0.56f).semantics { contentDescription = label }) {
+    Canvas(Modifier.aspectRatio(0.56f).semantics { contentDescription = label }) {
         val w = size.width
         val h = size.height
         val r = w * 0.08f
-        drawRoundRect(key.copy(alpha = 0.35f), cornerRadius = CornerRadius(r, r))
+        drawRoundRect(line.copy(alpha = 0.12f), cornerRadius = CornerRadius(r, r))
         drawRoundRect(line, cornerRadius = CornerRadius(r, r), style = Stroke(1.5.dp.toPx()))
         drawRoundRect(screen, Offset(w * 0.06f, h * 0.06f), Size(w * 0.88f, h * 0.34f), CornerRadius(r / 2, r / 2))
         // The controls' area: under the game, over the centre keys.
@@ -277,7 +279,7 @@ fun wiiHoldPaths(device: WiiDevice): Pair<List<String>, List<String>> = when (de
     // Both grips, the D-pad and the left stick, the four buttons and the right stick.
     WiiDevice.CLASSIC -> listOf(
         "M30 30h100c10 0 16 8 16 18v8c0 14-8 26-18 26-8 0-12-8-18-14H50c-6 6-10 14-18 14-10 0-18-12-18-26v-8c0-10 6-18 16-18z",
-        "M38 46h12M44 40v12M116 40h0.01M108 47h0.01M124 47h0.01M116 54h0.01",
+        "M38 46h12M44 40v12M113.4 39a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M105.4 47a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M121.4 47a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M113.4 55a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0",
         "M58 62a6 6 0 1 0 12 0a6 6 0 1 0-12 0M90 62a6 6 0 1 0 12 0a6 6 0 1 0-12 0",
         "M72 46h4M84 46h4M79 46h2",
     ) to emptyList()
@@ -285,7 +287,7 @@ fun wiiHoldPaths(device: WiiDevice): Pair<List<String>, List<String>> = when (de
     WiiDevice.GAMECUBE -> listOf(
         "M40 28h80c14 0 22 10 20 24l-4 22c-2 10-14 14-22 6l-10-10H66L56 80c-8 8-20 4-22-6l-4-22c-2-14 6-24 10-24z",
         "M44 46a8 8 0 1 0 16 0a8 8 0 1 0-16 0M102 46a7 7 0 1 0 14 0a7 7 0 1 0-14 0",
-        "M60 66h10M65 61v10M96 66a5 5 0 1 0 10 0a5 5 0 1 0-10 0M90 54h0.01M122 40h0.01",
+        "M60 66h10M65 61v10M96 66a5 5 0 1 0 10 0a5 5 0 1 0-10 0M88.5 56a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0M121 38a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
     ) to emptyList()
 }
 
@@ -297,7 +299,7 @@ internal fun WiiHoldArt(device: WiiDevice) {
     val (paths, pointers) = remember(device) {
         wiiHoldPaths(device).let { (a, b) -> a.map { PathParser().parsePathString(it).toPath() } to b.map { PathParser().parsePathString(it).toPath() } }
     }
-    Canvas(Modifier.widthIn(max = 240.dp).fillMaxWidth().aspectRatio(1.6f).semantics { contentDescription = label }) {
+    Canvas(Modifier.aspectRatio(1.6f).semantics { contentDescription = label }) {
         val k = size.width / ART_W
         scale(k, Offset.Zero) { drawArt(paths, pointers, ink, accent, 1.6.dp.toPx() / k) }
     }
@@ -311,3 +313,6 @@ private fun DrawScope.drawArt(paths: List<androidx.compose.ui.graphics.Path>, po
 }
 
 private const val ART_W = 160f
+
+/** The two pictures' height, side by side whatever the sheet's width. */
+private val PICTURE_HEIGHT = 196.dp

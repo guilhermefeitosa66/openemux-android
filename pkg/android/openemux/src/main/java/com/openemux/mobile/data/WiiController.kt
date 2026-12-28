@@ -90,6 +90,9 @@ object WiiController {
      * by the RetroPad's (its X on X, ZL on L, L on L2, − on Select...), as dolphin reads them, so nothing moves them;
      * every other package is the Wii skin's, moved for the device as [skinCore] says.
      */
+    /** The packages the controllers other than the Nunchuk and the GameCube's play with, beside WII.zip in each colour. */
+    val PACKAGES = listOf("WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC")
+
     fun packageCore(device: String): String = if (device == CLASSIC) CORE else skinCore(CORE, device)
 
     const val CORE = "dolphin"

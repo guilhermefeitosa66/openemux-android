@@ -25,9 +25,10 @@ class SkinTemplatesTest {
     private val skins = File("src/main/assets/skins")
     private val templates = File("tools/skins/templates")
 
-    /** The bundled packages in the console's own colours: console id to file. */
+    /** The bundled packages in the console's own colours: console id to file. The Wii's controller packages (issue 1519) have none of their own. */
     private fun bundled() = skins.listFiles()!!
         .filter { it.isFile && (it.name.endsWith(".deltaskin") || it.name.endsWith(".manicskin") || it.name.endsWith(".zip")) }
+        .filterNot { it.name.substringBeforeLast('.') in com.openemux.mobile.data.WiiController.PACKAGES }
         .associateBy { it.name.substringBeforeLast('.') }
 
     private fun template(id: String): SkinPackage = SkinFormat.readZip(File(templates, "$id-template.zip"))
