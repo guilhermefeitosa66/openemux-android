@@ -33,10 +33,10 @@
     <string name="graphics_value_sharp">கூர்மையான</string>
     <string name="graphics_value_smooth">மென்மையான</string>
     <string name="graphics_value_three_point">3-புள்ளி, கன்சோல் போல</string>
-    <string name="graphics_value_shaders_wait">ஒவ்வொன்றுக்கும் காத்திரு (தடுமாறலாம்)</string>
+    <string name="graphics_value_shaders_wait">காத்திரு (தடுமாறலாம்)</string>
     <string name="graphics_value_shaders_uber">உபர்ஷேடர்கள்</string>
     <string name="graphics_value_shaders_uber_async">உபர்ஷேடர்கள், பின்னணியில்</string>
-    <string name="graphics_value_shaders_skip">தயாராகும் வரை தவிர் (மிகக் குறைந்த தடுமாற்றம்)</string>
+    <string name="graphics_value_shaders_skip">தயாராகும் வரை தவிர்</string>
     <string name="graphics_value_blending_minimum">குறைந்தபட்சம், மிக வேகம்</string>
     <string name="graphics_value_blending_basic">அடிப்படை</string>
     <string name="graphics_value_blending_medium">நடுத்தரம்</string>
@@ -44,8 +44,8 @@
     <string name="graphics_value_blending_full">முழு</string>
     <string name="graphics_value_blending_maximum">அதிகபட்சம், மிக மெதுவு</string>
     <string name="graphics_default">இயல்புநிலை</string>
-    <string name="graphics_default_value">இயல்புநிலை (%1$s)</string>
-    <string name="graphics_console_default_value">கன்சோலின் அமைப்பு (%1$s)</string>
+    <string name="graphics_default_value">இயல்புநிலை: %1$s</string>
+    <string name="graphics_console_default_value">கன்சோலின் அமைப்பு: %1$s</string>
     <string name="graphics_costs_speed">%1$s அதிக மதிப்புகள் வேகத்தைக் குறைக்கும்.</string>
     <string name="graphics_summary_item">%1$s: %2$s</string>
     <string name="graphics_summary_separator">", "</string>

@@ -33,10 +33,10 @@
     <string name="graphics_value_sharp">くっきり</string>
     <string name="graphics_value_smooth">なめらか</string>
     <string name="graphics_value_three_point">3点（本体と同じ）</string>
-    <string name="graphics_value_shaders_wait">ひとつずつ待つ（カクつくことがあります）</string>
+    <string name="graphics_value_shaders_wait">待つ（カクつくことがあります）</string>
     <string name="graphics_value_shaders_uber">ユーバーシェーダー</string>
     <string name="graphics_value_shaders_uber_async">ユーバーシェーダー（バックグラウンド）</string>
-    <string name="graphics_value_shaders_skip">準備できるまで飛ばす（カクつきが最少）</string>
+    <string name="graphics_value_shaders_skip">準備できるまで飛ばす</string>
     <string name="graphics_value_blending_minimum">最小（最速）</string>
     <string name="graphics_value_blending_basic">基本</string>
     <string name="graphics_value_blending_medium">中</string>
@@ -44,8 +44,8 @@
     <string name="graphics_value_blending_full">完全</string>
     <string name="graphics_value_blending_maximum">最大（最も遅い）</string>
     <string name="graphics_default">デフォルト</string>
-    <string name="graphics_default_value">デフォルト（%1$s）</string>
-    <string name="graphics_console_default_value">本体の設定（%1$s）</string>
+    <string name="graphics_default_value">デフォルト：%1$s</string>
+    <string name="graphics_console_default_value">本体の設定：%1$s</string>
     <string name="graphics_costs_speed">%1$s 値を上げるほど速度が落ちます。</string>
     <string name="graphics_summary_item">%1$s：%2$s</string>
     <string name="graphics_summary_separator">、</string>

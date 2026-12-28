@@ -33,10 +33,10 @@
     <string name="graphics_value_sharp">Nítido</string>
     <string name="graphics_value_smooth">Suave</string>
     <string name="graphics_value_three_point">3 pontos, como o console</string>
-    <string name="graphics_value_shaders_wait">Esperar cada um (pode travar)</string>
+    <string name="graphics_value_shaders_wait">Esperar (pode travar)</string>
     <string name="graphics_value_shaders_uber">Ubershaders</string>
     <string name="graphics_value_shaders_uber_async">Ubershaders, em segundo plano</string>
-    <string name="graphics_value_shaders_skip">Pular até ficar pronto (trava menos)</string>
+    <string name="graphics_value_shaders_skip">Pular até ficar pronto</string>
     <string name="graphics_value_blending_minimum">Mínima, mais rápida</string>
     <string name="graphics_value_blending_basic">Básica</string>
     <string name="graphics_value_blending_medium">Média</string>
@@ -44,8 +44,8 @@
     <string name="graphics_value_blending_full">Completa</string>
     <string name="graphics_value_blending_maximum">Máxima, mais lenta</string>
     <string name="graphics_default">Padrão</string>
-    <string name="graphics_default_value">Padrão (%1$s)</string>
-    <string name="graphics_console_default_value">Padrão do console (%1$s)</string>
+    <string name="graphics_default_value">Padrão: %1$s</string>
+    <string name="graphics_console_default_value">Padrão do console: %1$s</string>
     <string name="graphics_costs_speed">%1$s Valores maiores custam velocidade.</string>
     <string name="graphics_summary_item">%1$s: %2$s</string>
     <string name="graphics_summary_separator">", "</string>

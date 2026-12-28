@@ -18,11 +18,14 @@ import com.retroarch.R
  * Graphics page all list the same rows and pick from the same list, in the same words.
  */
 
-/** How [choice] is named: "Original", "3x, for a 1080p screen", "Off", or a filter's own name. */
+/**
+ * How [choice] is named: "Original", "3x, for a 1080p screen", "Off", or a filter's own name; [short] leaves out the
+ * screen a resolution is for ("3x"), for a sentence.
+ */
 @Composable
-fun graphicsChoiceName(choice: GraphicsChoice): String = when {
+fun graphicsChoiceName(choice: GraphicsChoice, short: Boolean = false): String = when {
     choice.label == 0 -> choice.arg.orEmpty()
-    choice.screen != null -> stringResource(R.string.graphics_value_times_for, choice.arg.orEmpty(), choice.screen)
+    choice.screen != null && !short -> stringResource(R.string.graphics_value_times_for, choice.arg.orEmpty(), choice.screen)
     choice.arg != null -> stringResource(choice.label, choice.arg)
     else -> stringResource(choice.label)
 }
@@ -47,17 +50,18 @@ fun graphicsDescription(setting: GraphicsSetting): String {
 }
 
 /**
- * One row per setting: its name, what it does, and the value in effect ([values], set here) or what it falls back to
- * ([under], the console's for a game). [onOpen] opens a setting's list.
+ * One row per setting: its name over the value in effect ([values], set here) or what it falls back to ([under], the
+ * console's for a game). The value sits under the name, not beside it: some are long, and translations longer. What a
+ * setting does is said in its list. [onOpen] opens a setting's list.
  */
 @Composable
 fun GraphicsRows(settings: List<GraphicsSetting>, values: Map<String, String>, under: Map<String, String>?, onOpen: (GraphicsSetting) -> Unit) {
-    settings.forEach { setting ->
+    settings.forEachIndexed { i, setting ->
         val own = setting.choice(values[setting.key])
         ListRow(
-            stringResource(setting.kind.label), subtitle = graphicsDescription(setting), subtitleLines = 2,
-            value = own?.let { graphicsChoiceName(it) } ?: graphicsDefaultName(setting, under?.get(setting.key)),
-            divider = true, onClick = { onOpen(setting) },
+            stringResource(setting.kind.label),
+            subtitle = own?.let { graphicsChoiceName(it) } ?: graphicsDefaultName(setting, under?.get(setting.key)),
+            subtitleLines = 2, divider = i > 0, onClick = { onOpen(setting) },
         )
     }
 }

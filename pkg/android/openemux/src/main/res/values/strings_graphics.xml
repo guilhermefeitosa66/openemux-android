@@ -33,10 +33,10 @@
     <string name="graphics_value_sharp">Sharp</string>
     <string name="graphics_value_smooth">Smooth</string>
     <string name="graphics_value_three_point">3-point, as the console</string>
-    <string name="graphics_value_shaders_wait">Wait for each one (may stutter)</string>
+    <string name="graphics_value_shaders_wait">Wait (may stutter)</string>
     <string name="graphics_value_shaders_uber">Ubershaders</string>
     <string name="graphics_value_shaders_uber_async">Ubershaders, in the background</string>
-    <string name="graphics_value_shaders_skip">Skip until ready (least stutter)</string>
+    <string name="graphics_value_shaders_skip">Skip until ready</string>
     <string name="graphics_value_blending_minimum">Minimum, fastest</string>
     <string name="graphics_value_blending_basic">Basic</string>
     <string name="graphics_value_blending_medium">Medium</string>
@@ -44,8 +44,8 @@
     <string name="graphics_value_blending_full">Full</string>
     <string name="graphics_value_blending_maximum">Maximum, slowest</string>
     <string name="graphics_default">Default</string>
-    <string name="graphics_default_value">Default (%1$s)</string>
-    <string name="graphics_console_default_value">Console default (%1$s)</string>
+    <string name="graphics_default_value">Default: %1$s</string>
+    <string name="graphics_console_default_value">Console default: %1$s</string>
     <string name="graphics_costs_speed">%1$s Higher values cost speed.</string>
     <string name="graphics_summary_item">%1$s: %2$s</string>
     <string name="graphics_summary_separator">", "</string>

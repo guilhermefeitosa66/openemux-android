@@ -33,10 +33,10 @@
     <string name="graphics_value_sharp">锐利</string>
     <string name="graphics_value_smooth">平滑</string>
     <string name="graphics_value_three_point">三点，与主机相同</string>
-    <string name="graphics_value_shaders_wait">逐个等待（可能卡顿）</string>
+    <string name="graphics_value_shaders_wait">等待（可能卡顿）</string>
     <string name="graphics_value_shaders_uber">超级着色器</string>
     <string name="graphics_value_shaders_uber_async">超级着色器，后台进行</string>
-    <string name="graphics_value_shaders_skip">跳过直到就绪（卡顿最少）</string>
+    <string name="graphics_value_shaders_skip">跳过直到就绪</string>
     <string name="graphics_value_blending_minimum">最低，最快</string>
     <string name="graphics_value_blending_basic">基本</string>
     <string name="graphics_value_blending_medium">中</string>
@@ -44,8 +44,8 @@
     <string name="graphics_value_blending_full">完整</string>
     <string name="graphics_value_blending_maximum">最高，最慢</string>
     <string name="graphics_default">默认</string>
-    <string name="graphics_default_value">默认（%1$s）</string>
-    <string name="graphics_console_default_value">主机设置（%1$s）</string>
+    <string name="graphics_default_value">默认：%1$s</string>
+    <string name="graphics_console_default_value">主机设置：%1$s</string>
     <string name="graphics_costs_speed">%1$s 数值越高越耗速度。</string>
     <string name="graphics_summary_item">%1$s：%2$s</string>
     <string name="graphics_summary_separator">，</string>

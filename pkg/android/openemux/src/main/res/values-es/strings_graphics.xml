@@ -33,10 +33,10 @@
     <string name="graphics_value_sharp">Nítido</string>
     <string name="graphics_value_smooth">Suave</string>
     <string name="graphics_value_three_point">3 puntos, como la consola</string>
-    <string name="graphics_value_shaders_wait">Esperar a cada uno (puede dar tirones)</string>
+    <string name="graphics_value_shaders_wait">Esperar (puede dar tirones)</string>
     <string name="graphics_value_shaders_uber">Ubershaders</string>
     <string name="graphics_value_shaders_uber_async">Ubershaders, en segundo plano</string>
-    <string name="graphics_value_shaders_skip">Saltar hasta que esté listo (menos tirones)</string>
+    <string name="graphics_value_shaders_skip">Saltar hasta que esté listo</string>
     <string name="graphics_value_blending_minimum">Mínima, la más rápida</string>
     <string name="graphics_value_blending_basic">Básica</string>
     <string name="graphics_value_blending_medium">Media</string>
@@ -44,8 +44,8 @@
     <string name="graphics_value_blending_full">Completa</string>
     <string name="graphics_value_blending_maximum">Máxima, la más lenta</string>
     <string name="graphics_default">Predeterminado</string>
-    <string name="graphics_default_value">Predeterminado (%1$s)</string>
-    <string name="graphics_console_default_value">Valor de la consola (%1$s)</string>
+    <string name="graphics_default_value">Predeterminado: %1$s</string>
+    <string name="graphics_console_default_value">Valor de la consola: %1$s</string>
     <string name="graphics_costs_speed">%1$s Los valores más altos cuestan velocidad.</string>
     <string name="graphics_summary_item">%1$s: %2$s</string>
     <string name="graphics_summary_separator">", "</string>

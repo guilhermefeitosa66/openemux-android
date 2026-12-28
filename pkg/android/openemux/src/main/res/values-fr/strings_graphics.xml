@@ -33,10 +33,10 @@
     <string name="graphics_value_sharp">Net</string>
     <string name="graphics_value_smooth">Lisse</string>
     <string name="graphics_value_three_point">3 points, comme la console</string>
-    <string name="graphics_value_shaders_wait">Attendre chacun (peut saccader)</string>
+    <string name="graphics_value_shaders_wait">Attendre (peut saccader)</string>
     <string name="graphics_value_shaders_uber">Ubershaders</string>
     <string name="graphics_value_shaders_uber_async">Ubershaders, en arrière-plan</string>
-    <string name="graphics_value_shaders_skip">Sauter jusqu’à ce qu’il soit prêt (moins de saccades)</string>
+    <string name="graphics_value_shaders_skip">Sauter jusqu’à ce qu’il soit prêt</string>
     <string name="graphics_value_blending_minimum">Minimale, la plus rapide</string>
     <string name="graphics_value_blending_basic">De base</string>
     <string name="graphics_value_blending_medium">Moyenne</string>
@@ -44,8 +44,8 @@
     <string name="graphics_value_blending_full">Complète</string>
     <string name="graphics_value_blending_maximum">Maximale, la plus lente</string>
     <string name="graphics_default">Par défaut</string>
-    <string name="graphics_default_value">Par défaut (%1$s)</string>
-    <string name="graphics_console_default_value">Réglage de la console (%1$s)</string>
+    <string name="graphics_default_value">Par défaut : %1$s</string>
+    <string name="graphics_console_default_value">Réglage de la console : %1$s</string>
     <string name="graphics_costs_speed">%1$s Les valeurs élevées coûtent de la vitesse.</string>
     <string name="graphics_summary_item">%1$s : %2$s</string>
     <string name="graphics_summary_separator">", "</string>

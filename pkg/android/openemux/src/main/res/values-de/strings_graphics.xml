@@ -33,10 +33,10 @@
     <string name="graphics_value_sharp">Scharf</string>
     <string name="graphics_value_smooth">Weich</string>
     <string name="graphics_value_three_point">3-Punkt, wie die Konsole</string>
-    <string name="graphics_value_shaders_wait">Auf jeden warten (kann ruckeln)</string>
+    <string name="graphics_value_shaders_wait">Warten (kann ruckeln)</string>
     <string name="graphics_value_shaders_uber">Ubershader</string>
     <string name="graphics_value_shaders_uber_async">Ubershader, im Hintergrund</string>
-    <string name="graphics_value_shaders_skip">Überspringen, bis bereit (ruckelt am wenigsten)</string>
+    <string name="graphics_value_shaders_skip">Überspringen, bis bereit</string>
     <string name="graphics_value_blending_minimum">Minimal, am schnellsten</string>
     <string name="graphics_value_blending_basic">Einfach</string>
     <string name="graphics_value_blending_medium">Mittel</string>
@@ -44,8 +44,8 @@
     <string name="graphics_value_blending_full">Voll</string>
     <string name="graphics_value_blending_maximum">Maximal, am langsamsten</string>
     <string name="graphics_default">Standard</string>
-    <string name="graphics_default_value">Standard (%1$s)</string>
-    <string name="graphics_console_default_value">Wert der Konsole (%1$s)</string>
+    <string name="graphics_default_value">Standard: %1$s</string>
+    <string name="graphics_console_default_value">Wert der Konsole: %1$s</string>
     <string name="graphics_costs_speed">%1$s Höhere Werte kosten Geschwindigkeit.</string>
     <string name="graphics_summary_item">%1$s: %2$s</string>
     <string name="graphics_summary_separator">", "</string>

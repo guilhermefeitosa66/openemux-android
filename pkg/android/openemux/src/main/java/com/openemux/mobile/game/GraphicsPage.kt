@@ -115,18 +115,24 @@ class GameGraphics(
 }
 
 /** Where the test is: not run, running a candidate, done with a result, or failed. */
-private sealed interface TestState {
+internal sealed interface TestState {
     data object Idle : TestState
     data class Running(val step: Int, val of: Int) : TestState
     data class Done(val result: BestSettings.Result.Recommended) : TestState
     data object Failed : TestState
 }
 
+/**
+ * The pause sheet's Graphics page (issue 1531): the game's settings, a note when one applies only after a restart, and
+ * *Find the best settings*. [restartFirst] and [testFirst] open it in a state, for the lookbook.
+ */
 @Composable
-fun GraphicsPage(graphics: GameGraphics, onToast: (String) -> Unit) {
+internal fun GraphicsPage(
+    graphics: GameGraphics, restartFirst: Boolean = false, testFirst: TestState = TestState.Idle, onToast: (String) -> Unit,
+) {
     var open by remember { mutableStateOf<GraphicsSetting?>(null) }
-    var restart by remember { mutableStateOf(false) }
-    var test by remember { mutableStateOf<TestState>(TestState.Idle) }
+    var restart by remember { mutableStateOf(restartFirst) }
+    var test by remember { mutableStateOf(testFirst) }
     val cancel = remember { AtomicBoolean(false) }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -187,14 +193,15 @@ fun GraphicsPage(graphics: GameGraphics, onToast: (String) -> Unit) {
             is TestState.Done -> {
                 val r = t.result
                 val best = graphicsChoiceName(r.choice)
+                val bestShort = graphicsChoiceName(r.choice, short = true)
                 val current = resolution!!.choice(graphics.current(resolution)) ?: resolution.choice(resolution.default)
                 Text(stringResource(R.string.graphics_test_result, best), style = Type.Body.copy(fontSize = 15.sp))
                 current?.let { Text(stringResource(R.string.graphics_test_current, graphicsChoiceName(it)), style = Type.Small) }
                 Text(
                     when {
                         r.noneHeld -> stringResource(R.string.graphics_test_reason_none)
-                        r.next != null -> stringResource(R.string.graphics_test_reason_drop, best, graphicsChoiceName(r.next))
-                        else -> stringResource(R.string.graphics_test_reason_all, best)
+                        r.next != null -> stringResource(R.string.graphics_test_reason_drop, bestShort, graphicsChoiceName(r.next, short = true))
+                        else -> stringResource(R.string.graphics_test_reason_all, bestShort)
                     },
                     style = Type.Small,
                 )
@@ -203,7 +210,7 @@ fun GraphicsPage(graphics: GameGraphics, onToast: (String) -> Unit) {
                     test = TestState.Idle
                     onToast(context.getString(R.string.graphics_test_applied, best))
                 }, Modifier.fillMaxWidth())
-                SecondaryButton(stringResource(R.string.graphics_test_apply_console, graphics.console.short), {
+                SecondaryButton(stringResource(R.string.graphics_test_apply_console, graphics.console.displayName), {
                     if (graphics.setForConsole(resolution, r.choice.value)) restart = true
                     test = TestState.Idle
                     onToast(context.getString(R.string.graphics_test_applied, best))
