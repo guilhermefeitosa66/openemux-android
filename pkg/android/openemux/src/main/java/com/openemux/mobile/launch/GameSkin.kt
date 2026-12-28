@@ -45,7 +45,8 @@ object GameSkin {
      * WII_GAMECUBE), passed on by the Wii's call.
      *
      * A bundled Wii controller's package draws the Controller key under its menu key (issue 1519): the folder then holds
-     * [WiiControllerKey.DRAWN_MARK], and the game's Controller button sits on that key without drawing its own.
+     * [WiiControllerKey.DRAWN_MARK] naming the package's own overlays, and on those the game's Controller button sits
+     * on that key without drawing its own (the tabletop and gamepad pages drawn after the package have no such key).
      */
     fun render(
         context: Context, base: File, console: Console, size: SkinSize, outDir: File,
@@ -93,7 +94,7 @@ object GameSkin {
             runCatching { openEmux(context, SkinFormat.readZip(zip), zip.name, console, size, outDir, tablet, hardcore, first, fold, packCore, packageNds) { ownNds = it } }
                 .onFailure { e -> Log.e(OWN_TAG, "${zip.name} not drawn: falling back to the drawn skin", e) }.getOrNull()
         }
-        markControllerKey(outDir, pack != null && shipped != null && bundled?.name?.substringBeforeLast('.') == pack)
+        markControllerKey(outDir, shipped?.takeIf { pack != null && bundled?.name?.substringBeforeLast('.') == pack })
         // The user's Delta/Manic package, drawn by the importer.
         val pkg = user?.takeIf { !ownFormat }
         val packaged = own ?: shipped ?: pkg?.let {
@@ -122,11 +123,19 @@ object GameSkin {
 
     private const val OWN_TAG = "OpenEmuxSkin"
 
-    /** [outDir] says whether its skin drew the Wii's Controller key ([WiiControllerKey.DRAWN_MARK]). */
-    internal fun markControllerKey(outDir: File, drawn: Boolean) {
+    /**
+     * [outDir] names the overlays of [drawn], the config of a package that drew the Wii's Controller key, in
+     * [WiiControllerKey.DRAWN_MARK]; with none, the mark goes.
+     */
+    internal fun markControllerKey(outDir: File, drawn: File?) {
         val mark = File(outDir, WiiControllerKey.DRAWN_MARK)
-        if (drawn) mark.writeText("") else mark.delete()
+        val names = drawn?.let { cfg ->
+            runCatching { OVERLAY_NAME.findAll(cfg.readText()).map { it.groupValues[1] }.toList() }.getOrNull()
+        }
+        if (names.isNullOrEmpty()) mark.delete() else mark.writeText(names.joinToString("\n", postfix = "\n"))
     }
+
+    private val OVERLAY_NAME = Regex("""^overlay\d+_name = "(.*)"$""", RegexOption.MULTILINE)
 
     /**
      * The skin [pkg] in OpenEmux's own format ([name]: its folder or zip) drawn for the window's form (the [fold]'s inner

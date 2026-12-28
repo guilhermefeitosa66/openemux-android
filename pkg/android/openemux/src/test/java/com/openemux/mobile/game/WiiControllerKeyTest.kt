@@ -31,42 +31,100 @@ class WiiControllerKeyTest {
         assertNull(WiiControllerKey.menuKey("", null))
     }
 
-    @Test fun theOtherKeysAreEveryKeyOfTheOverlayButItsMenuKey() {
+    @Test fun theOtherKeysAreTheControlsOfTheOverlayButItsMenuKey() {
         assertEquals(listOf(WiiControllerKey.Key(0.8f, 0.7f, 0.06f, 0.03f)), WiiControllerKey.otherKeys(cfg, "portrait"))
         assertEquals(emptyList<WiiControllerKey.Key>(), WiiControllerKey.otherKeys(cfg, "landscape"))
         assertEquals(emptyList<WiiControllerKey.Key>(), WiiControllerKey.otherKeys(cfg, "nowhere"))
         // A key the button cannot read is no key to keep clear of.
         assertEquals(emptyList<WiiControllerKey.Key>(), WiiControllerKey.otherKeys(cfg, "broken"))
+        // An image that takes no touch and a button's pressed look are no controls.
+        val images = """
+            overlay0_name = "p"
+            overlay0_desc0 = "nul,0.5,0.5,rect,0.1,0.1"
+            overlay0_desc1 = "a,0.2,0.2,rect,0.1,0.1"
+            overlay0_desc1_lit_by = "press"
+            overlay0_desc2 = "b,0.7,0.7,radial,0.1,0.1"
+            overlay0_desc2_lit_by = "fast_forward"
+        """.trimIndent()
+        assertEquals(listOf(WiiControllerKey.Key(0.7f, 0.7f, 0.1f, 0.1f)), WiiControllerKey.otherKeys(images, "p"))
     }
+
+    @Test fun thePictureIsTheOverlaysGameBox() {
+        // GL's box: x 0.1, y 0.6 from the bottom, 0.8 wide and 0.3 tall: from 0.1 to 0.4 from the top.
+        val cfg = "overlay0_name = \"p\"\noverlay0_viewport = \"0.1,0.6,0.8,0.3\"\noverlay1_name = \"q\"\noverlay1_viewport = \"0.1,x,0.8,0.3\"\noverlay2_name = \"r\"\noverlay2_viewport = \"0.1,0.6,0.8\""
+        val box = WiiControllerKey.picture(cfg, "p")!!
+        assertEquals(0.5f, box.x, 1e-5f)
+        assertEquals(0.25f, box.y, 1e-5f)
+        assertEquals(0.4f, box.halfW, 1e-5f)
+        assertEquals(0.15f, box.halfH, 1e-5f)
+        assertNull(WiiControllerKey.picture(cfg, "q"))
+        assertNull(WiiControllerKey.picture(cfg, "r"))
+        assertNull(WiiControllerKey.picture(cfg, "nowhere"))
+        assertNull(WiiControllerKey.picture("overlay0_name = \"p\"", "p"))
+    }
+
+    @Test fun theMarkNamesTheOverlaysWithTheKeyDrawn() {
+        assertEquals(setOf("portrait", "landscape"), WiiControllerKey.drawnOverlays("portrait\n landscape \n\n"))
+        assertEquals(emptySet<String>(), WiiControllerKey.drawnOverlays(""))
+        assertEquals(emptySet<String>(), WiiControllerKey.drawnOverlays(null))
+    }
+
+    private val menu = WiiControllerKey.Key(0.5f, 0.45f, 0.07f, 0.02f)
+
+    private fun place(key: WiiControllerKey.Key?, others: List<WiiControllerKey.Key> = emptyList(), picture: WiiControllerKey.Key? = null,
+                      w: Int = 1000, h: Int = 2000, min: Int = 60, drawn: Boolean = false) =
+        WiiControllerKey.place(key, others, picture, w, h, min, gap = 10, drawn = drawn)
 
     @Test fun theButtonSitsUnderTheMenuKeyAtItsSize() {
         // 1000 x 2000: the key is 140 x 80, its top left at (430, 860); the button the same, a quarter of its height under it.
-        val key = WiiControllerKey.Key(0.5f, 0.45f, 0.07f, 0.02f)
-        val place = WiiControllerKey.place(key, WiiControllerKey.otherKeys(cfg, "portrait"), 1000, 2000, min = 60, gap = 10)
-        assertEquals(WiiControllerKey.Place(left = 430, top = 860 + 80 + 20, width = 140, height = 80), place)
+        val p = place(menu, WiiControllerKey.otherKeys(cfg, "portrait"))
+        assertEquals(WiiControllerKey.Place(WiiControllerKey.Box(430, 960, 140, 80), WiiControllerKey.Box(0, 0, 140, 80), under = true), p)
         // A key that only meets the button's edge leaves it there.
-        val touching = WiiControllerKey.Key(0.5f, 0.5f + 0.02f, 0.07f, 0.0f)
-        assertEquals(place, WiiControllerKey.place(key, listOf(WiiControllerKey.Key(0.5f, (1040f + 10f) / 2000f, 0.07f, 10f / 2000f), touching), 1000, 2000, 60, 10))
+        val touching = WiiControllerKey.Key(0.5f, 1050f / 2000f, 0.07f, 10f / 2000f)
+        assertEquals(p, place(menu, listOf(touching)))
+    }
+
+    @Test fun aSmallKeyStillTakesATouchTargetsWorthOfTouches() {
+        // A 60 x 30 key: drawn at its size, touched over 60 x 60 around it, inside the window.
+        val p = place(WiiControllerKey.Key(0.5f, 0.1f, 0.03f, 0.0075f))
+        assertEquals(WiiControllerKey.Box(470, 223 - 15, 60, 60), p.hit)
+        assertEquals(WiiControllerKey.Box(0, 15, 60, 30), p.key)
+        // At the window's bottom the target stays in it, the key still where it goes.
+        val low = place(WiiControllerKey.Key(0.5f, 0.98f, 0.03f, 0.0075f), drawn = true)
+        assertEquals(WiiControllerKey.Box(470, 1940, 60, 60), low.hit)
+        assertEquals(WiiControllerKey.Box(0, 30, 60, 30), low.key)
     }
 
     @Test fun aKeyUnderTheMenuKeyPutsTheButtonBesideIt() {
         // A key of the player's skin right under the menu key: the button goes on the menu key's left, then its right.
-        val key = WiiControllerKey.Key(0.5f, 0.45f, 0.07f, 0.02f)
         val under = listOf(WiiControllerKey.Key(0.5f, 0.5f, 0.05f, 0.02f))
-        assertEquals(WiiControllerKey.Place(left = 430 - 140 - 20, top = 860, width = 140, height = 80), WiiControllerKey.place(key, under, 1000, 2000, 60, 10))
+        val left = place(menu, under)
+        assertEquals(WiiControllerKey.Box(430 - 140 - 20, 860, 140, 80), left.hit)
+        assertEquals(false, left.under)
         val edge = WiiControllerKey.Key(0.1f, 0.45f, 0.07f, 0.02f)
-        val underEdge = listOf(WiiControllerKey.Key(0.1f, 0.5f, 0.05f, 0.02f))
-        assertEquals(WiiControllerKey.Place(left = 30 + 140 + 20, top = 860, width = 140, height = 80), WiiControllerKey.place(edge, underEdge, 1000, 2000, 60, 10))
+        assertEquals(WiiControllerKey.Box(30 + 140 + 20, 860, 140, 80), place(edge, listOf(WiiControllerKey.Key(0.1f, 0.5f, 0.05f, 0.02f))).hit)
+    }
+
+    @Test fun theGamesPictureUnderTheMenuKeyPutsTheButtonBesideIt() {
+        val picture = WiiControllerKey.Key(0.5f, 0.6f, 0.5f, 0.1f)
+        assertEquals(false, place(menu, picture = picture).under)
+        assertEquals(true, place(menu, picture = WiiControllerKey.Key(0.5f, 0.2f, 0.5f, 0.1f)).under)
+    }
+
+    @Test fun aKeyTheSkinDrewIsWhereTheButtonGoesWhateverTheConfigSays() {
+        // The package's build keeps its key clear of every control: a touch area grown over it does not move the button.
+        val p = place(menu, listOf(WiiControllerKey.Key(0.5f, 0.5f, 0.05f, 0.02f)), WiiControllerKey.Key(0.5f, 0.6f, 0.5f, 0.1f), drawn = true)
+        assertEquals(WiiControllerKey.Place(WiiControllerKey.Box(430, 960, 140, 80), WiiControllerKey.Box(0, 0, 140, 80), under = true), p)
     }
 
     @Test fun aMenuKeyAtTheBottomPutsTheButtonBesideIt() {
         // No room under it: beside it.
-        val low = WiiControllerKey.place(WiiControllerKey.Key(0.99f, 0.99f, 0.005f, 0.005f), emptyList(), 1000, 1000, min = 100, gap = 10)
-        assertEquals(WiiControllerKey.Place(left = 973, top = 985, width = 10, height = 10), low)
+        val low = place(WiiControllerKey.Key(0.99f, 0.99f, 0.005f, 0.005f), w = 1000, h = 1000, min = 10)
+        assertEquals(WiiControllerKey.Box(973, 985, 10, 10), low.hit)
     }
 
     @Test fun noMenuKeyPutsTheButtonInTheTopRightCorner() {
-        assertEquals(WiiControllerKey.Place(left = 1000 - 10 - 60, top = 10, width = 60, height = 60), WiiControllerKey.place(null, emptyList(), 1000, 2000, min = 60, gap = 10))
-        assertEquals(WiiControllerKey.Place(left = 0, top = 10, width = 60, height = 60), WiiControllerKey.place(null, emptyList(), 40, 2000, min = 60, gap = 10))
+        assertEquals(WiiControllerKey.Place(WiiControllerKey.Box(1000 - 10 - 60, 10, 60, 60), WiiControllerKey.Box(0, 0, 60, 60), under = false), place(null))
+        assertEquals(WiiControllerKey.Box(0, 10, 60, 60), place(null, w = 40).hit)
     }
 }

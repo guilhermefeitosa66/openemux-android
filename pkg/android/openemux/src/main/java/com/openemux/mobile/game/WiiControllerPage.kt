@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -120,21 +126,32 @@ internal fun WiiControllerPage(wii: WiiControllers, wide: Boolean, onResume: () 
 }
 
 /**
- * The Controller button over a Wii game (issue 1519), as large as its window: the activity sizes and places it as the
- * skin's menu key, under it. Over the key the skin drew there ([drawn], the bundled Wii packages) it only takes the
- * touches and shows the press; on a skin with none it draws the key itself, the Wii Remote's glyph on a dark pill.
+ * The Controller button over a Wii game (issue 1519): its window is a touch target at least, and the key is [key]'s box
+ * inside it, in pixels (null: the whole window), the size of the skin's menu key and under it. Over the key the skin
+ * drew there ([drawn], the bundled Wii packages) it only shows the press; on a skin with none it draws the key itself,
+ * the Wii Remote's glyph on a dark pill.
  */
 @Composable
-fun WiiControllerButton(drawn: Boolean, onClick: () -> Unit) {
+fun WiiControllerButton(drawn: Boolean, key: WiiControllerKey.Box? = null, onClick: () -> Unit) {
     val label = stringResource(R.string.wii_controller_title)
     val pill = RoundedCornerShape(percent = 50)
-    BoxWithConstraints(
-        Modifier.fillMaxSize().clip(pill).then(if (drawn) Modifier else Modifier.background(Color(0x99000000)))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    val px = LocalDensity.current
+    // One touch target, the whole window; the press shows on the key alone.
+    val press = remember { MutableInteractionSource() }
+    Box(
+        Modifier.fillMaxSize().clickable(
+            interactionSource = press, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick,
+        ).semantics { contentDescription = label },
     ) {
-        if (!drawn) Icon(Icons.WiiRemote, Color.White, minOf(22.dp, maxHeight * 0.62f))
+        val face = if (key == null || key.width <= 0 || key.height <= 0) Modifier.fillMaxSize() else with(px) {
+            Modifier.offset(key.left.toDp(), key.top.toDp()).size(key.width.toDp(), key.height.toDp())
+        }
+        BoxWithConstraints(
+            face.clip(pill).then(if (drawn) Modifier else Modifier.background(Color(0x99000000))).indication(press, ripple()),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!drawn) Icon(Icons.WiiRemote, Color.White, minOf(22.dp, maxHeight * 0.62f))
+        }
     }
 }
 
