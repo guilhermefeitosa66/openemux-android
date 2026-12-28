@@ -6571,6 +6571,78 @@ bool command_overlay_load(command_t *cmd, const char *arg)
 }
 #endif
 
+/* SET_PORT_DEVICE <player> <device>
+ *
+ * OpenEmux: the frontend changes the device a player's port holds while
+ * the content runs, as the menu's Device Type does (issue 1519: the Wii's
+ * controller picked in game). The device is a number the core published
+ * for that port with SET_CONTROLLER_INFO; JOYPAD and NONE are always
+ * taken. It is set for this session only: the launch config the frontend
+ * writes for the next game names the device again. */
+bool command_set_port_device(command_t *cmd, const char *arg)
+{
+   char reply[64];
+   runloop_state_t *runloop_st = runloop_state_get_ptr();
+   rarch_system_info_t *sys    = runloop_st ? &runloop_st->system : NULL;
+   char *end                   = NULL;
+   unsigned long player        = 0;
+   unsigned long device        = 0;
+   unsigned port;
+   retro_ctx_controller_info_t pad;
+   size_t _len;
+
+   while (arg && *arg == ' ')
+      arg++;
+   if (arg && *arg >= '0' && *arg <= '9')
+      player = strtoul(arg, &end, 10);
+   if (!end || end == arg || *end != ' ' || player < 1 || player > MAX_USERS)
+   {
+      command_reply_error(cmd, "SET_PORT_DEVICE",
+            "a player from 1 to %u and a device", (unsigned)MAX_USERS);
+      return false;
+   }
+   arg = end;
+   while (*arg == ' ')
+      arg++;
+   end = NULL;
+   if (*arg >= '0' && *arg <= '9')
+      device = strtoul(arg, &end, 10);
+   if (!end || end == arg || (*end && *end != '\n' && *end != ' ')
+         || device > 0xFFFFUL)
+   {
+      command_reply_error(cmd, "SET_PORT_DEVICE",
+            "a device number, as the core lists it for the port");
+      return false;
+   }
+   if (     !runloop_st
+         || runloop_st->current_core_type == CORE_TYPE_DUMMY
+         || !runloop_st->current_core.retro_set_controller_port_device)
+   {
+      command_reply_error(cmd, "SET_PORT_DEVICE", "no content is running");
+      return false;
+   }
+   port = (unsigned)player - 1;
+   if (     device != RETRO_DEVICE_JOYPAD && device != RETRO_DEVICE_NONE
+         && (!sys || port >= sys->ports.size
+            || !libretro_find_controller_description(
+               &sys->ports.data[port], (unsigned)device)))
+   {
+      command_reply_error(cmd, "SET_PORT_DEVICE",
+            "the core lists no device %lu for player %lu", device, player);
+      return false;
+   }
+
+   input_config_set_device(port, (unsigned)device);
+   pad.port   = port;
+   pad.device = (unsigned)device;
+   core_set_controller_port_device(&pad);
+
+   _len = (size_t)snprintf(reply, sizeof(reply), "SET_PORT_DEVICE %lu %lu\n",
+         player, device);
+   cmd->replier(cmd, reply, _len);
+   return true;
+}
+
 #ifdef HAVE_CONFIGFILE
 bool command_event_save_core_config(
       const char *dir_menu_config,
