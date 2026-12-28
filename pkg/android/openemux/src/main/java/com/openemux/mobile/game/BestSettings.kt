@@ -25,6 +25,8 @@ class BestSettings(
     private val warmupMs: Long = 1000,
     private val sampleMs: Long = 500,
     private val samples: Int = 8,
+    /** Hears why a test failed, in words for the log: the command and the engine's reply. */
+    private val log: (String) -> Unit = {},
 ) {
     /** A candidate's measure: its slowest frames per second, and whether that holds the game's rate with headroom. */
     data class Sample(val choice: GraphicsChoice, val slowest: Double, val passed: Boolean)
@@ -55,7 +57,7 @@ class BestSettings(
         cancelled: () -> Boolean = { false }, progress: (Int, Int) -> Unit = { _, _ -> },
     ): Result {
         if (candidates.isEmpty()) return Result.Failed
-        if (!ok(ask("CHECKPOINT_STATE", SLOW_MS))) return Result.Failed
+        if (!asked("CHECKPOINT_STATE", SLOW_MS)) return Result.Failed
         val muted = option("mute")
         val measured = mutableListOf<Sample>()
         return try {
@@ -68,10 +70,11 @@ class BestSettings(
                 check(cancelled)
                 progress(i + 1, candidates.size)
                 set("pause", true)
-                if (!ok(ask("ROLLBACK_STATE", SLOW_MS))) return Result.Failed
-                if (!ok(ask("SET_CORE_OPTION ${setting.key} ${choice.value}"))) return Result.Failed
-                set("fast_forward", true)
+                if (!asked("ROLLBACK_STATE", SLOW_MS)) return Result.Failed
+                if (!asked("SET_CORE_OPTION ${setting.key} ${choice.value}")) return Result.Failed
+                // The engine changes speed only while the game runs: unpaused first.
                 set("pause", false)
+                set("fast_forward", true)
                 sleep(warmupMs)
                 check(cancelled)
                 val slowest = frames(sampleMs, samples, cancelled).min()
@@ -88,7 +91,8 @@ class BestSettings(
             Result.Recommended(best, measured.toList(), rate, next)
         } catch (_: Stop) {
             Result.Cancelled
-        } catch (_: IllegalStateException) {
+        } catch (e: IllegalStateException) {
+            log(e.message.orEmpty())
             Result.Failed
         } finally {
             restore(setting, current, muted)
@@ -120,24 +124,37 @@ class BestSettings(
         }
     }
 
-    private fun frameCount(): Long = option("frame_count", raw = true)?.toLongOrNull() ?: error("no frame count")
+    private fun frameCount(): Long {
+        val reply = ask("GET_OPTION frame_count")
+        return option("frame_count", reply)?.toLongOrNull() ?: error("GET_OPTION frame_count: $reply")
+    }
 
     private fun check(cancelled: () -> Boolean) {
         if (cancelled()) throw Stop()
     }
 
     private fun set(name: String, on: Boolean) {
-        if (!ok(ask("SET_OPTION $name ${if (on) "on" else "off"}"))) error("$name not set")
+        val command = "SET_OPTION $name ${if (on) "on" else "off"}"
+        val reply = ask(command)
+        if (!ok(reply)) error("$command: $reply")
     }
 
     /** An option's value: on or off as a Boolean, or with [raw] the text, as `GET_OPTION <name>` answers it. */
-    private fun option(name: String): Boolean? = option(name, raw = true)?.let { it == "on" || it == "true" }
+    private fun option(name: String): Boolean? = option(name, ask("GET_OPTION $name"))?.let { it == "on" || it == "true" }
 
-    private fun option(name: String, raw: Boolean): String? {
-        val reply = ask("GET_OPTION $name")?.trim() ?: return null
-        if (!ok(reply)) return null
-        val parts = reply.split('\t')
-        return if (raw && parts.size >= 2 && parts[0].endsWith(name)) parts[1].trim() else null
+    /** The value in [reply] to `GET_OPTION <name>`, or null when it is not one. */
+    private fun option(name: String, reply: String?): String? {
+        val text = reply?.trim() ?: return null
+        if (!ok(text)) return null
+        val parts = text.split('\t')
+        return if (parts.size >= 2 && parts[0].endsWith(name)) parts[1].trim() else null
+    }
+
+    /** Sends [command]; false, with the reply logged, when the engine refuses it or does not answer. */
+    private fun asked(command: String, timeoutMs: Int = 400): Boolean {
+        val reply = ask(command, timeoutMs)
+        if (!ok(reply)) log("$command: $reply")
+        return ok(reply)
     }
 
     private fun ask(command: String, timeoutMs: Int = 400): String? = send(command, timeoutMs)

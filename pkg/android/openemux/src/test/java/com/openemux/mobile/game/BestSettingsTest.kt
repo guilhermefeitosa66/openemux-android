@@ -49,7 +49,8 @@ class BestSettingsTest {
                     val on = arg.endsWith(" on")
                     when (arg.substringBefore(' ')) {
                         "pause" -> paused = on
-                        "fast_forward" -> fast = on
+                        // As runloop_set_fastmotion: no change of speed while paused.
+                        "fast_forward" -> if (paused && fast != on) return "SET_OPTION ERROR fast_forward could not be turned ${if (on) "on" else "off"}" else fast = on
                         "mute" -> muted = on
                     }
                 }
@@ -115,8 +116,17 @@ class BestSettingsTest {
 
     @Test fun anEngineThatCannotKeepAStateIsNotTested() {
         val engine = Engine(emptyMap(), fail = setOf("CHECKPOINT_STATE"))
-        assertEquals(BestSettings.Result.Failed, run(engine))
+        val log = mutableListOf<String>()
+        assertEquals(BestSettings.Result.Failed, BestSettings(engine::ask, log = { log += it }).run(dolphin, candidates, "2"))
         assertEquals(listOf("CHECKPOINT_STATE"), engine.sent)
+        assertEquals(listOf("CHECKPOINT_STATE: CHECKPOINT_STATE ERROR no"), log)
+    }
+
+    @Test fun whyATestFailedIsLogged() {
+        val log = mutableListOf<String>()
+        val engine = Engine(mapOf("1" to 200.0), silent = setOf("GET_OPTION frame_count"))
+        BestSettings(engine::ask, now = { engine.clock }, sleep = engine::sleep, log = { log += it }).run(dolphin, candidates, "2")
+        assertEquals(listOf("GET_OPTION frame_count: null"), log)
     }
 
     @Test fun anEngineThatStopsAnsweringFailsTheTestAndIsPutBack() {

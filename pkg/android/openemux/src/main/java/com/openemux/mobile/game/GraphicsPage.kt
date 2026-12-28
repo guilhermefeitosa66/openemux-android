@@ -169,7 +169,7 @@ internal fun GraphicsPage(
                     test = TestState.Running(0, 0)
                     scope.launch {
                         val r = withContext(Dispatchers.IO) {
-                            BestSettings({ c, t2 -> RaCommand.ask(c, t2) }).run(
+                            BestSettings({ c, t2 -> RaCommand.ask(c, t2) }, log = { android.util.Log.w("OpenEmux", "Find the best settings: $it") }).run(
                                 resolution!!, GraphicsSettings.candidates(graphics.core, graphics.screenHeight), graphics.current(resolution),
                                 cancelled = { cancel.get() }, progress = { step, of -> test = TestState.Running(step, of) },
                             )
@@ -205,17 +205,23 @@ internal fun GraphicsPage(
                     },
                     style = Type.Small,
                 )
-                PrimaryButton(stringResource(R.string.graphics_test_apply_game), {
+                // Only what would change something: the game already at it, or the console, has nothing to apply.
+                val forGame = current?.value != r.choice.value
+                val forConsole = (graphics.consoleValues[resolution.key] ?: resolution.default) != r.choice.value
+                if (forGame) PrimaryButton(stringResource(R.string.graphics_test_apply_game), {
                     if (graphics.set(resolution, r.choice.value)) restart = true
                     test = TestState.Idle
                     onToast(context.getString(R.string.graphics_test_applied, best))
                 }, Modifier.fillMaxWidth())
-                SecondaryButton(stringResource(R.string.graphics_test_apply_console, graphics.console.displayName), {
+                if (forConsole) SecondaryButton(stringResource(R.string.graphics_test_apply_console, graphics.console.displayName), {
                     if (graphics.setForConsole(resolution, r.choice.value)) restart = true
                     test = TestState.Idle
                     onToast(context.getString(R.string.graphics_test_applied, best))
                 }, Modifier.fillMaxWidth())
-                SecondaryButton(stringResource(R.string.graphics_test_cancel), { test = TestState.Idle }, Modifier.fillMaxWidth())
+                SecondaryButton(
+                    stringResource(if (forGame || forConsole) R.string.graphics_test_cancel else R.string.graphics_test_close),
+                    { test = TestState.Idle }, Modifier.fillMaxWidth(),
+                )
             }
             TestState.Failed -> {
                 Text(stringResource(R.string.graphics_test_failed), style = Type.Small.copy(color = Oe.WarnText))
