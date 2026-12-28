@@ -102,14 +102,14 @@ const OE = (() => {
       center: [{ input: 'start', label: 'START' }],
     },
     // The Wii (issue 1511) as dolphin's Wii Remote + Nunchuk, in the launch white: the Nunchuk's stick over the
-    // Remote's D-pad, A, B, 1 and 2 on the right, the Nunchuk's Z and C and a shake key as shoulders, and −, HOME and
-    // + in the middle (data/Skin.kt; the app maps the names in launch/SkinBinds.kt).
+    // Remote's D-pad, A, B, 1, 2, Z and C on the right where the Mega Drive's six buttons are, a shake key as a
+    // shoulder, and −, HOME and + in the middle (data/Skin.kt; the app maps the names in launch/SkinBinds.kt).
     WII: {
       name: 'Wii', res: '640 × 480', aspect: 4 / 3, body: '#ECEDEF', bezel: '#2B2E35', bar: '#D6D8DC', barIcon: '#5C616C',
       dpad: '#D2D4D9', dpadMark: '#7A7F8A', shoulder: '#D2D4D9', shoulderInk: '#3A3E48', pill: '#D2D4D9', labelInk: '#5C616C', brandInk: '#8C919B',
       leftMain: 'stick', stick: { knob: '#D2D4D9' },
-      face: { kind: 'wii', color: '#DADCE0', ink: '#3A3E48' },
-      shoulders: [[{ input: 'z', label: 'Z' }, { input: 'c', label: 'C' }], [{ input: 'shake', label: 'SHAKE' }]],
+      face: { kind: 'wii', color: '#DADCE0', ink: '#3A3E48' }, faceAlone: true,
+      shoulders: [[], [{ input: 'shake', label: 'SHAKE' }]],
       secondary: [{ pos: 'left', kind: 'dpad' }],
       center: [{ input: 'minus', label: '−' }, { input: 'home', label: 'HOME' }, { input: 'plus', label: '+' }],
     },
@@ -557,6 +557,9 @@ const OE = (() => {
   // [inputs] gives the button in the b or a place another input (the Neo Geo Pocket's A on the left).
   const fin = (f, k) => (f.inputs || {})[k] || k;
   const flab = (f, k) => (f.labels || {})[k] || k.toUpperCase();
+  // The Wii's buttons on the Mega Drive's places (FACE.wii).
+  const WII_ON_MD = { a: { input: 'a', label: 'A' }, b: { input: 'b', label: 'B' }, c: { input: 'one', label: '1' },
+    x: { input: 'two', label: '2' }, y: { input: 'z', label: 'Z' }, z: { input: 'c', label: 'C' } };
   const FACE = {
     ab: (f) => [{ input: fin(f, 'b'), label: flab(f, 'b'), dx: -36, dy: 18, w: 62 }, { input: fin(f, 'a'), label: flab(f, 'a'), dx: 36, dy: -18, w: 62 }],
     nes: (f) => [{ input: fin(f, 'b'), label: flab(f, 'b'), dx: -38, dy: 0, w: 60 }, { input: fin(f, 'a'), label: flab(f, 'a'), dx: 38, dy: 0, w: 60 }],
@@ -582,10 +585,9 @@ const OE = (() => {
       // A, B and Z in a triangle under the C buttons, Z in the controller's grey.
       { input: 'b', label: 'B', dx: -82, dy: 0, w: 54 }, { input: 'a', label: 'A', dx: -24, dy: 46, w: 58 },
       { input: 'z', label: 'Z', dx: -84, dy: 62, w: 44, color: '#B9B8BA', ink: '#2A2A2D' }],
-    // The Wii Remote's: A large at the top, B under it to the left (the trigger's place on the front), 1 over 2 to the right.
-    wii: () => [
-      { input: 'a', label: 'A', dx: -18, dy: -26, w: 70 }, { input: 'b', label: 'B', dx: -66, dy: 40, w: 48 },
-      { input: 'one', label: '1', dx: 40, dy: 14, w: 46 }, { input: 'two', label: '2', dx: 58, dy: 64, w: 46 }],
+    // The Mega Drive's six, place for place (issue 1511, the maintainer's QA): A, B and 1 on its A, B and C, 2, Z and
+    // C on its X, Y and Z.
+    wii: () => FACE.md().map((b) => Object.assign({}, b, WII_ON_MD[b.input])),
     gc: () => [
       { input: 'a', label: 'A', dx: 0, dy: 13, w: 74 }, { input: 'b', label: 'B', dx: -62, dy: 51, w: 42 },
       { input: 'x', label: 'X', dx: 62, dy: -7, w: 34, h: 62, shape: 'pill', rot: -18 },
@@ -857,9 +859,10 @@ const OE = (() => {
 
     /**
      * [room] is the width the face buttons may take: they shrink to it and centre on [rx] by their own extent. [faceY]
-     * puts them on another row than the left cluster's (the Virtual Boy's, under its right D-pad).
+     * puts them on another row than the left cluster's (the Virtual Boy's, under its right D-pad); [faceK] scales them
+     * otherwise than the left cluster ([k] when left out).
      */
-    function main(lx, rx, cy, k, room, faceY) {
+    function main(lx, rx, cy, k, room, faceY, faceK) {
       if (kpOpen) {
         if (S.leftMain === 'stick') stick(lx, cy, 112 * k, S.stick, false);
         else dpad(lx, cy, 140 * k);
@@ -869,7 +872,7 @@ const OE = (() => {
       const btns = FACE[S.face.kind](S.face);
       const ext = (b) => Math.max(b.w, b.h || b.w) / 2;
       const minX = Math.min(...btns.map((b) => b.dx - ext(b))), maxX = Math.max(...btns.map((b) => b.dx + ext(b)));
-      const kf = Math.min(k, room / (maxX - minX));
+      const kf = Math.min(faceK == null ? k : faceK, room / (maxX - minX));
       const fx = Math.min(rx - ((minX + maxX) / 2) * kf, W - 8 - maxX * kf);
       const fy = faceY == null ? cy : faceY;
       if (S.faceWell) { const s = 168 * kf; add(box(fx - s / 2, fy - s / 2, s, s) + `border-radius:50%;background:${S.faceWell};box-shadow:inset 0 2px 6px rgba(0,0,0,.18);`); }
@@ -958,9 +961,12 @@ const OE = (() => {
       const lx = tab ? 160 : 90, rx = W - (tab ? 160 : 96);
       const mainY = hasSec ? aTop + (aBot - aTop) * 0.36 : aTop + (aBot - aTop) * 0.42, secY = aTop + (aBot - aTop) * 0.82;
       kpArea = { top: aTop, bot: aBot };
+      // [faceAlone]: the face buttons where and as large as on a console with no secondary row (the Wii's, on the Mega
+      // Drive's places).
+      const alone = S.faceAlone ? { y: aTop + (aBot - aTop) * 0.42, k: Math.min(tab ? 1.12 : 1, (aBot - aTop) / 170) } : null;
       // The keypad takes the right of the D-pad, from its edge to the page's.
       if (kpOpen) main(lx, (lx + 70 * k + 10 + W - 8) / 2, mainY, k, W - 8 - (lx + 70 * k + 10));
-      else main(lx, rx, mainY, k, W / 2 + 10, swap ? secY : undefined);
+      else main(lx, rx, mainY, k, W / 2 + 10, swap ? secY : alone && alone.y, alone && alone.k);
       if (hasSec) secondary(lx, rx, secY, k, mainY);
       const cyKeys = H - reserve + (tab ? 44 : 22);
       const step = tab ? 120 : 92;
@@ -978,7 +984,8 @@ const OE = (() => {
       const k = (tab ? 1.12 : 0.86) * (hasSec && !tab ? 0.88 : 1);
       const mainY = hasSec ? top + (bot - top) * 0.33 : (top + bot) / 2, secY = top + (bot - top) * 0.82;
       kpArea = { top, bot };
-      main(lx, rx, mainY, k, side - 16, swap ? secY : undefined);
+      const alone = S.faceAlone ? { y: (top + bot) / 2, k: tab ? 1.12 : 0.86 } : null;
+      main(lx, rx, mainY, k, side - 16, swap ? secY : alone && alone.y, alone && alone.k);
       if (hasSec) secondary(lx, rx, secY, k, mainY);
       const cyKeys = H - (tab ? 40 : 30);
       const half = Math.ceil(S.center.length / 2);
