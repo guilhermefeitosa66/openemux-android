@@ -60,8 +60,8 @@ object WiiController {
 
     const val CORE = "dolphin"
 
-    /** The most [gameId] reads: a WBFS file's disc header sits at its first sector, 4 KiB in at most. */
-    const val ID_BYTES = 0x1000 + 6
+    /** The most [gameId] reads: a CISO file's disc header sits after its 32 KiB block map. */
+    const val ID_BYTES = 0x8000 + 0x20
 
     private const val ID_LENGTH = 6
 
@@ -69,14 +69,18 @@ object WiiController {
     private const val WIA_DISC_HEADER_AT = 0x58
     private const val WBFS_SECTOR_SHIFT_AT = 8
     private val WBFS = "WBFS".toByteArray()
+    private val CISO = "CISO".toByteArray()
+    private const val CISO_DISC_AT = 0x8000
 
     /**
      * The game id (`SMNE01`) of the Wii disc whose first bytes are [head]: a plain image's at 0, an RVZ or WIA file's in
-     * its copy of the disc header, a WBFS file's at its first sector. Null for anything else or a short file.
+     * its copy of the disc header, a WBFS file's at its first sector, a CISO file's after its block map. Null for anything else or a short file.
      */
     fun gameId(head: ByteArray): String? {
         val at = when {
             startsWith(head, WBFS) -> wbfsDiscAt(head)
+            // A CISO file: the disc as it is after the block map, the GameCube's too, so its magics say which.
+            startsWith(head, CISO) -> CISO_DISC_AT.takeIf { head.size > it && DiscHeader.console(head.copyOfRange(it, head.size)) == Console.WII }
             DiscHeader.console(head) != Console.WII -> null
             head.size >= 4 && (head[0] == 'R'.code.toByte() || head[0] == 'W'.code.toByte()) && head[3] == 1.toByte() -> WIA_DISC_HEADER_AT
             else -> 0

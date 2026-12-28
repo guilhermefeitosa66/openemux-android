@@ -29,6 +29,15 @@ class WiiControllerTest {
         assertEquals("SF8E01", WiiController.gameId(wbfs(12, "SF8E01")))
     }
 
+    @Test fun aCisoFileIsReadAfterItsBlockMap() {
+        fun ciso(disc: ByteArray) = bytes(0x8000 + disc.size, 0 to "CISO".toByteArray(), 0x8000 to disc)
+        assertEquals("SMNE01", WiiController.gameId(ciso(plainWii("SMNE01"))))
+        assertEquals(WiiController.SIDEWAYS, WiiController.device(WiiController.AUTO, WiiController.gameId { ByteArrayInputStream(ciso(plainWii("SMNE01"))) }))
+        // A GameCube CISO, or one cut short before its disc, has none.
+        assertNull(WiiController.gameId(ciso(plainGc("GALE01"))))
+        assertNull(WiiController.gameId(ciso(plainWii("SMNE01")).copyOf(0x8000)))
+    }
+
     @Test fun anythingButAWiiDiscHasNoGameId() {
         // A GameCube disc, plain or compressed: the Wii's controller never applies to it.
         assertNull(WiiController.gameId(plainGc("GALE01")))
@@ -44,12 +53,14 @@ class WiiControllerTest {
     }
 
     @Test fun aStreamIsReadAtMostIdBytesAndAFailureIsUnknown() {
+        // A file far longer than the budget, handed out a few bytes at a time.
+        val source = wbfs(12, "SMNE01").copyOf(WiiController.ID_BYTES * 2)
         var read = 0
         val endless = object : InputStream() {
-            override fun read(): Int = 0.also { read++ }
+            override fun read(): Int = source[read++].toInt() and 0xFF
             override fun read(b: ByteArray, off: Int, len: Int): Int {
-                wbfs(12, "SMNE01").copyInto(b, off, read, minOf(read + len, 0x1010))
                 val n = minOf(len, 7)
+                source.copyInto(b, off, read, read + n)
                 read += n
                 return n
             }
