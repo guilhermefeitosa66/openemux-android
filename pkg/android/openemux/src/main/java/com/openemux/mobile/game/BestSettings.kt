@@ -13,7 +13,8 @@ import com.openemux.mobile.data.GraphicsSetting
  * stays stopped.
  *
  * How a candidate is measured: the value set with `SET_CORE_OPTION`, the game unpaused with fast-forward on (its ratio is
- * unlimited, so the engine runs as fast as the device can), [warmupMs] to settle, then the frame counter read every
+ * unlimited, so the engine runs as fast as the device can) and its frame skip off (`fastforward_frameskip`: on, the
+ * frames above the display's rate are not drawn, and a resolution's cost would go unmeasured), [warmupMs] to settle, then the frame counter read every
  * [sampleMs] for [samples] samples. The slowest sample is what counts, against the game's own rate times [HEADROOM]:
  * a phone slows down as it warms, and the slowest moments are the ones a player notices.
  */
@@ -59,9 +60,12 @@ class BestSettings(
         if (candidates.isEmpty()) return Result.Failed
         if (!asked("CHECKPOINT_STATE", SLOW_MS)) return Result.Failed
         val muted = option("mute")
+        val skipping = option("fastforward_frameskip")
         val measured = mutableListOf<Sample>()
         return try {
             set("mute", true)
+            // An engine from before the option (a stale prebuilt) measures with its skip as it is, said in the log.
+            if (skipping != null) set("fastforward_frameskip", false) else log("fastforward_frameskip unknown: measured as it is")
             // The game's own rate, at normal speed: 60 or 50 frames a second, or 60 for one the device cannot keep up with.
             set("pause", false)
             val rate = rateOf(frames(warmupMs, 1).first())
@@ -95,17 +99,18 @@ class BestSettings(
             log(e.message.orEmpty())
             Result.Failed
         } finally {
-            restore(setting, current, muted)
+            restore(setting, current, muted, skipping)
         }
     }
 
     /** Puts the game back as it was: its state, the setting, fast-forward off, the sound, paused. */
-    private fun restore(setting: GraphicsSetting, current: String?, muted: Boolean?) {
+    private fun restore(setting: GraphicsSetting, current: String?, muted: Boolean?, skipping: Boolean?) {
         runCatching { set("fast_forward", false) }
         runCatching { set("pause", true) }
         ask("ROLLBACK_STATE", SLOW_MS)
         (current ?: setting.default)?.let { ask("SET_CORE_OPTION ${setting.key} $it") }
         if (muted != null) runCatching { set("mute", muted) }
+        if (skipping != null) runCatching { set("fastforward_frameskip", skipping) }
     }
 
     /** Frames per second over [count] spans of [spanMs], read from the engine's frame counter. */

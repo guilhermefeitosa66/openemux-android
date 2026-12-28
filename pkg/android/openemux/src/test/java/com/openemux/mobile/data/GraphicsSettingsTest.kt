@@ -82,11 +82,11 @@ class GraphicsSettingsTest {
     @Test fun theTestsCandidatesGoFromTheOriginalUpToTheScreen() {
         // A 1080p phone: Dolphin's 1x, 2x and 3x (for 1080p).
         assertEquals(listOf("1", "2", "3"), GraphicsSettings.candidates("dolphin", 1080).map { it.value })
-        // A 1440p tablet, at most four: the original kept first.
+        // A 1440p tablet, at most four, from the original up with none skipped: the test stops at the first short.
         assertEquals(listOf("1", "2", "3", "4"), GraphicsSettings.candidates("dolphin", 1440).map { it.value })
-        assertEquals(listOf("480x272", "1920x1088", "2400x1360", "2880x1632"), GraphicsSettings.candidates("ppsspp", 1440).map { it.value })
-        // A screen higher than any: every one, the last four.
-        assertEquals(listOf("640x480", "1920x1440", "2560x1920", "3840x2880"), GraphicsSettings.candidates("flycast", 4000).map { it.value })
+        assertEquals(listOf("480x272", "960x544", "1440x816", "1920x1088"), GraphicsSettings.candidates("ppsspp", 1440).map { it.value })
+        // A screen higher than any: the four lowest.
+        assertEquals(listOf("640x480", "1280x960", "1920x1440", "2560x1920"), GraphicsSettings.candidates("flycast", 4000).map { it.value })
         assertEquals(listOf("640x480", "1280x960"), GraphicsSettings.candidates("flycast", 600).map { it.value })
         // A Resolution that needs a restart, or none.
         assertEquals(emptyList<GraphicsChoice>(), GraphicsSettings.candidates("pcsx2", 1080))

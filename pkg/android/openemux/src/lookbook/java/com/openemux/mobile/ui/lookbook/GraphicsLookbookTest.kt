@@ -61,17 +61,17 @@ class GraphicsLookbookTest {
         shot("graphics-page", "GraphicsPage", src) { GraphicsPage(game()) {} }
         shot("graphics-page", "GraphicsPage", src, state = "restart") { GraphicsPage(game(), restartFirst = true) {} }
         shot("graphics-page", "GraphicsPage", src, state = "achievements") { GraphicsPage(game(achievements = true)) {} }
-        shot("graphics-page", "GraphicsPage", src, state = "testing") { GraphicsPage(game(), testFirst = TestState.Running(2, 3)) {} }
+        shot("graphics-page", "GraphicsPage", src, state = "testing") { GraphicsPage(game().also { it.test = TestState.Running(2, 3) }) {} }
         val choices = GraphicsSettings.candidates("dolphin", 1080)
         val result = BestSettings.Result.Recommended(
             choices[1], listOf(BestSettings.Sample(choices[0], 190.0, true), BestSettings.Sample(choices[1], 96.0, true), BestSettings.Sample(choices[2], 61.0, false)),
             60, choices[2],
         )
-        shot("graphics-page", "GraphicsPage", src, state = "result") { GraphicsPage(game(), testFirst = TestState.Done(result)) {} }
+        shot("graphics-page", "GraphicsPage", src, state = "result") { GraphicsPage(game().also { it.test = TestState.Done(result) }) {} }
         // Already at the original, and nothing holds more: nothing to apply, only Close.
         val none = BestSettings.Result.Recommended(choices[0], listOf(BestSettings.Sample(choices[0], 52.0, false)), 60, choices[0])
         val original = GameGraphics(Console.GC, "dolphin", "GC/Demo.iso", emptyMap(), mapOf("dolphin_efb_scale" to "1"), null, false, false, true, 1080) {}
-        shot("graphics-page", "GraphicsPage", src, state = "result-none") { GraphicsPage(original, testFirst = TestState.Done(none)) {} }
-        shot("graphics-page", "GraphicsPage", src, state = "failed") { GraphicsPage(game(), testFirst = TestState.Failed) {} }
+        shot("graphics-page", "GraphicsPage", src, state = "result-none") { GraphicsPage(original.also { it.test = TestState.Done(none) }) {} }
+        shot("graphics-page", "GraphicsPage", src, state = "failed") { GraphicsPage(game().also { it.test = TestState.Failed }) {} }
     }.run()
 }

@@ -297,15 +297,16 @@ object GraphicsSettings {
 
     /**
      * The resolutions *Find the best settings* tries for [core], lowest first: from the console's own up to the first
-     * that fills a screen [screenHeight] pixels tall ([GraphicsChoice.screen] read as its height), at most [max]. Empty
-     * when the core's Resolution does not apply while the game runs: every candidate would need a restart.
+     * that fills a screen [screenHeight] pixels tall ([GraphicsChoice.screen] read as its height), at most [max], with
+     * none left out between them: the test stops at the first that falls short, so a gap would never try one that holds.
+     * Empty when the core's Resolution does not apply while the game runs: every candidate would need a restart.
      */
     fun candidates(core: String, screenHeight: Int, max: Int = 4): List<GraphicsChoice> {
         val resolution = find(core, GraphicsKind.RESOLUTION)?.takeIf { it.live } ?: return emptyList()
         val ordered = resolution.choices.filter { it.scale != null }.sortedBy { it.scale }
         val enough = ordered.indexOfFirst { (screenLines(it.screen) ?: 0) >= screenHeight }
         val upTo = if (enough < 0) ordered else ordered.take(enough + 1)
-        return upTo.takeLast(max).let { if (it.first() != ordered.first()) listOf(ordered.first()) + it.drop(1) else it }
+        return upTo.take(max)
     }
 
     /** The height of a [GraphicsChoice.screen] name. */

@@ -1508,13 +1508,17 @@ class GameActivity : RetroActivityFuture() {
                 return super.dispatchTouchEvent(ev)
             }
         }
+        // Built once per sheet, out of the composition: a recomposition must not lose a test in progress (issue 1531).
+        // Restart now waits for a running test to put the game back, as closing the sheet does.
+        val graphics = gameGraphics { graphicsState?.leave { quitFromSheet(d, relaunch = true) } }
         val view = ComposeView(d.context).apply {
             setContent {
                 ProvideWindowLayout {
                     PauseSheet(
                         session = session,
                         gameBottom = gameBottom,
-                        onResume = { d.dismiss() },
+                        // With Find the best settings running, the game resumes once the test has put it back.
+                        onResume = { graphics?.leave { d.dismiss() } ?: d.dismiss() },
                         onQuit = { quitFromSheet(d, relaunch = false) },
                         screens = if (ndsScreens) NdsScreens(
                             shown = ndsShown,
@@ -1527,7 +1531,7 @@ class GameActivity : RetroActivityFuture() {
                         onMute = { mutedOn = it },
                         touchControls = touch,
                         wii = wiiControllers(),
-                        graphics = gameGraphics { quitFromSheet(d, relaunch = true) },
+                        graphics = graphics,
                         openOnController = openOnController,
                         onRetroArchMenu = {
                             // The dismissal resumes the game as Back to game does; the menu is asked for after.
@@ -1586,6 +1590,8 @@ class GameActivity : RetroActivityFuture() {
         d.dismiss()
         // A quit the player asked for: the library has nothing to explain (issue 923).
         Thread {
+            // The picks of a change that needs the restart are on disk before the quit ends the process.
+            if (relaunch) graphicsState?.flush()
             if (relaunch) intent.getStringExtra(GameExtras.LAUNCH_DIR)?.let { dir ->
                 runCatching { java.io.File(dir, com.openemux.mobile.data.GraphicsExtras.RELAUNCH).writeText("") }
             }

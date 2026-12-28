@@ -26,11 +26,14 @@ class BestSettingsTest {
         var paused = true
         var fast = false
         var muted = false
+        var skip = true
         var scale = "2"
         var rolledBack = 0
         val sent = mutableListOf<String>()
 
         fun sleep(ms: Long) {
+            // A frame skipped while fast-forwarding is not drawn: the test must have turned the skip off.
+            if (!paused && fast) assertFalse("measured with the frame skip on", skip)
             if (!paused) frames += ms / 1000.0 * (if (fast) fpsAt.getValue(scale) else normal)
             clock += ms
         }
@@ -52,10 +55,12 @@ class BestSettingsTest {
                         // As runloop_set_fastmotion: no change of speed while paused.
                         "fast_forward" -> if (paused && fast != on) return "SET_OPTION ERROR fast_forward could not be turned ${if (on) "on" else "off"}" else fast = on
                         "mute" -> muted = on
+                        "fastforward_frameskip" -> skip = on
                     }
                 }
                 command == "GET_OPTION frame_count" -> return "frame_count\t${frames.toLong()}\n"
                 command == "GET_OPTION mute" -> return "mute\t${if (muted) "on" else "off"}\n"
+                command == "GET_OPTION fastforward_frameskip" -> return "fastforward_frameskip\t${if (skip) "on" else "off"}\n"
             }
             return "$name OK"
         }
@@ -73,6 +78,7 @@ class BestSettingsTest {
         assertTrue(engine.paused)
         assertFalse(engine.fast)
         assertEquals(muted, engine.muted)
+        assertTrue("the frame skip put back", engine.skip)
         assertEquals("ROLLBACK_STATE", engine.sent.last { it.contains("STATE") })
     }
 
@@ -141,6 +147,16 @@ class BestSettingsTest {
         val engine = Engine(emptyMap())
         assertEquals(BestSettings.Result.Failed, BestSettings(engine::ask).run(dolphin, emptyList(), null))
         assertTrue(engine.sent.isEmpty())
+    }
+
+    @Test fun anEngineWithoutTheFrameSkipOptionIsMeasuredAsItIs() {
+        val log = mutableListOf<String>()
+        val engine = Engine(mapOf("1" to 200.0, "2" to 200.0, "3" to 200.0, "4" to 200.0), fail = setOf("GET_OPTION fastforward_frameskip"))
+        engine.skip = false
+        val r = BestSettings(engine::ask, now = { engine.clock }, sleep = engine::sleep, log = { log += it }).run(dolphin, candidates, "2")
+        assertEquals("4", (r as BestSettings.Result.Recommended).choice.value)
+        assertFalse(engine.sent.any { it.startsWith("SET_OPTION fastforward_frameskip") })
+        assertEquals(listOf("fastforward_frameskip unknown: measured as it is"), log)
     }
 
     @Test fun theGamesRateIsFiftyOrSixty() {

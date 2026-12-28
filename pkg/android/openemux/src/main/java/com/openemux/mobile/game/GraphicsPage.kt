@@ -1,5 +1,8 @@
 package com.openemux.mobile.game
 
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,9 +40,6 @@ import com.openemux.mobile.ui.SecondaryButton
 import com.openemux.mobile.ui.Type
 import com.openemux.mobile.ui.graphicsChoiceName
 import com.retroarch.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
@@ -89,12 +88,13 @@ class GameGraphics(
 
     /**
      * Sets [key] to [value] for this game (null: back to the console's): saved for the library, and sent to the engine
-     * at once; true when the setting applies only after a restart.
+     * at once when the core applies it while running; true when it applies only after a restart, which is then what
+     * puts it in place (a core reading a restart-only option mid-game could draw it half applied).
      */
     fun set(setting: GraphicsSetting, value: String?, send: (String) -> Unit = { RaCommand.send(it) }): Boolean {
         own = if (value == null) own - setting.key else own + (setting.key to value)
         record(GraphicsPicks.rom(romKey), mapOf(setting.key to value))
-        (value ?: consoleValues[setting.key] ?: setting.default)?.let { send("SET_CORE_OPTION ${setting.key} $it") }
+        if (setting.live) (value ?: consoleValues[setting.key] ?: setting.default)?.let { send("SET_CORE_OPTION ${setting.key} $it") }
         return !setting.live
     }
 
@@ -103,14 +103,70 @@ class GameGraphics(
         own = own - setting.key
         consoleValues = consoleValues + (setting.key to value)
         record(GraphicsPicks.console(console), mapOf(setting.key to value))
-        send("SET_CORE_OPTION ${setting.key} $value")
+        if (setting.live) send("SET_CORE_OPTION ${setting.key} $value")
         return !setting.live
     }
+
+    private val writes = mutableListOf<Thread>()
 
     private fun record(target: String, change: Map<String, String?>) {
         val dir = picks ?: return
         // Off the sheet's scope: closing the sheet right after the pick must not cancel the write.
-        thread(name = "graphics-pick") { GraphicsPicks.record(dir, target, change) }
+        val write = thread(name = "graphics-pick") { GraphicsPicks.record(dir, target, change) }
+        synchronized(writes) { writes += write }
+    }
+
+    /** Waits for the picks still being written: before a restart, whose quit ends the process. */
+    fun flush(timeoutMs: Long = 2000) {
+        val pending = synchronized(writes) { writes.toList().also { writes.clear() } }
+        val until = System.currentTimeMillis() + timeoutMs
+        pending.forEach { it.join((until - System.currentTimeMillis()).coerceAtLeast(1)) }
+    }
+
+    /** *Find the best settings*: where it is. Kept here, not in the page, so closing the sheet does not lose a test. */
+    internal var test by mutableStateOf<TestState>(TestState.Idle)
+    private val cancel = AtomicBoolean(false)
+    @Volatile private var afterTest: (() -> Unit)? = null
+
+    /**
+     * Runs [best] on its own thread from where the game is, [test] following it. [post] runs the end on the main thread.
+     */
+    fun startTest(
+        best: BestSettings = BestSettings({ c, t -> RaCommand.ask(c, t) }, log = { Log.w("OpenEmux", "Find the best settings: $it") }),
+        post: (() -> Unit) -> Unit = { Handler(Looper.getMainLooper()).post(it) },
+    ) {
+        val resolution = GraphicsSettings.find(core, GraphicsKind.RESOLUTION) ?: return
+        if (test is TestState.Running) return
+        cancel.set(false)
+        test = TestState.Running(0, 0)
+        thread(name = "graphics-test") {
+            val r = best.run(
+                resolution, GraphicsSettings.candidates(core, screenHeight), current(resolution),
+                cancelled = { cancel.get() }, progress = { step, of -> post { test = TestState.Running(step, of) } },
+            )
+            post {
+                test = when (r) {
+                    is BestSettings.Result.Recommended -> TestState.Done(r)
+                    BestSettings.Result.Cancelled -> TestState.Idle
+                    BestSettings.Result.Failed -> TestState.Failed
+                }
+                afterTest?.invoke()
+                afterTest = null
+            }
+        }
+    }
+
+    /** Stops a running test; it puts the game back before it ends. */
+    fun cancelTest() = cancel.set(true)
+
+    /**
+     * The sheet is closing: [resume] at once, or, with a test running, once the test has stopped and put the game back
+     * (resuming before would let the test roll the game back under the player).
+     */
+    fun leave(resume: () -> Unit) {
+        if (test !is TestState.Running) return resume()
+        afterTest = resume
+        cancelTest()
     }
 }
 
@@ -124,17 +180,15 @@ internal sealed interface TestState {
 
 /**
  * The pause sheet's Graphics page (issue 1531): the game's settings, a note when one applies only after a restart, and
- * *Find the best settings*. [restartFirst] and [testFirst] open it in a state, for the lookbook.
+ * *Find the best settings* ([GameGraphics.test]). [restartFirst] opens it with the restart note, for the lookbook.
  */
 @Composable
 internal fun GraphicsPage(
-    graphics: GameGraphics, restartFirst: Boolean = false, testFirst: TestState = TestState.Idle, onToast: (String) -> Unit,
+    graphics: GameGraphics, restartFirst: Boolean = false, onToast: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf<GraphicsSetting?>(null) }
     var restart by remember { mutableStateOf(restartFirst) }
-    var test by remember { mutableStateOf(testFirst) }
-    val cancel = remember { AtomicBoolean(false) }
-    val scope = rememberCoroutineScope()
+    val test = graphics.test
     val context = androidx.compose.ui.platform.LocalContext.current
     val resolution = remember(graphics.core) { GraphicsSettings.find(graphics.core, GraphicsKind.RESOLUTION) }
 
@@ -164,23 +218,7 @@ internal fun GraphicsPage(
                 Text(stringResource(R.string.graphics_test_desc), style = Type.Small)
                 val blocked = graphics.testBlocked
                 if (blocked != null) Text(stringResource(blocked), style = Type.Small.copy(color = Oe.Faint))
-                else PrimaryButton(stringResource(R.string.graphics_test_start), {
-                    cancel.set(false)
-                    test = TestState.Running(0, 0)
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) {
-                            BestSettings({ c, t2 -> RaCommand.ask(c, t2) }, log = { android.util.Log.w("OpenEmux", "Find the best settings: $it") }).run(
-                                resolution!!, GraphicsSettings.candidates(graphics.core, graphics.screenHeight), graphics.current(resolution),
-                                cancelled = { cancel.get() }, progress = { step, of -> test = TestState.Running(step, of) },
-                            )
-                        }
-                        test = when (r) {
-                            is BestSettings.Result.Recommended -> TestState.Done(r)
-                            BestSettings.Result.Cancelled -> TestState.Idle
-                            BestSettings.Result.Failed -> TestState.Failed
-                        }
-                    }
-                }, Modifier.fillMaxWidth())
+                else PrimaryButton(stringResource(R.string.graphics_test_start), { graphics.startTest() }, Modifier.fillMaxWidth())
             }
             is TestState.Running -> {
                 Text(
@@ -188,7 +226,7 @@ internal fun GraphicsPage(
                     else stringResource(R.string.graphics_test_running, t.step, t.of),
                     style = Type.Small,
                 )
-                SecondaryButton(stringResource(R.string.graphics_test_cancel), { cancel.set(true) }, Modifier.fillMaxWidth())
+                SecondaryButton(stringResource(R.string.graphics_test_cancel), { graphics.cancelTest() }, Modifier.fillMaxWidth())
             }
             is TestState.Done -> {
                 val r = t.result
@@ -210,22 +248,22 @@ internal fun GraphicsPage(
                 val forConsole = (graphics.consoleValues[resolution.key] ?: resolution.default) != r.choice.value
                 if (forGame) PrimaryButton(stringResource(R.string.graphics_test_apply_game), {
                     if (graphics.set(resolution, r.choice.value)) restart = true
-                    test = TestState.Idle
+                    graphics.test = TestState.Idle
                     onToast(context.getString(R.string.graphics_test_applied, best))
                 }, Modifier.fillMaxWidth())
                 if (forConsole) SecondaryButton(stringResource(R.string.graphics_test_apply_console, graphics.console.displayName), {
                     if (graphics.setForConsole(resolution, r.choice.value)) restart = true
-                    test = TestState.Idle
+                    graphics.test = TestState.Idle
                     onToast(context.getString(R.string.graphics_test_applied, best))
                 }, Modifier.fillMaxWidth())
                 SecondaryButton(
                     stringResource(if (forGame || forConsole) R.string.graphics_test_cancel else R.string.graphics_test_close),
-                    { test = TestState.Idle }, Modifier.fillMaxWidth(),
+                    { graphics.test = TestState.Idle }, Modifier.fillMaxWidth(),
                 )
             }
             TestState.Failed -> {
                 Text(stringResource(R.string.graphics_test_failed), style = Type.Small.copy(color = Oe.WarnText))
-                SecondaryButton(stringResource(R.string.graphics_test_close), { test = TestState.Idle }, Modifier.fillMaxWidth())
+                SecondaryButton(stringResource(R.string.graphics_test_close), { graphics.test = TestState.Idle }, Modifier.fillMaxWidth())
             }
         }
     }

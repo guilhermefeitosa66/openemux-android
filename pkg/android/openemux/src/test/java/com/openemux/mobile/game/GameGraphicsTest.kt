@@ -65,19 +65,79 @@ class GameGraphicsTest {
         assertEquals(mapOf("dolphin_efb_scale" to null), drained().single().values)
     }
 
-    @Test fun aSettingThatNeedsARestartSaysSoAndTheCoresDefaultIsSentOnAReset() {
-        val g = graphics(picks = null)
+    @Test fun aSettingThatNeedsARestartIsKeptNotSentAndSaysSo() {
+        val g = graphics()
         val widescreen = GraphicsSettings.find("dolphin", GraphicsKind.WIDESCREEN)!!
         val sent = mutableListOf<String>()
         assertTrue(g.set(widescreen, "enabled", sent::add))
+        assertTrue(g.setForConsole(widescreen, "enabled", sent::add))
         g.set(widescreen, null, sent::add)
-        assertEquals(listOf("SET_CORE_OPTION dolphin_widescreen_hack enabled", "SET_CORE_OPTION dolphin_widescreen_hack disabled"), sent)
+        // The restart puts it in place: a core reading a restart-only option mid-game could draw it half applied.
+        assertEquals(emptyList<String>(), sent)
+        // Kept for the library all the same, and on disk before a restart's quit.
+        g.flush()
+        assertEquals(3, GraphicsPicks.drain(dir).size)
+    }
+
+    @Test fun aResetSendsTheCoresDefaultAndNothingWhenItIsNotKnown() {
+        val res = GraphicsSettings.find("dolphin", GraphicsKind.RESOLUTION)!!
+        val sent = mutableListOf<String>()
+        graphics(own = mapOf("dolphin_efb_scale" to "3"), picks = null).set(res, null, sent::add)
+        assertEquals(listOf("SET_CORE_OPTION dolphin_efb_scale ${res.default}"), sent)
         // ParaLLEl's default is not known: a reset sends nothing, the restart puts the core's own back.
         val parallel = GraphicsSettings.find("parallel_n64", GraphicsKind.RESOLUTION)!!
-        val p = graphics(core = "parallel_n64", picks = null)
         sent.clear()
-        p.set(parallel, null, sent::add)
+        graphics(core = "parallel_n64", picks = null).set(parallel, null, sent::add)
         assertEquals(emptyList<String>(), sent)
+        graphics(picks = null).flush()
+    }
+
+    /** An engine for [BestSettings] that answers every command and holds 300 frames a second at any resolution. */
+    private fun engine(block: java.util.concurrent.CountDownLatch? = null): BestSettings {
+        var clock = 0L
+        var frames = 0L
+        return BestSettings({ c, _ ->
+            block?.await()
+            when (c) {
+                "GET_OPTION frame_count" -> "frame_count\t${frames}"
+                else -> "OK"
+            }
+        }, now = { clock }, sleep = { clock += it; frames += it * 300 / 1000 })
+    }
+
+    @Test fun theTestRunsOnItsOwnAndEndsWithItsResult() {
+        val g = graphics()
+        val ended = java.util.concurrent.CountDownLatch(1)
+        g.startTest(engine()) { it(); if (g.test !is TestState.Running) ended.countDown() }
+        assertTrue(ended.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        val done = g.test as TestState.Done
+        assertEquals("3", done.result.choice.value)
+    }
+
+    @Test fun closingTheSheetDuringATestCancelsItAndResumesOnlyOnceTheGameIsBack() {
+        val g = graphics()
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val resumed = java.util.concurrent.CountDownLatch(1)
+        g.startTest(engine(gate)) { it() }
+        assertTrue(g.test is TestState.Running)
+        // A second start while one runs does nothing.
+        g.startTest(engine()) { it() }
+        var early = false
+        g.leave { early = gate.count > 0; resumed.countDown() }
+        gate.countDown()
+        assertTrue(resumed.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertFalse("resumed before the test put the game back", early)
+        assertEquals(TestState.Idle, g.test)
+        // With nothing running, leaving resumes at once.
+        var now = false
+        g.leave { now = true }
+        assertTrue(now)
+    }
+
+    @Test fun aCoreWithNoResolutionStartsNoTest() {
+        val g = graphics(core = "melonds")
+        g.startTest(engine()) { it() }
+        assertEquals(TestState.Idle, g.test)
     }
 
     @Test fun applyingToTheConsoleGivesUpTheGamesOwnValue() {
@@ -89,7 +149,6 @@ class GameGraphicsTest {
         assertEquals(mapOf("dolphin_efb_scale" to "3"), g.consoleValues)
         assertEquals("console:GC", drained().single().target)
         assertEquals(listOf("SET_CORE_OPTION dolphin_efb_scale 3"), sent)
-        assertTrue(g.setForConsole(GraphicsSettings.find("dolphin", GraphicsKind.WIDESCREEN)!!, "enabled", sent::add))
         assertEquals(GraphicsSettings.of("dolphin"), g.settings)
     }
 }
