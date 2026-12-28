@@ -85,9 +85,11 @@ import com.openemux.mobile.data.isPatch
 import com.openemux.mobile.data.SHADERS
 import com.openemux.mobile.data.SaveState
 import com.openemux.mobile.data.shaderById
+import com.openemux.mobile.data.GraphicsSetting
+import com.openemux.mobile.data.GraphicsSettings
 import com.retroarch.R
 
-private enum class Sheet { None, Core, Shader, States, Skin, Achievements, WrongCore, PlayTogether, Color }
+private enum class Sheet { None, Core, Shader, Graphics, States, Skin, Achievements, WrongCore, PlayTogether, Color }
 
 /** One of the game's settings: what the list row or the tabletop tile shows, and what a tap opens. */
 private class Setting(val label: String, val value: String, val isDefault: Boolean, val onClick: (() -> Unit)?)
@@ -308,6 +310,12 @@ fun RomDetail(
     val settings = listOf(
         Setting(stringResource(R.string.detail_core), coreLabel(core), romMeta?.core == null) { sheet = Sheet.Core },
         Setting(stringResource(R.string.detail_shader), shader.name(), romMeta?.shader == null) { sheet = Sheet.Shader },
+        // The game's graphics settings (issue 1531), where its core has any: its own over the console's.
+        if (GraphicsSettings.offered(rom.console, core.id)) Setting(
+            stringResource(R.string.graphics_title),
+            graphicsSummary(GraphicsSettings.of(core.id), lib.graphicsValues(rom, core.id)) ?: stringResource(R.string.detail_console_default),
+            romMeta?.options.orEmpty().keys.none { k -> GraphicsSettings.of(core.id).any { it.key == k } },
+        ) { sheet = Sheet.Graphics } else null,
         // The way into the artwork manager (issue 746): the art the game shows, and where it came from.
         Setting(stringResource(R.string.artwork_title), artSource?.let { stringResource(it) } ?: "", false) { a.nav.navigate(Routes.artwork(rom.key)) },
         Setting(
@@ -556,6 +564,7 @@ fun RomDetail(
             onJoin = { sheet = Sheet.None; a.nav.navigate(Routes.join(rom.key)) },
         ) { sheet = Sheet.None }
         Sheet.Shader -> ShaderSheet(rom) { sheet = Sheet.None }
+        Sheet.Graphics -> GraphicsSheet(rom) { sheet = Sheet.None }
         Sheet.States -> StatesSheet(states, ::playState, ::deleteState, onPin = { points.pinning = it }) { sheet = Sheet.None }
         Sheet.Skin -> SkinSheet(lib, rom.console) { sheet = Sheet.None; skinRevision++ }
         Sheet.Achievements -> AchievementsSheet(rom) { sheet = Sheet.None }
@@ -914,4 +923,62 @@ private fun DetailArt(rom: Rom, color: String, modifier: Modifier) {
     val cover = coverFor(rom)
     if (rom.console.frame == null && cover != null) BoxArt(cover, rom.title, modifier)
     else Cartridge(rom.console, labelFor(rom), rom.title, color, modifier, pending = labelPending(rom), cover = cover)
+}
+
+/**
+ * The game's graphics settings (issue 1531): each one's own value, or the console's under it, with a reset back to the
+ * console's. *Find the best settings* runs in game, from the pause sheet: the sheet says so. A PlayStation game on the
+ * software core is offered the hardware one, which has a Resolution.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GraphicsSheet(rom: Rom, onClose: () -> Unit) {
+    val a = LocalActions.current
+    val lib = a.app.library
+    val meta by lib.meta.collectAsState()
+    val context = LocalContext.current
+    val core = lib.effectiveCore(rom)
+    val list = GraphicsSettings.of(core.id)
+    val own = meta.roms[rom.key]?.options.orEmpty()
+    val under = lib.consoleSettings(rom.console).options
+    var open by remember { mutableStateOf<GraphicsSetting?>(null) }
+    OeSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        SheetBarIcons()
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            val setting = open
+            if (setting != null) {
+                GraphicsChoicesTitle(setting)
+                Text(rom.title, style = Type.Small, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+                GraphicsChoices(setting, own[setting.key], under[setting.key]) { value ->
+                    lib.updateRom(rom.key) { m -> m.copy(options = if (value == null) m.options - setting.key else m.options + (setting.key to value)) }
+                    open = null
+                }
+                return@Column
+            }
+            Text(stringResource(R.string.graphics_title), style = Type.Title.copy(fontSize = 22.sp))
+            Text(rom.title, style = Type.Small, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(14.dp))
+            if (GraphicsSettings.psHardwareOffer(rom.console, core.id)) {
+                val hw = rom.console.cores.first { it.id == GraphicsSettings.PS_HW_CORE }
+                Text(stringResource(R.string.graphics_ps_needs_hw), style = Type.Small, modifier = Modifier.padding(bottom = 12.dp))
+                SecondaryButton(
+                    stringResource(R.string.graphics_ps_use_hw), {
+                        pickCore(context, a.app.corePicks, CorePicks.rom(rom.key), hw) { lib.updateRom(rom.key) { it.copy(core = hw.id) } }
+                    }, Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.graphics_ps_states_note), style = Type.Small.copy(color = Oe.Faint), modifier = Modifier.padding(top = 8.dp))
+            } else {
+                Card {
+                    GraphicsRows(list, own, under) { open = it }
+                }
+                Text(stringResource(R.string.graphics_find_in_game), style = Type.Small, modifier = Modifier.padding(top = 12.dp))
+                if (list.any { it.key in own }) SecondaryButton(
+                    stringResource(R.string.graphics_reset_game), {
+                        lib.updateRom(rom.key) { m -> m.copy(options = GraphicsSettings.cleared(core.id, m.options)) }
+                    }, Modifier.padding(top = 14.dp).fillMaxWidth(),
+                )
+            }
+            PrimaryButton(stringResource(R.string.detail_done), onClose, Modifier.padding(top = 18.dp).fillMaxWidth(), height = 54.dp)
+        }
+    }
 }

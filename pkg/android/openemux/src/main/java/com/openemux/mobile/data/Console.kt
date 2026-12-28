@@ -328,6 +328,9 @@ enum class Console(
         listOf(
             core("mednafen_psx", "Beetle PSX", R.string.data_core_accurate),
             core("pcsx_rearmed", "PCSX ReARMed", R.string.data_core_pcsx_rearmed),
+            // Beetle PSX's hardware renderer (issue 1531): the only PlayStation core with a Resolution, offered from a
+            // game's Graphics page; never the default, as states of one Beetle do not load in the other.
+            core("mednafen_psx_hw", "Beetle PSX HW", R.string.data_core_beetle_psx_hw),
         ),
         "geom", 4, 57,
     ),

@@ -13,6 +13,7 @@ import com.openemux.mobile.game.PauseTile.SHADER
 import com.openemux.mobile.game.PauseTile.SLOW_MOTION
 import com.openemux.mobile.game.PauseTile.TOUCH_CONTROLS
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class PauseTilesTest {
@@ -87,5 +88,13 @@ class PauseTilesTest {
             assertEquals(1, tiles.count { it == QUIT })
         }
         assertEquals(false, QUIT.toggle)
+    }
+
+    @Test fun aConsoleWithGraphicsSettingsHasItsTileAfterShaderOutOfAGameTogether() {
+        val tiles = pauseTiles(nds = false, skin = false, tabletop = false, graphics = true)
+        assertEquals(tiles.indexOf(PauseTile.SHADER) + 1, tiles.indexOf(PauseTile.GRAPHICS))
+        assertFalse(PauseTile.GRAPHICS.toggle)
+        assertFalse(PauseTile.GRAPHICS in pauseTiles(nds = false, skin = false, tabletop = false, netplay = true, graphics = true))
+        assertFalse(PauseTile.GRAPHICS in pauseTiles(nds = false, skin = false, tabletop = false))
     }
 }

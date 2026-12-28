@@ -65,6 +65,8 @@ class Paths(val base: File, val internal: File) {
     val anchorPicks = File(internal, "anchor-picks")
     /** Where the game drops the Wii controller picked in game (issue 1519, [WiiControllerPicks]). */
     val wiiControllerPicks = File(internal, "wii-controller-picks")
+    /** Graphics settings changed in game (issue 1531), on their way to the library ([GraphicsPicks]). */
+    val graphicsPicks = File(internal, "graphics-picks")
 
     fun labels(console: Console) = File(labels, console.id)
 
@@ -113,6 +115,11 @@ data class RomMeta(
      * follows the console's Controller setting.
      */
     val wiiController: String? = null,
+    /**
+     * The game's own graphics settings (issue 1531): core option key to value, over the console's
+     * ([ConsoleSettings.options]); empty follows the console. [GraphicsSettings.values] reads only the playing core's.
+     */
+    val options: Map<String, String> = emptyMap(),
 ) {
     /** The game's play status, or null for none. */
     val status: PlayStatus? get() = PlayStatus.parse(info[GameInfo.STATUS])
@@ -278,6 +285,7 @@ class Library(
         runCatching { absorbSkinPicks() }.onFailure { Log.w(TAG, "skins picked in game not saved", it) }
         runCatching { absorbAnchorPicks() }.onFailure { Log.w(TAG, "anchor mode set in game not saved", it) }
         runCatching { absorbWiiControllerPicks() }.onFailure { Log.w(TAG, "Wii controllers picked in game not saved", it) }
+        runCatching { absorbGraphicsPicks() }.onFailure { Log.w(TAG, "graphics settings changed in game not saved", it) }
         var listed = true
         try {
             listed = scanRoms()
@@ -556,6 +564,44 @@ class Library(
         saveMeta()
     }
 
+    /**
+     * Folds the graphics settings changed in game ([GraphicsPicks], issue 1531) into the games' and the consoles' values,
+     * oldest first, so the newest wins; a null value clears the setting back to what is under it. Picks naming a console
+     * this build does not know are dropped. Runs on every scan of the library and before every launch.
+     */
+    @Synchronized
+    fun absorbGraphicsPicks() {
+        val picks = GraphicsPicks.drain(paths.graphicsPicks)
+        if (picks.isEmpty()) return
+        _meta.update { meta -> picks.fold(meta) { m, pick -> m.withGraphicsPick(pick) } }
+        saveMeta()
+    }
+
+    private fun Meta.withGraphicsPick(pick: GraphicsPicks.Pick): Meta {
+        fun Map<String, String>.with(): Map<String, String> = pick.values.entries.fold(this) { acc, (k, v) -> if (v == null) acc - k else acc + (k to v) }
+        val console = Console.byId(pick.target.substringAfter(':').substringBefore('/')) ?: return this
+        return if (pick.target.startsWith(GraphicsPicks.CONSOLE)) {
+            val now = settingsFor(console)
+            // Applied to all of the console's games: the games' own values of the same settings give way.
+            val keys = pick.values.keys
+            copy(
+                consoles = consoles + (console.id to now.copy(options = now.options.with())),
+                roms = roms.mapValues { (k, r) -> if (k.startsWith("${console.id}/") && r.options.keys.any { it in keys }) r.copy(options = r.options - keys) else r },
+            )
+        } else {
+            val key = pick.target.removePrefix(GraphicsPicks.ROM)
+            val now = roms[key] ?: RomMeta()
+            copy(roms = roms + (key to now.copy(options = now.options.with())))
+        }
+    }
+
+    /** The graphics values [rom] plays [core] with (issue 1531): the console's, with the game's own over them. */
+    fun graphicsValues(rom: Rom, core: String = effectiveCore(rom).id): Map<String, String> =
+        GraphicsSettings.values(core, consoleSettings(rom.console).options, _meta.value.roms[rom.key]?.options.orEmpty())
+
+    /** The game's own graphics values (issue 1531), the console's left out. */
+    fun romOptions(rom: Rom): Map<String, String> = _meta.value.roms[rom.key]?.options.orEmpty()
+
     /** The Wii controller [rom] plays with by its own choice (issue 1519), null when it follows the console. */
     fun wiiController(rom: Rom): String? = _meta.value.roms[rom.key]?.wiiController
 
@@ -807,6 +853,7 @@ class Library(
                         patchBase = r.optString("patchBase").ifEmpty { null },
                         lookup = LookupRecord.fromJson(r.optJSONObject("lookup")),
                         wiiController = r.optString("wiiController").ifEmpty { null },
+                        options = r.optJSONObject("options")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } }.orEmpty(),
                     )
                 }
             }.orEmpty()
@@ -869,6 +916,7 @@ class Library(
                     r.patchBase?.let { put("patchBase", it) }
                     if (!r.lookup.isEmpty) put("lookup", r.lookup.toJson())
                     r.wiiController?.let { put("wiiController", it) }
+                    if (r.options.isNotEmpty()) put("options", JSONObject(r.options as Map<*, *>))
                 })
             }
         })

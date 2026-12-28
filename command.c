@@ -2129,6 +2129,7 @@ enum cmd_option_id
    CMD_OPT_PREEMPT,
    CMD_OPT_VRR_RUNLOOP,
    CMD_OPT_TURBO_FIRE,
+   CMD_OPT_FASTFORWARD_FRAMESKIP,
    CMD_OPT_GRAB_MOUSE,
    CMD_OPT_GAME_FOCUS,
    CMD_OPT_RECORDING,
@@ -2247,6 +2248,9 @@ static bool command_option_read(const struct cmd_option_map *o,
          break;
       case CMD_OPT_VRR_RUNLOOP:
          on   = settings->bools.vrr_runloop_enable;
+         break;
+      case CMD_OPT_FASTFORWARD_FRAMESKIP:
+         on   = settings->bools.fastforward_frameskip;
          break;
       case CMD_OPT_TURBO_FIRE:
          on   = settings->bools.input_turbo_enable;
@@ -2388,6 +2392,13 @@ static bool command_option_set(const struct cmd_option_map *o,
          break;
       case CMD_OPT_FAST_FORWARD:
          return runloop_set_fastmotion(on);
+      case CMD_OPT_FASTFORWARD_FRAMESKIP:
+         {
+            settings_t *settings = config_get_ptr();
+            configuration_set_bool(settings,
+                  settings->bools.fastforward_frameskip, on);
+         }
+         break;
       case CMD_OPT_SLOW_MOTION:
          return runloop_set_slowmotion(on);
       default:
@@ -2443,6 +2454,11 @@ static const struct cmd_option_map option_map[] = {
       "The runloop syncs to the exact content framerate." },
    { "turbo_fire", NULL, CMD_OPT_TURBO_FIRE, true,
       CMD_EVENT_TURBO_FIRE_TOGGLE, "Turbo fire is on." },
+   /* Off, fast-forward draws every frame: what a speed test measures
+    * (OpenEmux's Find the best settings, issue 1531). */
+   { "fastforward_frameskip", NULL, CMD_OPT_FASTFORWARD_FRAMESKIP, true,
+      CMD_EVENT_NONE,
+      "Fast-forward skips the frames above the display's rate." },
    { "grab_mouse", NULL, CMD_OPT_GRAB_MOUSE, true,
       CMD_EVENT_GRAB_MOUSE_TOGGLE, "The mouse is grabbed." },
    { "game_focus", NULL, CMD_OPT_GAME_FOCUS, true, CMD_EVENT_NONE,

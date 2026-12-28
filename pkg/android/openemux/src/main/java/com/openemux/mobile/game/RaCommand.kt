@@ -66,6 +66,16 @@ object GameExtras {
     const val NETPLAY_PEER = "OE_NETPLAY_PEER"
     /** The starting points' folder (issue 1261), where the pause sheet pins a state. */
     const val POINTS_DIR = "OE_POINTS_DIR"
+    /** The game's own graphics values (issue 1531), as [com.openemux.mobile.data.GraphicsExtras] encodes them; absent where it has none. */
+    const val GRAPHICS = "OE_GRAPHICS"
+    /** The console's graphics values under the game's, for the Graphics page's "Console default". */
+    const val GRAPHICS_CONSOLE = "OE_GRAPHICS_CONSOLE"
+    /** The folder a graphics setting changed in game is dropped into for the library (GraphicsPicks). */
+    const val GRAPHICS_PICKS = "OE_GRAPHICS_PICKS"
+    /** Whether RetroAchievements is on for the session: *Find the best settings* is not offered then. */
+    const val ACHIEVEMENTS = "OE_ACHIEVEMENTS"
+    /** Whether the session can quit and come back where it was (an auto state, not hardcore or a starting point). */
+    const val RESUMABLE = "OE_RESUMABLE"
 }
 
 /**

@@ -236,6 +236,8 @@ fun OpenEmuxRoot() {
     var lastLaunch by remember { mutableStateOf<Triple<Rom, Boolean, Int?>?>(null) }
     // The starting point the last launch played (issue 1261), and whether in softcore; null for a plain launch.
     var lastPoint by remember { mutableStateOf<Pair<StartingPoint, Boolean>?>(null) }
+    // A game that quit to apply a graphics setting (issue 1531), started again resumed once its state is written.
+    var relaunch by remember { mutableStateOf<Rom?>(null) }
     var problem by remember { mutableStateOf<LaunchProblem?>(null) }
     // Cancelling is offered a second in: a tap is never cancelled by the Back that was meant for the screen before.
     var cancellable by remember { mutableStateOf(false) }
@@ -268,6 +270,7 @@ fun OpenEmuxRoot() {
         // the settle delay starts a session of its own, which the delayed work below must not take. This also ends
         // a session the library lost track of (the activity rebuilt while the game ran).
         val cards = app.launcher.endSession()
+        if (back != null && since > 0 && point == null && app.launcher.takeRelaunch()) relaunch = back
         // Whatever is left of a game over the internet (issue 1278) ends with the game: the relay, the forwarding.
         if (back != null) InternetSessions.gameOver(context)
         if (cards != null) scope.launch(Dispatchers.IO) {
@@ -358,6 +361,14 @@ fun OpenEmuxRoot() {
         launchJob = null
         launching = null
         launchedAt = 0L
+    }
+
+    LaunchedEffect(relaunch) {
+        val rom = relaunch ?: return@LaunchedEffect
+        // The engine's process writes the auto state as it quits: the same wait as the save's history.
+        delay(SAVE_SETTLE_MS)
+        relaunch = null
+        start(rom, resume = true, slot = null, checkBios = false)
     }
 
     val actions = remember(nav) {
