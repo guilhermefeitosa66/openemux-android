@@ -48,7 +48,8 @@ class WiiLookbookTest {
     @Test
     fun controllerButton() = Lookbook(compose).apply {
         shot("wii-controller-button", "WiiControllerButton", "game/WiiControllerPage.kt", width = 120.dp) {
-            Box(Modifier.size(48.dp)) { WiiControllerButton {} }
+            // The menu key's size on a phone held sideways; on the bundled skins it only takes the touches, over their own key.
+            Box(Modifier.size(width = 60.dp, height = 34.dp)) { WiiControllerButton(drawn = false) {} }
         }
     }.run()
 }

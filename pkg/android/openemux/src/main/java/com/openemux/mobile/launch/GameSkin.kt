@@ -10,6 +10,7 @@ import com.openemux.mobile.data.SkinPackage
 import com.openemux.mobile.data.SkinStore
 import com.openemux.mobile.data.SkinVariant
 import com.openemux.mobile.data.WiiController
+import com.openemux.mobile.game.WiiControllerKey
 import com.openemux.mobile.ui.Fold
 import java.io.File
 
@@ -40,11 +41,17 @@ object GameSkin {
      * [gamepad]: the gamepad layout is wanted (a gamepad connected, or picked, issue 865): the skin opens on it.
      * [variant]: which of the app's packages the console plays with (its own colors, Dark or one of its official colors).
      * [custom]: the player's skin picked for the console ([SkinStore.ref]); null, or one no longer there, plays [variant].
+     * [controllerPack]: the Wii controller's package a Wii game plays [console]'s skin with (the GameCube controller's,
+     * WII_GAMECUBE), passed on by the Wii's call.
+     *
+     * A bundled Wii controller's package draws the Controller key under its menu key (issue 1519): the folder then holds
+     * [WiiControllerKey.DRAWN_MARK], and the game's Controller button sits on that key without drawing its own.
      */
     fun render(
         context: Context, base: File, console: Console, size: SkinSize, outDir: File,
         density: Float, hardcore: Boolean, coreId: String?, first: String? = null, fold: Fold? = null,
         gamepad: Boolean = false, variant: SkinVariant = SkinVariant.CONSOLE, custom: String? = null,
+        controllerPack: String? = null,
     ): Drawn {
         // A Wii game plays each of its controllers with a skin of its own (issue 1519): the GameCube controller with the
         // GameCube's, each Wii Remote with its package; [coreId] names the device (WiiController.skinCore).
@@ -52,10 +59,10 @@ object GameSkin {
         if (wii != null && WiiController.skinConsole(wii) != console) {
             return render(
                 context, base, WiiController.skinConsole(wii), size, outDir, density, hardcore, coreId, first, fold, gamepad, variant,
-                custom = null,
+                custom = null, controllerPack = WiiController.skinPackage(wii),
             )
         }
-        val pack = wii?.let(WiiController::skinPackage)
+        val pack = controllerPack ?: wii?.let(WiiController::skinPackage)
         val tablet = SkinGeometry.tablet(size.short, size.long, density)
         // A two-screen console's layouts (the DS's, the 3DS's, issue 1391); the tabletop page only the DS has.
         val screens = ScreenLayouts.of(console)
@@ -86,6 +93,7 @@ object GameSkin {
             runCatching { openEmux(context, SkinFormat.readZip(zip), zip.name, console, size, outDir, tablet, hardcore, first, fold, packCore, packageNds) { ownNds = it } }
                 .onFailure { e -> Log.e(OWN_TAG, "${zip.name} not drawn: falling back to the drawn skin", e) }.getOrNull()
         }
+        markControllerKey(outDir, pack != null && shipped != null && bundled?.name?.substringBeforeLast('.') == pack)
         // The user's Delta/Manic package, drawn by the importer.
         val pkg = user?.takeIf { !ownFormat }
         val packaged = own ?: shipped ?: pkg?.let {
@@ -113,6 +121,12 @@ object GameSkin {
     }
 
     private const val OWN_TAG = "OpenEmuxSkin"
+
+    /** [outDir] says whether its skin drew the Wii's Controller key ([WiiControllerKey.DRAWN_MARK]). */
+    internal fun markControllerKey(outDir: File, drawn: Boolean) {
+        val mark = File(outDir, WiiControllerKey.DRAWN_MARK)
+        if (drawn) mark.writeText("") else mark.delete()
+    }
 
     /**
      * The skin [pkg] in OpenEmux's own format ([name]: its folder or zip) drawn for the window's form (the [fold]'s inner

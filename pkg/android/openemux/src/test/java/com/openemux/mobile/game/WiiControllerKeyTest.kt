@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The Controller button beside the skin's menu key (issue 1519). */
+/** The Controller button under the skin's menu key (issue 1519, moved by the maintainer's QA). */
 class WiiControllerKeyTest {
     private val cfg = """
         overlay0_name = "portrait"
@@ -31,23 +31,42 @@ class WiiControllerKeyTest {
         assertNull(WiiControllerKey.menuKey("", null))
     }
 
-    @Test fun theButtonSitsLeftOfTheMenuKeyAtItsHeight() {
-        // 1000 x 2000: the key is 140 x 80 at (500, 900); the button is 80 square (its height), left of it by the gap.
-        val place = WiiControllerKey.place(WiiControllerKey.Key(0.5f, 0.45f, 0.07f, 0.02f), 1000, 2000, min = 60, gap = 10)
-        assertEquals(WiiControllerKey.Place(left = 500 - 70 - 10 - 80, top = 900 - 40, size = 80), place)
+    @Test fun theOtherKeysAreEveryKeyOfTheOverlayButItsMenuKey() {
+        assertEquals(listOf(WiiControllerKey.Key(0.8f, 0.7f, 0.06f, 0.03f)), WiiControllerKey.otherKeys(cfg, "portrait"))
+        assertEquals(emptyList<WiiControllerKey.Key>(), WiiControllerKey.otherKeys(cfg, "landscape"))
+        assertEquals(emptyList<WiiControllerKey.Key>(), WiiControllerKey.otherKeys(cfg, "nowhere"))
+        // A key the button cannot read is no key to keep clear of.
+        assertEquals(emptyList<WiiControllerKey.Key>(), WiiControllerKey.otherKeys(cfg, "broken"))
     }
 
-    @Test fun aMenuKeyAtTheLeftEdgeGetsTheButtonOnItsRightAndATinyKeyATouchTarget() {
-        // 2000 x 1000 landscape: the key is 120 x 80 at (120, 150); no room on its left.
-        val place = WiiControllerKey.place(WiiControllerKey.Key(0.06f, 0.15f, 0.03f, 0.04f), 2000, 1000, min = 100, gap = 10)
-        assertEquals(WiiControllerKey.Place(left = 120 + 60 + 10, top = 150 - 50, size = 100), place)
-        // Kept inside the window.
-        val low = WiiControllerKey.place(WiiControllerKey.Key(0.99f, 0.99f, 0.005f, 0.005f), 1000, 1000, min = 100, gap = 10)
-        assertEquals(WiiControllerKey.Place(left = 875, top = 900, size = 100), low)
+    @Test fun theButtonSitsUnderTheMenuKeyAtItsSize() {
+        // 1000 x 2000: the key is 140 x 80, its top left at (430, 860); the button the same, a quarter of its height under it.
+        val key = WiiControllerKey.Key(0.5f, 0.45f, 0.07f, 0.02f)
+        val place = WiiControllerKey.place(key, WiiControllerKey.otherKeys(cfg, "portrait"), 1000, 2000, min = 60, gap = 10)
+        assertEquals(WiiControllerKey.Place(left = 430, top = 860 + 80 + 20, width = 140, height = 80), place)
+        // A key that only meets the button's edge leaves it there.
+        val touching = WiiControllerKey.Key(0.5f, 0.5f + 0.02f, 0.07f, 0.0f)
+        assertEquals(place, WiiControllerKey.place(key, listOf(WiiControllerKey.Key(0.5f, (1040f + 10f) / 2000f, 0.07f, 10f / 2000f), touching), 1000, 2000, 60, 10))
+    }
+
+    @Test fun aKeyUnderTheMenuKeyPutsTheButtonBesideIt() {
+        // A key of the player's skin right under the menu key: the button goes on the menu key's left, then its right.
+        val key = WiiControllerKey.Key(0.5f, 0.45f, 0.07f, 0.02f)
+        val under = listOf(WiiControllerKey.Key(0.5f, 0.5f, 0.05f, 0.02f))
+        assertEquals(WiiControllerKey.Place(left = 430 - 140 - 20, top = 860, width = 140, height = 80), WiiControllerKey.place(key, under, 1000, 2000, 60, 10))
+        val edge = WiiControllerKey.Key(0.1f, 0.45f, 0.07f, 0.02f)
+        val underEdge = listOf(WiiControllerKey.Key(0.1f, 0.5f, 0.05f, 0.02f))
+        assertEquals(WiiControllerKey.Place(left = 30 + 140 + 20, top = 860, width = 140, height = 80), WiiControllerKey.place(edge, underEdge, 1000, 2000, 60, 10))
+    }
+
+    @Test fun aMenuKeyAtTheBottomPutsTheButtonBesideIt() {
+        // No room under it: beside it.
+        val low = WiiControllerKey.place(WiiControllerKey.Key(0.99f, 0.99f, 0.005f, 0.005f), emptyList(), 1000, 1000, min = 100, gap = 10)
+        assertEquals(WiiControllerKey.Place(left = 973, top = 985, width = 10, height = 10), low)
     }
 
     @Test fun noMenuKeyPutsTheButtonInTheTopRightCorner() {
-        assertEquals(WiiControllerKey.Place(left = 1000 - 10 - 60, top = 10, size = 60), WiiControllerKey.place(null, 1000, 2000, min = 60, gap = 10))
-        assertEquals(WiiControllerKey.Place(left = 0, top = 10, size = 60), WiiControllerKey.place(null, 40, 2000, min = 60, gap = 10))
+        assertEquals(WiiControllerKey.Place(left = 1000 - 10 - 60, top = 10, width = 60, height = 60), WiiControllerKey.place(null, emptyList(), 1000, 2000, min = 60, gap = 10))
+        assertEquals(WiiControllerKey.Place(left = 0, top = 10, width = 60, height = 60), WiiControllerKey.place(null, emptyList(), 40, 2000, min = 60, gap = 10))
     }
 }

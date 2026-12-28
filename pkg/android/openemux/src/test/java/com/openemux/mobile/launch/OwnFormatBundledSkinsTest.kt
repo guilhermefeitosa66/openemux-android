@@ -107,9 +107,9 @@ class OwnFormatBundledSkinsTest {
     @Test fun everyPackageHasTheSixLayoutsForItsConsole() {
         for ((_, file) in allPackages()) {
             val pkg = read(file)
-            // A Wii controller's package is the Wii's (issue 1519).
+            // A Wii controller's package is the Wii's, the GameCube controller's the GameCube's (issue 1519).
             val name = file.name.removeSuffix(".zip")
-            assertEquals(if (name in WiiController.PACKAGES) "WII" else name, pkg.skin.console.id)
+            assertEquals(if (name in WiiController.PACKAGES) WiiController.packageConsole(name).id else name, pkg.skin.console.id)
             assertEquals(file.path, SkinLayoutId.entries.toSet(), pkg.skin.layouts.keys)
         }
     }
@@ -297,7 +297,7 @@ class OwnFormatBundledSkinsTest {
             ),
         )
         for ((device, binds) in expected) {
-            val pack = WiiController.skinPackage(device)!!
+            val pack = WiiController.skinPackage(device)
             val pkg = read(File(assets, "${SkinVariant.CONSOLE.assetDir}/$pack.zip"))
             for ((id, layout) in pkg.skin.layouts) {
                 val pressed = layout.elements.filter { it.label in binds }
@@ -313,7 +313,9 @@ class OwnFormatBundledSkinsTest {
             for ((id, layout) in pkg.skin.layouts) {
                 val actions = layout.elements.filter { it.type == SkinElementType.ACTION }.map { it.bind }
                 // Issue 806: the consoles that were Delta/Manic packages keep the slow-motion key the app gave those.
-                val slow = if (pkg.skin.console in SLOW_MOTION) listOf("slowMotion") else emptyList()
+                // A Wii controller's package has the Wii's strip, the GameCube controller's too (issue 1519).
+                val wii = file.name.removeSuffix(".zip") in WiiController.PACKAGES
+                val slow = if (pkg.skin.console in SLOW_MOTION && !wii) listOf("slowMotion") else emptyList()
                 // The DS's strip ends with SCREENS, the step to its next screen layout, as its Delta package's did.
                 val screens = if (pkg.skin.console.twoScreens) listOf("screens") else emptyList()
                 assertEquals("${file.name} ${id.id}", listOf("quickSave", "quickLoad", "turbo") + slow + "toggleFastForward" + screens, actions)

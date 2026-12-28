@@ -49,9 +49,10 @@ OWN_FORMAT = ["NDS", "N3DS", "FC", "SFC", "N64", "GBC", "GBA", "POKEMINI", "MD",
 CONSOLES = OWN_FORMAT
 # The Wii's other controllers (issue 1519): a package each, WII_SIDEWAYS.zip and so on beside WII.zip, of the Wii
 # (skin.json's console) and in its colours; the app picks one by the controller a game plays with
-# (data/WiiController.kt, skinPackage). Not in the picker: variants.json lists the consoles only.
-WII_PACKAGES = ["WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC"]
-PACKAGE_CONSOLE = {p: "WII" for p in WII_PACKAGES}
+# (data/WiiController.kt, skinPackage). Not in the picker: variants.json lists the consoles only. WII_GAMECUBE is the
+# GameCube controller's: the GameCube's skin (its console) with the Wii's Controller key, in its own colours and Dark.
+WII_PACKAGES = ["WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC", "WII_GAMECUBE"]
+PACKAGE_CONSOLE = {p: "WII" for p in WII_PACKAGES} | {"WII_GAMECUBE": "GC"}
 # The D-pad's circle: one image per console, stretched by the app over each D-pad's travel square.
 KNOB_UNITS, KNOB_SCALE = 100, 4
 # The layers a page is rendered in, side by side in one screenshot (render.html?layers=): the console's body, the bezel,
@@ -127,7 +128,7 @@ def engine_layout(console, device, orient, screens=None, variant="console", keyp
         "const L=window.OE.layout(process.argv[2],process.argv[3],process.argv[4],"
         "{export:true,screens:process.argv[5]||undefined,variant:process.argv[6],keypad:process.argv[7]==='1'});"
         "console.log(JSON.stringify({W:L.W,H:L.H,items:L.items.map(({look,...i})=>i),screens:L.screens,"
-        "knobs:L.knobs.map(k=>({name:k.name,size:k.size})),name:L.name}))"
+        "knobs:L.knobs.map(k=>({name:k.name,size:k.size})),name:L.name,controller:L.controller}))"
     )
     out = subprocess.run(["node", "-e", script, str(HERE / "engine.js"), console, device, orient, screens or "", variant,
                           "1" if keypad else "0"],
@@ -154,7 +155,8 @@ def screenshot(console, device, orient, w, h, scale, out, profile, query="", var
 
 
 def check_fit(L, where):
-    """The screens inside the art and clear of every item, or the build stops: a layout's art must never hide a key."""
+    """The screens inside the art and clear of every item, and so is the Wii's Controller key (issue 1519: the app's
+    button sits on it), or the build stops: a layout's art must never hide a key."""
     # Edges that meet do not overlap: the engine rounds each position and size to a tenth of a unit, so an edge
     # (position plus size) may land up to a tenth past the neighbour's, a third of a pixel at most.
     eps = 0.1 + 1e-6
@@ -168,6 +170,13 @@ def check_fit(L, where):
         for it in L["items"]:
             if overlap(sc, it["frame"]):
                 raise SystemExit(f"{where}: a screen covers {it['inputs']}")
+    key = L.get("controller")
+    if key:
+        if key["y"] + key["height"] > L["H"] + eps or any(overlap(key, sc) for sc in L["screens"]):
+            raise SystemExit(f"{where}: the Controller key leaves the art or covers a screen")
+        for it in L["items"]:
+            if overlap(key, it["frame"]):
+                raise SystemExit(f"{where}: the Controller key covers {it['inputs']}")
 
 
 # The templates for skin creators (issue 777): each console's bundled layout in OpenEmux's own skin format

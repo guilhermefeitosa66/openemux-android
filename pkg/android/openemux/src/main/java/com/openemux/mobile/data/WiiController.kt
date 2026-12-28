@@ -75,24 +75,34 @@ object WiiController {
 
     /**
      * The bundled package a Wii game plays [device] with (issue 1519): one per way of holding the remote, in every
-     * colour the Wii skin has; the Nunchuk's is the Wii's own. Null for the GameCube controller, drawn with the GameCube's.
+     * colour the Wii skin has; the Nunchuk's is the Wii's own. The GameCube controller's is the GameCube's skin with the
+     * Wii's Controller key under its menu key (the maintainer's QA), beside GC.zip in the GameCube's colours and Dark.
      */
-    fun skinPackage(device: String): String? = when (device) {
+    fun skinPackage(device: String): String = when (device) {
         SIDEWAYS -> "WII_SIDEWAYS"
         REMOTE -> "WII_REMOTE"
         CLASSIC -> "WII_CLASSIC"
-        GAMECUBE -> null
+        GAMECUBE -> GAMECUBE_PACKAGE
         else -> Console.WII.id
     }
+
+    /** The GameCube controller's package (tools/skins/build.py): its skin.json says it is the GameCube's. */
+    const val GAMECUBE_PACKAGE = "WII_GAMECUBE"
+
+    /**
+     * The packages the controllers other than the Nunchuk play with: beside WII.zip in each colour, and the GameCube
+     * controller's beside GC.zip.
+     */
+    val PACKAGES = listOf("WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC", GAMECUBE_PACKAGE)
+
+    /** The console [pack], one of [PACKAGES], says it is for: the GameCube's for [GAMECUBE_PACKAGE], else the Wii's. */
+    fun packageConsole(pack: String): Console = if (pack == GAMECUBE_PACKAGE) Console.GC else Console.WII
 
     /**
      * The core id the bundled package for [device] binds its keys with: the Classic Controller's names its own buttons
      * by the RetroPad's (its X on X, ZL on L, L on L2, − on Select...), as dolphin reads them, so nothing moves them;
      * every other package is the Wii skin's, moved for the device as [skinCore] says.
      */
-    /** The packages the controllers other than the Nunchuk and the GameCube's play with, beside WII.zip in each colour. */
-    val PACKAGES = listOf("WII_SIDEWAYS", "WII_REMOTE", "WII_CLASSIC")
-
     fun packageCore(device: String): String = if (device == CLASSIC) CORE else skinCore(CORE, device)
 
     const val CORE = "dolphin"

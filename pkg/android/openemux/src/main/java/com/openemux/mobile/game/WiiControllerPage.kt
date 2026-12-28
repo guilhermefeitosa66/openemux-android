@@ -7,10 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -120,19 +120,21 @@ internal fun WiiControllerPage(wii: WiiControllers, wide: Boolean, onResume: () 
 }
 
 /**
- * The Controller button over a Wii game (issue 1519): the Wii Remote's glyph in a dark disc, as large as its window
- * (the activity sizes it beside the skin's menu key).
+ * The Controller button over a Wii game (issue 1519), as large as its window: the activity sizes and places it as the
+ * skin's menu key, under it. Over the key the skin drew there ([drawn], the bundled Wii packages) it only takes the
+ * touches and shows the press; on a skin with none it draws the key itself, the Wii Remote's glyph on a dark pill.
  */
 @Composable
-fun WiiControllerButton(onClick: () -> Unit) {
+fun WiiControllerButton(drawn: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.wii_controller_title)
-    Box(
-        Modifier.fillMaxSize().clip(CircleShape).background(Color(0x99000000))
+    val pill = RoundedCornerShape(percent = 50)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().clip(pill).then(if (drawn) Modifier else Modifier.background(Color(0x99000000)))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.WiiRemote, Color.White, 22.dp)
+        if (!drawn) Icon(Icons.WiiRemote, Color.White, minOf(22.dp, maxHeight * 0.62f))
     }
 }
 
@@ -174,10 +176,11 @@ fun wiiLayoutKeys(device: WiiDevice): List<WiiLayoutKey> = when (device) {
         WiiLayoutKey("B", 0.64f, 0.26f, 0.06f), WiiLayoutKey("A", 0.82f, 0.22f, 0.06f),
         WiiLayoutKey("1", 0.64f, 0.48f, 0.10f), WiiLayoutKey("2", 0.84f, 0.44f, 0.10f),
     )
+    // A, B, 1 and 2 on the Classic Controller's a, b, y and x (the maintainer's QA).
     WiiDevice.REMOTE -> listOf(
         WiiLayoutKey("", 0.24f, 0.42f, 0.17f, dpad = true),
-        WiiLayoutKey("A", 0.74f, 0.30f, 0.11f), WiiLayoutKey("B", 0.58f, 0.46f, 0.08f),
-        WiiLayoutKey("1", 0.74f, 0.58f, 0.06f), WiiLayoutKey("2", 0.86f, 0.52f, 0.06f),
+        WiiLayoutKey("2", 0.76f, 0.16f, 0.055f), WiiLayoutKey("1", 0.66f, 0.28f, 0.055f),
+        WiiLayoutKey("A", 0.86f, 0.28f, 0.055f), WiiLayoutKey("B", 0.76f, 0.40f, 0.055f),
     )
     WiiDevice.CLASSIC -> listOf(
         WiiLayoutKey("", 0.22f, 0.28f, 0.13f, stick = true), WiiLayoutKey("", 0.22f, 0.70f, 0.10f, dpad = true),
