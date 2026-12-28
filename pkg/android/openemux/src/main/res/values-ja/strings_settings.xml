@@ -367,7 +367,8 @@
     <string name="console_option_on">オン</string>
     <string name="console_option_off">オフ</string>
     <string name="console_option_wii_controller">コントローラー</string>
-    <string name="console_option_wii_controller_desc">プレイヤー1が持つもの。画面上の操作はWiiリモコン＋ヌンチャク用に描かれています。ほかはゲームパッド用です。</string>
+    <string name="console_option_wii_controller_desc">プレイヤー1が持つもの。自動では、横持ちで遊ぶゲームはWiiリモコン（横持ち）、それ以外はWiiリモコン＋ヌンチャクになります。画面上のボタンは表示どおりに押されます。クラシックコントローラはゲームパッド用です。</string>
+    <string name="console_option_wii_auto">自動</string>
     <string name="console_option_wii_nunchuk">Wiiリモコン＋ヌンチャク</string>
     <string name="console_option_wii_sideways">Wiiリモコン（横持ち）</string>
     <string name="console_option_wii_remote">Wiiリモコン</string>

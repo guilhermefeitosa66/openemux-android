@@ -15,6 +15,7 @@ import com.openemux.mobile.data.SkinRect
 import com.openemux.mobile.data.SkinScreenPage
 import com.openemux.mobile.data.ScreenLayout
 import com.openemux.mobile.data.coreBind
+import com.openemux.mobile.data.coreButton
 import com.openemux.mobile.data.forCore
 import com.openemux.mobile.data.isCombo
 import com.openemux.mobile.data.SkinCombos
@@ -293,7 +294,7 @@ object OpenEmuxBinds {
      * nothing maps. A quick action's name is [action]'s.
      */
     fun button(console: Console, name: String, coreId: String? = null): String? =
-        SkinBinds.bind(console, name, hardcore = false)?.let { coreBind(coreId, it) }
+        SkinBinds.bind(console, name, hardcore = false)?.let { coreButton(coreId, it) }
 
     /**
      * A combo button's inputs ([bind], joined with `|`, issue 842) as one overlay bind pressing them all (the engine

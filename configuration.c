@@ -7104,6 +7104,19 @@ static bool config_load_file(const char *path, settings_t *settings)
          CONFIG_GET_INT_BASE(conf, settings, uints.input_device_reservation_type[i], prefix);
       }
 
+      /* OpenEmux: a port's device from the config, as a remap file gives it
+       * ('input_libretro_device_pN'). The app writes the launch config fresh
+       * for every game and never saves it back (config_save_on_exit off), so
+       * the device cannot bleed from one game into another; without this the
+       * port stayed on RETRO_DEVICE_JOYPAD whatever the app asked for (dolphin's
+       * Wii Remote held upright, issue 1511). */
+      for (i = 0; i < MAX_USERS; i++)
+      {
+         char key[32];
+         snprintf(key, sizeof(key), "input_libretro_device_p%u", i + 1);
+         CONFIG_GET_INT_BASE(conf, settings, uints.input_libretro_device[i], key);
+      }
+
       /* Nothing keeps 'input_playerN_joypad_index' in range in the
        * file. Two players on one pad is allowed. */
       input_config_sanitize_joypad_indices();

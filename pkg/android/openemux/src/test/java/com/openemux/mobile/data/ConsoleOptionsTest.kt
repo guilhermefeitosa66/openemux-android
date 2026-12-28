@@ -135,19 +135,29 @@ class ConsoleOptionsTest {
         assertTrue("wia" in Console.GC.extensions)
     }
 
-    @Test fun theWiiControllerIsAPortDeviceWiiRemoteAndNunchukByDefault() {
+    @Test fun theWiiControllerIsAPortDeviceAutomaticByDefault() {
         assertEquals(listOf(ConsoleOptions.WII_CONTROLLER), ConsoleOptions.of(Console.WII))
-        // The core's own ids (dolphin's Input.cpp): Nunchuk, sideways, upright, Classic Controller.
-        assertEquals(listOf("769", "513", "1", "1025"), ConsoleOptions.WII_CONTROLLER.choices.map { it.first })
+        // Automatic, then the core's own ids (dolphin's Input.cpp): Nunchuk, sideways, upright, Classic Controller.
+        assertEquals(listOf("auto", "769", "513", "1", "1025"), ConsoleOptions.WII_CONTROLLER.choices.map { it.first })
+        assertEquals("auto", ConsoleOptions.WII_CONTROLLER.default)
+        // Automatic writes a device, never "auto": the Nunchuk for a game it does not know or could not read...
         assertEquals(mapOf("input_libretro_device_p1" to "769"), ConsoleOptions.configKeys(Console.WII, "dolphin", emptyMap()))
+        assertEquals(mapOf("input_libretro_device_p1" to "769"), ConsoleOptions.configKeys(Console.WII, "dolphin", emptyMap(), "RMGE01"))
+        // ...and the remote on its side for a game played that way (New Super Mario Bros. Wii, the maintainer's QA).
+        assertEquals(mapOf("input_libretro_device_p1" to "513"), ConsoleOptions.configKeys(Console.WII, "dolphin", emptyMap(), "SMNE01"))
+        // A device picked by hand is kept whatever the game.
+        assertEquals(
+            mapOf("input_libretro_device_p1" to "769"),
+            ConsoleOptions.configKeys(Console.WII, "dolphin", mapOf("input_libretro_device_p1" to "769"), "SMNE01"),
+        )
         assertEquals(
             mapOf("input_libretro_device_p1" to "1025"),
             ConsoleOptions.configKeys(Console.WII, "dolphin", mapOf("input_libretro_device_p1" to "1025")),
         )
-        // An id the core does not publish falls back to the default.
+        // An id the core does not publish falls back to the default, Automatic.
         assertEquals(
-            mapOf("input_libretro_device_p1" to "769"),
-            ConsoleOptions.configKeys(Console.WII, "dolphin", mapOf("input_libretro_device_p1" to "1281")),
+            mapOf("input_libretro_device_p1" to "513"),
+            ConsoleOptions.configKeys(Console.WII, "dolphin", mapOf("input_libretro_device_p1" to "1281"), "SUKE01"),
         )
         // Never in the core options file, and nothing for another console or core.
         assertEquals("", ConsoleOptions.lines(Console.WII, "dolphin", mapOf("input_libretro_device_p1" to "513")))
@@ -168,8 +178,17 @@ class ConsoleOptionsTest {
         }
         assertEquals("dolphin_ir_mode = \"2\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, mapOf(key to "1025")))
         assertEquals("dolphin_ir_mode = \"2\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", false, mapOf(key to "769")))
-        // An unknown value falls back to the default, the Nunchuk.
+        // An unknown value falls back to the default, Automatic, which is a Wii Remote for every game.
         assertEquals("dolphin_ir_mode = \"1\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, mapOf(key to "9999")))
+        assertEquals("dolphin_ir_mode = \"1\"\n", ConsoleOptions.pointerLines(Console.WII, "dolphin", true, emptyMap(), "SMNE01"))
+    }
+
+    @Test fun theWiiDeviceIsResolvedOnlyForTheWiiOnDolphin() {
+        assertEquals("513", ConsoleOptions.wiiDevice(Console.WII, "dolphin", emptyMap(), "SMNP01"))
+        assertEquals("769", ConsoleOptions.wiiDevice(Console.WII, "dolphin", emptyMap(), null))
+        assertEquals("1", ConsoleOptions.wiiDevice(Console.WII, "dolphin", mapOf(ConsoleOptions.WII_CONTROLLER.key to "1"), "SMNP01"))
+        assertEquals(null, ConsoleOptions.wiiDevice(Console.GC, "dolphin", emptyMap(), "SMNP01"))
+        assertEquals(null, ConsoleOptions.wiiDevice(Console.WII, "other", emptyMap(), "SMNP01"))
     }
 
     @Test fun theWiiOffersNoCheatsNetplayAchievementsBiosOrSaveImport() {

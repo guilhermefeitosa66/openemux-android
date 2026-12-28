@@ -28,6 +28,7 @@ import com.openemux.mobile.data.Cheats
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.data.ConsoleOptions
+import com.openemux.mobile.data.WiiController
 import com.openemux.mobile.data.Covers
 import com.openemux.mobile.data.Labels
 import com.openemux.mobile.data.Library
@@ -445,13 +446,20 @@ class GameLauncher(
             )
             // A package skin opens on its page for the orientation the game starts in (the NDS's saved layout there).
             val first = "landscape".takeIf { landscape }
-            val key = skinKey(rom.console, size, density, skinHardcore, core.id, first, upright, gamepad, skinVariant, customSkin)
+            // The Wii Remote the game is played with (issue 1511): the Automatic controller reads the disc's game id, and
+            // the skin's buttons press what their labels say on that remote.
+            val options = library.consoleSettings(rom.console).options
+            val wiiGameId = if (rom.console == Console.WII) wiiGameId(rom) else null
+            val skinCore = ConsoleOptions.wiiDevice(rom.console, core.id, options, wiiGameId)
+                ?.let { WiiController.skinCore(core.id, it) } ?: core.id
+            if (wiiGameId != null || skinCore != core.id) Log.i(TAG, "launch: Wii game $wiiGameId on $skinCore")
+            val key = skinKey(rom.console, size, density, skinHardcore, skinCore, first, upright, gamepad, skinVariant, customSkin)
             val kept = skinCache.lookup(key) { orientation, id -> ScreenLayouts.of(rom.console)?.find(orientation, id) }
             val drawn = kept ?: skinCache.render(key) { outDir ->
                 Trace.beginSection("OpenEmux skin")
                 try {
                     GameSkin.render(
-                        context, paths.base, rom.console, size, outDir, density, skinHardcore, core.id,
+                        context, paths.base, rom.console, size, outDir, density, skinHardcore, skinCore,
                         first = first, fold = upright, gamepad = gamepad, variant = skinVariant, custom = customSkin,
                     )
                 } finally {
@@ -490,7 +498,7 @@ class GameLauncher(
                     // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
                     ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options) +
                     // The Wii Remote points with the right stick on a gamepad, with a touch on the touch skin (issue 1511).
-                    ConsoleOptions.pointerLines(rom.console, core.id, gamepad, library.consoleSettings(rom.console).options) +
+                    ConsoleOptions.pointerLines(rom.console, core.id, gamepad, options, wiiGameId) +
                     gcIpl
             )
 
@@ -512,7 +520,7 @@ class GameLauncher(
             val config = File(dir, "retroarch.cfg")
             val port = (netplay as? NetplayLaunch.Join)?.address?.port ?: Netplay.PORT
             val session = netplay?.configKeys(port, DeviceInfo.read(context).name).orEmpty()
-            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session, pointKeys(sandbox, softcore)))
+            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session, pointKeys(sandbox, softcore), wiiGameId))
             // What the host offers the joiner (issue 1285): the game by its file, the core by its file and its .info.
             val offer = (netplay as? NetplayLaunch.Host)?.let { offerFor(rom, core) }
 
@@ -560,6 +568,7 @@ class GameLauncher(
                 putExtra(GameExtras.SKIN_SIZE, size.toString())
                 putExtra(GameExtras.SKINS_BASE, paths.base.absolutePath)
                 putExtra(GameExtras.CORE_ID, core.id)
+                putExtra(GameExtras.SKIN_CORE, skinCore)
                 putExtra(GameExtras.SKIN_VARIANT, skinVariant.id)
                 putExtra(GameExtras.SKIN_CUSTOM, customSkin)
                 if (slot != null && !hardcore) putExtra(GameExtras.LOAD_SLOT, slot)
@@ -600,10 +609,16 @@ class GameLauncher(
         }
     }
 
+    /** The game id of the Wii disc [rom] plays (its base ROM for a patch), or null when its header cannot tell it. */
+    private fun wiiGameId(rom: Rom): String? {
+        val disc = if (rom.isPatch) library.patchBase(rom)?.file else rom.file
+        return disc?.let { f -> WiiController.gameId { f.inputStream() } }
+    }
+
     private fun buildConfig(
         rom: Rom, coreId: String, resume: Boolean, dir: File, skin: File, cheevos: Map<String, String>, hardcore: Boolean, anchor: Boolean,
         pauseCombo: String, cheats: Map<String, String>, netplay: Map<String, String> = emptyMap(),
-        point: Map<String, String> = emptyMap(),
+        point: Map<String, String> = emptyMap(), gameId: String? = null,
     ): String {
         val settings = linkedMapOf(
             "video_driver" to "gl",
@@ -740,7 +755,7 @@ class GameLauncher(
         // atari800 only switches to its 5200 joystick when the frontend asks for that port device; the default joypad moves Fire 2 to B.
         if (rom.console == Console.A5200) settings["input_libretro_device_p1"] = "769"
         // A port device the console's settings pick: the Wii's controller, Wii Remote and Nunchuk by default (issue 1511).
-        settings.putAll(ConsoleOptions.configKeys(rom.console, coreId, library.consoleSettings(rom.console).options))
+        settings.putAll(ConsoleOptions.configKeys(rom.console, coreId, library.consoleSettings(rom.console).options, gameId))
         return settings.entries.joinToString("\n") { (k, v) -> "$k = \"$v\"" } + "\n"
     }
 

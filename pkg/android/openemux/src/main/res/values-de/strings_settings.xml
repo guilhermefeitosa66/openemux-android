@@ -379,7 +379,8 @@
     <string name="console_option_on">An</string>
     <string name="console_option_off">Aus</string>
     <string name="console_option_wii_controller">Controller</string>
-    <string name="console_option_wii_controller_desc">Was Spieler 1 in der Hand hält. Die Bildschirmsteuerung ist für die Wii-Fernbedienung mit Nunchuk gezeichnet, die anderen sind für ein Gamepad.</string>
+    <string name="console_option_wii_controller_desc">Was Spieler 1 in der Hand hält. Bei Automatisch bekommen Spiele, die mit quer gehaltener Fernbedienung gespielt werden, die Wii-Fernbedienung quer, alle anderen die Wii-Fernbedienung mit Nunchuk. Die Bildschirmtasten drücken, was sie zeigen; der Classic Controller ist für ein Gamepad.</string>
+    <string name="console_option_wii_auto">Automatisch</string>
     <string name="console_option_wii_nunchuk">Wii-Fernbedienung mit Nunchuk</string>
     <string name="console_option_wii_sideways">Wii-Fernbedienung quer</string>
     <string name="console_option_wii_remote">Wii-Fernbedienung</string>

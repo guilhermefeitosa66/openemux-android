@@ -130,19 +130,19 @@ Template: [`WII-template.zip`](WII-template.zip).
 | `load` | action | `quickLoad` |  | `load.png` |
 | `turbo` | action | `turbo` |  | `turbo.png` |
 | `fast-forward` | action | `toggleFastForward` |  | `fast-forward.png` |
-| `z` | button | `z` | Z | `z.png` |
-| `c` | button | `c` | C | `c.png` |
-| `shake` | button | `shake` | SHAKE | `shake.png` |
 | `menu` | button | `menu` | ☰ | `menu.png` |
 | `stick` | stick | `analogStick` |  | `stick-base.png`, `stick-knob.png` |
-| `a` | button | `a` | A | `a.png` |
 | `b` | button | `b` | B | `b.png` |
+| `c` | button | `c` | C | `c.png` |
+| `z` | button | `z` | Z | `z.png` |
+| `a` | button | `a` | A | `a.png` |
 | `one` | button | `one` | 1 | `one.png` |
 | `two` | button | `two` | 2 | `two.png` |
 | `dpad` | dpad | `dpad` |  | `dpad.png`, `dpad-ball.png` |
 | `minus` | button | `minus` | − | `minus.png` |
 | `home` | button | `home` | HOME | `home.png` |
 | `plus` | button | `plus` | + | `plus.png` |
+| `shake` | button | `shake` | SHAKE | `shake.png` |
 
 ## GB: Game Boy
 
