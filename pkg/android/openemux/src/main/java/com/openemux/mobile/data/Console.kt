@@ -183,7 +183,7 @@ enum class Console(
     ),
     GC(
         "GC", "Nintendo GameCube", "GC", setOf("iso", "gcm", "ciso", "rvz", "wia"), "Nintendo_-_GameCube", null,
-        Color(0xFF4A3A7A), 4f / 3f, listOf(core("dolphin", "Dolphin", R.string.data_core_dolphin)), "geom", 4, 13,
+        Color(0xFF4A3A7A), 4f / 3f, listOf(core("dolphin", "Dolphin", R.string.data_core_dolphin)), "none", 4, 13,
     ),
     /**
      * Nintendo Wii on the GameCube's `dolphin` core (issue 1511), with no BIOS: Dolphin makes its own NAND. Its games
@@ -257,7 +257,7 @@ enum class Console(
         frame("cart_n3ds", 196f, 200f, 21.9f, 20.9f, 142.4f, 157.5f),
         Color(0xFF3A5A8A), 5f / 6f,
         listOf(CoreDef("azahar", "Azahar", R.string.data_core_azahar, file = "azahar_libretro.so")),
-        "sharp", 4, 17,
+        "none", 4, 17,
     ),
     // Sega.
     SG1000(
@@ -345,7 +345,7 @@ enum class Console(
     ),
     PSP(
         "PSP", "Sony PSP", "PSP", setOf("iso", "cso", "pbp"), "Sony_-_PlayStation_Portable", null,
-        Color(0xFF26262E), 480f / 272f, listOf(core("ppsspp", "PPSSPP", R.string.data_core_ppsspp)), "sharp", 4, 61,
+        Color(0xFF26262E), 480f / 272f, listOf(core("ppsspp", "PPSSPP", R.string.data_core_ppsspp)), "none", 4, 61,
     ),
     // Arcade.
     /**
