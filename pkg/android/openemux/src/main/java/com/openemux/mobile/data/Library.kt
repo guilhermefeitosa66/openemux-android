@@ -180,7 +180,26 @@ data class Meta(
      * the first pass with the storage ready saves that one as each console's [ConsoleSettings.custom].
      */
     val skinsMigrated: Boolean = false,
+    /** Whether the consoles whose default shader became "none" (issue 1550) were moved off the old one. */
+    val shaderDefaultsMigrated: Boolean = false,
 )
+
+/**
+ * The default shader each console had before it became "none" (issue 1550): the LCD-era consoles start clean. A console
+ * whose saved settings still name that shader moves to "none" once ([withShaderDefaultsMigrated]).
+ */
+internal val REPLACED_SHADER_DEFAULTS = mapOf("GC" to "geom", "N3DS" to "sharp", "PSP" to "sharp")
+
+/**
+ * The metadata with the old default shader of [REPLACED_SHADER_DEFAULTS] replaced by "none", once. A console's settings
+ * are saved whole the first time anything about it changes, so a saved old default reads as untouched; any other
+ * shader was the player's pick and stays, and so does every game's own shader.
+ */
+fun Meta.withShaderDefaultsMigrated(): Meta {
+    if (shaderDefaultsMigrated) return this
+    val moved = consoles.mapValues { (id, c) -> if (REPLACED_SHADER_DEFAULTS[id] == c.shader) c.copy(shader = "none") else c }
+    return copy(consoles = moved, shaderDefaultsMigrated = true)
+}
 
 /** The metadata without the games [keys] names; console settings and order stay. */
 fun Meta.withoutRoms(keys: Set<String>): Meta = copy(roms = roms - keys)
@@ -241,7 +260,7 @@ class Library(
     /** The keys the index on disk holds, so an unchanged scan does not rewrite it. */
     private var indexed: List<String>? = null
 
-    private val _meta = MutableStateFlow(Meta())
+    private val _meta = MutableStateFlow(Meta(shaderDefaultsMigrated = true))
     val meta: StateFlow<Meta> = _meta.asStateFlow()
 
     /** Bumped when files change under the frontend (states, playtime). */
@@ -835,7 +854,7 @@ class Library(
 
     private fun loadMeta(): Meta {
         val file = paths.meta
-        if (!file.exists()) return Meta()
+        if (!file.exists()) return Meta(shaderDefaultsMigrated = true)
         return runCatching {
             val json = JSONObject(file.readText())
             val roms = json.optJSONObject("roms")?.let { obj ->
@@ -863,8 +882,11 @@ class Library(
                 }
             }.orEmpty()
             val order = json.optJSONArray("consoleOrder")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } }.orEmpty()
-            Meta(roms, consoles, order.filter { Console.byId(it) != null }.distinct(), json.optBoolean("skinsMigrated"))
-        }.getOrDefault(Meta())
+            Meta(
+                roms, consoles, order.filter { Console.byId(it) != null }.distinct(), json.optBoolean("skinsMigrated"),
+                json.optBoolean("shaderDefaultsMigrated"),
+            ).withShaderDefaultsMigrated()
+        }.getOrDefault(Meta(shaderDefaultsMigrated = true))
     }
 
     /**
@@ -925,6 +947,7 @@ class Library(
         })
         if (m.consoleOrder.isNotEmpty()) json.put("consoleOrder", org.json.JSONArray(m.consoleOrder))
         if (m.skinsMigrated) json.put("skinsMigrated", true)
+        if (m.shaderDefaultsMigrated) json.put("shaderDefaultsMigrated", true)
         paths.meta.parentFile?.mkdirs()
         val tmp = File(paths.meta.path + ".tmp")
         tmp.writeText(json.toString())
