@@ -151,6 +151,10 @@ fun RomDetail(
     var skinRevision by remember { mutableIntStateOf(0) }
     val skinList = rememberSkinList(lib, rom.console, skinRevision)
     var confirmDelete by remember { mutableStateOf(false) }
+    // What the player changed inside RetroArch's menu for this game (issue 1567): a badge and Discard changes.
+    val layers by lib.userLayer.entries.collectAsState()
+    val changedInRetroArch = layers[key]?.isEmpty == false
+    var confirmDiscard by remember { mutableStateOf(false) }
     // The name a rename starts from: the file's own, or one built from the metadata (File tab); null when closed.
     var renameFrom by rememberSaveable { mutableStateOf<String?>(null) }
     // Game details' tab (issue 1146); a new game opens on Summary.
@@ -269,6 +273,7 @@ fun RomDetail(
                 Modifier.padding(top = 10.dp).fillMaxWidth(), height = height, icon = Icons.Players,
             )
         }
+        if (known != null && changedInRetroArch) RetroArchChanges({ confirmDiscard = true }, Modifier.padding(top = 10.dp))
     } }
     // RetroAchievements (issue 1041): after Play, before the save states; nothing without a set or the feature.
     // A patch entry's base ROM (issue 1175) follows, with the same spacing.
@@ -590,8 +595,33 @@ fun RomDetail(
             stringResource(R.string.detail_cancel),
         )
     }
+    if (confirmDiscard) {
+        OeConfirmDialog(
+            { confirmDiscard = false },
+            stringResource(R.string.detail_retroarch_discard_title), stringResource(R.string.detail_retroarch_discard_message),
+            stringResource(R.string.detail_retroarch_discard), {
+                confirmDiscard = false
+                lib.userLayer.discard(key)
+                Toast.makeText(context, R.string.detail_retroarch_discarded, Toast.LENGTH_SHORT).show()
+            },
+            stringResource(R.string.detail_cancel),
+            confirmColor = Oe.Danger,
+        )
+    }
     deletingState?.let { st -> DeleteStateDialog(st.slot, { deletingState = null }) { deleteState(st) } }
     points.Dialogs()
+}
+
+/**
+ * Under the play buttons when the player changed settings inside RetroArch's own menu for the game (issue 1567): a
+ * warning pill, and Discard changes, which [onDiscard] confirms before the game goes back to OpenEmux's settings.
+ */
+@Composable
+fun RetroArchChanges(onDiscard: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f)) { Tag(stringResource(R.string.detail_retroarch_changed), Oe.WarnBg, Oe.WarnText) }
+        SecondaryButton(stringResource(R.string.detail_retroarch_discard_changes), onDiscard, compact = true)
+    }
 }
 
 /**

@@ -7332,6 +7332,11 @@ void retroarch_menu_running(void)
 
    menu_event_starts_afresh = true;
 
+#if defined(ANDROID)
+   /* OpenEmux (issue 1567): what the menu's changes are measured from */
+   retroarch_save_menu_baseline();
+#endif
+
    if (menu)
    {
 #ifdef HAVE_NETWORKING

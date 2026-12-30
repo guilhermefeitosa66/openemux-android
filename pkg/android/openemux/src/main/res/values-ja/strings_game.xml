@@ -102,6 +102,13 @@
     <string name="detail_remove_message">ROM ファイルはデバイスから削除されます。もう一度取り込んだときのために、セーブとステートは残ります。</string>
     <string name="detail_remove">削除</string>
     <string name="detail_cancel">キャンセル</string>
+    <!-- What the player changed inside RetroArch's menu for the game (issue 1567). -->
+    <string name="detail_retroarch_changed">RetroArchで変更済み</string>
+    <string name="detail_retroarch_discard_changes">変更を破棄</string>
+    <string name="detail_retroarch_discard_title">RetroArchでの変更を破棄しますか？</string>
+    <string name="detail_retroarch_discard_message">このゲームでRetroArch内で変更した設定がOpenEmuxの設定に戻ります。元に戻すことはできません。</string>
+    <string name="detail_retroarch_discard">破棄</string>
+    <string name="detail_retroarch_discarded">RetroArchでの変更を破棄しました</string>
     <string name="detail_files_section">ゲームファイル</string>
     <string name="detail_files_export_rom">ゲームファイルをエクスポート</string>
     <string name="detail_files_export_save">セーブデータをエクスポート</string>

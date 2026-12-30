@@ -48,6 +48,8 @@ class Paths(val base: File, val internal: File) {
     val cheats = File(internal, "cheats.json")
     /** The game of libretro's cheat database picked by hand for each game (issue 1261). */
     val cheatPicks = File(internal, "cheat_picks.json")
+    /** What each game's player changed inside RetroArch's own menu (issue 1567, [UserLayerStore]). */
+    val userLayer = File(internal, "retroarch-user-layer.json")
     /** libretro's cheat database, downloaded when asked for and read in place (issue 1261). */
     val cheatDatabase = File(internal, "cheats.zip")
     /** Which memory card is each Dreamcast game's (issue 1260, [VmuCards]). */
@@ -280,6 +282,8 @@ class Library(
     val cheats = CheatStore(paths.cheats, { Log.w(TAG, it) }) { metaWriter.execute(it) }
     /** Which game of libretro's cheat database each game was matched to by hand (issue 1261); follows renames and deletes. */
     val cheatPicks = CheatPicks(paths.cheatPicks, { Log.w(TAG, it) }) { metaWriter.execute(it) }
+    /** What each game's player changed inside RetroArch's menu (issue 1567); follows renames and deletes. */
+    val userLayer = UserLayerStore(paths.userLayer, { Log.w(TAG, it) }) { metaWriter.execute(it) }
 
     init {
         _meta.value = loadMeta()
@@ -745,6 +749,7 @@ class Library(
         // Its starting points go with it (issue 1261).
         runCatching { StartingPoints(paths.startingPoints).forget(gone) }
         cheatPicks.forget(gone)
+        userLayer.forget(gone)
         // A patch whose base ROM just went dims at once, not at the next scan (issue 1175).
         refreshMissingBases()
         return gone.size
@@ -775,6 +780,7 @@ class Library(
         // Its starting points follow it (issue 1261).
         runCatching { StartingPoints(paths.startingPoints).repath(old.key, new.key) }
         cheatPicks.renamed(old.key, new.key)
+        userLayer.renamed(old.key, new.key)
         // A renamed patch keeps its dimming under its new key (issue 1175).
         refreshMissingBases()
     }

@@ -711,4 +711,27 @@ class BackupTest {
         assertTrue(m.version < 4)
     }
 
+    // What each game's player changed inside RetroArch's menu (issue 1567)
+
+    @Test
+    fun retroArchChangesGoInTheArchiveAndComeBack() {
+        seed()
+        roots.internal.put("retroarch-user-layer.json", "{\"GB/A.gb\":{\"config\":{\"rewind_enable\":\"true\"}}}")
+        val zip = export(includeRoms = false)
+        assertTrue("internal/retroarch-user-layer.json" in names(zip))
+        val m = BackupManifest.parse(entry(zip, BackupFormat.MANIFEST))
+        assertEquals(6, m.version)
+        assertTrue("internal/retroarch-user-layer.json" in m.roots)
+        val fresh = device("new")
+        fresh.swapIn(BackupReader(fresh).extract(ByteArrayInputStream(zip)).roots)
+        assertEquals("{\"GB/A.gb\":{\"config\":{\"rewind_enable\":\"true\"}}}", File(fresh.internal, "retroarch-user-layer.json").readText())
+    }
+
+    @Test
+    fun withoutRetroArchChangesTheArchiveKeepsItsOlderVersion() {
+        seed()
+        val m = BackupManifest.parse(entry(export(), BackupFormat.MANIFEST))
+        assertFalse("internal/retroarch-user-layer.json" in m.roots)
+        assertTrue(m.version < 6)
+    }
 }
