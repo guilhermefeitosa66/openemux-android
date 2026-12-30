@@ -142,6 +142,16 @@ when the content closes, and the library must survive that.
    called from `input_driver.c` and parsed in `tasks/task_overlay.c`;
    reproduced in `samples/tasks/overlay/overlay_stick_test.c`
    (`make -f Makefile.stick check`). With neither key, a stick is upstream's.
+12. **Menu baseline.** The first time RetroArch's own menu opens with a game
+   running, the engine writes the settings (`retroarch.baseline.cfg`) and
+   the core options (`core-options.baseline.cfg`) as they are then, next to
+   the loaded config, once per session; the config is saved at exit
+   (`config_save_on_exit`). The app compares the two after the session and
+   keeps what the player changed for that game, applied over its own config
+   on the next launch, except the keys the app owns (issue 1567,
+   `data/RetroArchUserLayer.kt`). `retroarch_save_menu_baseline()` in
+   `retroarch.c`, called from `retroarch_menu_running()` in
+   `menu/menu_driver.c`.
 
 Upstream behaviour is kept: the base `RetroActivityCommon` returns false
 from the first two and from `autoSaveOnPause()`, and ignores the overlay

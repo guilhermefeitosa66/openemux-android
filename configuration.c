@@ -7106,7 +7106,7 @@ static bool config_load_file(const char *path, settings_t *settings)
 
       /* OpenEmux: a port's device from the config, as a remap file gives it
        * ('input_libretro_device_pN'). The app writes the launch config fresh
-       * for every game and never saves it back (config_save_on_exit off), so
+       * for every game and never takes an input key back from it, so
        * the device cannot bleed from one game into another; without this the
        * port stayed on RETRO_DEVICE_JOYPAD whatever the app asked for (dolphin's
        * Wii Remote held upright, issue 1511). */

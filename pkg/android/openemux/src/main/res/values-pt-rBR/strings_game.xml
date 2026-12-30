@@ -102,6 +102,13 @@
     <string name="detail_remove_message">O arquivo da ROM sai do aparelho. Saves e estados ficam guardados, caso você importe de novo.</string>
     <string name="detail_remove">Remover</string>
     <string name="detail_cancel">Cancelar</string>
+    <!-- What the player changed inside RetroArch's menu for the game (issue 1567). -->
+    <string name="detail_retroarch_changed">Alterado no RetroArch</string>
+    <string name="detail_retroarch_discard_changes">Descartar alterações</string>
+    <string name="detail_retroarch_discard_title">Descartar as alterações do RetroArch?</string>
+    <string name="detail_retroarch_discard_message">As configurações que você mudou dentro do RetroArch para este jogo voltam às do OpenEmux. Não dá para desfazer.</string>
+    <string name="detail_retroarch_discard">Descartar</string>
+    <string name="detail_retroarch_discarded">Alterações do RetroArch descartadas</string>
     <string name="detail_files_section">Arquivos do jogo</string>
     <string name="detail_files_export_rom">Exportar arquivo do jogo</string>
     <string name="detail_files_export_save">Exportar save do jogo</string>

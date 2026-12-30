@@ -27,6 +27,9 @@ import com.openemux.mobile.data.BiosDef
 import com.openemux.mobile.data.Cheats
 import com.openemux.mobile.data.GraphicsExtras
 import com.openemux.mobile.data.GraphicsSettings
+import com.openemux.mobile.data.RetroArchUserLayer
+import com.openemux.mobile.data.UserLayer
+import com.openemux.mobile.data.UserLayerLaunch
 import com.openemux.mobile.data.Console
 import com.openemux.mobile.data.CoreDef
 import com.openemux.mobile.data.ConsoleOptions
@@ -254,6 +257,9 @@ class GameLauncher(
     /** How the game together launched last ended, as its game screen marked it (issue 1076); null: no word needed. */
     fun netplayEnd(): EndReason? = NetplayEnd.read(File(paths.launch, "current"))
 
+    /** Keeps what the player changed in RetroArch's menu in the session that just ended (issue 1567), once. */
+    fun captureUserLayer(): Boolean = library.userLayer.capture(File(paths.launch, "current"))
+
     /**
      * What a host offers the joiner (issue 1285): the game by its file, the core by its file and its .info. Read before
      * the game starts by a host over the internet (issue 1278), whose check runs in the app; throws when the file cannot
@@ -426,6 +432,8 @@ class GameLauncher(
         try {
         val intent = withContext(Dispatchers.IO) {
             prepareEngine()
+            // What a session the library never saw end changed in RetroArch's menu (issue 1567), before it is wiped.
+            runCatching { library.userLayer.capture(File(paths.launch, "current")) }
             val dir = File(paths.launch, "current").apply { deleteRecursively(); mkdirs() }
 
             val writeCart = { f: File -> f.outputStream().use { cart!!.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }; Unit }
@@ -504,24 +512,31 @@ class GameLauncher(
             val gcIpl = if (rom.console == Console.GC && core.id == GcIpl.CORE && netplay == null) {
                 GcIpl.launchOptions(paths.system, log = { Log.i(TAG, "launch: $it") })
             } else ""
-            File(dir, "core-options.cfg").writeText(
-                "mgba_skip_bios = \"ON\"\n" +
-                    "mgba_use_bios = \"ON\"\n" +
-                    // The skins draw the 6-button pad; Genesis Plus GX gets it from its port device (buildConfig).
-                    "picodrive_input1 = \"6 button pad\"\n" +
-                    // The skin opens on the saved layout of the orientation the game starts in (the engine turns to the
-                    // landscape page at once), so the first frame is drawn right; the activity follows the overlay from there.
-                    (ndsLayouts?.let { ndsLaunchLayout(it, landscape).optionLines } ?: "") +
-                    // A package without layout pages draws the two screens one over the other (the DS's and the 3DS's).
-                    (ScreenLayouts.switched(rom.console, core.id)?.takeIf { drawn.packaged && ndsLayouts == null }?.stacked?.optionLines ?: "") +
-                    // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
-                    ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options) +
-                    // The graphics settings (issue 1531): the game's over the console's, nothing for one left at Default.
-                    GraphicsSettings.lines(core.id, graphics, emptyMap()) +
-                    // The Wii Remote points with the right stick on a gamepad, with a touch on the touch skin (issue 1511).
-                    ConsoleOptions.pointerLines(rom.console, core.id, gamepad, options, wiiGameId, wiiChoice) +
-                    gcIpl
-            )
+            val fixedOptions = "mgba_skip_bios = \"ON\"\n" +
+                "mgba_use_bios = \"ON\"\n" +
+                // The skins draw the 6-button pad; Genesis Plus GX gets it from its port device (buildConfig).
+                "picodrive_input1 = \"6 button pad\"\n" +
+                // The skin opens on the saved layout of the orientation the game starts in (the engine turns to the
+                // landscape page at once), so the first frame is drawn right; the activity follows the overlay from there.
+                (ndsLayouts?.let { ndsLaunchLayout(it, landscape).optionLines } ?: "") +
+                // A package without layout pages draws the two screens one over the other (the DS's and the 3DS's).
+                (ScreenLayouts.switched(rom.console, core.id)?.takeIf { drawn.packaged && ndsLayouts == null }?.stacked?.optionLines ?: "")
+            // The Wii Remote points with the right stick on a gamepad, with a touch on the touch skin (issue 1511).
+            val pointerOptions = ConsoleOptions.pointerLines(rom.console, core.id, gamepad, options, wiiGameId, wiiChoice)
+            val appOptions = fixedOptions +
+                // The console's own core options (issue 1146): Game Boy colors, Flycast's threaded rendering.
+                ConsoleOptions.lines(rom.console, core.id, library.consoleSettings(rom.console).options) +
+                // The graphics settings (issue 1531): the game's over the console's, nothing for one left at Default.
+                GraphicsSettings.lines(core.id, graphics, emptyMap()) +
+                pointerOptions +
+                gcIpl
+            // What the player changed in RetroArch's menu for this game (issue 1567) goes over the console's options,
+            // never over the lines the app needs nor the pause sheet's Graphics page. Not in a game together: both
+            // phones play the same settings.
+            val layer = if (netplay == null) library.userLayer.get(rom.key) else UserLayer()
+            val ownedOptions = RetroArchUserLayer.parse(fixedOptions + pointerOptions + gcIpl).keys +
+                GraphicsSettings.of(core.id).map { it.key }
+            File(dir, RetroArchUserLayer.CORE_OPTIONS).writeText(RetroArchUserLayer.applyCoreOptions(appOptions, layer.coreOptions, ownedOptions))
 
             listOf(paths.states(rom.console), paths.saves(rom.console), paths.system, paths.screenshots, paths.playtime)
                 .forEach { it.mkdirs() }
@@ -541,7 +556,14 @@ class GameLauncher(
             val config = File(dir, "retroarch.cfg")
             val port = (netplay as? NetplayLaunch.Join)?.address?.port ?: Netplay.PORT
             val session = netplay?.configKeys(port, DeviceInfo.read(context).name).orEmpty()
-            config.writeText(buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session, pointKeys(sandbox, softcore), wiiGameId, wiiChoice))
+            val (appConfig, ownedConfig) = buildConfig(rom, core.id, resume && !hardcore, dir, skin, cheevos.configKeys(), hardcore, anchor, pauseCombo, cheats, session, pointKeys(sandbox, softcore), wiiGameId, wiiChoice)
+            config.writeText(RetroArchUserLayer.format(RetroArchUserLayer.applyConfig(appConfig, layer.config, ownedConfig)))
+            // What the session's end is compared with (issue 1567); a game together keeps nothing.
+            if (netplay == null) {
+                File(dir, RetroArchUserLayer.LAUNCH_RECORD).writeText(
+                    UserLayerLaunch(rom.key, appConfig, RetroArchUserLayer.parse(appOptions), ownedConfig, ownedOptions).toJson(),
+                )
+            }
             // What the host offers the joiner (issue 1285): the game by its file, the core by its file and its .info.
             val offer = (netplay as? NetplayLaunch.Host)?.let { offerFor(rom, core) }
 
@@ -655,7 +677,7 @@ class GameLauncher(
         rom: Rom, coreId: String, resume: Boolean, dir: File, skin: File, cheevos: Map<String, String>, hardcore: Boolean, anchor: Boolean,
         pauseCombo: String, cheats: Map<String, String>, netplay: Map<String, String> = emptyMap(),
         point: Map<String, String> = emptyMap(), gameId: String? = null, wiiChoice: String? = null,
-    ): String {
+    ): Pair<Map<String, String>, Set<String>> {
         val settings = linkedMapOf(
             "video_driver" to "gl",
             "menu_driver" to "glui",
@@ -722,7 +744,10 @@ class GameLauncher(
             "libretro_log_level" to "1",
             "network_cmd_enable" to "true",
             "network_cmd_port" to "55355",
-            "config_save_on_exit" to "false",
+            // Saved at exit into this folder, for what the player changed in RetroArch's menu (issue 1567); the next
+            // launch wipes it and writes the config fresh. Every setting is written, so the comparison sees each one.
+            "config_save_on_exit" to "true",
+            "config_save_minimal" to "false",
             // Every game starts with sound: the pause sheet's Audio tile assumes it until the engine reports a change.
             "audio_mute_enable" to "false",
             // The app ships its own shaders, core info and engine assets; extracting the APK would also save the config with a toast.
@@ -778,6 +803,8 @@ class GameLauncher(
         settings.putAll(netplay)
         // A starting point (issue 1261) plays in its sandbox, and softcore when the player chose it for this launch.
         settings.putAll(point)
+        // Keys a launch sets for its own reasons stay the app's, whatever RetroArch's menu changed (issue 1567).
+        val owned = (cheevos.keys + cheats.keys + netplay.keys + point.keys).toMutableSet()
         // RetroArch still fast-forwards in hardcore; the skin and the pause sheet leave it out, and so do the keys.
         // It refuses slow motion there already: its keys go too, so no binding even reaches it.
         if (hardcore) HARDCORE_UNBOUND_KEYS.forEach { settings[it] = "nul" }
@@ -792,7 +819,8 @@ class GameLauncher(
         if (rom.console == Console.A5200) settings["input_libretro_device_p1"] = "769"
         // A port device the console's settings pick: the Wii's controller, Wii Remote and Nunchuk by default (issue 1511).
         settings.putAll(ConsoleOptions.configKeys(rom.console, coreId, library.consoleSettings(rom.console).options, gameId, wiiChoice))
-        return settings.entries.joinToString("\n") { (k, v) -> "$k = \"$v\"" } + "\n"
+        if (hardcore) owned += HARDCORE_UNBOUND_KEYS
+        return settings to owned
     }
 
     private companion object {

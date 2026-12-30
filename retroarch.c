@@ -6895,6 +6895,47 @@ bool retroarch_save_auto_state_for_suspend(void)
    return true;
 }
 
+#if defined(ANDROID)
+/* OpenEmux (issue 1567): the settings and core options as they are when
+ * RetroArch's menu first opens in a session, written next to the config
+ * file once. The app compares them with what is saved at exit to keep,
+ * per game, what the user changed in that menu. */
+void retroarch_save_menu_baseline(void)
+{
+   char path[PATH_MAX_LENGTH];
+   char dir[PATH_MAX_LENGTH];
+   runloop_state_t *runloop_st = runloop_state_get_ptr();
+   const char *config_path     = path_get(RARCH_PATH_CONFIG);
+
+   if (     !(runloop_st->flags & RUNLOOP_FLAG_CORE_RUNNING)
+         || runloop_st->current_core_type == CORE_TYPE_DUMMY
+         || string_is_empty(config_path))
+      return;
+
+   fill_pathname_basedir(dir, config_path, sizeof(dir));
+   fill_pathname_join_special(path, dir, "retroarch.baseline.cfg",
+         sizeof(path));
+   if (!path_is_valid(path))
+      config_save_file(path);
+
+   if (runloop_st->core_options && runloop_st->core_options->size > 0)
+   {
+      fill_pathname_join_special(path, dir, "core-options.baseline.cfg",
+            sizeof(path));
+      if (!path_is_valid(path))
+      {
+         config_file_t *conf = config_file_new_alloc();
+         if (conf)
+         {
+            core_option_manager_flush(runloop_st->core_options, conf);
+            config_file_write(conf, path, true);
+            config_file_free(conf);
+         }
+      }
+   }
+}
+#endif
+
 /* The platform is taking the application away and may not give it
  * back - Android, when the activity is paused. Everything that would
  * otherwise only be written by retroarch_main_quit() is written now:

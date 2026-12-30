@@ -72,6 +72,11 @@ what to do with upstream's workflows after merging `upstream/master`.
   screen layout). The base
   `RetroActivityCommon` returns false, so stock RetroArch behaviour is preserved; keep
   it that way, and keep these hooks under the C89/AGENTS.md rules.
+- **Menu baseline** (`retroarch.c` `retroarch_save_menu_baseline()`, called from `retroarch_menu_running()` in
+  `menu/menu_driver.c`, issue 1567): the first time RetroArch's menu opens with a game running, the settings and core
+  options are written next to the config (`retroarch.baseline.cfg`, `core-options.baseline.cfg`); the app diffs them with
+  what is saved at exit to keep, per game, what the player changed there (`data/RetroArchUserLayer.kt`). Keep it on
+  upstream syncs.
 - **Netplay** (`network/netplay/netplay_frontend.c`): RetroArch logs `[Netplay] Stalled out`
   where it drops a peer silent for 5 s (host) or 10 s (client) (issue 1285); the app reads it
   to say "Connection lost" instead of "The other player left". Keep it on upstream syncs. The

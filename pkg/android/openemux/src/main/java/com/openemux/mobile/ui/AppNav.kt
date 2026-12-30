@@ -273,6 +273,12 @@ fun OpenEmuxRoot() {
         if (back != null && since > 0 && point == null && app.launcher.takeRelaunch()) relaunch = back
         // Whatever is left of a game over the internet (issue 1278) ends with the game: the relay, the forwarding.
         if (back != null) InternetSessions.gameOver(context)
+        // What the player changed in RetroArch's menu during the game (issue 1567), once the engine saved it; a game
+        // started meanwhile captures it itself before its launch wipes the folder.
+        if (back != null) scope.launch {
+            delay(SAVE_SETTLE_MS)
+            if (launching == null) withContext(Dispatchers.IO) { runCatching { app.launcher.captureUserLayer() } }
+        }
         if (cards != null) scope.launch(Dispatchers.IO) {
             delay(SAVE_SETTLE_MS)
             // A Dreamcast game's card learned from the session (issue 1260), so its history copy holds it.
