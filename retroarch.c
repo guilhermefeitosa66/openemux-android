@@ -6934,6 +6934,29 @@ void retroarch_save_menu_baseline(void)
       }
    }
 }
+
+/* OpenEmux (issue 1567): the settings at the session's end, next to the
+ * baseline, when there is one. Written directly, with no message and
+ * whatever overrides are active: the app's config is not saved on exit. */
+void retroarch_save_menu_session_end(void)
+{
+   char path[PATH_MAX_LENGTH];
+   char dir[PATH_MAX_LENGTH];
+   const char *config_path = path_get(RARCH_PATH_CONFIG);
+
+   if (!config_get_ptr() || string_is_empty(config_path))
+      return;
+
+   fill_pathname_basedir(dir, config_path, sizeof(dir));
+   fill_pathname_join_special(path, dir, "retroarch.baseline.cfg",
+         sizeof(path));
+   if (!path_is_valid(path))
+      return;
+
+   fill_pathname_join_special(path, dir, "retroarch.ended.cfg",
+         sizeof(path));
+   config_save_file(path);
+}
 #endif
 
 /* The platform is taking the application away and may not give it
@@ -6969,6 +6992,10 @@ void retroarch_save_for_suspend(void)
     * background, e.g. swiped away from Recents. No-op when no core
     * with options is loaded. */
    runloop_core_options_save();
+
+#if defined(ANDROID)
+   retroarch_save_menu_session_end();
+#endif
 
    if (settings->bools.config_save_on_exit)
    {
@@ -10658,6 +10685,9 @@ static void retroarch_main_quit_finish(bool first)
 #if defined(HAVE_DYNAMIC)
       if (config_save_on_exit)
          command_event(CMD_EVENT_MENU_SAVE_CURRENT_CONFIG, NULL);
+#endif
+#if defined(ANDROID)
+      retroarch_save_menu_session_end();
 #endif
 
 #if defined(HAVE_CG) || defined(HAVE_GLSL) || defined(HAVE_SLANG) || defined(HAVE_HLSL)

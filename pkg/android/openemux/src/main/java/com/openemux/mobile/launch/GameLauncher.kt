@@ -257,7 +257,7 @@ class GameLauncher(
     /** How the game together launched last ended, as its game screen marked it (issue 1076); null: no word needed. */
     fun netplayEnd(): EndReason? = NetplayEnd.read(File(paths.launch, "current"))
 
-    /** Keeps what the player changed in RetroArch's menu in the session that just ended (issue 1567), once. */
+    /** Keeps what the player changed in RetroArch's menu in the session that just ended (issue 1567); safe to repeat. */
     fun captureUserLayer(): Boolean = library.userLayer.capture(File(paths.launch, "current"))
 
     /**
@@ -744,9 +744,11 @@ class GameLauncher(
             "libretro_log_level" to "1",
             "network_cmd_enable" to "true",
             "network_cmd_port" to "55355",
-            // Saved at exit into this folder, for what the player changed in RetroArch's menu (issue 1567); the next
-            // launch wipes it and writes the config fresh. Every setting is written, so the comparison sees each one.
-            "config_save_on_exit" to "true",
+            // Never saved back: the engine writes the session's end on its own, quietly (retroarch.ended.cfg, issue
+            // 1567); saving this file would show "Config saved" over the game on every pause, and stops while a Quick
+            // Menu override is active.
+            "config_save_on_exit" to "false",
+            // Every setting is written to the baseline and the end, so the comparison sees each one (issue 1567).
             "config_save_minimal" to "false",
             // Every game starts with sound: the pause sheet's Audio tile assumes it until the engine reports a change.
             "audio_mute_enable" to "false",

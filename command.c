@@ -6668,8 +6668,8 @@ bool command_set_port_device(command_t *cmd, const char *arg)
  * back. Issue 1519: a Wii Remote held upright in a game that reads it on
  * its side (and the other way round) needs it, or every direction comes
  * out a quarter turn off. Only the four directions are touched, for this
- * session only: the remaps are never saved (auto_remaps_enable off, and
- * the app writes every input key afresh), and the next game starts straight. */
+ * session only: the remaps are never saved (auto_remaps_enable and
+ * config_save_on_exit off), and the next game starts straight. */
 bool command_set_dpad_turn(command_t *cmd, const char *arg)
 {
    static const unsigned dirs[4] = {

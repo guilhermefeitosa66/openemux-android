@@ -48,6 +48,7 @@ class RetroArchUserLayerTest {
             "global_core_options", "game_specific_options", "auto_overrides_enable", "auto_remaps_enable",
             "menu_show_load_core", "content_show_history", "rgui_config_directory", "video_fullscreen", "video_window_opacity",
             "sort_savestates_enable", "quit_on_close_content", "content_runtime_log", "stdin_cmd_enable", "replay_slot",
+            "fastforward_frameskip",
         ).forEach { assertTrue(it, RetroArchUserLayer.ownsConfigKey(it)) }
         listOf("rewind_enable", "rewind_granularity", "video_smooth", "aspect_ratio_index", "fps_show", "audio_latency")
             .forEach { assertFalse(it, RetroArchUserLayer.ownsConfigKey(it)) }
@@ -96,34 +97,58 @@ class RetroArchUserLayerTest {
     @Test
     fun aLaunchRecordRoundTrips() {
         assertEquals(record, UserLayerLaunch.fromJson(record.toJson()))
+        val stamped = record.copy(configStamp = "a:1:2", coreStamp = "b:3:4")
+        assertEquals(stamped, UserLayerLaunch.fromJson(stamped.toJson()))
         assertEquals(UserLayerLaunch("k", emptyMap(), emptyMap(), emptySet(), emptySet()), UserLayerLaunch.fromJson("{\"rom\":\"k\"}"))
     }
 
     @Test
     fun noBaselineMeansTheMenuNeverOpened() {
-        write(RetroArchUserLayer.CONFIG, "rewind_enable = \"true\"\n")
-        assertNull(RetroArchUserLayer.sessionChanges(dir, record))
+        write(RetroArchUserLayer.ENDED_CONFIG, "rewind_enable = \"true\"\n")
+        write(RetroArchUserLayer.CORE_OPTIONS, "a = \"1\"\n")
+        val found = RetroArchUserLayer.sessionChanges(dir, record)
+        assertNull(found.config)
+        assertNull(found.coreOptions)
     }
 
     @Test
     fun theSessionsChangesComeFromBothFilesAndWhatTheQuickMenuSaved() {
-        write(RetroArchUserLayer.BASELINE_CONFIG, "rewind_enable = \"false\"\nvideo_smooth = \"false\"\ncheevos_enable = \"false\"\nfps_show = \"false\"\n")
-        write(RetroArchUserLayer.CONFIG, "rewind_enable = \"true\"\nvideo_smooth = \"false\"\ncheevos_enable = \"true\"\nfps_show = \"false\"\n")
+        write(RetroArchUserLayer.BASELINE_CONFIG, "rewind_enable = \"false\"\nvideo_smooth = \"false\"\ncheevos_enable = \"false\"\nfps_show = \"false\"\nfastforward_frameskip = \"true\"\n")
+        // The launch config itself is never read back: only the end the engine wrote.
+        write(RetroArchUserLayer.CONFIG, "video_smooth = \"true\"\n")
+        write(RetroArchUserLayer.ENDED_CONFIG, "rewind_enable = \"true\"\nvideo_smooth = \"false\"\ncheevos_enable = \"true\"\nfps_show = \"false\"\nfastforward_frameskip = \"false\"\n")
         write(RetroArchUserLayer.BASELINE_CORE_OPTIONS, "gb_colorization = \"auto\"\nmgba_skip_bios = \"ON\"\nmupen64plus-43screensize = \"640x480\"\nother = \"a\"\n")
         write(RetroArchUserLayer.CORE_OPTIONS, "gb_colorization = \"custom\"\nmgba_skip_bios = \"OFF\"\nmupen64plus-43screensize = \"1280x960\"\nother = \"a\"\n")
         write("Core/game.opt", "other = \"b\"\n")
         write("Core/game.cfg", "fps_show = \"true\"\n")
         write("Core/notes.txt", "fps_show = \"false\"\n")
-        val (config, core) = RetroArchUserLayer.sessionChanges(dir, record)!!
-        assertEquals(mapOf("rewind_enable" to "true", "fps_show" to "true"), config)
-        assertEquals(mapOf("gb_colorization" to "custom", "other" to "b"), core)
+        val found = RetroArchUserLayer.sessionChanges(dir, record)
+        assertEquals(mapOf("rewind_enable" to "true", "fps_show" to "true"), found.config)
+        assertEquals(mapOf("gb_colorization" to "custom", "other" to "b"), found.coreOptions)
+        // Read again with the stamps of that read: nothing new.
+        val again = RetroArchUserLayer.sessionChanges(dir, record.copy(configStamp = found.configStamp, coreStamp = found.coreStamp))
+        assertNull(again.config)
+        assertNull(again.coreOptions)
+        assertEquals(found.configStamp, again.configStamp)
+    }
+
+    @Test
+    fun aLastLineStillBeingWrittenIsLeftOut() {
+        write(RetroArchUserLayer.BASELINE_CONFIG, "rewind_enable = \"false\"\nfps_show = \"false\"\n")
+        write(RetroArchUserLayer.ENDED_CONFIG, "rewind_enable = \"true\"\nfps_show = \"tr")
+        assertEquals(mapOf("rewind_enable" to "true"), RetroArchUserLayer.sessionChanges(dir, record).config)
+        write(RetroArchUserLayer.ENDED_CONFIG, "fps_show = \"tr")
+        assertEquals(emptyMap<String, String>(), RetroArchUserLayer.sessionChanges(dir, record).config)
     }
 
     @Test
     fun aMissingEndCountsNothing() {
         write(RetroArchUserLayer.BASELINE_CONFIG, "rewind_enable = \"false\"\n")
         write(RetroArchUserLayer.BASELINE_CORE_OPTIONS, "a = \"1\"\n")
-        assertEquals(emptyMap<String, String>() to emptyMap<String, String>(), RetroArchUserLayer.sessionChanges(dir, record))
+        val found = RetroArchUserLayer.sessionChanges(dir, record)
+        assertNull(found.config)
+        assertNull(found.coreOptions)
+        assertNull(found.configStamp)
     }
 
     @Test
@@ -177,19 +202,58 @@ class RetroArchUserLayerTest {
     }
 
     @Test
-    fun aCaptureKeepsTheSessionOnce() {
+    fun aCaptureReadsOnlyWhatTheEngineWroteSince() {
         val store = UserLayerStore(file)
         assertFalse(store.capture(dir))
-        write(RetroArchUserLayer.LAUNCH_RECORD, record.toJson())
-        write(RetroArchUserLayer.CONFIG, "rewind_enable = \"true\"\n")
-        // The menu never opened: nothing compared, and the record waits for the same session's end.
+        val recordFile = write(RetroArchUserLayer.LAUNCH_RECORD, record.toJson())
+        write(RetroArchUserLayer.ENDED_CONFIG, "rewind_enable = \"true\"\n")
+        // The menu never opened: nothing compared.
         assertFalse(store.capture(dir))
-        assertTrue(File(dir, RetroArchUserLayer.LAUNCH_RECORD).exists())
         write(RetroArchUserLayer.BASELINE_CONFIG, "rewind_enable = \"false\"\n")
         assertTrue(store.capture(dir))
         assertEquals(UserLayer(mapOf("rewind_enable" to "true")), store.get("SFC/game.sfc"))
-        assertFalse(File(dir, RetroArchUserLayer.LAUNCH_RECORD).exists())
+        // The record stays, with what was read: a Discard is not undone by capturing the same files again.
+        assertTrue(recordFile.exists())
+        store.discard("SFC/game.sfc")
         assertFalse(store.capture(dir))
+        assertFalse(store.hasChanges("SFC/game.sfc"))
+        // The engine wrote the end again (a later suspend): read again.
+        write(RetroArchUserLayer.ENDED_CONFIG, "rewind_enable = \"true\"\nfps_show = \"x\"\n")
+        File(dir, RetroArchUserLayer.ENDED_CONFIG).setLastModified(System.currentTimeMillis() + 5000)
+        write(RetroArchUserLayer.BASELINE_CONFIG, "rewind_enable = \"false\"\nfps_show = \"y\"\n")
+        assertTrue(store.capture(dir))
+        assertEquals(UserLayer(mapOf("rewind_enable" to "true", "fps_show" to "x")), store.get("SFC/game.sfc"))
+    }
+
+    @Test
+    fun aRecordThatCannotBeUpdatedIsLogged() {
+        val logs = mutableListOf<String>()
+        val store = UserLayerStore(file, { logs += it })
+        write(RetroArchUserLayer.LAUNCH_RECORD, record.toJson())
+        write(RetroArchUserLayer.BASELINE_CONFIG, "rewind_enable = \"false\"\n")
+        write(RetroArchUserLayer.ENDED_CONFIG, "rewind_enable = \"true\"\n")
+        // The record's temporary file is a folder: it cannot be written.
+        File(dir, RetroArchUserLayer.LAUNCH_RECORD + ".tmp").mkdirs()
+        assertTrue(store.capture(dir))
+        assertTrue(store.hasChanges("SFC/game.sfc"))
+        assertTrue(logs.any { it.startsWith("user layer: launch record not updated") })
+    }
+
+    @Test
+    fun aRecordThatCannotBeReplacedIsLogged() {
+        val logs = mutableListOf<String>()
+        val store = UserLayerStore(file, { logs += it })
+        write(RetroArchUserLayer.LAUNCH_RECORD, record.toJson())
+        write(RetroArchUserLayer.BASELINE_CORE_OPTIONS, "a = \"0\"\n")
+        write(RetroArchUserLayer.CORE_OPTIONS, "a = \"1\"\n")
+        dir.setWritable(false)
+        try {
+            assertTrue(store.capture(dir))
+        } finally {
+            dir.setWritable(true)
+        }
+        assertEquals(UserLayer(coreOptions = mapOf("a" to "1")), store.get("SFC/game.sfc"))
+        assertTrue(logs.any { it.startsWith("user layer: launch record not updated") })
     }
 
     @Test

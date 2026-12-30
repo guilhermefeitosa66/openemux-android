@@ -29,8 +29,10 @@ data class UserLayer(val config: Map<String, String> = emptyMap(), val coreOptio
 }
 
 /**
- * What a launch wrote, kept in the launch folder for the capture after the session: the game, the values OpenEmux
- * wrote (before the user layer), and the keys this launch owns besides the fixed rules.
+ * What a launch wrote, kept in the launch folder for the captures after the session: the game, the values OpenEmux
+ * wrote (before the user layer), the keys this launch owns besides the fixed rules, and the files each side was last
+ * captured from ([configStamp], [coreStamp]: names, times and sizes), so a capture of files that did not change since
+ * does nothing.
  */
 data class UserLayerLaunch(
     val romKey: String,
@@ -38,6 +40,8 @@ data class UserLayerLaunch(
     val appCoreOptions: Map<String, String>,
     val ownedConfig: Set<String>,
     val ownedCoreOptions: Set<String>,
+    val configStamp: String? = null,
+    val coreStamp: String? = null,
 ) {
     fun toJson(): String = JSONObject()
         .put("rom", romKey)
@@ -45,6 +49,8 @@ data class UserLayerLaunch(
         .put("core_options", JSONObject(appCoreOptions as Map<*, *>))
         .put("owned_config", JSONArray(ownedConfig.sorted()))
         .put("owned_core_options", JSONArray(ownedCoreOptions.sorted()))
+        .apply { configStamp?.let { put("config_stamp", it) } }
+        .apply { coreStamp?.let { put("core_stamp", it) } }
         .toString()
 
     companion object {
@@ -57,6 +63,8 @@ data class UserLayerLaunch(
                 RetroArchUserLayer.strings(json.optJSONObject("core_options")),
                 RetroArchUserLayer.stringSet(json.optJSONArray("owned_config")),
                 RetroArchUserLayer.stringSet(json.optJSONArray("owned_core_options")),
+                json.opt("config_stamp") as? String,
+                json.opt("core_stamp") as? String,
             )
         }
     }
@@ -67,6 +75,11 @@ object RetroArchUserLayer {
     const val CORE_OPTIONS = "core-options.cfg"
     /** Written by the engine when its menu first opens (retroarch_save_menu_baseline). */
     const val BASELINE_CONFIG = "retroarch.baseline.cfg"
+    /**
+     * The settings at the session's end, written by the engine on suspend and on quit once there is a baseline
+     * (retroarch_save_menu_session_end): the launch config itself is never saved back (`config_save_on_exit` off).
+     */
+    const val ENDED_CONFIG = "retroarch.ended.cfg"
     const val BASELINE_CORE_OPTIONS = "core-options.baseline.cfg"
     /** The launch's [UserLayerLaunch], next to the config. */
     const val LAUNCH_RECORD = "user-layer-launch.json"
@@ -84,6 +97,8 @@ object RetroArchUserLayer {
     )
     private val OWNED_SUFFIXES = listOf("_directory", "_path", "_dir", "_driver")
     private val OWNED_KEYS = setOf(
+        // Find the best settings turns it off while it measures (BestSettings, SET_OPTION).
+        "fastforward_frameskip",
         "audio_volume", "audio_mute_enable", "state_slot", "replay_slot", "stdin_cmd_enable",
         "config_save_on_exit", "config_save_minimal", "core_options_path", "global_core_options", "game_specific_options",
         "auto_overrides_enable", "auto_remaps_enable", "frontend_log_level", "video_notch_write_over_enable",
@@ -161,27 +176,51 @@ object RetroArchUserLayer {
         return (if (kept.isEmpty()) "" else kept + "\n") + format(used)
     }
 
+    /** What a capture found: each side's changes, or null for a side with nothing new to compare, and its files' stamp. */
+    data class SessionChanges(
+        val config: Map<String, String>?,
+        val coreOptions: Map<String, String>?,
+        val configStamp: String?,
+        val coreStamp: String?,
+    )
+
+    /** What RetroArch saved under the folder from its Quick Menu (game options, overrides), oldest first. */
+    private fun saved(dir: File, extension: String): List<File> = dir.listFiles().orEmpty().filter { it.isDirectory }
+        .flatMap { it.listFiles().orEmpty().filter { f -> f.isFile && f.name.endsWith(extension) } }
+        .sortedBy { it.lastModified() }
+
+    /** Which versions of [files] a capture read: names, times and sizes. */
+    fun stamp(files: List<File>): String = files.filter { it.isFile }.joinToString("|") { "${it.name}:${it.lastModified()}:${it.length()}" }
+
+    /** The entries of [file], without a last line the engine has not finished writing. */
+    private fun readComplete(file: File): Map<String, String> {
+        val text = file.readText()
+        return parse(if (text.endsWith("\n")) text else text.substringBeforeLast('\n', ""))
+    }
+
     /**
-     * What the session in [dir] changed in RetroArch's menu: `(config, core options)` changes, or null when there is
-     * nothing to compare (no launch record, or the menu never opened, so no baseline). A game-specific options file
-     * or override RetroArch saved under the folder (Quick Menu) counts as the session's end too.
+     * What the session in [dir] changed in RetroArch's menu since the last capture of [record]: a side is compared
+     * when its baseline is there (the menu opened) and its files changed since ([UserLayerLaunch.configStamp],
+     * [UserLayerLaunch.coreStamp]). A game-specific options file or override RetroArch saved under the folder (Quick
+     * Menu) counts as the session's end too.
      */
-    fun sessionChanges(dir: File, record: UserLayerLaunch): Pair<Map<String, String>, Map<String, String>>? {
+    fun sessionChanges(dir: File, record: UserLayerLaunch): SessionChanges {
         val baseConfig = File(dir, BASELINE_CONFIG)
         val baseCore = File(dir, BASELINE_CORE_OPTIONS)
-        if (!baseConfig.isFile && !baseCore.isFile) return null
-        val saved = dir.listFiles().orEmpty().filter { it.isDirectory }
-            .flatMap { it.listFiles().orEmpty().filter { f -> f.isFile } }
-            .sortedBy { it.lastModified() }
-        val config = if (baseConfig.isFile && File(dir, CONFIG).isFile) {
-            val ended = parse(File(dir, CONFIG).readText()) + saved.filter { it.name.endsWith(".cfg") }.fold(emptyMap()) { acc, f -> acc + parse(f.readText()) }
-            changes(parse(baseConfig.readText()), ended) { ownsConfigKey(it) || it in record.ownedConfig }
-        } else emptyMap()
-        val core = if (baseCore.isFile && File(dir, CORE_OPTIONS).isFile) {
-            val ended = parse(File(dir, CORE_OPTIONS).readText()) + saved.filter { it.name.endsWith(".opt") }.fold(emptyMap()) { acc, f -> acc + parse(f.readText()) }
-            changes(parse(baseCore.readText()), ended) { it in OWNED_CORE_OPTIONS || it in record.ownedCoreOptions }
-        } else emptyMap()
-        return config to core
+        val ended = File(dir, ENDED_CONFIG)
+        val configFiles = listOf(ended) + saved(dir, ".cfg")
+        val coreFiles = listOf(File(dir, CORE_OPTIONS)) + saved(dir, ".opt")
+        val configStamp = stamp(configFiles)
+        val coreStamp = stamp(coreFiles)
+        val config = if (baseConfig.isFile && ended.isFile && configStamp != record.configStamp) {
+            val end = configFiles.fold(emptyMap<String, String>()) { acc, f -> acc + readComplete(f) }
+            changes(readComplete(baseConfig), end) { ownsConfigKey(it) || it in record.ownedConfig }
+        } else null
+        val core = if (baseCore.isFile && coreFiles[0].isFile && coreStamp != record.coreStamp) {
+            val end = coreFiles.fold(emptyMap<String, String>()) { acc, f -> acc + readComplete(f) }
+            changes(readComplete(baseCore), end) { it in OWNED_CORE_OPTIONS || it in record.ownedCoreOptions }
+        } else null
+        return SessionChanges(config, core, if (config != null) configStamp else record.configStamp, if (core != null) coreStamp else record.coreStamp)
     }
 
     internal fun strings(json: JSONObject?): Map<String, String> {
@@ -264,9 +303,9 @@ class UserLayerStore(
     fun forget(keys: Collection<String>) = change { it - keys.toSet() }
 
     /**
-     * Keeps what the session in [dir] changed in RetroArch's menu, once: the launch record is removed once compared.
-     * With no baseline (the menu never opened) the record stays, for a capture of the same session later. Whether
-     * anything was compared.
+     * Keeps what the session in [dir] changed in RetroArch's menu. The launch record stays until the next launch wipes
+     * the folder, with the stamps of the files read, so capturing again (on the library's return, then before the next
+     * launch) reads only files the engine wrote since: a Discard in between is not undone. Whether anything was read.
      */
     fun capture(dir: File): Boolean {
         val recordFile = File(dir, RetroArchUserLayer.LAUNCH_RECORD)
@@ -279,9 +318,16 @@ class UserLayerStore(
             recordFile.delete()
             return false
         }
-        val found = RetroArchUserLayer.sessionChanges(dir, record) ?: return false
-        recordFile.delete()
-        merge(record.romKey, found.first, found.second, record)
+        val found = RetroArchUserLayer.sessionChanges(dir, record)
+        if (found.config == null && found.coreOptions == null) return false
+        merge(record.romKey, found.config.orEmpty(), found.coreOptions.orEmpty(), record)
+        try {
+            val tmp = File(recordFile.path + ".tmp")
+            tmp.writeText(record.copy(configStamp = found.configStamp, coreStamp = found.coreStamp).toJson())
+            if (!tmp.renameTo(recordFile)) throw IOException("cannot replace ${recordFile.name}")
+        } catch (e: IOException) {
+            log("user layer: launch record not updated (${e.message})")
+        }
         return true
     }
 

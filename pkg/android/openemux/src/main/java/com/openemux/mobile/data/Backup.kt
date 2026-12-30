@@ -71,6 +71,8 @@ class BackupRoots(val external: File, val internal: File) {
         BackupRoot("internal/cheats.json", BackupGroup.SETTINGS, File(internal, "cheats.json"), false, since = 4),
         // Which memory card is each Dreamcast game's (issue 1260): the cards themselves are in saves/DC.
         BackupRoot("internal/vmu-cards.json", BackupGroup.SAVES, File(internal, "vmu-cards.json"), false, since = 5),
+        // What each game's player changed inside RetroArch's menu (issue 1567).
+        BackupRoot("internal/retroarch-user-layer.json", BackupGroup.SETTINGS, File(internal, "retroarch-user-layer.json"), false, since = 6),
     )
 
     fun byName(name: String) = all.firstOrNull { it.name == name }
@@ -225,10 +227,11 @@ object BackupFormat {
     const val FORMAT = "openemux-mobile-backup"
     /**
      * 2: the player's skins (issue 843); 3: the user's themes (issue 1018); 4: every game's cheats (issue 1043);
-     * 5: which memory card is each Dreamcast game's (issue 1260).
+     * 5: which memory card is each Dreamcast game's (issue 1260); 6: what each game's player changed inside RetroArch's
+     * menu (issue 1567).
      * An archive is written at the version of the newest root it holds, so one without any of them is still 1.
      */
-    const val VERSION = 5
+    const val VERSION = 6
     const val MANIFEST = "manifest.json"
     const val PREFS = "prefs/openemux.json"
     /** No settings file comes anywhere near this; a larger one is not ours. */

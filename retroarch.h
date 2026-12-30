@@ -160,6 +160,10 @@ bool retroarch_save_auto_state_for_suspend(void);
 /* OpenEmux (issue 1567): the state before the first menu change, written
  * once per session next to the config file. */
 void retroarch_save_menu_baseline(void);
+
+/* OpenEmux (issue 1567): the settings at the session's end, written next
+ * to the baseline when there is one (on suspend and on quit). */
+void retroarch_save_menu_session_end(void);
 #endif
 
 /* Cancels and drains the task queue (bounded) so in-flight tasks
