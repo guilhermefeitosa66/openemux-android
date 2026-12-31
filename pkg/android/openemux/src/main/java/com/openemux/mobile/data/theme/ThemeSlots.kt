@@ -11,6 +11,18 @@ object ThemeSlots {
     const val LIGHT = "light"
     const val DARK = "dark"
 
+    /** What the first start of this version writes when no theme was ever stored (issue 1597). */
+    data class FirstChoice(val theme: String, val light: String, val dark: String)
+
+    /**
+     * The theme a phone with no stored choice starts on: OpenEmux on a new install, with OpenEmux in the dark slot
+     * too; System with plain Light and Dark on an install updated from an older version, which is what it showed
+     * there, so nobody's look changes on an update. Written once, so a later update never turns a new install's
+     * OpenEmux back into System. The desktop's `NEW_INSTALL_THEMES` (`core/theme.py`).
+     */
+    fun firstChoice(newInstall: Boolean): FirstChoice =
+        if (newInstall) FirstChoice(ReadyThemes.OPENEMUX, LIGHT, ReadyThemes.OPENEMUX) else FirstChoice(SYSTEM, LIGHT, DARK)
+
     /** A slot's stored value: the slot's own built-in when it is unusable (System, the other built-in, junk). */
     fun normalize(stored: String?, slot: String): String = when {
         stored == slot -> slot

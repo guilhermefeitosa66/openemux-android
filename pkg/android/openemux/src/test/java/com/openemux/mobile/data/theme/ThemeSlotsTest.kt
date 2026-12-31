@@ -30,6 +30,16 @@ class ThemeSlotsTest {
         assertNull(ThemeSlots.expectedBase("dracula", true))
     }
 
+    @Test fun aNewInstallStartsOnOpenEmuxAndAnUpdateKeepsSystem() {
+        // Issue 1597: OpenEmux in the dark slot too, so System on a dark phone still shows it.
+        assertEquals(ThemeSlots.FirstChoice("openemux", "light", "openemux"), ThemeSlots.firstChoice(newInstall = true))
+        assertEquals(ThemeSlots.FirstChoice("system", "light", "dark"), ThemeSlots.firstChoice(newInstall = false))
+        val fresh = ThemeSlots.firstChoice(newInstall = true)
+        assertEquals("openemux", ThemeSlots.normalize(fresh.dark, ThemeSlots.DARK))
+        assertEquals("openemux", ThemeSlots.active("system", systemDark = true, light = fresh.light, dark = fresh.dark))
+        assertEquals("light", ThemeSlots.active("system", systemDark = false, light = fresh.light, dark = fresh.dark))
+    }
+
     @Test fun aThemeOfTheWrongBaseOrGonePaintsTheBuiltIn() {
         val nord = UserTheme("nord", "Nord", ThemeBase.DARK)
         assertEquals(nord, ThemeSlots.resolve(nord, ThemeBase.DARK) { it.base })
