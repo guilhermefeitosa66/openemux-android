@@ -132,8 +132,10 @@ class ReadyThemesTest {
         val store = ThemeStore(root, { _, _ -> false })
         assertEquals(mapOf("neon" to "neon-2", "openemux" to "openemux-2"), store.moveReserved())
         assertEquals(listOf("neon-2", "openemux-2"), store.list().map { it.id }.sorted())
-        assertEquals("Mine", store.get("openemux-2")!!.name)
+        assertEquals("Mine", store.get("openemux-2")!!.name) // its own name kept
         assertEquals(0xFF00FF00.toInt(), store.get("neon-2")!!.color("accent"))
+        // Named like the ready-made one: "(2)", so the two can be told apart (issue 1597).
+        assertEquals("Neon (2)", store.get("neon-2")!!.name)
         assertTrue(store.moveReserved().isEmpty())
     }
 

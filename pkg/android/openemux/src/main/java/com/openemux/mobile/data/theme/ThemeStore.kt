@@ -66,7 +66,8 @@ class ThemeStore(val root: File, private val codec: ThemeImageCodec, private val
 
     /**
      * User themes saved under an id that became reserved (a ready-made theme's, issue 1018) move to a free one, so
-     * they stay listed and editable. Returns old id to new id.
+     * they stay listed and editable. Returns old id to new id. A moved theme whose name is the one that made the
+     * reserved id ("OpenEmux" for `openemux`, issue 1597) gets "(2)", so it can be told from the ready-made one.
      */
     fun moveReserved(): Map<String, String> {
         val moved = LinkedHashMap<String, String>()
@@ -74,7 +75,15 @@ class ThemeStore(val root: File, private val codec: ThemeImageCodec, private val
             val old = File(root, id)
             if (!File(old, THEME_FILE).isFile) continue
             val new = newId(id)
-            if (old.renameTo(File(root, new))) moved[id] = new
+            if (!old.renameTo(File(root, new))) continue
+            moved[id] = new
+            val theme = get(new) ?: continue
+            if (UserTheme.slugify(theme.name) != id) continue
+            try {
+                rename(new, freeName(theme.name))
+            } catch (e: IOException) {
+                // Still listed and usable, under its old name.
+            }
         }
         return moved
     }
