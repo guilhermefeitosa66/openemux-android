@@ -202,5 +202,24 @@ private const val FIRST_TAIL = 64L * 1024
 /** An answer other than 200; [retryAfter] is its `Retry-After` header, if any (issue 1423). */
 class HttpError(val code: Int, val retryAfter: String? = null) : IOException("HTTP $code")
 
-/** The [HttpError] for [conn]'s answer, with its `Retry-After`. */
-fun httpError(conn: HttpURLConnection): HttpError = conn.responseCode.let { HttpError(it, conn.getHeaderField("Retry-After")) }
+/**
+ * The [HttpError] for [conn]'s answer, with its `Retry-After` or, when GitHub's primary rate limit is spent (it sends
+ * no `Retry-After` then), the wait until its `X-RateLimit-Reset` (issue 1585).
+ */
+fun httpError(conn: HttpURLConnection): HttpError = conn.responseCode.let {
+    HttpError(
+        it,
+        waitHeader(conn.getHeaderField("Retry-After"), conn.getHeaderField("X-RateLimit-Remaining"), conn.getHeaderField("X-RateLimit-Reset")),
+    )
+}
+
+/**
+ * [retryAfter] when the server sent one; otherwise, once a rate limit is spent ([remaining] is 0), the seconds until
+ * [reset] (epoch seconds), as a `Retry-After` would say them; null when nothing says to wait.
+ */
+internal fun waitHeader(retryAfter: String?, remaining: String?, reset: String?, now: Long = System.currentTimeMillis()): String? {
+    if (retryAfter != null) return retryAfter
+    if (remaining?.trim() != "0") return null
+    val at = reset?.trim()?.toLongOrNull() ?: return null
+    return maxOf(0L, at - now / 1000).toString()
+}

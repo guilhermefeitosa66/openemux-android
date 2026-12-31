@@ -19,6 +19,8 @@ import java.time.format.DateTimeParseException
  * [INTERVAL_MS]. A missing or unreadable record counts as "never checked", a record in the future (the clock was set
  * back) as due. A 429/503 carrying `Retry-After` holds the check until then, also for a request the player makes
  * ([ensureAllowed]). What a check found can be kept with it ([result]), so the days in between still show it.
+ * The new-version check is the exception (issue 1585): the checks in [EVERY_START] are due at every start, still
+ * recorded and still held by a `Retry-After`.
  */
 class CheckSchedule(private val file: File, private val clock: () -> Long = System::currentTimeMillis) {
 
@@ -49,9 +51,10 @@ class CheckSchedule(private val file: File, private val clock: () -> Long = Syst
         return if (until <= now) null else minOf(until, now + MAX_RETRY_AFTER_MS)
     }
 
-    /** Whether the automatic check [name] should run now. */
+    /** Whether the automatic check [name] should run now; the ones in [EVERY_START] skip the week. */
     fun due(name: String): Boolean {
         if (blockedUntil(name) != null) return false
+        if (name in EVERY_START) return true
         val last = lastRun(name) ?: return true
         val now = clock()
         return last > now || now - last >= INTERVAL_MS
@@ -118,6 +121,9 @@ class CheckSchedule(private val file: File, private val clock: () -> Long = Syst
         const val APP_UPDATE = "app_update"
         const val OPTIONAL_CORES = "optional_cores"
         const val CORE_INDEX = "core_index"
+
+        /** The checks the week does not apply to: asked at every start, unless a `Retry-After` holds them (issue 1585). */
+        val EVERY_START = setOf(APP_UPDATE)
 
         /** How long an automatic check waits after its last run: a week. */
         const val INTERVAL_MS = 7L * 24 * 60 * 60 * 1000

@@ -82,11 +82,11 @@ class UpdateCheckerTest {
     private val latest = """{"tag_name":"v1.18.0","html_url":"https://github.com/o/r"}"""
 
     @Test fun aNewerReleaseIsAvailable() = runBlocking {
-        assertEquals(UpdateState.Available(Release("1.18.0", "https://github.com/o/r")), UpdateChecker("1.17.0") { latest }.check())
+        assertEquals(UpdateState.Available(Release("1.18.0", "https://github.com/o/r")), UpdateChecker("1.17.0") { Reply(latest) }.check())
     }
 
     @Test fun theSameReleaseIsUpToDate() = runBlocking {
-        assertSame(UpdateState.UpToDate, UpdateChecker("1.18.0") { latest }.check())
+        assertSame(UpdateState.UpToDate, UpdateChecker("1.18.0") { Reply(latest) }.check())
     }
 
     @Test fun noReplyIsUnknown() = runBlocking {
@@ -94,11 +94,43 @@ class UpdateCheckerTest {
     }
 
     @Test fun anUnreadableReplyIsUnknown() = runBlocking {
-        assertSame(UpdateState.Unknown, UpdateChecker("1.17.0") { "<html>" }.check())
+        assertSame(UpdateState.Unknown, UpdateChecker("1.17.0") { Reply("<html>") }.check())
     }
 
     @Test fun aFailureIsUnknown() = runBlocking {
         assertSame(UpdateState.Unknown, UpdateChecker("1.17.0") { throw IllegalStateException("boom") }.check())
+    }
+
+    @Test fun theRealReplyFor132IsNewerThan131() = runBlocking {
+        // The shape of GitHub's releases/latest for 1.32.0 (synthetic, trimmed), issue 1585.
+        val body = """{"url":"https://api.github.com/repos/guilhermefeitosa66/OpenEmux/releases/1","tag_name":"v1.32.0",
+            "name":"OpenEmux 1.32.0","draft":false,"prerelease":false,
+            "html_url":"https://github.com/guilhermefeitosa66/OpenEmux/releases/tag/v1.32.0","assets":[]}"""
+        val page = "https://github.com/guilhermefeitosa66/OpenEmux/releases/tag/v1.32.0"
+        assertEquals(UpdateState.Available(Release("1.32.0", page)), UpdateChecker("1.31.0") { Reply(body) }.check())
+        assertEquals(UpdateState.Available(Release("1.32.0", page)), UpdateChecker("1.31.5") { Reply(body) }.check())
+        assertSame(UpdateState.UpToDate, UpdateChecker("1.32.0") { Reply(body) }.check())
+        assertSame(UpdateState.UpToDate, UpdateChecker("1.32.1") { Reply(body) }.check())
+    }
+
+    @Test fun theEtagGitHubSentIsKeptAndSentBack() = runBlocking {
+        val asked = mutableListOf<String?>()
+        val checker = UpdateChecker("1.17.0") { asked += it; Reply(latest, "W/\"abc\"") }
+        val read = checker.read()
+        assertEquals(Release("1.18.0", "https://github.com/o/r", "W/\"abc\""), read.release)
+        checker.read(read.release)
+        assertEquals(listOf(null, "W/\"abc\""), asked)
+    }
+
+    @Test fun aNotModifiedReplyIsTheReleaseLastRead() = runBlocking {
+        val kept = Release("v1.18.0", "https://github.com/o/r", "\"e\"")
+        val checker = UpdateChecker("1.17.0") { Reply(null, it) }
+        assertEquals(UpdateRead(kept, null), checker.read(kept))
+        // Without an ETag nothing was conditional: a 304 then is a failure, never a release.
+        val unconditional = checker.read(Release("v1.18.0", "https://github.com/o/r"))
+        assertNull(unconditional.release)
+        assertEquals(304, (unconditional.error as HttpError).code)
+        assertNull(checker.read().release)
     }
 
     @Test fun cancellationIsNotSwallowed() = runBlocking {
@@ -115,7 +147,7 @@ class UpdateStoreTest {
 
     private class Fetches(private val body: String? = """{"tag_name":"1.18.0","html_url":"https://github.com/o/r"}""") {
         var count = 0
-        val fetch: suspend () -> String? = { count++; body }
+        val fetch: suspend (String?) -> Reply? = { count++; body?.let { Reply(it) } }
     }
 
     private fun store(fetches: Fetches, enabled: Boolean = true, saved: MutableList<Boolean> = mutableListOf()) =
@@ -164,7 +196,7 @@ class UpdateStoreTest {
     @Test fun turnedOffWhileCheckingShowsNothing() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val body = """{"tag_name":"1.18.0"}"""
-        val store = UpdateStore(true, {}, UpdateChecker("1.17.0") { gate.await(); body }, Dispatchers.Unconfined)
+        val store = UpdateStore(true, {}, UpdateChecker("1.17.0") { gate.await(); Reply(body) }, Dispatchers.Unconfined)
         val job = store.checkOnce(this)!!
         store.setEnabled(false)
         gate.complete(Unit)
@@ -175,7 +207,7 @@ class UpdateStoreTest {
     @Test fun offThenOnWhileCheckingStillShowsNothing() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val body = """{"tag_name":"1.18.0"}"""
-        val store = UpdateStore(true, {}, UpdateChecker("1.17.0") { gate.await(); body }, Dispatchers.Unconfined)
+        val store = UpdateStore(true, {}, UpdateChecker("1.17.0") { gate.await(); Reply(body) }, Dispatchers.Unconfined)
         val job = store.checkOnce(this)!!
         store.setEnabled(false)
         store.setEnabled(true)
@@ -190,29 +222,54 @@ class UpdateStoreTest {
         assertSame(UpdateState.Unknown, store.state.value)
     }
 
-    @Test fun atMostOnceAWeekWithTheLastReleaseInBetween() = runBlocking {
+    @Test fun everyStartAsksAndARetryAfterShowsTheLastRelease() = runBlocking {
         val root = java.nio.file.Files.createTempDirectory("updates").toFile()
         try {
             var now = 1_797_854_400_000L
             val schedule = CheckSchedule(java.io.File(root, "online_checks.json")) { now }
-            fun weekly(fetches: Fetches) = UpdateStore(true, {}, UpdateChecker("1.17.0", fetches.fetch), Dispatchers.Unconfined, schedule)
+            fun recorded(fetches: Fetches) = UpdateStore(true, {}, UpdateChecker("1.17.0", fetches.fetch), Dispatchers.Unconfined, schedule)
             val first = Fetches()
-            weekly(first).checkOnce(this)!!.join()
+            recorded(first).checkOnce(this)!!.join()
             assertEquals(1, first.count)
-            // A restart within the week: GitHub is not asked, and the banner still shows what it read.
+            // Issue 1585: a restart an hour later asks GitHub again.
+            now += 3_600_000
             val second = Fetches()
-            val restarted = weekly(second)
-            assertNull(restarted.checkOnce(this))
-            assertEquals(0, second.count)
+            val restarted = recorded(second)
+            restarted.checkOnce(this)!!.join()
+            assertEquals(1, second.count)
             assertEquals(newer, restarted.state.value)
-            // A week later it asks again; a failure keeps the last release and waits another week.
-            now += CheckSchedule.INTERVAL_MS
+            // A 429 shows the last release it read, and its Retry-After holds the next start.
             val failing = Fetches()
             val broken = UpdateStore(true, {}, UpdateChecker("1.17.0") { failing.count++; throw HttpError(429, "60") }, Dispatchers.Unconfined, schedule)
             broken.checkOnce(this)!!.join()
             assertEquals(1, failing.count)
-            assertSame(UpdateState.Unknown, broken.state.value)
-            assertEquals(newer, weekly(Fetches()).also { assertNull(it.checkOnce(this)) }.state.value)
+            assertEquals(newer, broken.state.value)
+            val held = Fetches()
+            assertEquals(newer, recorded(held).also { assertNull(it.checkOnce(this)) }.state.value)
+            assertEquals(0, held.count)
+            // Once the wait is over it asks again.
+            now += 60_000
+            val after = Fetches()
+            recorded(after).checkOnce(this)!!.join()
+            assertEquals(1, after.count)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun aNotModifiedStartKeepsTheBannerAndTheEtag() = runBlocking {
+        val root = java.nio.file.Files.createTempDirectory("updates").toFile()
+        try {
+            val schedule = CheckSchedule(java.io.File(root, "online_checks.json"))
+            val body = """{"tag_name":"1.18.0","html_url":"https://github.com/o/r"}"""
+            val asked = mutableListOf<String?>()
+            val checker = UpdateChecker("1.17.0") { asked += it; if (it == null) Reply(body, "\"e\"") else Reply(null, it) }
+            UpdateStore(true, {}, checker, Dispatchers.Unconfined, schedule).checkOnce(this)!!.join()
+            val again = UpdateStore(true, {}, checker, Dispatchers.Unconfined, schedule)
+            again.checkOnce(this)!!.join()
+            assertEquals(listOf(null, "\"e\""), asked)
+            assertEquals(UpdateState.Available(Release("1.18.0", "https://github.com/o/r", "\"e\"")), again.state.value)
+            assertEquals("\"e\"", UpdateStore.parseKept(schedule.result(CheckSchedule.APP_UPDATE)!!)!!.etag)
         } finally {
             root.deleteRecursively()
         }
@@ -221,6 +278,8 @@ class UpdateStoreTest {
     @Test fun whatTheRecordKeeps() {
         val release = Release("1.18.0", "https://github.com/o/r")
         assertEquals(release, UpdateStore.parseKept(UpdateStore.kept(release)))
+        val tagged = release.copy(etag = "W/\"x\"")
+        assertEquals(tagged, UpdateStore.parseKept(UpdateStore.kept(tagged)))
         assertEquals(Release("1.18.0", DEFAULT_RELEASE_URL), UpdateStore.parseKept("""{"version":"1.18.0","url":"https://evil.example"}"""))
         assertNull(UpdateStore.parseKept("""{"url":"x"}"""))
         assertNull(UpdateStore.parseKept("not json"))
