@@ -34,7 +34,23 @@ class CheckScheduleTest {
         root.deleteRecursively()
     }
 
-    private val app = CheckSchedule.APP_UPDATE
+    // The week applies to the core checks; the new-version check runs at every start (issue 1585).
+    private val app = CheckSchedule.OPTIONAL_CORES
+
+    @Test fun theNewVersionCheckIsDueAtEveryStart() {
+        val update = CheckSchedule.APP_UPDATE
+        assertEquals(setOf(update), CheckSchedule.EVERY_START)
+        schedule.record(update, result = "kept")
+        schedule.record(CheckSchedule.CORE_INDEX)
+        now += 3_600_000
+        assertTrue(schedule.due(update))
+        assertFalse(schedule.due(CheckSchedule.CORE_INDEX))
+        // A server's Retry-After still holds it.
+        schedule.record(update, HttpError(429, "60"))
+        assertFalse(schedule.due(update))
+        now += 60_000
+        assertTrue(schedule.due(update))
+    }
 
     @Test fun neverCheckedIsDueAndAWeekLaterAgain() {
         assertTrue(schedule.due(app))
@@ -62,7 +78,7 @@ class CheckScheduleTest {
     }
 
     @Test fun aDamagedRecordCountsAsNeverChecked() {
-        for (text in listOf("{", "[]", """{"checks":[]}""", """{"checks":{"app_update":"x"}}""", """{"checks":{"app_update":{"last_run":"x"}}}""")) {
+        for (text in listOf("{", "[]", """{"checks":[]}""", """{"checks":{"optional_cores":"x"}}""", """{"checks":{"optional_cores":{"last_run":"x"}}}""")) {
             file.writeText(text)
             assertTrue(text, schedule.due(app))
         }
