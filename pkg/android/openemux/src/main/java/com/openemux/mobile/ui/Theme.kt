@@ -221,7 +221,23 @@ object ThemePref {
         else -> SYSTEM
     }
 
+    /**
+     * The first start with no theme stored decides it once (issue 1597, `ThemeSlots.firstChoice`): a package that
+     * was never updated is a new install. A key the person already has (a slot picked under System) is kept.
+     */
+    private fun storeFirstChoice(context: Context) {
+        val prefs = prefs(context)
+        if (prefs.contains("theme")) return
+        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        val choice = ThemeSlots.firstChoice(newInstall = info != null && info.firstInstallTime == info.lastUpdateTime)
+        val edit = prefs.edit().putString("theme", choice.theme)
+        if (!prefs.contains("theme_light")) edit.putString("theme_light", choice.light)
+        if (!prefs.contains("theme_dark")) edit.putString("theme_dark", choice.dark)
+        edit.apply()
+    }
+
     fun load(context: Context) {
+        storeFirstChoice(context)
         // A user theme that was saved under a ready-made theme's id (before issue 1018's second part) moves to a
         // free id; the choice follows it, so the person keeps their own theme.
         val moved = runCatching { ActiveTheme.store(context).moveReserved() }.getOrDefault(emptyMap())

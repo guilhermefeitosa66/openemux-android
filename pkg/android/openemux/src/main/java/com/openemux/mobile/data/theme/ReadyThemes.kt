@@ -5,16 +5,22 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * The ready-made themes the app ships (issues 1018, 1146): the desktop's fifteen, with the same ids, colors and
+ * The ready-made themes the app ships (issues 1018, 1146): the desktop's sixteen, with the same ids, colors and
  * pictures (Rosé Pine, Nord, Gruvbox, Solarized and Everforest with their light variants came with issue 1146).
+ * OpenEmux, the project's own look and a new install's theme (issue 1597), comes first: colors only, no picture,
+ * its `theme.yaml` byte for byte the desktop's (its `row_alt_bg`, the desktop's list stripe, is a key this app
+ * ignores on read: the list's stripe is a tint here, issue 874).
  * Read-only like System, Light and Dark; Duplicate makes an editable copy.
  *
  * Their files live in the APK under `assets/themes/<id>/` (made by tools/gen-ready-themes.py) and are copied once
  * per app version into [root], so the pictures are plain files like a user theme's.
  */
 object ReadyThemes {
+    /** The project's own theme (issue 1597). */
+    const val OPENEMUX = "openemux"
+
     val IDS = listOf(
-        "pastel", "dracula", "kitty", "neon", "tokyo-night", "rose-pine", "rose-pine-dawn", "nord", "nord-light",
+        OPENEMUX, "pastel", "dracula", "kitty", "neon", "tokyo-night", "rose-pine", "rose-pine-dawn", "nord", "nord-light",
         "gruvbox", "gruvbox-light", "solarized", "solarized-light", "everforest", "everforest-light",
     )
 

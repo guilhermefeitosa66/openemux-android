@@ -14,6 +14,7 @@ derived from another project, wallpaper site or desktop (Caelestia included):
 
 | Theme | Picture | Author | License |
 |---|---|---|---|
+| OpenEmux | none: the project's own look is its colors alone (issue 1597) | OpenEmux contributors | MIT (the app's) |
 | Pastel | clouds, a sun and pastel waves | OpenEmux contributors | MIT (the app's) |
 | Dracula | a crescent moon, bats and pine hills at night | OpenEmux contributors | MIT (the app's) |
 | Kitty | a cat sitting by a ball of yarn, hearts and paw prints | OpenEmux contributors | MIT (the app's) |

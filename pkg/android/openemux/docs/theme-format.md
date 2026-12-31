@@ -141,6 +141,7 @@ both apps** (issue 1018):
 
 | Id | Name | Base |
 |---|---|---|
+| `openemux` | OpenEmux | dark |
 | `pastel` | Pastel | light |
 | `dracula` | Dracula | dark |
 | `kitty` | Kitty | dark |
@@ -152,3 +153,9 @@ the same values. The pictures' sources are `art/themes/<id>/library.svg` (origin
 renders and ships its own copy. All of it comes from `tools/gen-ready-themes.py`, which also checks
 that every text pair reads at WCAG AA, on the surfaces and on the dimmed picture. These ids are never
 given to a user theme. Duplicate makes an editable copy; credits are in `art/themes/CREDITS.md`.
+
+**OpenEmux** (issue 1597) is the project's own theme, listed first: the website's palette, colors only,
+no picture. Its `theme.yaml` is the desktop's byte for byte, `row_alt_bg` (the desktop's list stripe,
+a key this app ignores) included. A new install starts on it, with OpenEmux in System mode's dark slot
+too; an install updated from an older version keeps what it showed (System with plain Light and Dark
+when nothing was ever picked). The decision is written to the preferences on the first start, once.
