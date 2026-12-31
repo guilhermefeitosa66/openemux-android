@@ -121,6 +121,23 @@ class CheckScheduleTest {
         assertNull(schedule.blockedUntil(app))
     }
 
+    @Test fun githubsPrimaryRateLimitWaitsUntilItsReset() {
+        // Issue 1585: a spent primary limit is a 403 with X-RateLimit-Reset and no Retry-After.
+        val reset = (now / 1000 + 1800).toString()
+        assertEquals("1800", waitHeader(null, "0", reset, now))
+        assertEquals("1800", waitHeader(null, " 0 ", " $reset ", now))
+        assertEquals("120", waitHeader("120", "0", reset, now))
+        assertEquals("0", waitHeader(null, "0", (now / 1000 - 60).toString(), now))
+        assertNull(waitHeader(null, "12", reset, now))
+        assertNull(waitHeader(null, null, reset, now))
+        assertNull(waitHeader(null, "0", null, now))
+        assertNull(waitHeader(null, "0", "soon", now))
+        schedule.record(CheckSchedule.APP_UPDATE, HttpError(403, waitHeader(null, "0", reset, now)))
+        assertFalse(schedule.due(CheckSchedule.APP_UPDATE))
+        now += 1_800_000
+        assertTrue(schedule.due(CheckSchedule.APP_UPDATE))
+    }
+
     @Test fun githubsSecondaryRateLimitIsA403WithAWait() {
         assertEquals(60L, retryAfterSeconds(HttpError(403, "60"), now))
         assertNull(retryAfterSeconds(HttpError(403), now))
